@@ -1,0 +1,22 @@
+# Repository Decision Index
+
+This is the canonical current-state discovery surface for durable engineering decisions in `Maatify/php-event-logging`, as required by the pinned [Decision Governance Standard](../php-engineering-standards/standards/governance/DECISION_GOVERNANCE_STANDARD_AR.md).
+
+| Decision ID | Title | Status | Scope / Concern | Decision Record | Canonical Contract / Current Owner | Supersedes | Superseded By |
+|---|---|---|---|---|---|---|---|
+
+No Decision Records are registered under `docs/decisions/` yet.
+
+## Owner decisions recorded before this index
+
+Owner decisions made before this index existed remain in the architecture documents that recorded them and keep their authority under [AGENTS.md](../../AGENTS.md) §2.5. They have no Decision IDs here. Check them during Decision Preflight for work in the matching scope:
+
+- [SecuritySignals post-legacy-v1 wrapper retirement](../architecture/ADMIN_QUERY_SECURITY_SIGNALS_POST_V1_RETIREMENT_DECISION.md)
+- [SecuritySignals Admin Query](../architecture/ADMIN_QUERY_SECURITY_SIGNALS_REBUILD_BLUEPRINT.md)
+- [AuthoritativeAudit Admin Query](../architecture/ADMIN_QUERY_AUTHORITATIVE_AUDIT_REBUILD_BLUEPRINT.md)
+- [AuditTrail Admin Query](../architecture/ADMIN_QUERY_AUDIT_TRAIL_POC_BLUEPRINT.md)
+- [BehaviorTrace Admin Query](../architecture/ADMIN_QUERY_BEHAVIOR_TRACE_REBUILD_BLUEPRINT.md)
+- [DiagnosticsTelemetry Admin Query](../architecture/ADMIN_QUERY_DIAGNOSTICS_TELEMETRY_BLUEPRINT.md)
+- [DeliveryOperations Admin Query](../architecture/ADMIN_QUERY_DELIVERY_OPERATIONS_BLUEPRINT.md)
+
+Registering any of them as a Decision Record requires a separate Owner-approved scope.
