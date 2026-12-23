@@ -65,7 +65,9 @@ This phase does **not** itself authorize release.
 
 ### Phase B — Engineering Standards Adoption Refresh
 
-After the current consolidation phase is integrated and the repository state to be certified is stable, refresh the repository's adopted Engineering Standards from the central source:
+**Owner decision (2026-12-23):** this phase is brought forward and runs before the remaining Phase A work, so that Phase A is reviewed against the refreshed standards. It is carried by [PR #25](https://github.com/Maatify/php-event-logging/pull/25) into `draft/php-event-logging-standards-remediation`, targeting upstream commit `00b71f00231aaaca820703f40e429093cfebee2c`. It is complete only when that PR is merged; Phase A then continues on a phase branch that contains the merged result. Before Phase C starts, compare the recorded Adoption Commit with the upstream state and run a further upgrade only if the applicable set has changed.
+
+Refresh the repository's adopted Engineering Standards from the central source:
 
 `Maatify/php-engineering-standards`
 
@@ -118,7 +120,7 @@ No full-library compliance verdict is issued in this phase. This phase establish
 
 ### Phase C — Fresh Full-Library Standards Review & Remediation
 
-Immediately after Phase B, perform a **new full review of the then-current library** against the freshly adopted exact standards set.
+After Phases A and B are integrated, perform a **new full review of the then-current library** against the freshly adopted exact standards set.
 
 Do not reuse the historical standards audit or the previous PR #6 acceptance as current compliance evidence.
 
@@ -290,16 +292,16 @@ Each meaningful phase gets its own Draft integration boundary and its own child 
 
 Recommended sequence from the live repository state at execution time:
 
-1. complete and integrate the current Contract/Documentation Consolidation phase;
-2. complete the appropriate final gate for that phase;
-3. start a dedicated Standards Adoption Refresh phase;
-4. after adoption is integrated, start a dedicated Fresh Standards Review/Remediation phase;
+1. integrate the Standards Adoption Refresh (Phase B), brought forward by Owner decision;
+2. bring the merged refresh into the Contract/Documentation Consolidation phase branch, then complete and integrate that phase (Phase A);
+3. complete the appropriate final gate for that phase;
+4. start a dedicated Fresh Standards Review/Remediation phase;
 5. after compliance is clean, start the Roadmap/Deferred Commitment Closure program, split into real feature phases as required;
 6. after all required roadmap work is complete, run the Current-Release Scope Closure Audit;
 7. run Final Release Readiness Certification;
 8. request Owner release authorization separately.
 
-PR #6 belongs to the current remediation/consolidation program. Its eventual merge to `main`, if and when explicitly authorized by the Owner after the current phase closes, does **not** satisfy Phases B–F and does not authorize an RC/Stable release. The later release-closure phases start from whatever exact live `main` state exists at that time and must each follow the stacked-phase rules independently.
+PR #6 belongs to the current remediation/consolidation program. Its eventual merge to `main`, if and when explicitly authorized by the Owner after the current phase closes, does **not** satisfy Phases C–F and does not authorize an RC/Stable release. The later release-closure phases start from whatever exact live `main` state exists at that time and must each follow the stacked-phase rules independently.
 
 The exact parent/base for each future phase must be resolved from live GitHub state at that time. Do not reuse the SHAs recorded in earlier phases.
 

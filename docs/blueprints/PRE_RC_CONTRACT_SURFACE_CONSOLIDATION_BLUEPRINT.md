@@ -25,7 +25,7 @@ This phase is **not the final release-closure program**. After it completes, the
 
 - `docs/blueprints/PRE_RC_RELEASE_CLOSURE_SEQUENCE.md`
 
-That sequence requires, in order, a fresh Engineering Standards Adoption refresh using the central Adoption procedure, a fresh full-library standards review/remediation, closure of all remaining current-release roadmap/deferred commitments, a zero-open-commitment audit, and final exact-state release-readiness certification before any release authorization is considered.
+By Owner decision (2026-12-23), the Engineering Standards Adoption refresh in that sequence is brought forward and integrated before the remaining work of this phase. The rest of the sequence requires, in order, a fresh full-library standards review/remediation, closure of all remaining current-release roadmap/deferred commitments, a zero-open-commitment audit, and final exact-state release-readiness certification before any release authorization is considered.
 
 ---
 
@@ -460,13 +460,12 @@ PR #6 remains the outer umbrella for the current remediation/consolidation phase
 
 Only after a fresh final PR #6 review and explicit Owner instruction may the outer umbrella be squash-merged to `main`.
 
-Even after that merge, the package is **not release-ready solely because PR #6 is complete**. The mandatory release-closure program in `docs/blueprints/PRE_RC_RELEASE_CLOSURE_SEQUENCE.md` still follows:
+Even after that merge, the package is **not release-ready solely because PR #6 is complete**. The mandatory release-closure program in `docs/blueprints/PRE_RC_RELEASE_CLOSURE_SEQUENCE.md` still follows. Its Standards Adoption Refresh is brought forward and is not repeated here unless the applicable upstream set has changed:
 
-1. Engineering Standards Adoption Refresh using the central Adoption procedure;
-2. fresh full-library standards review and remediation;
-3. roadmap/deferred-commitment closure, including all remaining current-release work;
-4. zero-open-current-release-commitment audit;
-5. final exact-state release-readiness certification.
+1. fresh full-library standards review and remediation;
+2. roadmap/deferred-commitment closure, including all remaining current-release work;
+3. zero-open-current-release-commitment audit;
+4. final exact-state release-readiness certification.
 
 Tagging, RC publication, Stable publication, or GitHub Release creation require separate explicit Owner authorization after that program completes.
 
@@ -489,7 +488,7 @@ Tagging, RC publication, Stable publication, or GitHub Release creation require 
 ### Out of Scope
 
 - Phase 5 Reporting/Dashboard feature implementation in this current phase.
-- Standards Adoption Refresh itself; it is a mandatory later phase defined by `PRE_RC_RELEASE_CLOSURE_SEQUENCE.md`.
+- Standards Adoption Refresh itself; it is a separate mandatory phase, brought forward by Owner decision and defined by `PRE_RC_RELEASE_CLOSURE_SEQUENCE.md`.
 - Fresh post-adoption full-library standards remediation; it is a mandatory later phase.
 - New logging domains.
 - Generic cross-domain querying or logging.
@@ -539,7 +538,7 @@ Expected documentation review surface is **all package-owned Markdown**, with pa
 - package-level `schema/README.md`
 - active phase/release-closure blueprints under `docs/blueprints/`
 
-Pinned Engineering Standards under `docs/php-engineering-standards/` are governed by the adoption mechanism and are **not** deleted merely as documentation clutter; their exact local set is addressed later by the mandatory Standards Adoption Refresh phase.
+Pinned Engineering Standards under `docs/php-engineering-standards/` are governed by the adoption mechanism and are **not** deleted merely as documentation clutter; their exact local set is addressed by the separate Standards Adoption Refresh phase.
 
 The final documentation diff must preserve current authoritative value while removing completed-process noise and duplication.
 
