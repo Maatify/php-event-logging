@@ -5,6 +5,8 @@
 This document defines the complete approved architecture for replacing the superseded post-legacy-v1 AuthoritativeAudit pagination wrapper with a package-owned Admin Query API.
 
 > **Identity and release-state note:** All references below to `v1.0.0`, the first release, or post-v1 work refer to the inherited compatibility/runtime baseline of legacy `maatify/event-logging` `v1.0.0`. They do not claim a published Stable release for `maatify/php-event-logging`.
+>
+> **Current compatibility rule:** [EL-DEC-001](../decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md) governs. Statements below that freeze or protect the legacy `v1.0.0` surface were requirements of this completed implementation. They do not restrict later changes made under that decision.
 
 It establishes the approved current contract for strict fail-closed behavior, protected
 transaction boundaries, and separation from outbox semantics. The primitive placeholder

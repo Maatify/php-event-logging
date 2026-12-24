@@ -151,7 +151,7 @@ Must protect architecture boundaries against future changes:
 - Provider has no generic log/record/dispatch/route method.
 - `AuthoritativeAudit` factory does not accept PSR logger.
 - Non-authoritative factories may accept optional PSR logger.
-- `BehaviorTrace` and `DiagnosticsTelemetry` legacy read methods remain for backward compatibility.
+- `BehaviorTrace` and `DiagnosticsTelemetry` `read()` methods stay covered while they exist; their future is a classification decision.
 
 ## 7. Static Analysis / Quality Gates
 
@@ -181,10 +181,12 @@ Required CI gates:
 - Oversized metadata handling.
 - No recursive fallback logging loops.
 
-## 9. Backward Compatibility Tests
+## 9. Contract Regression Tests
 
-- Public API constructors/signatures remain intact.
-- Legacy `read()` methods for `BehaviorTrace` and `DiagnosticsTelemetry` remain.
+Until the first versioned release, these tests describe the current contract. An approved change under [EL-DEC-001](../decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md) updates them in the same change. After that release they protect the released contract.
+
+- Public API constructors/signatures change only intentionally.
+- `read()` methods for `BehaviorTrace` and `DiagnosticsTelemetry` are covered while they exist.
 - Factory method names are consistent.
 - Provider typed accessor names remain standard.
 - Expected exception classes are thrown as documented.

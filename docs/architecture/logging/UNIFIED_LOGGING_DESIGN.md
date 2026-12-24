@@ -199,7 +199,7 @@ archive contract is deferred MySQL → MySQL Mode B, governed by `DEFERRED_SCOPE
 
 The current Runtime has two separate package-owned read paths:
 
-* Protected primitive cursor-based reads for system consumers.
+* Primitive cursor-based reads for system consumers.
 * Domain-specific Admin Query offset/page reads for all six domains.
 
 Admin Query implementations own domain filters, trusted SQL, mapping, and query exception

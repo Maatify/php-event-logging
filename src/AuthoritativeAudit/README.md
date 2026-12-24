@@ -30,7 +30,7 @@ Consumers should strictly use the defined Public API:
 
 ### Reading Data
 
-There are two supported read paths: the new Admin Query API and the protected primitive compatibility API inherited from legacy `maatify/event-logging` `v1.0.0`.
+There are two supported read paths: the new Admin Query API and the primitive cursor API.
 
 Reads target **exclusively** the materialized log table (`maa_event_logging_authoritative_audit_log`), and never the outbox.
 
@@ -62,8 +62,8 @@ foreach ($result->items as $event) {
 ```
 Supported filters include `eventId`, `actorType`, `actorId`, `targetType`, `targetId`, `action`, `correlationId`, `after`, and `before`. Validation errors throw `AuthoritativeAuditAdminQueryInvalidArgumentException`, invalid pagination constraints throw `AuthoritativeAuditAdminQueryExecutionException`, and database failures throw `AuthoritativeAuditStorageException`.
 
-#### Protected Legacy Primitive Query API (`maatify/event-logging` `v1.0.0`)
-The domain provides a primitive, protected query contract for retrieving logged events:
+#### Primitive Query API
+The domain provides a primitive query contract for retrieving logged events:
 - **Query:** `AuthoritativeAuditQueryInterface::find(AuthoritativeAuditQueryDTO $query)`
 - **Behavior:** Primitive cursor-based pagination (`cursorOccurredAt`, `cursorId`, `limit`).
 

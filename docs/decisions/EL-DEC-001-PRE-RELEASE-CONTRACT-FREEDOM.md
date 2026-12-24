@@ -30,6 +30,8 @@ Carrying known defects or transitional shapes into the first versioned contract 
 - Every breaking change is still intentional, tested, and listed in `CHANGELOG.md`.
 - The six-domain isolation, AuthoritativeAudit fail-closed behavior, and the Recorder-level fail-open behavior of the other five domains are unchanged by this decision.
 - `maatify/event-logging` `v1.0.0` stays published and unchanged. Nobody is moved to this package automatically.
+- This decision does not waive a support commitment that is proven to exist already.
+- Work outside the standards review fixes still needs the classification matrix.
 - The absence of users is the Owner's statement. Host repositories were not searched.
 - This freedom ends at the first versioned release. That release still needs the evidence and explicit Owner approval required by Public Contract Evolution §3.4.
 - This decision does not authorize a merge, tag, RC, or release.
