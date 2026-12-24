@@ -65,9 +65,9 @@ This phase does **not** itself authorize release.
 
 ### Phase B — Engineering Standards Adoption Refresh
 
-**Complete.** By Owner decision of 2026-12-23 this phase ran before the remaining Phase A work, so that Phase A is reviewed against the refreshed standards. [PR #25](https://github.com/Maatify/php-event-logging/pull/25) adopted upstream commit `00b71f00231aaaca820703f40e429093cfebee2c`, and PR #23 brought the result into `main`. The [Manifest](../php-engineering-standards/STANDARDS_MANIFEST.md) records the adopted set.
+**Complete.** By Owner decision of 2026-12-23 this phase ran before the remaining Phase A work, so that Phase A is reviewed against the refreshed standards. [PR #25](https://github.com/Maatify/php-event-logging/pull/25) adopted upstream commit `00b71f00231aaaca820703f40e429093cfebee2c`, and PR #23 brought the result into `main`. [PR #49](https://github.com/Maatify/php-event-logging/pull/49) added the Operational Skills of the same commit. The [Manifest](https://github.com/Maatify/php-event-logging/blob/main/docs/php-engineering-standards/STANDARDS_MANIFEST.md) records the adopted Standards and Skills.
 
-Before Phase C starts, compare the recorded Adoption Commit with the current state of `Maatify-ltd/php-engineering-standards`. Run a further upgrade only if the applicable set has changed. An upgrade follows `standards/STANDARDS_ADOPTION_STANDARD_AR.md`, read from the exact upstream commit that is to be adopted. That file is the only owner of the procedure.
+Before Phase C starts, compare the recorded Adoption Commit with the current state of `Maatify-ltd/php-engineering-standards`. Run a further upgrade only if a pinned file, the applicable set, or the Skills that apply to this package have changed. An upgrade follows `standards/STANDARDS_ADOPTION_STANDARD_AR.md`, read from the exact upstream commit that is to be adopted. That file is the only owner of the procedure.
 
 ---
 

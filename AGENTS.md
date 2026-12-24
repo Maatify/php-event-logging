@@ -77,6 +77,17 @@ The local `STANDARDS_MANIFEST.md` is the resolver record for the active Profiles
 
 Before planning, execution, or review, resolve the governing sources from this file, the Manifest, and the applicable Owner decisions, starting from `docs/decisions/DECISIONS_INDEX.md`. Read the core role and authority rules, the applicability contracts, and every section that applies to the task from the local pinned files in their full meaning; a summary does not replace them. Normal tasks use the recorded result under Adoption Standard §10.1 and do not re-resolve it or fetch upstream. Only an authorized Adoption, Upgrade, or Manifest Validation follows §10.2 and §16.6. There are no additional path-specific `AGENTS.md` files.
 
+The pinned Operational Skills are under `.agents/skills/`, with their Claude Code adapters under `.claude/skills/`, exactly as the Manifest lists them under `Pinned Operational Assets Set`. They route work to the pinned Standards and own no rule. Start every planning, execution, review, or resumed task with `maatify-standards-context-lifecycle`, then use the Skill for the current role and step:
+
+- planning and review by the Lead: `maatify-lead-engineering-review`;
+- execution: `maatify-engineering-execution`, with `maatify-impact-analysis` when the change has a material effect;
+- development of the package: `maatify-package-development`;
+- verification: `maatify-contract-verification`, `maatify-testing-verification`, and `maatify-documentation-verification`, as the change requires;
+- Adoption, Upgrade, or Manifest Validation: `maatify-standards-adoption-upgrade`;
+- a release: `maatify-release-publication`, and `maatify-strict-release-acceptance` for the Lead at an RC or Stable target.
+
+Do not edit these files locally and do not fetch a Skill from a moving reference. They change only through an authorized Adoption or Upgrade. `php .agents/helpers/maatify-governance-context.php` checks the local files against the Manifest; a `VALID` result does not replace the review that Adoption Standard §16.6 requires.
+
 Standards govern how new work is built. They do not retroactively erase published compatibility guarantees. A documented legacy exception remains protected for its approved major line until separately changed.
 
 ### 2.5 Approved architecture and Owner-decision documents

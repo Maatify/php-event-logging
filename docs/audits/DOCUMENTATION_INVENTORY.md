@@ -66,6 +66,7 @@ The contact address, the text of the license and the minimum MySQL version are p
 
 ## Outside this inventory
 
-- **Pinned engineering standards:** everything under `docs/php-engineering-standards/`. The [Manifest](../php-engineering-standards/STANDARDS_MANIFEST.md) lists the files, and only an adoption or upgrade may change them.
+- **Pinned engineering standards:** everything under `docs/php-engineering-standards/`. The [Manifest](https://github.com/Maatify/php-event-logging/blob/main/docs/php-engineering-standards/STANDARDS_MANIFEST.md) lists the files, and only an adoption or upgrade may change them.
+- **Pinned Operational Skills:** everything under `.agents/` and `.claude/`. The Manifest lists the files, and they follow the same rule.
 - **`./llms.txt`:** entry point for AI consumers. It is not Markdown and is not a contract. It stays.
 - **`./LICENSE`:** proprietary license. Its final text is a pending Owner decision.

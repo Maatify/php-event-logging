@@ -1,4 +1,6 @@
 # Repository governance and development files. They stay in Git but are not shipped to consumers.
+/.agents export-ignore
+/.claude export-ignore
 /.gitattributes export-ignore
 /.github export-ignore
 /.gitignore export-ignore
