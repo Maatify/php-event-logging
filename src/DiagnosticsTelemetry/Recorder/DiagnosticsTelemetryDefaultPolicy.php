@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\DiagnosticsTelemetry\Recorder;
 
+use Maatify\EventLogging\Common\TextLimiter;
 use Maatify\EventLogging\DiagnosticsTelemetry\Contract\DiagnosticsTelemetryPolicyInterface;
 use Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeEnum;
 use Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeInterface;
@@ -55,18 +56,12 @@ class DiagnosticsTelemetryDefaultPolicy implements DiagnosticsTelemetryPolicyInt
     public function normalizeSeverity(string|DiagnosticsTelemetrySeverityInterface $severity): DiagnosticsTelemetrySeverityInterface
     {
         if ($severity instanceof DiagnosticsTelemetrySeverityInterface) {
-            return $severity;
-        }
-
-        $value = strtoupper($severity);
-
-        // Enforce Length (Max 16) - UTF-8 safe
-        if (function_exists('mb_strlen') && function_exists('mb_substr')) {
-            if (mb_strlen($value, 'UTF-8') > self::MAX_SEVERITY_LENGTH) {
-                $value = mb_substr($value, 0, self::MAX_SEVERITY_LENGTH, 'UTF-8');
+            $value = TextLimiter::limit($severity->value(), self::MAX_SEVERITY_LENGTH);
+            if ($value === $severity->value()) {
+                return $severity;
             }
-        } elseif (strlen($value) > self::MAX_SEVERITY_LENGTH) {
-            $value = substr($value, 0, self::MAX_SEVERITY_LENGTH);
+        } else {
+            $value = TextLimiter::limit(strtoupper($severity), self::MAX_SEVERITY_LENGTH);
         }
 
         $enum = DiagnosticsTelemetrySeverityEnum::tryFrom($value);

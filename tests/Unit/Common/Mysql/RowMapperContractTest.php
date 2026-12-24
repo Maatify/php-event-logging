@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\Tests\Unit\Common\Mysql;
 
 use Closure;
+use DateTimeImmutable;
 use Maatify\EventLogging\AuditTrail\Infrastructure\Mysql\AuditTrailRowMapper;
 use Maatify\EventLogging\AuthoritativeAudit\Infrastructure\Mysql\AuthoritativeAuditRowMapper;
 use Maatify\EventLogging\BehaviorTrace\Infrastructure\Mysql\BehaviorTraceRowMapper;
@@ -78,13 +79,102 @@ final class RowMapperContractTest extends TestCase
         }
     }
 
-    public function testInvalidOptionalDateIsReported(): void
+    #[DataProvider('unrepresentableIntegers')]
+    public function testAnIntegerThatCannotBeRepresentedIsRejected(mixed $value): void
     {
-        $this->expectException(RowHydrationException::class);
-        $this->expectExceptionMessage('Column "scheduled_at" is missing or invalid.');
+        foreach (self::mappers() as $domain => [$map, $required]) {
+            foreach (['id', 'actor_id'] as $column) {
+                $this->assertRejected($map, [$column => $value] + $required, $column, $domain);
+            }
+        }
+    }
+
+    /** @return iterable<string, array{mixed}> */
+    public static function unrepresentableIntegers(): iterable
+    {
+        yield 'fraction' => ['1.5'];
+        yield 'exponent' => ['1e3'];
+        yield 'above PHP_INT_MAX' => ['9223372036854775808'];
+        yield 'BIGINT UNSIGNED maximum' => ['18446744073709551615'];
+        yield 'below PHP_INT_MIN' => ['-9223372036854775809'];
+        yield 'surrounding space' => [' 1'];
+        yield 'text' => ['abc'];
+        yield 'empty string' => [''];
+        yield 'float' => [1.5];
+        yield 'boolean' => [true];
+    }
+
+    #[DataProvider('representableIntegers')]
+    public function testAStoredIntegerKeepsItsValue(int|string $value, int $expected): void
+    {
+        foreach (self::mappers() as $domain => [$map, $required]) {
+            $this->assertSame($expected, get_object_vars($map(['id' => $value] + $required))['id'], $domain);
+        }
+    }
+
+    /** @return iterable<string, array{int|string, int}> */
+    public static function representableIntegers(): iterable
+    {
+        yield 'integer' => [7, 7];
+        yield 'numeric string' => ['7', 7];
+        yield 'zero' => ['0', 0];
+        yield 'PHP_INT_MAX' => ['9223372036854775807', PHP_INT_MAX];
+        yield 'PHP_INT_MIN' => ['-9223372036854775808', PHP_INT_MIN];
+    }
+
+    #[DataProvider('invalidDates')]
+    public function testADateThatIsNotAStoredInstantIsRejected(mixed $value): void
+    {
+        foreach (self::mappers() as $domain => [$map, $required]) {
+            $this->assertRejected($map, ['occurred_at' => $value] + $required, 'occurred_at', $domain);
+        }
 
         [$map, $required] = self::mappers()['DeliveryOperations'];
-        $map(['scheduled_at' => 'not a date'] + $required);
+        $this->assertRejected($map, ['scheduled_at' => $value] + $required, 'scheduled_at', 'optional date');
+    }
+
+    /** @return iterable<string, array{mixed}> */
+    public static function invalidDates(): iterable
+    {
+        yield 'text' => ['not a date'];
+        yield 'relative' => ['now'];
+        yield 'relative offset' => ['2024-01-01 12:00:00 +1 day'];
+        yield 'day that does not exist' => ['2024-02-30 12:00:00.000000'];
+        yield 'zero date' => ['0000-00-00 00:00:00.000000'];
+        yield 'zero month' => ['2024-00-10 00:00:00.000000'];
+        yield 'hour that does not exist' => ['2024-01-01 24:00:00.000000'];
+        yield 'date without time' => ['2024-01-01'];
+        yield 'not a string' => [1704110400];
+    }
+
+    public function testAStoredDateIsReadAsUtcWithItsMicroseconds(): void
+    {
+        [$map, $required] = self::mappers()['DeliveryOperations'];
+        $dto = get_object_vars($map(['scheduled_at' => '2024-02-29 23:59:59', 'completed_at' => null] + $required));
+
+        $this->assertInstanceOf(DateTimeImmutable::class, $dto['occurredAt']);
+        $this->assertSame('2024-01-01T12:00:00.123456+00:00', $dto['occurredAt']->format('Y-m-d\TH:i:s.uP'));
+        $this->assertInstanceOf(DateTimeImmutable::class, $dto['scheduledAt']);
+        $this->assertSame('2024-02-29T23:59:59.000000+00:00', $dto['scheduledAt']->format('Y-m-d\TH:i:s.uP'));
+        $this->assertNull($dto['completedAt']);
+        $this->assertSame(0, $dto['attemptNo']);
+    }
+
+    /**
+     * @param Closure(array<string, mixed>): object $map
+     * @param array<string, mixed> $row
+     */
+    private function assertRejected(Closure $map, array $row, string $column, string $case): void
+    {
+        try {
+            $map($row);
+        } catch (RowHydrationException $exception) {
+            $this->assertSame(sprintf('Column "%s" is missing or invalid.', $column), $exception->getMessage(), $case);
+
+            return;
+        }
+
+        $this->fail("$case: $column was accepted.");
     }
 
     /** @return array<string, array{Closure(array<string, mixed>): object, array<string, int|string>}> */

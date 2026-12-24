@@ -97,6 +97,7 @@ class AuthoritativeAuditQueryMysqlRepositoryTest extends TestCase
         // Wait, FakePdo stores statements by query string, but we can just use PHPUnit mocks here for simplicity of returning rows
         $mockStatement = $this->createMock(\PDOStatement::class);
         $mockStatement->method('execute')->willReturn(true);
+        $mockStatement->method('errorCode')->willReturn('00000');
         $mockStatement->method('fetchAll')->willReturn([
             [
                 'id' => 1,
@@ -140,6 +141,7 @@ class AuthoritativeAuditQueryMysqlRepositoryTest extends TestCase
     {
         $mockStatement = $this->createMock(\PDOStatement::class);
         $mockStatement->method('execute')->willReturn(true);
+        $mockStatement->method('errorCode')->willReturn('00000');
         $mockStatement->method('fetchAll')->willReturn([]);
 
         $mockPdo = $this->createMock(\PDO::class);
@@ -155,6 +157,7 @@ class AuthoritativeAuditQueryMysqlRepositoryTest extends TestCase
     {
         $mockStatement = $this->createMock(\PDOStatement::class);
         $mockStatement->method('execute')->willReturn(true);
+        $mockStatement->method('errorCode')->willReturn('00000');
         $mockStatement->method('fetchAll')->willReturn([
             [
                 'id' => 1,

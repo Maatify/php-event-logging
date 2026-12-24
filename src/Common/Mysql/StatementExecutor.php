@@ -9,7 +9,7 @@ use PDOException;
 use PDOStatement;
 
 /**
- * Runs a prepared statement and reports failure the same way under every PDO error mode.
+ * Runs a prepared statement, fetches its rows, and reports failure the same way under every PDO error mode.
  *
  * @internal
  */
@@ -32,6 +32,48 @@ final class StatementExecutor
         }
 
         return $statement;
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     *
+     * @throws PDOException When fetching fails, including when PDO only returns the rows it already had.
+     */
+    public static function fetchAll(PDOStatement $statement): array
+    {
+        /** @var list<array<string, mixed>> $rows */
+        $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
+        self::assertFetched($statement);
+
+        return $rows;
+    }
+
+    /**
+     * Fetches one row, or null once the result is complete.
+     *
+     * @return array<string, mixed>|null
+     *
+     * @throws PDOException When fetching fails, including when PDO only returns false.
+     */
+    public static function fetchNext(PDOStatement $statement): ?array
+    {
+        /** @var array<string, mixed>|false $row */
+        $row = $statement->fetch(PDO::FETCH_ASSOC);
+        if ($row !== false) {
+            return $row;
+        }
+
+        self::assertFetched($statement);
+
+        return null;
+    }
+
+    /** PDO reports both the end of a result and a failed fetch as false; only the SQLSTATE tells them apart. */
+    private static function assertFetched(PDOStatement $statement): void
+    {
+        if ($statement->errorCode() !== PDO::ERR_NONE) {
+            throw self::failure('fetch', $statement->errorInfo());
+        }
     }
 
     /** @param array<mixed> $errorInfo */

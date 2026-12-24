@@ -126,4 +126,23 @@ final class AuthoritativeAuditRecorderTest extends TestCase
             correlationId: 'corr-123'
         );
     }
+
+    public function testTextIsCutByCharactersWhateverTheHostDefaultEncodingIs(): void
+    {
+        $writer = $this->createMock(AuthoritativeAuditOutboxWriterInterface::class);
+        $writer->expects($this->once())->method('write')->with($this->callback(
+            static fn (AuthoritativeAuditOutboxWriteDTO $dto): bool => $dto->action === str_repeat('ع', 128)
+                && $dto->targetType === str_repeat('ع', 64)
+                && $dto->correlationId === str_repeat('ع', 36),
+        ));
+        $text = str_repeat('ع', 200);
+        $encoding = mb_internal_encoding();
+        mb_internal_encoding('ISO-8859-1');
+
+        try {
+            (new AuthoritativeAuditRecorder($writer, new FixedClock()))->record($text, $text, 1, 'HIGH', 'ADMIN', 1, [], $text);
+        } finally {
+            mb_internal_encoding($encoding);
+        }
+    }
 }
