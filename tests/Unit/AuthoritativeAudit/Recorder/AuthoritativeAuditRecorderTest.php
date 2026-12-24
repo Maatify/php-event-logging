@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\Tests\Unit\AuthoritativeAudit\Recorder;
 
-use InvalidArgumentException;
+use Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditInvalidArgumentException;
 use Maatify\EventLogging\AuthoritativeAudit\Command\RecordAuthoritativeAuditCommand;
 use Maatify\EventLogging\AuthoritativeAudit\Contract\AuthoritativeAuditOutboxWriterInterface;
 use Maatify\EventLogging\AuthoritativeAudit\DTO\AuthoritativeAuditOutboxWriteDTO;
@@ -90,7 +90,7 @@ final class AuthoritativeAuditRecorderTest extends TestCase
 
         $recorder = new AuthoritativeAuditRecorder($writer, $clock);
 
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(AuthoritativeAuditInvalidArgumentException::class);
 
         $recorder->record(
             action: 'test-action',

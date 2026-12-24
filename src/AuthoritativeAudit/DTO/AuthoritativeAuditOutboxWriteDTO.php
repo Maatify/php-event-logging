@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\AuthoritativeAudit\DTO;
 
 use DateTimeImmutable;
+use Maatify\EventLogging\Common\DateTimeFormat;
 
 final readonly class AuthoritativeAuditOutboxWriteDTO implements \JsonSerializable
 {
@@ -48,7 +49,7 @@ final readonly class AuthoritativeAuditOutboxWriteDTO implements \JsonSerializab
             'riskLevel' => $this->riskLevel,
             'payload' => $this->payload,
             'correlationId' => $this->correlationId,
-            'createdAt' => $this->createdAt->format(DATE_ATOM),
+            'createdAt' => $this->createdAt->format(DateTimeFormat::SERIALIZED),
         ];
     }
 

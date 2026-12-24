@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\BehaviorTrace\Infrastructure\Mysql;
 
+use Maatify\EventLogging\Common\DateTimeFormat;
+use Maatify\EventLogging\Common\Mysql\StatementExecutor;
 use Maatify\EventLogging\BehaviorTrace\Contract\BehaviorTraceWriterInterface;
 use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceEventDTO;
 use Maatify\EventLogging\BehaviorTrace\Exception\BehaviorTraceStorageException;
@@ -58,8 +60,7 @@ class BehaviorTraceWriterMysqlRepository implements BehaviorTraceWriterInterface
         try {
             $metadataJson = $dto->metadata ? json_encode($dto->metadata, JSON_THROW_ON_ERROR) : '{}';
 
-            $stmt = $this->pdo->prepare($sql);
-            $stmt->execute([
+            StatementExecutor::execute($this->pdo, $sql, [
                 ':event_id' => $dto->eventId,
                 ':action' => $dto->action,
                 ':entity_type' => $dto->entityType,
@@ -72,7 +73,7 @@ class BehaviorTraceWriterMysqlRepository implements BehaviorTraceWriterInterface
                 ':ip_address' => $dto->context->ipAddress,
                 ':user_agent' => $dto->context->userAgent,
                 ':metadata' => $metadataJson,
-                ':occurred_at' => $dto->context->occurredAt->format('Y-m-d H:i:s.u'),
+                ':occurred_at' => DateTimeFormat::toUtcStorage($dto->context->occurredAt),
             ]);
         } catch (PDOException $e) {
             throw new BehaviorTraceStorageException('Failed to write behavior trace: ' . $e->getMessage(), 0, $e);

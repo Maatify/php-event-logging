@@ -143,6 +143,10 @@ class DeliveryOperationsQueryMysqlRepositoryTest extends TestCase
             [
                 'id' => 1,
                 'event_id' => 'evt_1',
+                'channel' => 'email',
+                'operation_type' => 'send',
+                'status' => 'sent',
+                'attempt_no' => 0,
                 'metadata' => '{corrupt_json',
                 'occurred_at' => '2024-01-01 12:00:00.000000',
             ]

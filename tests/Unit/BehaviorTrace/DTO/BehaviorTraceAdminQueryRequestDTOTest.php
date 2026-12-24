@@ -121,7 +121,7 @@ final class BehaviorTraceAdminQueryRequestDTOTest extends TestCase
         $dto = new BehaviorTraceAdminQueryRequestDTO(after: $after, before: $before);
 
         $this->assertSame('Africa/Cairo', $after->getTimezone()->getName());
-        $this->assertSame($after->format(DATE_ATOM), $dto->jsonSerialize()['after']);
-        $this->assertSame($before->format(DATE_ATOM), $dto->jsonSerialize()['before']);
+        $this->assertSame($after->format("Y-m-d\\TH:i:s.uP"), $dto->jsonSerialize()['after']);
+        $this->assertSame($before->format("Y-m-d\\TH:i:s.uP"), $dto->jsonSerialize()['before']);
     }
 }

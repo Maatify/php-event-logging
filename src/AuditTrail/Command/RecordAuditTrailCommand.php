@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\AuditTrail\Command;
 
 use Maatify\EventLogging\AuditTrail\Enum\AuditTrailActorTypeEnum;
-use InvalidArgumentException;
+use Maatify\EventLogging\AuditTrail\Exception\AuditTrailInvalidArgumentException;
 
 final readonly class RecordAuditTrailCommand
 {
@@ -31,14 +31,14 @@ final readonly class RecordAuditTrailCommand
         public ?string $userAgent = null
     ) {
         if (trim($this->eventKey) === '') {
-            throw new InvalidArgumentException('Audit trail event key must not be empty.');
+            throw new AuditTrailInvalidArgumentException('Audit trail event key must not be empty.');
         }
         if (trim($this->entityType) === '') {
-            throw new InvalidArgumentException('Audit trail entity type must not be empty.');
+            throw new AuditTrailInvalidArgumentException('Audit trail entity type must not be empty.');
         }
         foreach (['actorId' => $this->actorId, 'entityId' => $this->entityId, 'subjectId' => $this->subjectId] as $field => $value) {
             if ($value !== null && $value < 1) {
-                throw new InvalidArgumentException(sprintf('Audit trail %s must be a positive integer when provided.', $field));
+                throw new AuditTrailInvalidArgumentException(sprintf('Audit trail %s must be a positive integer when provided.', $field));
             }
         }
     }

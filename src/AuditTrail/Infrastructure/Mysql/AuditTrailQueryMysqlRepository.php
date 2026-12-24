@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\AuditTrail\Infrastructure\Mysql;
 
+use Maatify\EventLogging\Common\DateTimeFormat;
+use Maatify\EventLogging\Common\Mysql\StatementExecutor;
+use Maatify\EventLogging\Exception\RowHydrationException;
 use Maatify\EventLogging\AuditTrail\Contract\AuditTrailQueryInterface;
 use Maatify\EventLogging\AuditTrail\DTO\AuditTrailQueryDTO;
 use Maatify\EventLogging\AuditTrail\Exception\AuditTrailStorageException;
 use PDO;
 use PDOException;
-use Throwable;
 
 class AuditTrailQueryMysqlRepository implements AuditTrailQueryInterface
 {
@@ -74,24 +76,24 @@ class AuditTrailQueryMysqlRepository implements AuditTrailQueryInterface
 
         if ($query->after !== null) {
             $conditions[] = 'occurred_at >= :after';
-            $params['after'] = $query->after->format('Y-m-d H:i:s.u');
+            $params['after'] = DateTimeFormat::toUtcStorage($query->after);
         }
 
         if ($query->before !== null) {
             $conditions[] = 'occurred_at <= :before';
-            $params['before'] = $query->before->format('Y-m-d H:i:s.u');
+            $params['before'] = DateTimeFormat::toUtcStorage($query->before);
         }
 
         // Cursor pagination (Next Page logic for DESC order)
         if ($query->cursorOccurredAt !== null && $query->cursorId !== null) {
             $conditions[] = '(occurred_at < :cursor_at_before OR (occurred_at = :cursor_at_equal AND id < :cursor_id))';
-            $params['cursor_at_before'] = $query->cursorOccurredAt->format('Y-m-d H:i:s.u');
-            $params['cursor_at_equal'] = $query->cursorOccurredAt->format('Y-m-d H:i:s.u');
+            $params['cursor_at_before'] = DateTimeFormat::toUtcStorage($query->cursorOccurredAt);
+            $params['cursor_at_equal'] = DateTimeFormat::toUtcStorage($query->cursorOccurredAt);
             $params['cursor_id'] = $query->cursorId;
         }
 
         $whereClause = $conditions ? 'WHERE ' . implode(' AND ', $conditions) : '';
-        $limit = (int) $query->limit;
+        $limit = max(1, $query->limit);
 
         $sql = <<<SQL
             SELECT *
@@ -102,8 +104,7 @@ class AuditTrailQueryMysqlRepository implements AuditTrailQueryInterface
 SQL;
 
         try {
-            $stmt = $this->pdo->prepare($sql);
-            $stmt->execute($params);
+            $stmt = StatementExecutor::execute($this->pdo, $sql, $params);
             $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
             $results = [];
@@ -118,7 +119,7 @@ SQL;
                 message: "Failed to query audit trail: " . $e->getMessage(),
                 previous: $e
             );
-        } catch (Throwable $e) {
+        } catch (RowHydrationException $e) {
             throw new AuditTrailStorageException(
                 message: "Failed to map audit trail row: " . $e->getMessage(),
                 previous: $e

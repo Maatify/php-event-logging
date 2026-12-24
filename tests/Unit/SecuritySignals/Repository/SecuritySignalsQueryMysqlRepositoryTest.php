@@ -127,6 +127,9 @@ class SecuritySignalsQueryMysqlRepositoryTest extends TestCase
             [
                 'id' => 1,
                 'event_id' => 'evt_1',
+                'actor_type' => 'USER',
+                'signal_type' => 'login',
+                'severity' => 'INFO',
                 'metadata' => '{corrupt_json',
                 'occurred_at' => '2024-01-01 12:00:00.000000',
             ]

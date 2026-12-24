@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\SecuritySignals\Infrastructure\Mysql;
 
+use Maatify\EventLogging\Common\DateTimeFormat;
+use Maatify\EventLogging\Common\Mysql\StatementExecutor;
 use Maatify\EventLogging\SecuritySignals\Contract\SecuritySignalsLoggerInterface;
 use Maatify\EventLogging\SecuritySignals\DTO\SecuritySignalRecordDTO;
 use Maatify\EventLogging\SecuritySignals\Exception\SecuritySignalsStorageException;
@@ -51,9 +53,7 @@ class SecuritySignalsLoggerMysqlRepository implements SecuritySignalsLoggerInter
 SQL;
 
         try {
-            $stmt = $this->pdo->prepare($sql);
-
-            $stmt->execute([
+            StatementExecutor::execute($this->pdo, $sql, [
                 'event_id' => $record->eventId,
                 'actor_type' => $record->actorType,
                 'actor_id' => $record->actorId,
@@ -65,7 +65,7 @@ SQL;
                 'ip_address' => $record->ipAddress,
                 'user_agent' => $record->userAgent,
                 'metadata' => json_encode($record->metadata, JSON_THROW_ON_ERROR),
-                'occurred_at' => $record->occurredAt->format('Y-m-d H:i:s.u'),
+                'occurred_at' => DateTimeFormat::toUtcStorage($record->occurredAt),
             ]);
         } catch (PDOException | JsonException $e) {
             throw new SecuritySignalsStorageException(

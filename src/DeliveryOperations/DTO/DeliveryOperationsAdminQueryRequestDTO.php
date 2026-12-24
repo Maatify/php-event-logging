@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\DeliveryOperations\DTO;
 
 use Maatify\EventLogging\DeliveryOperations\Exception\DeliveryOperationsAdminQueryInvalidArgumentException;
+use Maatify\EventLogging\Common\DateTimeFormat;
 
 final readonly class DeliveryOperationsAdminQueryRequestDTO implements \JsonSerializable
 {
@@ -285,12 +286,12 @@ final readonly class DeliveryOperationsAdminQueryRequestDTO implements \JsonSeri
             'errorCode' => $this->errorCode,
             'errorMessageLike' => $this->errorMessageLike,
             'metadataFilters' => $this->metadataFilters,
-            'scheduledAfter' => $this->scheduledAfter?->format(\DATE_ATOM),
-            'scheduledBefore' => $this->scheduledBefore?->format(\DATE_ATOM),
-            'completedAfter' => $this->completedAfter?->format(\DATE_ATOM),
-            'completedBefore' => $this->completedBefore?->format(\DATE_ATOM),
-            'after' => $this->after?->format(\DATE_ATOM),
-            'before' => $this->before?->format(\DATE_ATOM),
+            'scheduledAfter' => $this->scheduledAfter?->format(DateTimeFormat::SERIALIZED),
+            'scheduledBefore' => $this->scheduledBefore?->format(DateTimeFormat::SERIALIZED),
+            'completedAfter' => $this->completedAfter?->format(DateTimeFormat::SERIALIZED),
+            'completedBefore' => $this->completedBefore?->format(DateTimeFormat::SERIALIZED),
+            'after' => $this->after?->format(DateTimeFormat::SERIALIZED),
+            'before' => $this->before?->format(DateTimeFormat::SERIALIZED),
             'nullStateFilters' => $this->nullStateFilters,
         ];
     }

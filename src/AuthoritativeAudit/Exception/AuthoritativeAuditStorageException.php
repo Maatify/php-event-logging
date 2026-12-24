@@ -11,8 +11,8 @@ use Maatify\Exceptions\Exception\System\SystemMaatifyException;
 
 class AuthoritativeAuditStorageException extends SystemMaatifyException implements EventLoggingExceptionInterface
 {
-    public function defaultErrorCode(): ErrorCodeInterface
+    protected function defaultErrorCode(): ErrorCodeInterface
     {
-        return ErrorCodeEnum::DATABASE_CONNECTION_FAILED;
+        return ErrorCodeEnum::MAATIFY_ERROR;
     }
 }

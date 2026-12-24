@@ -11,15 +11,9 @@ class DeliveryOperationsDefaultPolicy implements DeliveryOperationsPolicyInterfa
 {
     private const MAX_METADATA_SIZE = 65536; // 64KB
 
-    private const ALLOWED_ACTOR_TYPES = [
-        'SYSTEM',
-        'ADMIN',
-        'USER',
-        'SERVICE',
-        'API_CLIENT',
-        'ANONYMOUS',
-    ];
-
+    /**
+     * Uppercases the value. Hosts may use actor types beyond the package's own.
+     */
     public function normalizeActorType(DeliveryActorTypeInterface|string $actorType): string
     {
         if ($actorType instanceof DeliveryActorTypeInterface) {
@@ -28,20 +22,7 @@ class DeliveryOperationsDefaultPolicy implements DeliveryOperationsPolicyInterfa
             $value = $actorType;
         }
 
-        $upper = strtoupper($value);
-
-        if (in_array($upper, self::ALLOWED_ACTOR_TYPES, true)) {
-            return $upper;
-        }
-
-        // Fallback or keep original if we want to allow extension, but strict rules say "Any new value requires an explicit documented architectural decision."
-        // However, this is a "logging library" intended to be extracted.
-        // For now, I will return the uppercase value, assuming the caller knows what they are doing,
-        // but strict canonical rules say "Allowed values... Any other value is invalid."
-        // If I return 'UNKNOWN', I might lose info.
-        // I will return it as is (uppercased) to be safe for now, or mapped to SYSTEM?
-        // Let's stick to safe uppercase.
-        return $upper;
+        return strtoupper($value);
     }
 
     public function validateMetadataSize(string $json): bool

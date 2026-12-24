@@ -154,7 +154,7 @@ The provider is a convenience composition boundary. Application/business code sh
 
 ## 9. Commands, write DTOs, view DTOs, and query DTOs
 
-Commands are the public mutation input contracts for recording events. Each domain has its own command object under `Maatify\EventLogging\<Domain>\Command`; commands are `final readonly` and perform boundary validation such as required strings, non-negative attempt numbers, and positive host-provided identifiers when present. Hosts may construct commands and pass them to `recordCommand()` or call a recorder's primitive `record()` convenience method.
+Invalid values throw the domain's `{Domain}InvalidArgumentException`. Commands are the public mutation input contracts for recording events. Each domain has its own command object under `Maatify\EventLogging\<Domain>\Command`; commands are `final readonly` and perform boundary validation such as required strings, non-negative attempt numbers, and positive host-provided identifiers when present. Hosts may construct commands and pass them to `recordCommand()` or call a recorder's primitive `record()` convenience method.
 
 Write DTOs are domain-specific recorder-to-writer transfer objects. They are built by recorders after command validation, policy normalization, metadata handling, timestamp assignment, and event-id generation. Normal host recording should not require manually constructing write DTOs.
 
@@ -164,7 +164,9 @@ View DTOs are read/output models returned by primitive query interfaces and read
 
 Recorders own public recording behavior. They validate command input, apply domain policies, generate event identifiers, sanitize structural metadata before size/encoding handling, assign timestamps, construct write DTOs, call domain writers/repositories, and enforce each domain's fail-open or fail-closed boundary. The five non-authoritative Recorders (`AuditTrail`, `SecuritySignals`, `BehaviorTrace`, `DiagnosticsTelemetry`, and `DeliveryOperations`) apply `MetadataSanitizer` before metadata reaches their writer boundary. `AuditTrailRecorder` also applies `UrlSanitizer::sanitizePath()` to `referrerPath` before constructing its write DTO.
 
-Writers and repositories persist already-structured DTOs only. They do not apply policy, generate event ids, normalize actor/severity values, or decide fail-open/fail-closed behavior. Storage failures are wrapped in domain-specific storage exceptions.
+Recorders replace invalid UTF-8 and cut free text to its column length in characters. An unsupported `SecuritySignals` severity is recorded as the policy fallback and a negative `DiagnosticsTelemetry` duration as null; both are reported to the fallback logger. `AuthoritativeAudit` instead rejects a risk level outside `LOW`, `MEDIUM`, `HIGH` and `CRITICAL`, and an actor type that is empty or longer than 32 characters. Its default policy, like that of `DeliveryOperations`, accepts host-defined actor types.
+
+Writers and repositories persist already-structured DTOs only. They store every date in UTC, whatever timezone the DTO carries. They do not apply policy, generate event ids, normalize actor/severity values, or decide fail-open/fail-closed behavior. Storage failures are wrapped in domain-specific storage exceptions under every PDO error mode.
 
 Query repositories read stored rows and hydrate view DTOs. They are primitive read adapters, not generic readers, report builders, controllers, or UI-grid backends.
 
@@ -179,7 +181,9 @@ The package exposes only domain-specific primitive query contracts, DTOs, and My
 - Diagnostics telemetry: `DiagnosticsTelemetryQueryInterface::find(DiagnosticsTelemetryQueryDTO $query)`, `DiagnosticsTelemetryQueryDTO`, `DiagnosticsTelemetryEventDTO`, and `DiagnosticsTelemetryQueryMysqlRepository` support actor, event key, severity, request, correlation, date-range, cursor, and limit filters. The legacy cursor `read(?DiagnosticsTelemetryCursorDTO $cursor, int $limit = 100)` method remains for backward compatibility.
 - Delivery operations: `DeliveryOperationsQueryInterface`, `DeliveryOperationsQueryDTO`, `DeliveryOperationsViewDTO`, and `DeliveryOperationsQueryMysqlRepository` support actor, target, channel, operation type, status, request, correlation, date-range, cursor, and limit filters.
 
-All primitive query repositories order results by `occurred_at DESC, id DESC`, apply descending cursor pagination with `cursorOccurredAt` and `cursorId`, safely decode JSON payload/metadata fields to arrays, return `null` for corrupt JSON, wrap read/storage failures in the domain-specific storage exception, and provide fail-safe hydration by gracefully handling invalid persisted enum-like values through sanitizing or fallback behavior rather than throwing from hydration.
+All primitive query repositories order results by `occurred_at DESC, id DESC`, apply descending cursor pagination with `cursorOccurredAt` and `cursorId`, decode JSON objects and lists to arrays, return `null` for scalar or corrupt JSON, and wrap read/storage failures in the domain-specific storage exception. Date filters and cursors are compared in UTC. A query DTO that carries only one of the two cursor values is rejected, and a limit below 1 is raised to 1.
+
+Hydration never invents a value: a row that lacks a column its schema requires raises the domain storage exception. An exception thrown by a host policy during hydration propagates unchanged.
 
 The primitive read side is designed for archiving, sequential processing, export jobs, and migration jobs.
 
@@ -353,7 +357,7 @@ $page = $query->paginate(new SecuritySignalsAdminQueryRequestDTO(
     actorType: 'admin',
     actorId: 123,
     signalType: 'login_failed',
-    severity: 'HIGH',
+    severity: 'WARNING',
     page: 1,
     perPage: 20,
     sortBy: 'occurred_at',
@@ -469,8 +473,14 @@ Every package-defined EventLogging exception implements `Maatify\EventLogging\Ex
 - `Maatify\EventLogging\DeliveryOperations\Exception\DeliveryOperationsStorageException`
 - `Maatify\EventLogging\DiagnosticsTelemetry\Exception\DiagnosticsTelemetryStorageException`
 - `Maatify\EventLogging\SecuritySignals\Exception\SecuritySignalsStorageException`
+- `Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditInvalidArgumentException`
+- `Maatify\EventLogging\AuditTrail\Exception\AuditTrailInvalidArgumentException`
+- `Maatify\EventLogging\BehaviorTrace\Exception\BehaviorTraceInvalidArgumentException`
+- `Maatify\EventLogging\DeliveryOperations\Exception\DeliveryOperationsInvalidArgumentException`
+- `Maatify\EventLogging\DiagnosticsTelemetry\Exception\DiagnosticsTelemetryInvalidArgumentException`
+- `Maatify\EventLogging\SecuritySignals\Exception\SecuritySignalsInvalidArgumentException`
 
-Hosts may catch the package marker when they intentionally need a package-wide EventLogging exception boundary. Each domain-specific exception remains the preferred narrow catch boundary. The marker does not change existing fail-open or fail-closed policies, and external `PDOException` or other propagated external throwables do not implement the marker. Existing constructors, messages, error codes, previous throwables, and failure behavior remain unchanged.
+Hosts may catch the package marker when they intentionally need a package-wide EventLogging exception boundary. Each domain-specific exception remains the preferred narrow catch boundary. The marker does not change existing fail-open or fail-closed policies, and external `PDOException` or other propagated external throwables do not implement the marker. Storage exceptions use the `MAATIFY_ERROR` code, because the failure is not necessarily a connection failure.
 
 ## 15. Fail-open and fail-closed domain boundaries
 
@@ -488,7 +498,7 @@ semantics and is not changed by this metadata policy.
 
 DTOs are immutable `final readonly` value objects where possible. Package DTOs implement `JsonSerializable` when serialization is safe, structural, and non-display-oriented.
 
-Serialization preserves stored values, formats date-time values with `DATE_ATOM`, serializes domain enum interfaces through their `value()` method, and serializes nested DTOs through their own structural serializer. DTO serialization must not add display labels, translated strings, HTML, route generation, authorization-dependent fields, or host-specific derived data.
+Serialization preserves stored values, formats date-time values as ISO 8601 with microseconds and offset (`Y-m-d\TH:i:s.uP`), serializes domain enum interfaces through their `value()` method, and serializes nested DTOs through their own structural serializer. DTO serialization must not add display labels, translated strings, HTML, route generation, authorization-dependent fields, or host-specific derived data.
 
 No current package DTO is intentionally excluded from `JsonSerializable`. If a future DTO carries a non-serializable resource, closure, stream, lazy host object, or display-oriented view model, that exception must be documented here instead of adding unsafe serialization.
 

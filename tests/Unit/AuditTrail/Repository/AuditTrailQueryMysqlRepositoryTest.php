@@ -151,6 +151,10 @@ class AuditTrailQueryMysqlRepositoryTest extends TestCase
         $mockStatement->method('fetchAll')->willReturn([
             [
                 'id' => 1,
+                'event_id' => 'evt_1',
+                'actor_type' => 'USER',
+                'event_key' => 'view',
+                'entity_type' => 'doc',
                 'metadata' => '{corrupt_json',
                 'occurred_at' => '2024-01-01 12:00:00.000000',
             ]

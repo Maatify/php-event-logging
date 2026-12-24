@@ -4,21 +4,21 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\AuthoritativeAudit\Recorder;
 
-use BackedEnum;
 use Maatify\EventLogging\AuthoritativeAudit\Command\RecordAuthoritativeAuditCommand;
 use Maatify\SharedCommon\Contracts\ClockInterface;
-use UnitEnum;
 use Maatify\EventLogging\AuthoritativeAudit\Contract\AuthoritativeAuditOutboxWriterInterface;
 use Maatify\EventLogging\AuthoritativeAudit\Contract\AuthoritativeAuditPolicyInterface;
 use Maatify\EventLogging\AuthoritativeAudit\DTO\AuthoritativeAuditOutboxWriteDTO;
 use Maatify\EventLogging\AuthoritativeAudit\Enum\AuthoritativeAuditActorTypeInterface;
 use Maatify\EventLogging\AuthoritativeAudit\Enum\AuthoritativeAuditRiskLevelEnum;
+use Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditInvalidArgumentException;
 use Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditStorageException;
 use Ramsey\Uuid\Uuid;
-use InvalidArgumentException;
 
 class AuthoritativeAuditRecorder
 {
+    private const int MAX_ACTOR_TYPE_LENGTH = 32;
+
     private readonly AuthoritativeAuditPolicyInterface $policy;
 
     public function __construct(
@@ -32,7 +32,7 @@ class AuthoritativeAuditRecorder
     /**
      * @param array<mixed> $payload
      * @throws AuthoritativeAuditStorageException
-     * @throws InvalidArgumentException
+     * @throws AuthoritativeAuditInvalidArgumentException
      */
     public function record(
         string $action,
@@ -58,16 +58,16 @@ class AuthoritativeAuditRecorder
 
     /**
      * @throws AuthoritativeAuditStorageException
-     * @throws InvalidArgumentException
+     * @throws AuthoritativeAuditInvalidArgumentException
      */
     public function recordCommand(RecordAuthoritativeAuditCommand $command): void
     {
         if (!$this->policy->validatePayload($command->payload)) {
-            throw new InvalidArgumentException('AuthoritativeAudit payload validation failed: Secrets detected or invalid content.');
+            throw new AuthoritativeAuditInvalidArgumentException('AuthoritativeAudit payload validation failed: Secrets detected or invalid content.');
         }
 
-        $riskLevelStr = $this->enumToString($command->riskLevel);
-        $normalizedActorType = $this->policy->normalizeActorType($command->actorType);
+        $riskLevelStr = $this->riskLevel($command->riskLevel);
+        $normalizedActorType = $this->actorType($command->actorType);
 
         $dto = new AuthoritativeAuditOutboxWriteDTO(
             eventId: Uuid::uuid4()->toString(),
@@ -85,27 +85,26 @@ class AuthoritativeAuditRecorder
         $this->writer->write($dto);
     }
 
-    private function enumToString(mixed $value): string
+    /** @throws AuthoritativeAuditInvalidArgumentException When the value is not a supported risk level. */
+    private function riskLevel(AuthoritativeAuditRiskLevelEnum|string $riskLevel): string
     {
-        if ($value instanceof BackedEnum) {
-            return (string) $value->value;
-        }
-        if ($value instanceof UnitEnum) {
-            return $value->name;
-        }
-        if (is_object($value) && method_exists($value, 'value')) {
-            /** @var mixed $val */
-            $val = $value->value();
-            if (is_string($val) || is_int($val)) {
-                return (string) $val;
-            }
+        if (is_string($riskLevel)) {
+            $riskLevel = AuthoritativeAuditRiskLevelEnum::tryFrom(strtoupper(trim($riskLevel)))
+                ?? throw new AuthoritativeAuditInvalidArgumentException('Authoritative audit risk level must be LOW, MEDIUM, HIGH or CRITICAL.');
         }
 
-        if (is_string($value) || is_int($value)) {
-            return (string) $value;
+        return $riskLevel->value;
+    }
+
+    /** @throws AuthoritativeAuditInvalidArgumentException When the normalized value is empty or exceeds its column. */
+    private function actorType(AuthoritativeAuditActorTypeInterface|string $actorType): string
+    {
+        $normalized = trim($this->policy->normalizeActorType($actorType));
+        if ($normalized === '' || mb_strlen($normalized, 'UTF-8') > self::MAX_ACTOR_TYPE_LENGTH) {
+            throw new AuthoritativeAuditInvalidArgumentException('Authoritative audit actor type must have 1 to 32 characters.');
         }
 
-        return '';
+        return $normalized;
     }
 
     private function truncateString(string $value, int $limit): string

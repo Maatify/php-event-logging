@@ -91,14 +91,14 @@ final class DeliveryOperationsAdminQueryDescriptorBuilderTest extends TestCase
             'completed_before' => '2023-01-04 00:00:00.000000',
             'after' => '2023-01-05 00:00:00.000000',
             'before' => '2023-01-06 00:00:00.000000',
-            'meta_path_exists_1' => '$.foo',
-            'meta_path_value_1' => '$.foo',
+            'meta_path_exists_1' => '$."foo"',
+            'meta_path_value_1' => '$."foo"',
             'meta_value_1' => '"bar"',
-            'meta_path_exists_2' => '$.baz',
-            'meta_path_value_2' => '$.baz',
+            'meta_path_exists_2' => '$."baz"',
+            'meta_path_value_2' => '$."baz"',
             'meta_value_2' => '123',
-            'meta_path_exists_3' => '$.nullval',
-            'meta_path_value_3' => '$.nullval',
+            'meta_path_exists_3' => '$."nullval"',
+            'meta_path_value_3' => '$."nullval"',
             'meta_value_3' => 'null'
         ];
 

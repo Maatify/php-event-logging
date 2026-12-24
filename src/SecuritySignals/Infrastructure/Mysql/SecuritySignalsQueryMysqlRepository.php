@@ -4,21 +4,26 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\SecuritySignals\Infrastructure\Mysql;
 
+use Maatify\EventLogging\Common\DateTimeFormat;
+use Maatify\EventLogging\Common\Mysql\StatementExecutor;
+use Maatify\EventLogging\Exception\RowHydrationException;
 use Maatify\EventLogging\SecuritySignals\Contract\SecuritySignalsQueryInterface;
 use Maatify\EventLogging\SecuritySignals\DTO\SecuritySignalsQueryDTO;
 use Maatify\EventLogging\SecuritySignals\DTO\SecuritySignalsViewDTO;
 use Maatify\EventLogging\SecuritySignals\Exception\SecuritySignalsStorageException;
 use PDO;
 use PDOException;
-use Throwable;
 
 final class SecuritySignalsQueryMysqlRepository implements SecuritySignalsQueryInterface
 {
     private const TABLE_NAME = 'maa_event_logging_security_signals';
 
-    private SecuritySignalsRowMapper $mapper;
+    private readonly SecuritySignalsRowMapper $mapper;
 
-    public function __construct(private readonly PDO $pdo) {}
+    public function __construct(private readonly PDO $pdo)
+    {
+        $this->mapper = new SecuritySignalsRowMapper();
+    }
 
     /** @return array<SecuritySignalsViewDTO> */
     public function find(SecuritySignalsQueryDTO $query): array
@@ -56,11 +61,11 @@ final class SecuritySignalsQueryMysqlRepository implements SecuritySignalsQueryI
             $params['correlation_id'] = $query->correlationId;
         }
 
-        if ($query->after !== null) { $conditions[] = 'occurred_at >= :after'; $params['after'] = $query->after->format('Y-m-d H:i:s.u'); }
-        if ($query->before !== null) { $conditions[] = 'occurred_at <= :before'; $params['before'] = $query->before->format('Y-m-d H:i:s.u'); }
+        if ($query->after !== null) { $conditions[] = 'occurred_at >= :after'; $params['after'] = DateTimeFormat::toUtcStorage($query->after); }
+        if ($query->before !== null) { $conditions[] = 'occurred_at <= :before'; $params['before'] = DateTimeFormat::toUtcStorage($query->before); }
         if ($query->cursorOccurredAt !== null && $query->cursorId !== null) {
             $conditions[] = '(occurred_at < :cursor_at_before OR (occurred_at = :cursor_at_equal AND id < :cursor_id))';
-            $cursorAt = $query->cursorOccurredAt->format('Y-m-d H:i:s.u');
+            $cursorAt = DateTimeFormat::toUtcStorage($query->cursorOccurredAt);
             $params['cursor_at_before'] = $cursorAt;
             $params['cursor_at_equal'] = $cursorAt;
             $params['cursor_id'] = $query->cursorId;
@@ -71,32 +76,19 @@ final class SecuritySignalsQueryMysqlRepository implements SecuritySignalsQueryI
         $sql = sprintf('SELECT * FROM %s %s ORDER BY occurred_at DESC, id DESC LIMIT %d', self::TABLE_NAME, $where, $limit);
 
         try {
-            $stmt = $this->pdo->prepare($sql);
-            $stmt->execute($params);
+            $stmt = StatementExecutor::execute($this->pdo, $sql, $params);
             $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
             $results = [];
             foreach ($rows as $row) {
-                if (!is_array($row)) {
-                    continue;
-                }
                 /** @var array<string, mixed> $row */
-                $results[] = $this->mapper()->map($row);
+                $results[] = $this->mapper->map($row);
             }
 
             return $results;
         } catch (PDOException $e) {
             throw new SecuritySignalsStorageException('Failed to query SecuritySignals records: ' . $e->getMessage(), 0, $e);
-        } catch (Throwable $e) {
+        } catch (RowHydrationException $e) {
             throw new SecuritySignalsStorageException('Failed to map SecuritySignals row: ' . $e->getMessage(), 0, $e);
         }
-    }
-
-    private function mapper(): SecuritySignalsRowMapper
-    {
-        if (! isset($this->mapper)) {
-            $this->mapper = new SecuritySignalsRowMapper();
-        }
-
-        return $this->mapper;
     }
 }

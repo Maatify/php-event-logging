@@ -33,7 +33,7 @@ class DiagnosticsTelemetryContextDTOTest extends TestCase
             'routeName' => 'route',
             'ipAddress' => '127.0.0.1',
             'userAgent' => 'Mozilla',
-            'occurredAt' => $date->format(DATE_ATOM),
+            'occurredAt' => $date->format("Y-m-d\\TH:i:s.uP"),
         ];
 
         $this->assertSame($expected, $dto->jsonSerialize());

@@ -77,7 +77,7 @@ final class DiagnosticsTelemetryAdminQueryMysqlRepositoryTest extends TestCase
         }
     }
 
-    public function testMapperPolicyFailureIsTranslatedToStorageExceptionAndPreservesPrevious(): void
+    public function testHostPolicyFailurePropagatesUnchanged(): void
     {
         $pdo = $this->createMock(PDO::class);
         $policy = new class implements \Maatify\EventLogging\DiagnosticsTelemetry\Contract\DiagnosticsTelemetryPolicyInterface {
@@ -101,44 +101,10 @@ final class DiagnosticsTelemetryAdminQueryMysqlRepositoryTest extends TestCase
         $method = $reflector->getMethod('mapRow');
 
         try {
-            $method->invoke($repository, ['severity' => 'INFO']);
-            $this->fail('Expected DiagnosticsTelemetryStorageException.');
-        } catch (DiagnosticsTelemetryStorageException $exception) {
-            $this->assertSame('Failed to map DiagnosticsTelemetry row: Simulated policy failure', $exception->getMessage());
-            $this->assertInstanceOf(\Exception::class, $exception->getPrevious());
-            $this->assertSame('Simulated policy failure', $exception->getPrevious()->getMessage());
-        }
-    }
-
-    public function testMapperStorageExceptionIsPropagatedUnchanged(): void
-    {
-        $pdo = $this->createMock(PDO::class);
-        $policy = new class implements \Maatify\EventLogging\DiagnosticsTelemetry\Contract\DiagnosticsTelemetryPolicyInterface {
-            public function normalizeSeverity(string|\Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface $severity): \Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface
-            {
-                throw new DiagnosticsTelemetryStorageException('Already a storage exception');
-            }
-            public function normalizeActorType(string|\Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeInterface $actorType): \Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeInterface
-            {
-                throw new DiagnosticsTelemetryStorageException('Already a storage exception');
-            }
-            public function validateMetadataSize(string $json): bool
-            {
-                return true;
-            }
-        };
-
-        $repository = new DiagnosticsTelemetryAdminQueryMysqlRepository($pdo, $policy);
-
-        $reflector = new \ReflectionClass($repository);
-        $method = $reflector->getMethod('mapRow');
-
-        try {
-            $method->invoke($repository, ['severity' => 'INFO']);
-            $this->fail('Expected DiagnosticsTelemetryStorageException.');
-        } catch (DiagnosticsTelemetryStorageException $exception) {
-            $this->assertSame('Already a storage exception', $exception->getMessage());
-            $this->assertNull($exception->getPrevious());
+            $method->invoke($repository, ['id' => 1, 'event_id' => 'evt', 'event_key' => 'boot', 'severity' => 'INFO']);
+            $this->fail('Expected the policy exception.');
+        } catch (\Exception $exception) {
+            $this->assertSame('Simulated policy failure', $exception->getMessage());
         }
     }
 }

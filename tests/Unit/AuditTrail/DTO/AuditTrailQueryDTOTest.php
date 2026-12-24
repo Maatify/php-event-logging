@@ -64,7 +64,7 @@ class AuditTrailQueryDTOTest extends TestCase
             'subjectId' => 3,
             'requestId' => 'req-1',
             'correlationId' => 'corr-1',
-            'after' => $after->format(DATE_ATOM),
+            'after' => $after->format("Y-m-d\\TH:i:s.uP"),
             'before' => null,
             'cursorOccurredAt' => null,
             'cursorId' => null,

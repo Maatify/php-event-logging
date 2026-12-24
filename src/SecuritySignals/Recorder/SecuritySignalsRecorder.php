@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\SecuritySignals\Recorder;
 
+use Maatify\EventLogging\Common\FailOpenReporter;
+use Maatify\EventLogging\Common\TextLimiter;
 use Maatify\EventLogging\SecuritySignals\Command\RecordSecuritySignalCommand;
 use Maatify\EventLogging\SecuritySignals\Contract\SecuritySignalsLoggerInterface;
 use Maatify\EventLogging\SecuritySignals\Contract\SecuritySignalsPolicyInterface;
@@ -20,14 +22,16 @@ use Throwable;
 class SecuritySignalsRecorder
 {
     private readonly SecuritySignalsPolicyInterface $policy;
+    private readonly FailOpenReporter $reporter;
 
     public function __construct(
         private readonly SecuritySignalsLoggerInterface $logger,
         private readonly ClockInterface $clock,
-        private readonly ?LoggerInterface $fallbackLogger = null,
+        ?LoggerInterface $fallbackLogger = null,
         ?SecuritySignalsPolicyInterface $policy = null
     ) {
         $this->policy = $policy ?? new SecuritySignalsDefaultPolicy();
+        $this->reporter = new FailOpenReporter($fallbackLogger);
     }
 
     /**
@@ -59,7 +63,7 @@ class SecuritySignalsRecorder
                     userAgent: $userAgent
                 ));
             } catch (Throwable $e) {
-            $this->reportFailure('SecuritySignals logging failed', [
+            $this->reporter->error('SecuritySignals logging failed', [
                 'exception' => $e->getMessage(),
             ]);
         }
@@ -70,15 +74,22 @@ class SecuritySignalsRecorder
         try {
             $normalizedActorType = $this->policy->normalizeActorType($command->actorType);
             $normalizedSeverity = $this->policy->normalizeSeverity($command->severity);
+            if (is_string($command->severity) && strtoupper($command->severity) !== $normalizedSeverity) {
+                $this->reporter->warning('SecuritySignals severity is not supported. Recording the policy fallback.', [
+                    'signal_type' => TextLimiter::limit($command->signalType, 100),
+                    'severity' => TextLimiter::limit($command->severity, 16),
+                    'recorded_severity' => $normalizedSeverity,
+                ]);
+            }
 
-            $safeSignalType = substr($command->signalType, 0, 100);
-            $safeActorType = substr($normalizedActorType, 0, 32);
-            $safeSeverity = substr($normalizedSeverity, 0, 16);
-            $safeCorrelationId = $command->correlationId ? substr($command->correlationId, 0, 36) : null;
-            $safeRequestId = $command->requestId ? substr($command->requestId, 0, 64) : null;
-            $safeRouteName = $command->routeName ? substr($command->routeName, 0, 255) : null;
-            $safeIpAddress = $command->ipAddress ? substr($command->ipAddress, 0, 45) : null;
-            $safeUserAgent = $command->userAgent ? substr($command->userAgent, 0, 512) : null;
+            $safeSignalType = TextLimiter::limit($command->signalType, 100);
+            $safeActorType = TextLimiter::limit($normalizedActorType, 32);
+            $safeSeverity = TextLimiter::limit($normalizedSeverity, 16);
+            $safeCorrelationId = TextLimiter::limitNullable($command->correlationId, 36);
+            $safeRequestId = TextLimiter::limitNullable($command->requestId, 64);
+            $safeRouteName = TextLimiter::limitNullable($command->routeName, 255);
+            $safeIpAddress = TextLimiter::limitNullable($command->ipAddress, 45);
+            $safeUserAgent = TextLimiter::limitNullable($command->userAgent, 512);
             $metadata = $command->metadata === null
                 ? null
                 : MetadataSanitizer::sanitize($command->metadata);
@@ -87,21 +98,17 @@ class SecuritySignalsRecorder
                 try {
                     $json = json_encode($metadata, JSON_THROW_ON_ERROR);
                     if (!$this->policy->validateMetadataSize($json)) {
-                        if ($this->fallbackLogger) {
-                            $this->fallbackLogger->warning('SecuritySignals metadata exceeded limit. Dropping metadata.', [
+                        $this->reporter->warning('SecuritySignals metadata exceeded limit. Dropping metadata.', [
                                 'signal_type' => $safeSignalType,
                                 'size' => strlen($json),
                             ]);
-                        }
                         $metadata = ['error' => 'Metadata dropped due to size limit'];
                     }
                 } catch (JsonException $e) {
-                    if ($this->fallbackLogger) {
-                        $this->fallbackLogger->warning('SecuritySignals metadata JSON encoding failed.', [
+                    $this->reporter->warning('SecuritySignals metadata JSON encoding failed.', [
                             'signal_type' => $safeSignalType,
                             'error' => $e->getMessage(),
                         ]);
-                    }
                     $metadata = ['error' => 'Metadata dropped due to encoding error'];
                 }
             } else {
@@ -125,26 +132,10 @@ class SecuritySignalsRecorder
 
             $this->logger->write($recordDTO);
         } catch (Throwable $e) {
-            $this->reportFailure('SecuritySignals logging failed', [
-                'signal_type' => substr($command->signalType, 0, 100),
+            $this->reporter->error('SecuritySignals logging failed', [
+                'signal_type' => TextLimiter::limit($command->signalType, 100),
                 'exception' => $e->getMessage(),
             ]);
         }
     }
-    /**
-     * @param array<string, mixed> $context
-     */
-    private function reportFailure(string $message, array $context = []): void
-    {
-        if ($this->fallbackLogger === null) {
-            return;
-        }
-
-        try {
-            $this->fallbackLogger->error($message, $context);
-        } catch (Throwable) {
-            // Fail-open logging must not throw if fallback logging fails.
-        }
-    }
-
 }

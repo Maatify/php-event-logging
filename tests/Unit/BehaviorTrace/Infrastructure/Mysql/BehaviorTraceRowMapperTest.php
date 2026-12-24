@@ -14,6 +14,14 @@ use PHPUnit\Framework\TestCase;
 
 final class BehaviorTraceRowMapperTest extends TestCase
 {
+    private const array REQUIRED = [
+        'id' => 1,
+        'event_id' => 'evt',
+        'action' => 'update',
+        'actor_type' => 'USER',
+        'occurred_at' => '2024-01-01 00:00:00',
+    ];
+
     public function testMapsFullRowAndCastsNumericIds(): void
     {
         $dto = (new BehaviorTraceRowMapper(new BehaviorTraceDefaultPolicy()))->map([
@@ -43,31 +51,10 @@ final class BehaviorTraceRowMapperTest extends TestCase
         $this->assertSame('2024-01-01 12:00:00.000000', $dto->context->occurredAt->format('Y-m-d H:i:s.u'));
     }
 
-    public function testPreservesPrimitiveFallbacksForInvalidValues(): void
-    {
-        $dto = (new BehaviorTraceRowMapper(new BehaviorTraceDefaultPolicy()))->map([
-            'id' => 'bad',
-            'actor_type' => [],
-            'actor_id' => 'bad',
-            'entity_id' => 'bad',
-            'metadata' => '{bad',
-            'occurred_at' => [],
-        ]);
-
-        $this->assertSame(0, $dto->id);
-        $this->assertSame('', $dto->eventId);
-        $this->assertSame('unknown', $dto->action);
-        $this->assertSame('ANONYMOUS', $dto->context->actorType->value());
-        $this->assertNull($dto->context->actorId);
-        $this->assertNull($dto->entityType);
-        $this->assertNull($dto->entityId);
-        $this->assertNull($dto->metadata);
-        $this->assertSame('1970-01-01 00:00:00.000000', $dto->context->occurredAt->format('Y-m-d H:i:s.u'));
-    }
-
     public function testPreservesNumericAndListMetadataShape(): void
     {
         $dto = (new BehaviorTraceRowMapper(new BehaviorTraceDefaultPolicy()))->map([
+            ...self::REQUIRED,
             'metadata' => '{"items":[{"password":"stored","visible":"value"},"second"],"values":[1,2,3]}',
         ]);
 
@@ -99,7 +86,7 @@ final class BehaviorTraceRowMapperTest extends TestCase
             }
         };
 
-        $dto = (new BehaviorTraceRowMapper($policy))->map(['occurred_at' => '2024-01-01 00:00:00']);
+        $dto = (new BehaviorTraceRowMapper($policy))->map(self::REQUIRED);
         $this->assertSame('CUSTOM', $dto->context->actorType->value());
 
         $throwingPolicy = new class implements BehaviorTracePolicyInterface {
@@ -116,6 +103,6 @@ final class BehaviorTraceRowMapperTest extends TestCase
 
         $this->expectException(Exception::class);
         $this->expectExceptionMessage('policy failed');
-        (new BehaviorTraceRowMapper($throwingPolicy))->map([]);
+        (new BehaviorTraceRowMapper($throwingPolicy))->map(self::REQUIRED);
     }
 }

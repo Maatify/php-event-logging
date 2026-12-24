@@ -27,6 +27,23 @@ The `1.0.0` entry below is a historical record of the legacy `maatify/event-logg
 - Enforced path-safe referrer sanitization in the AuditTrail domain.
 - Enforced structural metadata sanitization before persistence in the five non-authoritative domains.
 
+- Dates are stored, filtered and compared in UTC in every domain, whatever timezone the host clock or query uses.
+- DTO dates serialize as ISO 8601 with microseconds instead of `DATE_ATOM`.
+- Commands and query DTOs throw `{Domain}InvalidArgumentException` instead of the native `InvalidArgumentException`. A query DTO with only one of the two cursor values is now rejected.
+- `AuthoritativeAudit` rejects unknown risk levels and unusable actor types.
+- Hydration raises the domain storage exception for a missing required value instead of inventing one, returns JSON lists instead of `null`, and lets host policy exceptions propagate.
+- Storage exceptions use the `MAATIFY_ERROR` code instead of `DATABASE_CONNECTION_FAILED`.
+- A negative `DiagnosticsTelemetry` duration is recorded as null instead of 0, and an unsupported `SecuritySignals` severity is reported to the fallback logger.
+- `EventLoggingBindings` propagates a container failure while resolving a registered logger instead of ignoring it.
+
+### Fixed
+- Storage failures are detected under every PDO error mode, not only `ERRMODE_EXCEPTION`.
+- Text longer than its column, or with invalid UTF-8, no longer loses the event; it is cut by characters, not bytes.
+- A failing fallback logger no longer drops an event whose metadata was rejected.
+- `DeliveryOperations` metadata filters accept keys that start with a digit.
+- Limits below 1 no longer produce invalid SQL in `AuditTrail` `find()` and in both `read()` methods.
+- `UrlSanitizer::sanitize()` redacts nested keys, credentials, and URLs it cannot parse, and drops fragments.
+
 ### Removed
 - Removed superseded pagination wrapper artifacts that were not protected contracts of the legacy `maatify/event-logging` `v1.0.0` compatibility baseline.
 

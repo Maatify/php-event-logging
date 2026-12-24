@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\DiagnosticsTelemetry\Recorder;
 
+use Maatify\EventLogging\Common\FailOpenReporter;
+use Maatify\EventLogging\Common\TextLimiter;
 use Maatify\EventLogging\DiagnosticsTelemetry\Command\RecordDiagnosticsTelemetryCommand;
 use Maatify\EventLogging\DiagnosticsTelemetry\Contract\DiagnosticsTelemetryPolicyInterface;
 use Maatify\EventLogging\DiagnosticsTelemetry\Contract\DiagnosticsTelemetryLoggerInterface;
@@ -21,14 +23,16 @@ use Throwable;
 class DiagnosticsTelemetryRecorder
 {
     private readonly DiagnosticsTelemetryPolicyInterface $policy;
+    private readonly FailOpenReporter $reporter;
 
     public function __construct(
         private readonly DiagnosticsTelemetryLoggerInterface $writer,
         private readonly ClockInterface $clock,
-        private readonly ?LoggerInterface $fallbackLogger = null,
+        ?LoggerInterface $fallbackLogger = null,
         ?DiagnosticsTelemetryPolicyInterface $policy = null
     ) {
         $this->policy = $policy ?? new DiagnosticsTelemetryDefaultPolicy();
+        $this->reporter = new FailOpenReporter($fallbackLogger);
     }
 
     /**
@@ -62,7 +66,7 @@ class DiagnosticsTelemetryRecorder
                     metadata: $metadata
                 ));
             } catch (Throwable $e) {
-            $this->reportFailure('Telemetry logging failed', [
+            $this->reporter->error('Telemetry logging failed', [
                 'exception' => $e->getMessage(),
             ]);
         }
@@ -71,16 +75,20 @@ class DiagnosticsTelemetryRecorder
     public function recordCommand(RecordDiagnosticsTelemetryCommand $command): void
     {
         try {
-                $eventKey = $this->truncateString($command->eventKey, 255);
-                $correlationId = $this->truncate($command->correlationId, 36);
-                $requestId = $this->truncate($command->requestId, 64);
-                $routeName = $this->truncate($command->routeName, 255);
-                $ipAddress = $this->truncate($command->ipAddress, 45);
-                $userAgent = $this->truncate($command->userAgent, 512);
+                $eventKey = TextLimiter::limit($command->eventKey, 255);
+                $correlationId = TextLimiter::limitNullable($command->correlationId, 36);
+                $requestId = TextLimiter::limitNullable($command->requestId, 64);
+                $routeName = TextLimiter::limitNullable($command->routeName, 255);
+                $ipAddress = TextLimiter::limitNullable($command->ipAddress, 45);
+                $userAgent = TextLimiter::limitNullable($command->userAgent, 512);
                 $durationMs = $command->durationMs;
 
                 if ($durationMs !== null && $durationMs < 0) {
-                    $durationMs = 0;
+                    $this->reporter->warning('Telemetry duration is negative. Recording it as unknown.', [
+                        'event_key' => $eventKey,
+                        'duration_ms' => $durationMs,
+                    ]);
+                    $durationMs = null;
                 }
 
                 $normalizedSeverity = $this->policy->normalizeSeverity($command->severity);
@@ -93,21 +101,17 @@ class DiagnosticsTelemetryRecorder
                     try {
                         $json = json_encode($metadata, JSON_THROW_ON_ERROR);
                         if (!$this->policy->validateMetadataSize($json)) {
-                            if ($this->fallbackLogger) {
-                                $this->fallbackLogger->warning('Telemetry metadata exceeded limit. Dropping metadata.', [
+                            $this->reporter->warning('Telemetry metadata exceeded limit. Dropping metadata.', [
                                     'event_key' => $eventKey,
                                     'size' => strlen($json)
                                 ]);
-                            }
                             $metadata = ['error' => 'Metadata dropped due to size limit'];
                         }
                     } catch (JsonException $e) {
-                        if ($this->fallbackLogger) {
-                            $this->fallbackLogger->warning('Telemetry metadata JSON encoding failed.', [
+                        $this->reporter->warning('Telemetry metadata JSON encoding failed.', [
                                 'event_key' => $eventKey,
                                 'error' => $e->getMessage()
                             ]);
-                        }
                         $metadata = ['error' => 'Metadata dropped due to encoding error'];
                     }
                 }
@@ -136,56 +140,15 @@ class DiagnosticsTelemetryRecorder
                 try {
                     $this->writer->write($dto);
                 } catch (Throwable $e) {
-                    if ($this->fallbackLogger) {
-                        $this->fallbackLogger->error('Telemetry logging failed', [
+                    $this->reporter->error('Telemetry logging failed', [
                             'exception' => $e->getMessage(),
                             'event_key' => $eventKey,
                         ]);
-                    }
                 }
             } catch (Throwable $e) {
-            $this->reportFailure('Telemetry logging failed', [
+            $this->reporter->error('Telemetry logging failed', [
                 'exception' => $e->getMessage(),
             ]);
         }
     }
-
-    private function truncate(?string $value, int $limit): ?string
-    {
-        if ($value === null) {
-            return null;
-        }
-        return $this->truncateString($value, $limit);
-    }
-
-    private function truncateString(string $value, int $limit): string
-    {
-        if (function_exists('mb_strlen') && function_exists('mb_substr')) {
-            if (mb_strlen($value, 'UTF-8') > $limit) {
-                return mb_substr($value, 0, $limit, 'UTF-8');
-            }
-            return $value;
-        }
-
-        if (strlen($value) > $limit) {
-            return substr($value, 0, $limit);
-        }
-        return $value;
-    }
-    /**
-     * @param array<string, mixed> $context
-     */
-    private function reportFailure(string $message, array $context = []): void
-    {
-        if ($this->fallbackLogger === null) {
-            return;
-        }
-
-        try {
-            $this->fallbackLogger->error($message, $context);
-        } catch (Throwable) {
-            // Fail-open logging must not throw if fallback logging fails.
-        }
-    }
-
 }

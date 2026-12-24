@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\BehaviorTrace\DTO;
 
 use DateTimeImmutable;
+use Maatify\EventLogging\Common\DateTimeFormat;
 use JsonSerializable;
 use Maatify\EventLogging\BehaviorTrace\Exception\BehaviorTraceAdminQueryInvalidArgumentException;
 
@@ -145,8 +146,8 @@ final readonly class BehaviorTraceAdminQueryRequestDTO implements JsonSerializab
             'entityId' => $this->entityId,
             'requestId' => $this->requestId,
             'correlationId' => $this->correlationId,
-            'after' => $this->after?->format(DATE_ATOM),
-            'before' => $this->before?->format(DATE_ATOM),
+            'after' => $this->after?->format(DateTimeFormat::SERIALIZED),
+            'before' => $this->before?->format(DateTimeFormat::SERIALIZED),
             'page' => $this->page,
             'perPage' => $this->perPage,
             'sortBy' => $this->sortBy,

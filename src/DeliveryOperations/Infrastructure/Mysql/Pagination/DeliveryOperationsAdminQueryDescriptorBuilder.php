@@ -147,8 +147,9 @@ final class DeliveryOperationsAdminQueryDescriptorBuilder
                 $valParam = 'meta_value_' . $i;
 
                 $conditions[] = "JSON_CONTAINS_PATH(metadata, 'one', :{$pathExistsParam}) = 1 AND JSON_CONTAINS(metadata, :{$valParam}, :{$pathValueParam}) = 1";
-                $params[$pathExistsParam] = $path;
-                $params[$pathValueParam] = $path;
+                $mysqlPath = self::quotePath($path);
+                $params[$pathExistsParam] = $mysqlPath;
+                $params[$pathValueParam] = $mysqlPath;
                 $params[$valParam] = json_encode($value, \JSON_THROW_ON_ERROR);
                 $i++;
             }
@@ -188,5 +189,13 @@ final class DeliveryOperationsAdminQueryDescriptorBuilder
             'whereSql' => $whereSql,
             'params' => $params
         ];
+    }
+
+    /**
+     * Quotes each key of a path already validated by the request, since MySQL rejects an unquoted key that starts with a digit.
+     */
+    private static function quotePath(string $path): string
+    {
+        return (string) preg_replace('/\.(\w+)/', '."$1"', $path);
     }
 }

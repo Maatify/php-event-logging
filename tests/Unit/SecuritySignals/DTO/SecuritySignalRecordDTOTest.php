@@ -40,7 +40,7 @@ class SecuritySignalRecordDTOTest extends TestCase
             'ipAddress' => '127.0.0.1',
             'userAgent' => 'Mozilla',
             'metadata' => ['foo' => 'bar'],
-            'occurredAt' => $date->format(DATE_ATOM),
+            'occurredAt' => $date->format("Y-m-d\\TH:i:s.uP"),
         ];
 
         $this->assertSame($expected, $dto->jsonSerialize());

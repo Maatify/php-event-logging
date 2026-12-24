@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\BehaviorTrace\Infrastructure\Mysql;
 
+use Maatify\EventLogging\Exception\RowHydrationException;
 use Maatify\EventLogging\BehaviorTrace\Contract\BehaviorTraceAdminQueryInterface;
 use Maatify\EventLogging\BehaviorTrace\Contract\BehaviorTracePolicyInterface;
 use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceAdminPageResultDTO;
@@ -100,7 +101,7 @@ final class BehaviorTraceAdminQueryMysqlRepository implements BehaviorTraceAdmin
     {
         try {
             return $this->mapper->map($row);
-        } catch (\Exception $exception) {
+        } catch (RowHydrationException $exception) {
             throw new BehaviorTraceStorageException(
                 message: 'Failed to map BehaviorTrace row: '
                     . $exception->getMessage(),

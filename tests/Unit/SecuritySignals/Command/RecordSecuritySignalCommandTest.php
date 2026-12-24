@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\Tests\Unit\SecuritySignals\Command;
 
-use InvalidArgumentException;
+use Maatify\EventLogging\SecuritySignals\Exception\SecuritySignalsInvalidArgumentException;
 use Maatify\EventLogging\SecuritySignals\Command\RecordSecuritySignalCommand;
 use Maatify\EventLogging\SecuritySignals\Enum\SecuritySignalActorTypeEnum;
 use Maatify\EventLogging\SecuritySignals\Enum\SecuritySignalSeverityEnum;
@@ -69,7 +69,7 @@ class RecordSecuritySignalCommandTest extends TestCase
 
     public function testThrowsOnEmptySignalType(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(SecuritySignalsInvalidArgumentException::class);
         $this->expectExceptionMessage('Security signal type must not be empty.');
 
         new RecordSecuritySignalCommand(
@@ -82,7 +82,7 @@ class RecordSecuritySignalCommandTest extends TestCase
 
     public function testThrowsOnInvalidActorId(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(SecuritySignalsInvalidArgumentException::class);
         $this->expectExceptionMessage('Security signal actor id must be a positive integer when provided.');
 
         new RecordSecuritySignalCommand(

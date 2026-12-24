@@ -67,7 +67,7 @@ $page = $query->paginate(new SecuritySignalsAdminQueryRequestDTO(
     actorType: 'admin',
     actorId: 123,
     signalType: 'login_failed',
-    severity: 'HIGH',
+    severity: 'WARNING',
     page: 1,
     perPage: 20,
     sortBy: 'occurred_at',

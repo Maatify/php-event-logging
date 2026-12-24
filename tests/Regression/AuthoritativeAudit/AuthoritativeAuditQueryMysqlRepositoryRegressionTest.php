@@ -138,15 +138,15 @@ final class AuthoritativeAuditQueryMysqlRepositoryRegressionTest extends TestCas
         );
 
         $expectedFullSerialized = [
-            'after' => '2023-01-01T10:00:00+00:00',
-            'before' => '2023-01-01T10:00:00+00:00',
+            'after' => '2023-01-01T10:00:00.123456+00:00',
+            'before' => '2023-01-01T10:00:00.123456+00:00',
             'actorType' => 'sys',
             'actorId' => 42,
             'targetType' => 'file',
             'targetId' => 100,
             'action' => 'update',
             'correlationId' => 'corr-1',
-            'cursorOccurredAt' => '2023-01-01T10:00:00+00:00',
+            'cursorOccurredAt' => '2023-01-01T10:00:00.123456+00:00',
             'cursorId' => 99,
             'limit' => 10,
         ];
@@ -214,7 +214,7 @@ final class AuthoritativeAuditQueryMysqlRepositoryRegressionTest extends TestCas
             'userAgent' => 'agent',
             'correlationId' => 'corr-1',
             'changes' => ['foo' => 'bar'],
-            'occurredAt' => '2023-01-01T10:00:00+00:00',
+            'occurredAt' => '2023-01-01T10:00:00.123456+00:00',
         ];
         $this->assertSame($expectedViewSerialized, $viewDto->jsonSerialize());
     }
@@ -276,30 +276,6 @@ final class AuthoritativeAuditQueryMysqlRepositoryRegressionTest extends TestCas
         /** @var \Maatify\EventLogging\Tests\Support\FakeStatement $stmtClampNegative */
         $stmtClampNegative = $stmtClampNegativeRaw;
         $this->assertStringContainsString('LIMIT 1', $stmtClampNegative->queryString);
-
-        // Missing component means no cursor predicate - ID only
-        $pdo->lastStatement = null;
-        $queryMissingDate = new AuthoritativeAuditQueryDTO(cursorId: 42);
-        $repository->find($queryMissingDate);
-
-        /** @var \Maatify\EventLogging\Tests\Support\FakeStatement|null $stmtMissingDateRaw */
-        $stmtMissingDateRaw = $pdo->lastStatement;
-        $this->assertNotNull($stmtMissingDateRaw);
-        /** @var \Maatify\EventLogging\Tests\Support\FakeStatement $stmtMissingDate */
-        $stmtMissingDate = $stmtMissingDateRaw;
-        $this->assertStringNotContainsString('cursor_at_before', $stmtMissingDate->queryString);
-
-        // Missing component means no cursor predicate - Date only
-        $pdo->lastStatement = null;
-        $queryMissingId = new AuthoritativeAuditQueryDTO(cursorOccurredAt: $cursorTime);
-        $repository->find($queryMissingId);
-
-        /** @var \Maatify\EventLogging\Tests\Support\FakeStatement|null $stmtMissingIdRaw */
-        $stmtMissingIdRaw = $pdo->lastStatement;
-        $this->assertNotNull($stmtMissingIdRaw);
-        /** @var \Maatify\EventLogging\Tests\Support\FakeStatement $stmtMissingId */
-        $stmtMissingId = $stmtMissingIdRaw;
-        $this->assertStringNotContainsString('cursor_at_before', $stmtMissingId->queryString);
     }
 
     public function testPrimitiveFiltersRemainStable(): void
@@ -409,129 +385,6 @@ final class AuthoritativeAuditQueryMysqlRepositoryRegressionTest extends TestCas
         $this->assertStringContainsString('WHERE actor_id = :actor_id AND target_id = :target_id', $stmtIndependent->queryString);
     }
 
-    public function testHydrationRemainsStable(): void
-    {
-        $pdo = new class extends FakePdo {
-            /** @var array<int, mixed> */
-            public array $results = [];
-            public function prepare(string $query, array $options = []): \PDOStatement {
-                /** @var \Maatify\EventLogging\Tests\Support\FakeStatement $stmt */
-                $stmt = parent::prepare($query, $options);
-                $stmt->fetchResults = $this->results;
-                return $stmt;
-            }
-        };
-        $pdo->results = [
-            [
-                'id' => '123', // numeric string
-                'event_id' => 'uuid-1',
-                'actor_type' => 'sys',
-                'actor_id' => '42',
-                'action' => 'update',
-                'target_type' => 'file',
-                'target_id' => 100, // integer
-                'ip_address' => '127.0.0.1',
-                'user_agent' => 'test-agent',
-                'correlation_id' => 'corr-1',
-                'changes' => '{"foo": "bar"}', // valid associative JSON
-                'occurred_at' => '2023-01-01 10:00:00.123456',
-            ],
-            false, // Non-array row is skipped
-            'not-an-array', // Non-array row is skipped
-            [
-                'id' => 'not-numeric',
-                'event_id' => 123, // wrong type
-                'actor_type' => null, // missing/null
-                'actor_id' => null,
-                'action' => null,
-                'target_type' => null,
-                'target_id' => null,
-                'ip_address' => null,
-                'user_agent' => null,
-                'correlation_id' => null,
-                'changes' => null,
-                'occurred_at' => null,
-            ],
-            [
-                'id' => '2',
-                'changes' => '{}', // empty object
-            ],
-            [
-                'id' => '3',
-                'changes' => 'not-json', // malformed
-            ],
-            [
-                'id' => '4',
-                'changes' => '"scalar"', // scalar
-            ],
-            [
-                'id' => '5',
-                'changes' => '[1, 2, 3]', // numeric key
-            ],
-            [
-                'id' => '6',
-                'changes' => '{"0": "a", "foo": "bar"}', // mixed key
-            ],
-            [
-                'id' => '7',
-                'changes' => 123, // not string
-            ],
-            [
-                'id' => '8',
-                'changes' => '', // empty string
-            ],
-            [
-                'id' => '9', // missing
-            ]
-        ];
-
-        $repository = new AuthoritativeAuditQueryMysqlRepository($pdo);
-        $results = $repository->find(new AuthoritativeAuditQueryDTO());
-
-        $this->assertCount(10, $results); // 12 rows returned, 2 skipped
-
-        $validDto = $results[0];
-        $this->assertSame(123, $validDto->id);
-        $this->assertSame('uuid-1', $validDto->eventId);
-        $this->assertSame('sys', $validDto->actorType);
-        $this->assertSame(42, $validDto->actorId);
-        $this->assertSame('update', $validDto->action);
-        $this->assertSame('file', $validDto->targetType);
-        $this->assertSame(100, $validDto->targetId);
-        $this->assertSame('127.0.0.1', $validDto->ipAddress);
-        $this->assertSame('test-agent', $validDto->userAgent);
-        $this->assertSame('corr-1', $validDto->correlationId);
-        $this->assertSame(['foo' => 'bar'], $validDto->changes);
-        $this->assertSame('2023-01-01 10:00:00.123456', $validDto->occurredAt->format('Y-m-d H:i:s.u'));
-        $this->assertSame('UTC', $validDto->occurredAt->getTimezone()->getName());
-
-        $fallbackDto = $results[1];
-        $this->assertSame(0, $fallbackDto->id);
-        $this->assertSame('', $fallbackDto->eventId);
-        $this->assertNull($fallbackDto->actorType);
-        $this->assertNull($fallbackDto->actorId);
-        $this->assertSame('', $fallbackDto->action);
-        $this->assertNull($fallbackDto->targetType);
-        $this->assertNull($fallbackDto->targetId);
-        $this->assertNull($fallbackDto->ipAddress);
-        $this->assertNull($fallbackDto->userAgent);
-        $this->assertNull($fallbackDto->correlationId);
-        $this->assertNull($fallbackDto->changes);
-        $this->assertSame('1970-01-01 00:00:00.000000', $fallbackDto->occurredAt->format('Y-m-d H:i:s.u'));
-        $this->assertSame('UTC', $fallbackDto->occurredAt->getTimezone()->getName());
-
-        $this->assertSame([], $results[2]->changes);
-        $this->assertNull($results[3]->changes);
-        $this->assertNull($results[4]->changes);
-        $this->assertNull($results[5]->changes);
-        $this->assertNull($results[6]->changes);
-        $this->assertNull($results[7]->changes);
-        $this->assertSame(8, $results[8]->id);
-        $this->assertNull($results[8]->changes);
-        $this->assertSame(9, $results[9]->id);
-        $this->assertNull($results[9]->changes);
-    }
-
     public function testExceptionsRemainStableForPdoFailure(): void
     {
         $pdo = new ThrowingPdo(); // fake PDO internally throws new PDOException('Simulated PDO connection/prepare error');
@@ -580,13 +433,13 @@ final class AuthoritativeAuditQueryMysqlRepositoryRegressionTest extends TestCas
         };
 
         $pdo->results = [
-            ['occurred_at' => 'invalid-date']
+            ['id' => 1, 'event_id' => 'evt', 'actor_type' => 'USER', 'action' => 'update', 'target_type' => 'doc', 'occurred_at' => 'invalid-date']
         ];
 
         $repository = new AuthoritativeAuditQueryMysqlRepository($pdo);
 
         $this->expectException(AuthoritativeAuditStorageException::class);
-        $this->expectExceptionMessage('Failed to map AuthoritativeAudit row: Failed to parse time string (invalid-date)');
+        $this->expectExceptionMessage('Failed to map AuthoritativeAudit row: Column "occurred_at" is missing or invalid.');
 
         try {
             $repository->find(new AuthoritativeAuditQueryDTO());

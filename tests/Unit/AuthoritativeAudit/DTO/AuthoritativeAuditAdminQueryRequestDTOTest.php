@@ -300,8 +300,8 @@ final class AuthoritativeAuditAdminQueryRequestDTOTest extends TestCase
         $this->assertSame(2, $serialized['targetId']);
         $this->assertSame('delete', $serialized['action']);
         $this->assertSame('corr-1', $serialized['correlationId']);
-        $this->assertSame($after->format(\DATE_ATOM), $serialized['after']);
-        $this->assertSame($before->format(\DATE_ATOM), $serialized['before']);
+        $this->assertSame($after->format("Y-m-d\\TH:i:s.uP"), $serialized['after']);
+        $this->assertSame($before->format("Y-m-d\\TH:i:s.uP"), $serialized['before']);
         $this->assertSame(1, $serialized['page']);
         $this->assertSame(25, $serialized['perPage']);
         $this->assertSame('occurred_at', $serialized['sortBy']);

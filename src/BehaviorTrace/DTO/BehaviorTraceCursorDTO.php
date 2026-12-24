@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\BehaviorTrace\DTO;
 
 use DateTimeImmutable;
+use Maatify\EventLogging\Common\DateTimeFormat;
 
 final readonly class BehaviorTraceCursorDTO implements \JsonSerializable
 {
@@ -19,7 +20,7 @@ final readonly class BehaviorTraceCursorDTO implements \JsonSerializable
     public function jsonSerialize(): mixed
     {
         return [
-            'lastOccurredAt' => $this->lastOccurredAt->format(DATE_ATOM),
+            'lastOccurredAt' => $this->lastOccurredAt->format(DateTimeFormat::SERIALIZED),
             'lastId' => $this->lastId,
         ];
     }

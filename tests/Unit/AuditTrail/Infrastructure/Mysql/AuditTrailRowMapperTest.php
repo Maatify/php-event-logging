@@ -40,24 +40,4 @@ final class AuditTrailRowMapperTest extends TestCase
         $this->assertSame(['ok' => true], $dto->metadata);
         $this->assertSame('2024-01-01 12:00:00.000000', $dto->occurredAt->format('Y-m-d H:i:s.u'));
     }
-
-    public function testPreservesPrimitiveFallbacksForInvalidValues(): void
-    {
-        $dto = (new AuditTrailRowMapper())->map([
-            'id' => 'bad',
-            'actor_id' => 'bad',
-            'entity_id' => null,
-            'subject_id' => 'bad',
-            'metadata' => '{bad',
-            'occurred_at' => [],
-        ]);
-
-        $this->assertSame(0, $dto->id);
-        $this->assertSame('', $dto->eventId);
-        $this->assertSame('', $dto->actorType);
-        $this->assertNull($dto->actorId);
-        $this->assertNull($dto->entityId);
-        $this->assertNull($dto->subjectId);
-        $this->assertNull($dto->metadata);
-    }
 }

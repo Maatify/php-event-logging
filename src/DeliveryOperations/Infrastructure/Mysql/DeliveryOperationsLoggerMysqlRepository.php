@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\DeliveryOperations\Infrastructure\Mysql;
 
-use DateTimeZone;
+use Maatify\EventLogging\Common\DateTimeFormat;
+use Maatify\EventLogging\Common\Mysql\StatementExecutor;
 use Maatify\EventLogging\DeliveryOperations\Contract\DeliveryOperationsLoggerInterface;
 use Maatify\EventLogging\DeliveryOperations\DTO\DeliveryOperationRecordDTO;
 use Maatify\EventLogging\DeliveryOperations\Exception\DeliveryOperationsStorageException;
@@ -66,15 +67,13 @@ class DeliveryOperationsLoggerMysqlRepository implements DeliveryOperationsLogge
         SQL;
 
         try {
-            $stmt = $this->pdo->prepare($sql);
-
             $metadataJson = $dto->metadata ? json_encode($dto->metadata, JSON_THROW_ON_ERROR) : '{}';
 
             $occurredAt = $this->formatDate($dto->occurredAt);
             $scheduledAt = $this->formatDate($dto->scheduledAt);
             $completedAt = $this->formatDate($dto->completedAt);
 
-            $stmt->execute([
+            StatementExecutor::execute($this->pdo, $sql, [
                 ':event_id' => $dto->eventId,
                 ':channel' => $dto->channel,
                 ':operation_type' => $dto->operationType,
@@ -107,6 +106,6 @@ class DeliveryOperationsLoggerMysqlRepository implements DeliveryOperationsLogge
         if ($date === null) {
             return null;
         }
-        return $date->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s.u');
+        return DateTimeFormat::toUtcStorage($date);
     }
 }

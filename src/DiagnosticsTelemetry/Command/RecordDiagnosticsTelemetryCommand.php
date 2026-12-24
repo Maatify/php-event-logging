@@ -6,7 +6,7 @@ namespace Maatify\EventLogging\DiagnosticsTelemetry\Command;
 
 use Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeInterface;
 use Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface;
-use InvalidArgumentException;
+use Maatify\EventLogging\DiagnosticsTelemetry\Exception\DiagnosticsTelemetryInvalidArgumentException;
 
 final readonly class RecordDiagnosticsTelemetryCommand
 {
@@ -27,10 +27,10 @@ final readonly class RecordDiagnosticsTelemetryCommand
         public ?array $metadata = null
     ) {
         if (trim($this->eventKey) === '') {
-            throw new InvalidArgumentException('Diagnostics telemetry event key must not be empty.');
+            throw new DiagnosticsTelemetryInvalidArgumentException('Diagnostics telemetry event key must not be empty.');
         }
         if ($this->actorId !== null && $this->actorId < 1) {
-            throw new InvalidArgumentException('Diagnostics telemetry actor id must be a positive integer when provided.');
+            throw new DiagnosticsTelemetryInvalidArgumentException('Diagnostics telemetry actor id must be a positive integer when provided.');
         }
     }
 }

@@ -154,39 +154,6 @@ final class DeliveryOperationsAdminQueryRegressionGateTest extends TestCase
         $repository->find($dto);
     }
 
-    public function testPrimitiveCursorRequiresBothParts(): void
-    {
-        $repository = new DeliveryOperationsQueryMysqlRepository($this->pdo);
-
-        $this->pdo->expects($this->exactly(2))
-            ->method('prepare')
-            ->willReturnCallback(function (string $sql) {
-                $this->assertStringNotContainsString(':cursor_at', $sql);
-                $this->assertStringNotContainsString(':cursor_id', $sql);
-                return $this->statement;
-            });
-
-        $this->statement->expects($this->exactly(2))
-            ->method('execute')
-            ->willReturnCallback(function (array $params) {
-                $this->assertArrayNotHasKey('cursor_at', $params);
-                $this->assertArrayNotHasKey('cursor_id', $params);
-                return true;
-            });
-
-        $this->statement->method('fetchAll')->willReturn([]);
-
-        $repository->find(new DeliveryOperationsQueryDTO(
-            cursorOccurredAt: new DateTimeImmutable('2023-01-01', new DateTimeZone('UTC')),
-            cursorId: null
-        ));
-
-        $repository->find(new DeliveryOperationsQueryDTO(
-            cursorOccurredAt: null,
-            cursorId: 1
-        ));
-    }
-
     public function testPrimitiveOrderIsOccuredAtDescIdDesc(): void
     {
         $this->pdo->expects($this->once())
@@ -293,7 +260,7 @@ final class DeliveryOperationsAdminQueryRegressionGateTest extends TestCase
         $this->statement->method('fetchAll')->willReturn([
             [
                 'id' => '1', 'event_id' => 'e', 'channel' => 'c', 'operation_type' => 'o',
-                'status' => 's', 'occurred_at' => '2023-01-01 00:00:00.000000',
+                'status' => 's', 'attempt_no' => 0, 'occurred_at' => '2023-01-01 00:00:00.000000',
                 'metadata' => '{"foo": "bar"}',
             ]
         ]);
@@ -310,7 +277,7 @@ final class DeliveryOperationsAdminQueryRegressionGateTest extends TestCase
         $this->statement->method('fetchAll')->willReturn([
             [
                 'id' => '1', 'event_id' => 'e', 'channel' => 'c', 'operation_type' => 'o',
-                'status' => 's', 'occurred_at' => '2023-01-01 00:00:00.000000',
+                'status' => 's', 'attempt_no' => 0, 'occurred_at' => '2023-01-01 00:00:00.000000',
                 'metadata' => '{}',
             ]
         ]);
@@ -320,107 +287,6 @@ final class DeliveryOperationsAdminQueryRegressionGateTest extends TestCase
         $this->assertSame([], $results[0]->metadata);
     }
 
-    public function testHydrationMalformedJsonToNull(): void
-    {
-        $this->pdo->method('prepare')->willReturn($this->statement);
-        $this->statement->method('execute')->willReturn(true);
-        $this->statement->method('fetchAll')->willReturn([
-            [
-                'id' => '1', 'event_id' => 'e', 'channel' => 'c', 'operation_type' => 'o',
-                'status' => 's', 'occurred_at' => '2023-01-01 00:00:00.000000',
-                'metadata' => 'not-json',
-            ]
-        ]);
-
-        $repository = new DeliveryOperationsQueryMysqlRepository($this->pdo);
-        $results = $repository->find(new DeliveryOperationsQueryDTO());
-        $this->assertNull($results[0]->metadata);
-    }
-
-    public function testHydrationScalarJsonToNull(): void
-    {
-        $this->pdo->method('prepare')->willReturn($this->statement);
-        $this->statement->method('execute')->willReturn(true);
-        $this->statement->method('fetchAll')->willReturn([
-            [
-                'id' => '1', 'event_id' => 'e', 'channel' => 'c', 'operation_type' => 'o',
-                'status' => 's', 'occurred_at' => '2023-01-01 00:00:00.000000',
-                'metadata' => '"string"',
-            ]
-        ]);
-
-        $repository = new DeliveryOperationsQueryMysqlRepository($this->pdo);
-        $results = $repository->find(new DeliveryOperationsQueryDTO());
-        $this->assertNull($results[0]->metadata);
-    }
-
-    public function testHydrationNumericKeyObjectToNull(): void
-    {
-        $this->pdo->method('prepare')->willReturn($this->statement);
-        $this->statement->method('execute')->willReturn(true);
-        $this->statement->method('fetchAll')->willReturn([
-            [
-                'id' => '1', 'event_id' => 'e', 'channel' => 'c', 'operation_type' => 'o',
-                'status' => 's', 'occurred_at' => '2023-01-01 00:00:00.000000',
-                'metadata' => '{"1": "value"}',
-            ]
-        ]);
-
-        $repository = new DeliveryOperationsQueryMysqlRepository($this->pdo);
-        $results = $repository->find(new DeliveryOperationsQueryDTO());
-        $this->assertNull($results[0]->metadata);
-    }
-
-    public function testHydrationMixedKeyObjectToNull(): void
-    {
-        $this->pdo->method('prepare')->willReturn($this->statement);
-        $this->statement->method('execute')->willReturn(true);
-        $this->statement->method('fetchAll')->willReturn([
-            [
-                'id' => '1', 'event_id' => 'e', 'channel' => 'c', 'operation_type' => 'o',
-                'status' => 's', 'occurred_at' => '2023-01-01 00:00:00.000000',
-                'metadata' => '{"foo": "bar", "1": "baz"}',
-            ]
-        ]);
-
-        $repository = new DeliveryOperationsQueryMysqlRepository($this->pdo);
-        $results = $repository->find(new DeliveryOperationsQueryDTO());
-        $this->assertNull($results[0]->metadata);
-    }
-
-    public function testHydrationNonEmptyListToNull(): void
-    {
-        $this->pdo->method('prepare')->willReturn($this->statement);
-        $this->statement->method('execute')->willReturn(true);
-        $this->statement->method('fetchAll')->willReturn([
-            [
-                'id' => '1', 'event_id' => 'e', 'channel' => 'c', 'operation_type' => 'o',
-                'status' => 's', 'occurred_at' => '2023-01-01 00:00:00.000000',
-                'metadata' => '[1, 2, 3]',
-            ]
-        ]);
-
-        $repository = new DeliveryOperationsQueryMysqlRepository($this->pdo);
-        $results = $repository->find(new DeliveryOperationsQueryDTO());
-        $this->assertNull($results[0]->metadata);
-    }
-
-    public function testHydrationMissingOccurredAtProducesEpochUtc(): void
-    {
-        $this->pdo->method('prepare')->willReturn($this->statement);
-        $this->statement->method('execute')->willReturn(true);
-        $this->statement->method('fetchAll')->willReturn([
-            [
-                'id' => '1', 'event_id' => 'e', 'channel' => 'c', 'operation_type' => 'o',
-                'status' => 's',
-            ]
-        ]);
-
-        $repository = new DeliveryOperationsQueryMysqlRepository($this->pdo);
-        $results = $repository->find(new DeliveryOperationsQueryDTO());
-        $this->assertSame('1970-01-01T00:00:00+00:00', $results[0]->occurredAt->format(\DATE_ATOM));
-    }
-
     public function testHydrationNullOptionalFieldsPreserveNull(): void
     {
         $this->pdo->method('prepare')->willReturn($this->statement);
@@ -428,7 +294,7 @@ final class DeliveryOperationsAdminQueryRegressionGateTest extends TestCase
         $this->statement->method('fetchAll')->willReturn([
             [
                 'id' => '1', 'event_id' => 'e', 'channel' => 'c', 'operation_type' => 'o',
-                'status' => 's', 'occurred_at' => '2023-01-01 00:00:00.000000',
+                'status' => 's', 'attempt_no' => 0, 'occurred_at' => '2023-01-01 00:00:00.000000',
                 'actor_type' => null, 'actor_id' => null, 'target_type' => null, 'target_id' => null,
                 'scheduled_at' => null, 'completed_at' => null, 'correlation_id' => null,
                 'request_id' => null, 'provider' => null, 'provider_message_id' => null,

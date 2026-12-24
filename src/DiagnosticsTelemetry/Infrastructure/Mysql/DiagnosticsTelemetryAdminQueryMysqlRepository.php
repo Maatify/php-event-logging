@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\DiagnosticsTelemetry\Infrastructure\Mysql;
 
+use Maatify\EventLogging\Exception\RowHydrationException;
 use Maatify\EventLogging\DiagnosticsTelemetry\Contract\DiagnosticsTelemetryAdminQueryInterface;
 use Maatify\EventLogging\DiagnosticsTelemetry\Contract\DiagnosticsTelemetryPolicyInterface;
 use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryAdminPageResultDTO;
@@ -23,7 +24,6 @@ use Maatify\PhpPersistence\Pagination\Enum\SortDirectionEnum;
 use Maatify\PhpPersistence\Pagination\ValueObject\SortWhitelist;
 use PDO;
 use PDOException;
-use Throwable;
 
 final class DiagnosticsTelemetryAdminQueryMysqlRepository implements DiagnosticsTelemetryAdminQueryInterface
 {
@@ -103,9 +103,7 @@ final class DiagnosticsTelemetryAdminQueryMysqlRepository implements Diagnostics
     {
         try {
             return $this->mapper->map($row);
-        } catch (DiagnosticsTelemetryStorageException $exception) {
-            throw $exception;
-        } catch (Throwable $exception) {
+        } catch (RowHydrationException $exception) {
             throw new DiagnosticsTelemetryStorageException('Failed to map DiagnosticsTelemetry row: ' . $exception->getMessage(), 0, $exception);
         }
     }

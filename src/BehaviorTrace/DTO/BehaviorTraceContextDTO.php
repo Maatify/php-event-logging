@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\BehaviorTrace\DTO;
 
 use Maatify\EventLogging\BehaviorTrace\Enum\BehaviorTraceActorTypeInterface;
+use Maatify\EventLogging\Common\DateTimeFormat;
 use DateTimeImmutable;
 
 final readonly class BehaviorTraceContextDTO implements \JsonSerializable
@@ -33,7 +34,7 @@ final readonly class BehaviorTraceContextDTO implements \JsonSerializable
             'routeName' => $this->routeName,
             'ipAddress' => $this->ipAddress,
             'userAgent' => $this->userAgent,
-            'occurredAt' => $this->occurredAt->format(DATE_ATOM),
+            'occurredAt' => $this->occurredAt->format(DateTimeFormat::SERIALIZED),
         ];
     }
 
