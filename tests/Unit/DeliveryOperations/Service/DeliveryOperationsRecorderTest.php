@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\Tests\Unit\DeliveryOperations\Service;
 
 use DateTimeImmutable;
-use Maatify\EventLogging\DeliveryOperations\Repository\DeliveryOperationsLoggerInterface;
+use Maatify\EventLogging\DeliveryOperations\Repository\DeliveryOperationsWriterInterface;
 use Maatify\EventLogging\DeliveryOperations\DTO\DeliveryOperationRecordDTO;
 use Maatify\EventLogging\DeliveryOperations\Enum\DeliveryChannelEnum;
 use Maatify\EventLogging\DeliveryOperations\Enum\DeliveryOperationTypeEnum;
@@ -22,12 +22,12 @@ final class DeliveryOperationsRecorderTest extends TestCase
     public function testRecordCommandSuccessfulPath(): void
     {
         $clock = new FixedClock();
-        $writer = $this->createMock(DeliveryOperationsLoggerInterface::class);
+        $writer = $this->createMock(DeliveryOperationsWriterInterface::class);
         $spyLogger = new SpyLogger();
         $scheduledAt = new DateTimeImmutable('2023-01-01T10:00:00Z');
 
         $writer->expects($this->once())
-            ->method('log')
+            ->method('write')
             ->with($this->callback(function (DeliveryOperationRecordDTO $dto) use ($clock, $scheduledAt) {
                 return $dto->channel === 'EMAIL'
                     && $dto->operationType === 'NOTIFICATION'
@@ -59,12 +59,12 @@ final class DeliveryOperationsRecorderTest extends TestCase
     public function testRecordSuccessfulPath(): void
     {
         $clock = new FixedClock();
-        $writer = $this->createMock(DeliveryOperationsLoggerInterface::class);
+        $writer = $this->createMock(DeliveryOperationsWriterInterface::class);
         $spyLogger = new SpyLogger();
         $scheduledAt = new DateTimeImmutable('2023-01-01T10:00:00Z');
 
         $writer->expects($this->once())
-            ->method('log')
+            ->method('write')
             ->with($this->callback(function (DeliveryOperationRecordDTO $dto) use ($clock, $scheduledAt) {
                 return $dto->channel === 'EMAIL'
                     && $dto->operationType === 'NOTIFICATION'
@@ -94,14 +94,14 @@ final class DeliveryOperationsRecorderTest extends TestCase
     public function testSanitizesMetadataBeforeWriterBoundary(): void
     {
         $clock = new FixedClock();
-        $writer = $this->createMock(DeliveryOperationsLoggerInterface::class);
+        $writer = $this->createMock(DeliveryOperationsWriterInterface::class);
         $metadata = [
             'visible' => 'value',
             'provider' => ['secret_key' => 'secret123', 'retry' => 1],
         ];
 
         $writer->expects($this->once())
-            ->method('log')
+            ->method('write')
             ->with($this->callback(function (DeliveryOperationRecordDTO $dto): bool {
                 return $dto->metadata === [
                     'visible' => 'value',
@@ -122,10 +122,10 @@ final class DeliveryOperationsRecorderTest extends TestCase
     public function testFailOpenOnStorageFailure(): void
     {
         $clock = new FixedClock();
-        $writer = $this->createMock(DeliveryOperationsLoggerInterface::class);
+        $writer = $this->createMock(DeliveryOperationsWriterInterface::class);
         $spyLogger = new SpyLogger();
 
-        $writer->method('log')->willThrowException(new RuntimeException('Storage failed'));
+        $writer->method('write')->willThrowException(new RuntimeException('Storage failed'));
 
         $recorder = new DeliveryOperationsRecorder($writer, $clock, $spyLogger);
 
@@ -143,10 +143,10 @@ final class DeliveryOperationsRecorderTest extends TestCase
     public function testFallbackLoggerThrowingDoesNotLeakException(): void
     {
         $clock = new FixedClock();
-        $writer = $this->createMock(DeliveryOperationsLoggerInterface::class);
+        $writer = $this->createMock(DeliveryOperationsWriterInterface::class);
         $throwingLogger = new ThrowingLogger();
 
-        $writer->method('log')->willThrowException(new RuntimeException('Storage failed'));
+        $writer->method('write')->willThrowException(new RuntimeException('Storage failed'));
 
         $recorder = new DeliveryOperationsRecorder($writer, $clock, $throwingLogger);
 
@@ -161,13 +161,13 @@ final class DeliveryOperationsRecorderTest extends TestCase
     public function testMetadataTooLargeLogsWarning(): void
     {
         $clock = new FixedClock();
-        $writer = $this->createMock(DeliveryOperationsLoggerInterface::class);
+        $writer = $this->createMock(DeliveryOperationsWriterInterface::class);
         $spyLogger = new SpyLogger();
 
         $largeMetadata = ['data' => str_repeat('a', 66000)];
 
         $writer->expects($this->once())
-            ->method('log')
+            ->method('write')
             ->with($this->callback(function (DeliveryOperationRecordDTO $dto) {
                 return $dto->metadata === ['error' => 'Metadata dropped: too large'];
             }));
@@ -189,13 +189,13 @@ final class DeliveryOperationsRecorderTest extends TestCase
     public function testMetadataEncodingFailureLogsWarning(): void
     {
         $clock = new FixedClock();
-        $writer = $this->createMock(DeliveryOperationsLoggerInterface::class);
+        $writer = $this->createMock(DeliveryOperationsWriterInterface::class);
         $spyLogger = new SpyLogger();
 
         $badMetadata = ['data' => "\xB1\x31"]; // Invalid UTF-8
 
         $writer->expects($this->once())
-            ->method('log')
+            ->method('write')
             ->with($this->callback(function (DeliveryOperationRecordDTO $dto) {
                 return $dto->metadata === ['error' => 'Metadata dropped: encoding error'];
             }));

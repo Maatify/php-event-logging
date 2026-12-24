@@ -6,7 +6,7 @@ require_once __DIR__ . '/00-bootstrap.php';
 
 use Maatify\EventLogging\AuditTrail\Service\AuditTrailPolicyInterface;
 use Maatify\EventLogging\AuditTrail\Enum\AuditTrailActorTypeEnum;
-use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailLoggerMysqlRepository;
+use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailWriterMysqlRepository;
 use Maatify\EventLogging\AuditTrail\Service\AuditTrailRecorder;
 
 /**
@@ -31,11 +31,11 @@ class MyCustomAuditTrailPolicy implements AuditTrailPolicyInterface
     }
 }
 
-$repository = new AuditTrailLoggerMysqlRepository(example_pdo());
+$repository = new AuditTrailWriterMysqlRepository(example_pdo());
 $customPolicy = new MyCustomAuditTrailPolicy();
 
 $recorder = new AuditTrailRecorder(
-    logger: $repository,
+    writer: $repository,
     clock: example_clock(),
     fallbackLogger: null,
     policy: $customPolicy,

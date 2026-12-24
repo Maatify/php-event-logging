@@ -8,7 +8,7 @@ use JsonException;
 use Maatify\EventLogging\AuditTrail\Command\RecordAuditTrailCommand;
 use Maatify\EventLogging\AuditTrail\DTO\AuditTrailRecordDTO;
 use Maatify\EventLogging\AuditTrail\Enum\AuditTrailActorTypeEnum;
-use Maatify\EventLogging\AuditTrail\Repository\AuditTrailLoggerInterface;
+use Maatify\EventLogging\AuditTrail\Repository\AuditTrailWriterInterface;
 use Maatify\EventLogging\Common\FailOpenReporter;
 use Maatify\EventLogging\Common\MetadataSanitizer;
 use Maatify\EventLogging\Common\TextLimiter;
@@ -33,7 +33,7 @@ class AuditTrailRecorder
      * @param AuditTrailPolicyInterface|null $policy Null uses the default policy.
      */
     public function __construct(
-        private readonly AuditTrailLoggerInterface $logger,
+        private readonly AuditTrailWriterInterface $writer,
         private readonly ClockInterface $clock,
         ?LoggerInterface $fallbackLogger = null,
         ?AuditTrailPolicyInterface $policy = null,
@@ -155,7 +155,7 @@ class AuditTrailRecorder
             );
 
             try {
-                $this->logger->write($recordDTO);
+                $this->writer->write($recordDTO);
             } catch (Throwable $e) {
                 $this->reporter->error('AuditTrail logging failed', [
                     'event_key' => $command->eventKey,

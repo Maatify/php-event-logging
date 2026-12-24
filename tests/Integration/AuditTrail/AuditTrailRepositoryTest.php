@@ -8,23 +8,23 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Maatify\EventLogging\AuditTrail\Criteria\AuditTrailQueryDTO;
 use Maatify\EventLogging\AuditTrail\DTO\AuditTrailRecordDTO;
-use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailLoggerMysqlRepository;
+use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailWriterMysqlRepository;
 use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailQueryMysqlRepository;
 use Maatify\EventLogging\Tests\Integration\Support\MysqlIntegrationTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 
-#[CoversClass(AuditTrailLoggerMysqlRepository::class)]
+#[CoversClass(AuditTrailWriterMysqlRepository::class)]
 #[CoversClass(AuditTrailQueryMysqlRepository::class)]
 final class AuditTrailRepositoryTest extends MysqlIntegrationTestCase
 {
-    private AuditTrailLoggerMysqlRepository $logger;
+    private AuditTrailWriterMysqlRepository $writer;
     private AuditTrailQueryMysqlRepository $query;
 
     protected function setUp(): void
     {
         parent::setUp();
         if ($this->pdo !== null) {
-            $this->logger = new AuditTrailLoggerMysqlRepository($this->pdo);
+            $this->writer = new AuditTrailWriterMysqlRepository($this->pdo);
             $this->query = new AuditTrailQueryMysqlRepository($this->pdo);
         }
     }
@@ -69,7 +69,7 @@ final class AuditTrailRepositoryTest extends MysqlIntegrationTestCase
             occurredAt: $now,
         );
 
-        $this->logger->write($recordDto);
+        $this->writer->write($recordDto);
 
         $queryDto = new AuditTrailQueryDTO(
             actorType: 'user',
@@ -103,9 +103,9 @@ final class AuditTrailRepositoryTest extends MysqlIntegrationTestCase
         $dto2 = new AuditTrailRecordDTO('evt-2', 'sys', 1, 'view', 'doc', 1, null, null, null, null, null, null, null, null, null, null, [], $now2);
         $dto3 = new AuditTrailRecordDTO('evt-3', 'sys', 1, 'view', 'doc', 1, null, null, null, null, null, null, null, null, null, null, [], $now2);
 
-        $this->logger->write($dto1);
-        $this->logger->write($dto2);
-        $this->logger->write($dto3);
+        $this->writer->write($dto1);
+        $this->writer->write($dto2);
+        $this->writer->write($dto3);
 
         $query1 = new AuditTrailQueryDTO(limit: 1);
         $res1 = $this->query->find($query1);

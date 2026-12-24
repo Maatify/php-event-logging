@@ -6,7 +6,7 @@ namespace Maatify\EventLogging\Tests\Regression\SecuritySignals;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use Maatify\EventLogging\SecuritySignals\Repository\SecuritySignalsLoggerInterface;
+use Maatify\EventLogging\SecuritySignals\Repository\SecuritySignalsWriterInterface;
 use Maatify\EventLogging\SecuritySignals\Repository\SecuritySignalsQueryInterface;
 use Maatify\EventLogging\SecuritySignals\DTO\SecuritySignalRecordDTO;
 use Maatify\EventLogging\SecuritySignals\Criteria\SecuritySignalsQueryDTO;
@@ -213,11 +213,11 @@ final class SecuritySignalsQueryMysqlRepositoryRegressionTest extends TestCase
         $this->assertSame('ANONYMOUS', $policy->normalizeActorType('bad'));
         $this->assertSame('INFO', $policy->normalizeSeverity('bad'));
 
-        $logger = $this->createMock(SecuritySignalsLoggerInterface::class);
-        $logger->method('write')->willThrowException(new RuntimeException('storage failed'));
+        $writer = $this->createMock(SecuritySignalsWriterInterface::class);
+        $writer->method('write')->willThrowException(new RuntimeException('storage failed'));
         $fallback = new SpyLogger();
 
-        $recorder = new SecuritySignalsRecorder($logger, new FixedClock(), $fallback);
+        $recorder = new SecuritySignalsRecorder($writer, new FixedClock(), $fallback);
         $recorder->record('login_failed', SecuritySignalSeverityEnum::CRITICAL, SecuritySignalActorTypeEnum::USER, 10);
 
         $this->assertCount(1, $fallback->logs);

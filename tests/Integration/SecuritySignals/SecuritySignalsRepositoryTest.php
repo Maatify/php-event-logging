@@ -8,23 +8,23 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Maatify\EventLogging\SecuritySignals\DTO\SecuritySignalRecordDTO;
 use Maatify\EventLogging\SecuritySignals\Criteria\SecuritySignalsQueryDTO;
-use Maatify\EventLogging\SecuritySignals\Repository\Mysql\SecuritySignalsLoggerMysqlRepository;
+use Maatify\EventLogging\SecuritySignals\Repository\Mysql\SecuritySignalsWriterMysqlRepository;
 use Maatify\EventLogging\SecuritySignals\Repository\Mysql\SecuritySignalsQueryMysqlRepository;
 use Maatify\EventLogging\Tests\Integration\Support\MysqlIntegrationTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 
-#[CoversClass(SecuritySignalsLoggerMysqlRepository::class)]
+#[CoversClass(SecuritySignalsWriterMysqlRepository::class)]
 #[CoversClass(SecuritySignalsQueryMysqlRepository::class)]
 final class SecuritySignalsRepositoryTest extends MysqlIntegrationTestCase
 {
-    private SecuritySignalsLoggerMysqlRepository $logger;
+    private SecuritySignalsWriterMysqlRepository $writer;
     private SecuritySignalsQueryMysqlRepository $query;
 
     protected function setUp(): void
     {
         parent::setUp();
         if ($this->pdo !== null) {
-            $this->logger = new SecuritySignalsLoggerMysqlRepository($this->pdo);
+            $this->writer = new SecuritySignalsWriterMysqlRepository($this->pdo);
             $this->query = new SecuritySignalsQueryMysqlRepository($this->pdo);
         }
     }
@@ -63,7 +63,7 @@ final class SecuritySignalsRepositoryTest extends MysqlIntegrationTestCase
             occurredAt: $now,
         );
 
-        $this->logger->write($recordDto);
+        $this->writer->write($recordDto);
 
         $queryDto = new SecuritySignalsQueryDTO(
             actorType: 'anonymous',
@@ -94,9 +94,9 @@ final class SecuritySignalsRepositoryTest extends MysqlIntegrationTestCase
         $dto2 = new SecuritySignalRecordDTO('evt-2', 'anon', null, 'login', 'INFO', null, null, null, null, null, [], $now2);
         $dto3 = new SecuritySignalRecordDTO('evt-3', 'anon', null, 'login', 'INFO', null, null, null, null, null, [], $now2);
 
-        $this->logger->write($dto1);
-        $this->logger->write($dto2);
-        $this->logger->write($dto3);
+        $this->writer->write($dto1);
+        $this->writer->write($dto2);
+        $this->writer->write($dto3);
 
         $query1 = new SecuritySignalsQueryDTO(limit: 1);
         $res1 = $this->query->find($query1);

@@ -8,17 +8,17 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Maatify\EventLogging\AuditTrail\DTO\AuditTrailRecordDTO;
 use Maatify\EventLogging\AuditTrail\Exception\AuditTrailStorageException;
-use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailLoggerMysqlRepository;
+use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailWriterMysqlRepository;
 use Maatify\EventLogging\Tests\Support\FakePdo;
 use Maatify\EventLogging\Tests\Support\ThrowingStatementPdo;
 use PHPUnit\Framework\TestCase;
 
-class AuditTrailLoggerMysqlRepositoryTest extends TestCase
+class AuditTrailWriterMysqlRepositoryTest extends TestCase
 {
     public function testWriteExecutesCorrectSqlWithParameters(): void
     {
         $pdo = new FakePdo();
-        $repository = new AuditTrailLoggerMysqlRepository($pdo);
+        $repository = new AuditTrailWriterMysqlRepository($pdo);
 
         $dto = new AuditTrailRecordDTO(
             eventId: 'evt_123',
@@ -70,7 +70,7 @@ class AuditTrailLoggerMysqlRepositoryTest extends TestCase
     public function testWriteThrowsStorageExceptionOnPdoFailure(): void
     {
         $pdo = new ThrowingStatementPdo();
-        $repository = new AuditTrailLoggerMysqlRepository($pdo);
+        $repository = new AuditTrailWriterMysqlRepository($pdo);
 
         $dto = new AuditTrailRecordDTO(
             eventId: 'evt_123',

@@ -11,6 +11,7 @@ use Maatify\EventLogging\Facade\EventLoggingProvider;
 use Maatify\EventLogging\Factory\EventLoggingProviderFactory;
 use Maatify\Exceptions\Exception\System\SystemMaatifyException;
 use Maatify\SharedCommon\Contracts\ClockInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -332,6 +333,38 @@ class ArchitectureTest extends TestCase
                     "AuthoritativeAuditFactory::create must not accept a PSR Logger",
                 );
             }
+        }
+    }
+
+    #[DataProvider('writers')]
+    public function testEveryDomainHasOneWriterContract(string $interface, string $implementation, string $recorder): void
+    {
+        $this->assertTrue(interface_exists($interface));
+        $this->assertSame(['write'], get_class_methods($interface));
+        $this->assertTrue(is_subclass_of($implementation, $interface));
+
+        $parameter = (new ReflectionMethod($recorder, '__construct'))->getParameters()[0];
+        $this->assertSame(['writer', $interface], [$parameter->getName(), (string) $parameter->getType()]);
+    }
+
+    /** @return iterable<string, array{string, string, string}> */
+    public static function writers(): iterable
+    {
+        $domains = [
+            'AuthoritativeAudit' => 'AuthoritativeAuditOutboxWriter',
+            'AuditTrail' => 'AuditTrailWriter',
+            'SecuritySignals' => 'SecuritySignalsWriter',
+            'BehaviorTrace' => 'BehaviorTraceWriter',
+            'DiagnosticsTelemetry' => 'DiagnosticsTelemetryWriter',
+            'DeliveryOperations' => 'DeliveryOperationsWriter',
+        ];
+        foreach ($domains as $domain => $writer) {
+            $namespace = 'Maatify\\EventLogging\\' . $domain;
+            yield $domain => [
+                $namespace . '\\Repository\\' . $writer . 'Interface',
+                $namespace . '\\Repository\\Mysql\\' . $writer . 'MysqlRepository',
+                $namespace . '\\Service\\' . $domain . 'Recorder',
+            ];
         }
     }
 

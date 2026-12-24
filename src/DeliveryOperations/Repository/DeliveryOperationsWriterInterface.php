@@ -8,12 +8,12 @@ use Maatify\EventLogging\DeliveryOperations\DTO\DeliveryOperationRecordDTO;
 use Maatify\EventLogging\DeliveryOperations\Exception\DeliveryOperationsStorageException;
 
 /** Stores delivery operations. Implement it to use another storage. */
-interface DeliveryOperationsLoggerInterface
+interface DeliveryOperationsWriterInterface
 {
     /**
      * Stores one event. The recorder catches any failure and reports it.
      *
      * @throws DeliveryOperationsStorageException When the event cannot be stored.
      */
-    public function log(DeliveryOperationRecordDTO $dto): void;
+    public function write(DeliveryOperationRecordDTO $dto): void;
 }

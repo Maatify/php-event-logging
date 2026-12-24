@@ -8,24 +8,24 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Maatify\EventLogging\DeliveryOperations\DTO\DeliveryOperationRecordDTO;
 use Maatify\EventLogging\DeliveryOperations\Criteria\DeliveryOperationsQueryDTO;
-use Maatify\EventLogging\DeliveryOperations\Repository\Mysql\DeliveryOperationsLoggerMysqlRepository;
+use Maatify\EventLogging\DeliveryOperations\Repository\Mysql\DeliveryOperationsWriterMysqlRepository;
 use Maatify\EventLogging\DeliveryOperations\Repository\Mysql\DeliveryOperationsQueryMysqlRepository;
 use Maatify\EventLogging\Tests\Integration\Support\MysqlIntegrationTestCase;
 use PDO;
 use PHPUnit\Framework\Attributes\CoversClass;
 
-#[CoversClass(DeliveryOperationsLoggerMysqlRepository::class)]
+#[CoversClass(DeliveryOperationsWriterMysqlRepository::class)]
 #[CoversClass(DeliveryOperationsQueryMysqlRepository::class)]
 final class DeliveryOperationsRepositoryTest extends MysqlIntegrationTestCase
 {
-    private DeliveryOperationsLoggerMysqlRepository $logger;
+    private DeliveryOperationsWriterMysqlRepository $writer;
     private DeliveryOperationsQueryMysqlRepository $query;
 
     protected function setUp(): void
     {
         parent::setUp();
         if ($this->pdo !== null) {
-            $this->logger = new DeliveryOperationsLoggerMysqlRepository($this->pdo);
+            $this->writer = new DeliveryOperationsWriterMysqlRepository($this->pdo);
             $this->query = new DeliveryOperationsQueryMysqlRepository($this->pdo);
         }
     }
@@ -71,7 +71,7 @@ final class DeliveryOperationsRepositoryTest extends MysqlIntegrationTestCase
             occurredAt: $now,
         );
 
-        $this->logger->log($recordDto);
+        $this->writer->write($recordDto);
 
         $queryDto = new DeliveryOperationsQueryDTO(
             channel: 'email',
@@ -108,9 +108,9 @@ final class DeliveryOperationsRepositoryTest extends MysqlIntegrationTestCase
         $dto2 = new DeliveryOperationRecordDTO('evt-2', 'email', 'op', null, null, null, null, 'queued', 0, null, null, null, null, null, null, null, null, [], $now2);
         $dto3 = new DeliveryOperationRecordDTO('evt-3', 'email', 'op', null, null, null, null, 'queued', 0, null, null, null, null, null, null, null, null, [], $now2);
 
-        $this->logger->log($dto1);
-        $this->logger->log($dto2);
-        $this->logger->log($dto3);
+        $this->writer->write($dto1);
+        $this->writer->write($dto2);
+        $this->writer->write($dto3);
 
         $query1 = new DeliveryOperationsQueryDTO(limit: 1);
         $res1 = $this->query->find($query1);
@@ -187,8 +187,8 @@ final class DeliveryOperationsRepositoryTest extends MysqlIntegrationTestCase
             $occurredAt,
         );
 
-        $this->logger->log($first);
-        $this->logger->log($second);
+        $this->writer->write($first);
+        $this->writer->write($second);
 
         $firstPage = $this->query->find(new DeliveryOperationsQueryDTO(limit: 1));
         self::assertCount(1, $firstPage);

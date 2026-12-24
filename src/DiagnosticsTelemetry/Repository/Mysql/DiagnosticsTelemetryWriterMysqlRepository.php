@@ -6,7 +6,7 @@ namespace Maatify\EventLogging\DiagnosticsTelemetry\Repository\Mysql;
 
 use Maatify\EventLogging\Common\DateTimeFormat;
 use Maatify\EventLogging\Common\Repository\Mysql\StatementExecutor;
-use Maatify\EventLogging\DiagnosticsTelemetry\Repository\DiagnosticsTelemetryLoggerInterface;
+use Maatify\EventLogging\DiagnosticsTelemetry\Repository\DiagnosticsTelemetryWriterInterface;
 use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryRecordDTO;
 use Maatify\EventLogging\DiagnosticsTelemetry\Exception\DiagnosticsTelemetryStorageException;
 use PDO;
@@ -14,7 +14,7 @@ use PDOException;
 use JsonException;
 
 /** Writes diagnostics telemetry events to the MySQL table `maa_event_logging_diagnostics_telemetry`. */
-class DiagnosticsTelemetryLoggerMysqlRepository implements DiagnosticsTelemetryLoggerInterface
+class DiagnosticsTelemetryWriterMysqlRepository implements DiagnosticsTelemetryWriterInterface
 {
     private const TABLE_NAME = 'maa_event_logging_diagnostics_telemetry';
 

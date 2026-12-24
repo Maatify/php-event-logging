@@ -77,8 +77,8 @@ Each domain has its own namespace, `Maatify\EventLogging\{Domain}\`.
 | `Factory` | `AuditTrailFactory` |
 | `Command` | `RecordAuditTrailCommand` |
 | `Service` | `AuditTrailDefaultPolicy`, `AuditTrailPolicyInterface`, `AuditTrailRecorder` |
-| `Repository` | `AuditTrailAdminQueryInterface`, `AuditTrailLoggerInterface`, `AuditTrailQueryInterface` |
-| `Repository\Mysql` | `AuditTrailAdminQueryMysqlRepository`, `AuditTrailLoggerMysqlRepository`, `AuditTrailQueryMysqlRepository` |
+| `Repository` | `AuditTrailAdminQueryInterface`, `AuditTrailQueryInterface`, `AuditTrailWriterInterface` |
+| `Repository\Mysql` | `AuditTrailAdminQueryMysqlRepository`, `AuditTrailQueryMysqlRepository`, `AuditTrailWriterMysqlRepository` |
 | `Criteria` | `AuditTrailAdminQueryRequestDTO`, `AuditTrailQueryDTO` |
 | `DTO` | `AuditTrailAdminPageResultDTO`, `AuditTrailRecordDTO`, `AuditTrailViewDTO` |
 | `Enum` | `AuditTrailActorTypeEnum` |
@@ -91,8 +91,8 @@ Each domain has its own namespace, `Maatify\EventLogging\{Domain}\`.
 | `Factory` | `SecuritySignalsFactory` |
 | `Command` | `RecordSecuritySignalCommand` |
 | `Service` | `SecuritySignalsDefaultPolicy`, `SecuritySignalsPolicyInterface`, `SecuritySignalsRecorder` |
-| `Repository` | `SecuritySignalsAdminQueryInterface`, `SecuritySignalsLoggerInterface`, `SecuritySignalsQueryInterface` |
-| `Repository\Mysql` | `SecuritySignalsAdminQueryMysqlRepository`, `SecuritySignalsLoggerMysqlRepository`, `SecuritySignalsQueryMysqlRepository` |
+| `Repository` | `SecuritySignalsAdminQueryInterface`, `SecuritySignalsQueryInterface`, `SecuritySignalsWriterInterface` |
+| `Repository\Mysql` | `SecuritySignalsAdminQueryMysqlRepository`, `SecuritySignalsQueryMysqlRepository`, `SecuritySignalsWriterMysqlRepository` |
 | `Criteria` | `SecuritySignalsAdminQueryRequestDTO`, `SecuritySignalsQueryDTO` |
 | `DTO` | `SecuritySignalRecordDTO`, `SecuritySignalsAdminPageResultDTO`, `SecuritySignalsViewDTO` |
 | `Enum` | `SecuritySignalActorTypeEnum`, `SecuritySignalSeverityEnum` |
@@ -119,8 +119,8 @@ Each domain has its own namespace, `Maatify\EventLogging\{Domain}\`.
 | `Factory` | `DiagnosticsTelemetryFactory` |
 | `Command` | `RecordDiagnosticsTelemetryCommand` |
 | `Service` | `DiagnosticsTelemetryDefaultPolicy`, `DiagnosticsTelemetryPolicyInterface`, `DiagnosticsTelemetryRecorder` |
-| `Repository` | `DiagnosticsTelemetryAdminQueryInterface`, `DiagnosticsTelemetryLoggerInterface`, `DiagnosticsTelemetryQueryInterface` |
-| `Repository\Mysql` | `DiagnosticsTelemetryAdminQueryMysqlRepository`, `DiagnosticsTelemetryLoggerMysqlRepository`, `DiagnosticsTelemetryQueryMysqlRepository` |
+| `Repository` | `DiagnosticsTelemetryAdminQueryInterface`, `DiagnosticsTelemetryQueryInterface`, `DiagnosticsTelemetryWriterInterface` |
+| `Repository\Mysql` | `DiagnosticsTelemetryAdminQueryMysqlRepository`, `DiagnosticsTelemetryQueryMysqlRepository`, `DiagnosticsTelemetryWriterMysqlRepository` |
 | `Criteria` | `DiagnosticsTelemetryAdminQueryRequestDTO`, `DiagnosticsTelemetryCursorDTO`, `DiagnosticsTelemetryQueryDTO` |
 | `DTO` | `DiagnosticsTelemetryAdminPageResultDTO`, `DiagnosticsTelemetryRecordDTO`, `DiagnosticsTelemetryViewDTO` |
 | `Enum` | `DiagnosticsTelemetryActorTypeEnum`, `DiagnosticsTelemetryActorTypeInterface`, `DiagnosticsTelemetrySeverityEnum`, `DiagnosticsTelemetrySeverityInterface` |
@@ -133,8 +133,8 @@ Each domain has its own namespace, `Maatify\EventLogging\{Domain}\`.
 | `Factory` | `DeliveryOperationsFactory` |
 | `Command` | `RecordDeliveryOperationCommand` |
 | `Service` | `DeliveryOperationsDefaultPolicy`, `DeliveryOperationsPolicyInterface`, `DeliveryOperationsRecorder` |
-| `Repository` | `DeliveryOperationsAdminQueryInterface`, `DeliveryOperationsLoggerInterface`, `DeliveryOperationsQueryInterface` |
-| `Repository\Mysql` | `DeliveryOperationsAdminQueryMysqlRepository`, `DeliveryOperationsLoggerMysqlRepository`, `DeliveryOperationsQueryMysqlRepository` |
+| `Repository` | `DeliveryOperationsAdminQueryInterface`, `DeliveryOperationsQueryInterface`, `DeliveryOperationsWriterInterface` |
+| `Repository\Mysql` | `DeliveryOperationsAdminQueryMysqlRepository`, `DeliveryOperationsQueryMysqlRepository`, `DeliveryOperationsWriterMysqlRepository` |
 | `Criteria` | `DeliveryOperationsAdminQueryRequestDTO`, `DeliveryOperationsQueryDTO` |
 | `DTO` | `DeliveryOperationRecordDTO`, `DeliveryOperationsAdminPageResultDTO`, `DeliveryOperationsViewDTO` |
 | `Enum` | `DeliveryActorTypeInterface`, `DeliveryChannelEnum`, `DeliveryOperationTypeEnum`, `DeliveryStatusEnum` |
@@ -269,7 +269,7 @@ Fail-open behavior belongs to the recorder. The writers and all read methods thr
 
 ### Writers
 
-A writer is an implementation of the domain's storage interface: `AuthoritativeAuditOutboxWriterInterface`, `BehaviorTraceWriterInterface` or `{Domain}LoggerInterface`. Its only method stores one DTO that the recorder has already prepared. The method is `write()`, except in DeliveryOperations, where it is `log()`.
+A writer is an implementation of the domain's storage interface: `AuthoritativeAuditOutboxWriterInterface`, or `{Domain}WriterInterface` in the other five domains. Its only method, `write()`, stores one DTO that the recorder has already prepared.
 
 - The MySQL writers do not create event IDs, cut or repair text, apply the policy, redact secrets or limit metadata. A host that calls a writer directly must do this itself.
 - They convert dates to UTC and encode metadata as JSON.

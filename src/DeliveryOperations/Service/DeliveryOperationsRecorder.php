@@ -16,7 +16,7 @@ use Maatify\EventLogging\DeliveryOperations\Enum\DeliveryActorTypeInterface;
 use Maatify\EventLogging\DeliveryOperations\Enum\DeliveryChannelEnum;
 use Maatify\EventLogging\DeliveryOperations\Enum\DeliveryOperationTypeEnum;
 use Maatify\EventLogging\DeliveryOperations\Enum\DeliveryStatusEnum;
-use Maatify\EventLogging\DeliveryOperations\Repository\DeliveryOperationsLoggerInterface;
+use Maatify\EventLogging\DeliveryOperations\Repository\DeliveryOperationsWriterInterface;
 use Maatify\SharedCommon\Contracts\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Ramsey\Uuid\Uuid;
@@ -41,7 +41,7 @@ class DeliveryOperationsRecorder
      * @param DeliveryOperationsPolicyInterface|null $policy Null uses the default policy.
      */
     public function __construct(
-        private readonly DeliveryOperationsLoggerInterface $writer,
+        private readonly DeliveryOperationsWriterInterface $writer,
         private readonly ClockInterface $clock,
         ?LoggerInterface $fallbackLogger = null,
         ?DeliveryOperationsPolicyInterface $policy = null,
@@ -173,7 +173,7 @@ class DeliveryOperationsRecorder
                 occurredAt: $this->clock->now(),
             );
 
-            $this->writer->log($dto);
+            $this->writer->write($dto);
         } catch (Throwable $e) {
             $this->reporter->error('DeliveryOperations logging failed', [
                 'exception' => $e->getMessage(),

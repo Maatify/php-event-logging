@@ -18,13 +18,17 @@ The `1.0.0` entry below is a historical record of the legacy `maatify/event-logg
 ### Changed
 - Moved `maatify/php-event-logging` to Proprietary licensing for the pre-stable successor package line (the historical `maatify/event-logging v1.0.0` record remains historical and is not rewritten).
 - Replaced the abandoned `maatify/persistence` dependency with `maatify/php-persistence` `^1.0`. The `getPrevious()` type of wrapped pagination failures changes accordingly.
-- Reorganized `src/` into the Multi Capability topology. Class names are unchanged and old namespaces have no aliases:
+- Reorganized `src/` into the Multi Capability topology. This move changed no class names, and old namespaces have no aliases:
   - `{Domain}\Contract\*` moved to `{Domain}\Repository\*`, and policy interfaces to `{Domain}\Service\*`.
   - `{Domain}\Recorder\*` moved to `{Domain}\Service\*`.
   - `{Domain}\Infrastructure\Mysql\*` moved to `{Domain}\Repository\Mysql\*`, with internal mappers and builders in `Mapper` and `Builder`.
   - Query, Admin Query request and cursor DTOs moved from `{Domain}\DTO\*` to `{Domain}\Criteria\*`.
   - `Factory\{Domain}Factory` moved to `{Domain}\Factory\{Domain}Factory`.
   - `Provider\EventLoggingProvider` moved to `Facade\`, `Provider\EventLoggingProviderFactory` to `Factory\`, and `Bootstrap\EventLoggingBindings` to `Adapter\`.
+- The interface that stores events has one name and one method in the five fail-open domains:
+  - In `AuditTrail`, `SecuritySignals`, `DiagnosticsTelemetry` and `DeliveryOperations`, `{Domain}LoggerInterface` is now `{Domain}WriterInterface`, and `{Domain}LoggerMysqlRepository` is now `{Domain}WriterMysqlRepository`. The old names have no aliases.
+  - In `DeliveryOperations`, the method `log()` is now `write()`.
+  - The constructor parameter `$logger` of the `AuditTrail` and `SecuritySignals` recorders is now `$writer`, which matters for named arguments.
 - Moved the SQL schema files from `src/{Domain}/Database/` to the package-root `schema/` directory. File names and table definitions are unchanged.
 - Excluded `AGENTS.md`, the pinned engineering standards, GitHub configuration and local development files from distributed archives.
 - The examples run on their own, take their connection from `DB_DSN`, `DB_USER` and `DB_PASSWORD`, and exit with an error when a step fails.

@@ -6,7 +6,7 @@ namespace Maatify\EventLogging\AuditTrail\Repository\Mysql;
 
 use Maatify\EventLogging\Common\DateTimeFormat;
 use Maatify\EventLogging\Common\Repository\Mysql\StatementExecutor;
-use Maatify\EventLogging\AuditTrail\Repository\AuditTrailLoggerInterface;
+use Maatify\EventLogging\AuditTrail\Repository\AuditTrailWriterInterface;
 use Maatify\EventLogging\AuditTrail\DTO\AuditTrailRecordDTO;
 use Maatify\EventLogging\AuditTrail\Exception\AuditTrailStorageException;
 use PDO;
@@ -14,7 +14,7 @@ use PDOException;
 use JsonException;
 
 /** Writes audit trail events to the MySQL table `maa_event_logging_audit_trail`. */
-class AuditTrailLoggerMysqlRepository implements AuditTrailLoggerInterface
+class AuditTrailWriterMysqlRepository implements AuditTrailWriterInterface
 {
     public function __construct(
         private readonly PDO $pdo,

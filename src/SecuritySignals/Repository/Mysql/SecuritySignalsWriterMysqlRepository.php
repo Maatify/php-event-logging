@@ -6,7 +6,7 @@ namespace Maatify\EventLogging\SecuritySignals\Repository\Mysql;
 
 use Maatify\EventLogging\Common\DateTimeFormat;
 use Maatify\EventLogging\Common\Repository\Mysql\StatementExecutor;
-use Maatify\EventLogging\SecuritySignals\Repository\SecuritySignalsLoggerInterface;
+use Maatify\EventLogging\SecuritySignals\Repository\SecuritySignalsWriterInterface;
 use Maatify\EventLogging\SecuritySignals\DTO\SecuritySignalRecordDTO;
 use Maatify\EventLogging\SecuritySignals\Exception\SecuritySignalsStorageException;
 use PDO;
@@ -14,7 +14,7 @@ use PDOException;
 use JsonException;
 
 /** Writes security signals to the MySQL table `maa_event_logging_security_signals`. */
-class SecuritySignalsLoggerMysqlRepository implements SecuritySignalsLoggerInterface
+class SecuritySignalsWriterMysqlRepository implements SecuritySignalsWriterInterface
 {
     public function __construct(
         private readonly PDO $pdo,

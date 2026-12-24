@@ -8,7 +8,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Maatify\EventLogging\SecuritySignals\DTO\SecuritySignalRecordDTO;
 use Maatify\EventLogging\SecuritySignals\Criteria\SecuritySignalsQueryDTO;
-use Maatify\EventLogging\SecuritySignals\Repository\Mysql\SecuritySignalsLoggerMysqlRepository;
+use Maatify\EventLogging\SecuritySignals\Repository\Mysql\SecuritySignalsWriterMysqlRepository;
 use Maatify\EventLogging\SecuritySignals\Repository\Mysql\SecuritySignalsQueryMysqlRepository;
 use Maatify\EventLogging\Tests\Integration\Support\MysqlTestDatabase;
 use PDO;
@@ -17,7 +17,7 @@ use PHPUnit\Framework\TestCase;
 final class SecuritySignalsQueryMysqlRepositoryTest extends TestCase
 {
     private PDO $pdo;
-    private SecuritySignalsLoggerMysqlRepository $logger;
+    private SecuritySignalsWriterMysqlRepository $writer;
     private SecuritySignalsQueryMysqlRepository $query;
 
     protected function setUp(): void
@@ -30,7 +30,7 @@ final class SecuritySignalsQueryMysqlRepositoryTest extends TestCase
         $this->pdo->exec($schema);
         $this->pdo->exec('TRUNCATE TABLE maa_event_logging_security_signals');
 
-        $this->logger = new SecuritySignalsLoggerMysqlRepository($this->pdo);
+        $this->writer = new SecuritySignalsWriterMysqlRepository($this->pdo);
         $this->query = new SecuritySignalsQueryMysqlRepository($this->pdo);
     }
 
@@ -47,9 +47,9 @@ final class SecuritySignalsQueryMysqlRepositoryTest extends TestCase
         $now1 = new DateTimeImmutable('2024-01-01 10:00:00', new DateTimeZone('UTC'));
         $now2 = new DateTimeImmutable('2024-01-01 11:00:00', new DateTimeZone('UTC'));
 
-        $this->logger->write(new SecuritySignalRecordDTO('evt-1', 'anon', null, 'login', 'INFO', null, null, null, null, null, [], $now1));
-        $this->logger->write(new SecuritySignalRecordDTO('evt-2', 'anon', 20, 'login', 'INFO', null, null, null, null, null, [], $now2));
-        $this->logger->write(new SecuritySignalRecordDTO('evt-3', 'anon', 20, 'login', 'INFO', null, null, null, null, null, [], $now2));
+        $this->writer->write(new SecuritySignalRecordDTO('evt-1', 'anon', null, 'login', 'INFO', null, null, null, null, null, [], $now1));
+        $this->writer->write(new SecuritySignalRecordDTO('evt-2', 'anon', 20, 'login', 'INFO', null, null, null, null, null, [], $now2));
+        $this->writer->write(new SecuritySignalRecordDTO('evt-3', 'anon', 20, 'login', 'INFO', null, null, null, null, null, [], $now2));
 
         $this->assertFalse((bool) $this->pdo->getAttribute(PDO::ATTR_EMULATE_PREPARES));
         $this->assertSame(['evt-3', 'evt-2'], array_map(

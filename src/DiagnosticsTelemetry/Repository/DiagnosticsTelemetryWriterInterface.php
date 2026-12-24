@@ -8,7 +8,7 @@ use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryRecordDTO;
 use Maatify\EventLogging\DiagnosticsTelemetry\Exception\DiagnosticsTelemetryStorageException;
 
 /** Stores diagnostics telemetry events. Implement it to use another storage. */
-interface DiagnosticsTelemetryLoggerInterface
+interface DiagnosticsTelemetryWriterInterface
 {
     /**
      * Stores one event. The recorder catches any failure and reports it.

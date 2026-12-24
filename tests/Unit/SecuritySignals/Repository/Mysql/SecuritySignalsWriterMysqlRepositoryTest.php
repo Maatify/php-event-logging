@@ -8,17 +8,17 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Maatify\EventLogging\SecuritySignals\DTO\SecuritySignalRecordDTO;
 use Maatify\EventLogging\SecuritySignals\Exception\SecuritySignalsStorageException;
-use Maatify\EventLogging\SecuritySignals\Repository\Mysql\SecuritySignalsLoggerMysqlRepository;
+use Maatify\EventLogging\SecuritySignals\Repository\Mysql\SecuritySignalsWriterMysqlRepository;
 use Maatify\EventLogging\Tests\Support\FakePdo;
 use Maatify\EventLogging\Tests\Support\ThrowingStatementPdo;
 use PHPUnit\Framework\TestCase;
 
-class SecuritySignalsLoggerMysqlRepositoryTest extends TestCase
+class SecuritySignalsWriterMysqlRepositoryTest extends TestCase
 {
     public function testWriteExecutesCorrectSqlWithParameters(): void
     {
         $pdo = new FakePdo();
-        $repository = new SecuritySignalsLoggerMysqlRepository($pdo);
+        $repository = new SecuritySignalsWriterMysqlRepository($pdo);
 
         $dto = new SecuritySignalRecordDTO(
             eventId: 'evt_123',
@@ -58,7 +58,7 @@ class SecuritySignalsLoggerMysqlRepositoryTest extends TestCase
     public function testWriteThrowsStorageExceptionOnPdoFailure(): void
     {
         $pdo = new ThrowingStatementPdo();
-        $repository = new SecuritySignalsLoggerMysqlRepository($pdo);
+        $repository = new SecuritySignalsWriterMysqlRepository($pdo);
 
         $dto = new SecuritySignalRecordDTO(
             eventId: 'evt_123',

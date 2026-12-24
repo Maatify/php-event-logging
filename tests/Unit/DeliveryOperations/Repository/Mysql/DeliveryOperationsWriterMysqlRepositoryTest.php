@@ -8,17 +8,17 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Maatify\EventLogging\DeliveryOperations\DTO\DeliveryOperationRecordDTO;
 use Maatify\EventLogging\DeliveryOperations\Exception\DeliveryOperationsStorageException;
-use Maatify\EventLogging\DeliveryOperations\Repository\Mysql\DeliveryOperationsLoggerMysqlRepository;
+use Maatify\EventLogging\DeliveryOperations\Repository\Mysql\DeliveryOperationsWriterMysqlRepository;
 use Maatify\EventLogging\Tests\Support\FakePdo;
 use Maatify\EventLogging\Tests\Support\ThrowingStatementPdo;
 use PHPUnit\Framework\TestCase;
 
-class DeliveryOperationsLoggerMysqlRepositoryTest extends TestCase
+class DeliveryOperationsWriterMysqlRepositoryTest extends TestCase
 {
     public function testLogExecutesCorrectSqlWithParameters(): void
     {
         $pdo = new FakePdo();
-        $repository = new DeliveryOperationsLoggerMysqlRepository($pdo);
+        $repository = new DeliveryOperationsWriterMysqlRepository($pdo);
 
         $dto = new DeliveryOperationRecordDTO(
             eventId: 'evt_123',
@@ -42,7 +42,7 @@ class DeliveryOperationsLoggerMysqlRepositoryTest extends TestCase
             occurredAt: new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('UTC')),
         );
 
-        $repository->log($dto);
+        $repository->write($dto);
 
         $this->assertNotNull($pdo->lastStatement);
         $this->assertStringContainsString('INSERT INTO maa_event_logging_delivery_operations', $pdo->lastStatement->queryString);
@@ -72,7 +72,7 @@ class DeliveryOperationsLoggerMysqlRepositoryTest extends TestCase
     public function testLogThrowsStorageExceptionOnPdoFailure(): void
     {
         $pdo = new ThrowingStatementPdo();
-        $repository = new DeliveryOperationsLoggerMysqlRepository($pdo);
+        $repository = new DeliveryOperationsWriterMysqlRepository($pdo);
 
         $dto = new DeliveryOperationRecordDTO(
             eventId: 'evt_123',
@@ -99,6 +99,6 @@ class DeliveryOperationsLoggerMysqlRepositoryTest extends TestCase
         $this->expectException(DeliveryOperationsStorageException::class);
         $this->expectExceptionMessage('Database write failed');
 
-        $repository->log($dto);
+        $repository->write($dto);
     }
 }

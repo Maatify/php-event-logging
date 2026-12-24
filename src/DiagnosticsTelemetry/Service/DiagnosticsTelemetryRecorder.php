@@ -12,7 +12,7 @@ use Maatify\EventLogging\DiagnosticsTelemetry\Command\RecordDiagnosticsTelemetry
 use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryRecordDTO;
 use Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeInterface;
 use Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface;
-use Maatify\EventLogging\DiagnosticsTelemetry\Repository\DiagnosticsTelemetryLoggerInterface;
+use Maatify\EventLogging\DiagnosticsTelemetry\Repository\DiagnosticsTelemetryWriterInterface;
 use Maatify\SharedCommon\Contracts\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Ramsey\Uuid\Uuid;
@@ -33,7 +33,7 @@ class DiagnosticsTelemetryRecorder
      * @param DiagnosticsTelemetryPolicyInterface|null $policy Null uses the default policy.
      */
     public function __construct(
-        private readonly DiagnosticsTelemetryLoggerInterface $writer,
+        private readonly DiagnosticsTelemetryWriterInterface $writer,
         private readonly ClockInterface $clock,
         ?LoggerInterface $fallbackLogger = null,
         ?DiagnosticsTelemetryPolicyInterface $policy = null,
