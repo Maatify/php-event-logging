@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\AuditTrail\Factory;
 
-use Maatify\EventLogging\AuditTrail\Repository\AuditTrailLoggerInterface;
 use Maatify\EventLogging\AuditTrail\Service\AuditTrailPolicyInterface;
 use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailLoggerMysqlRepository;
 use Maatify\EventLogging\AuditTrail\Service\AuditTrailRecorder;
@@ -26,12 +25,6 @@ final class AuditTrailFactory
         ?LoggerInterface $psrLogger = null,
         ?AuditTrailPolicyInterface $policy = null,
     ): AuditTrailRecorder {
-        return new AuditTrailRecorder(self::createLogger($pdo), $clock, $psrLogger, $policy);
-    }
-
-    /** Builds only the MySQL storage, for a host that creates the recorder itself. */
-    public static function createLogger(PDO $pdo): AuditTrailLoggerInterface
-    {
-        return new AuditTrailLoggerMysqlRepository($pdo);
+        return new AuditTrailRecorder(new AuditTrailLoggerMysqlRepository($pdo), $clock, $psrLogger, $policy);
     }
 }

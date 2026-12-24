@@ -1,6 +1,6 @@
 # Pre-RC Contract Classification Matrix
 
-- **Status:** Approved by the Owner on 2026-12-24. None of the changes is implemented yet
+- **Status:** Approved by the Owner on 2026-12-24. [How the changes are delivered](#how-the-changes-are-delivered) shows which changes are implemented. The analysis describes the reviewed state
 - **Role:** Companion of the [Consolidation Blueprint](PRE_RC_CONTRACT_SURFACE_CONSOLIDATION_BLUEPRINT.md): the deliverable of its Step 1, the result of its Steps 2 to 6, and the frozen scope of Step 7
 - **Reviewed state:** `main` at `babfbbb8d00aa1a9b2de00ec63d7631833b50afa`
 
@@ -258,11 +258,11 @@ This document is retired only after every change has reached these places.
 
 Each decision is one pull request that leaves no mixed state in `main`. The parts of C1 belong together, because they change the same types.
 
-| Order | Decision | Changes in the same pull request |
-|---|---|---|
-| 1 | C4 | Six factories, Package Reference §5 |
-| 2 | C1 | In both domains: DTOs, writer, recorder, row mapper, both query repositories, page result and policy documentation. Their Unit, Regression and Integration tests, including the tests of a policy that throws while reading. Example 11, Usage Guide, Package Reference §3, §7, §8, §10 and §11, Admin Query architecture, cursor read design |
-| 3 | C3 | Interface, MySQL class, recorder constructor and factory of four domains, with their tests. Examples 12 and 13, Package Reference §3 and §7 |
-| 4 | C5 | 21 classes, Package Reference §13 |
+| Order | Decision | Status | Changes in the same pull request |
+|---|---|---|---|
+| 1 | C4 | Implemented | Six factories and their test, Package Reference §5 |
+| 2 | C1 | Open | In both domains: DTOs, writer, recorder, row mapper, both query repositories, page result and policy documentation. Their Unit, Regression and Integration tests, including the tests of a policy that throws while reading. Example 11, Usage Guide, Package Reference §3, §7, §8, §10 and §11, Admin Query architecture, cursor read design |
+| 3 | C3 | Open | Interface, MySQL class, recorder constructor and factory of four domains, with their tests. Examples 12 and 13, Package Reference §3 and §7 |
+| 4 | C5 | Open | 21 classes, Package Reference §13 |
 
 C4 goes before C3, so that methods which are about to be removed are not renamed first. C5 goes last, because C1 and C3 replace some of the same classes. C2 needs no change of its own.

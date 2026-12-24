@@ -29,6 +29,8 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use ReflectionClass;
+use ReflectionMethod;
 
 #[CoversClass(AuditTrailFactory::class)]
 #[CoversClass(AuthoritativeAuditFactory::class)]
@@ -130,6 +132,26 @@ final class DomainFactoryTest extends TestCase
         yield 'provider deliveryOperations' => [$table, static function (PDO $pdo, ?LoggerInterface $logger) use ($provider): void {
             $provider($pdo, $logger)->deliveryOperations()->record('email', 'notification', 'queued');
         }];
+    }
+
+    /** @param class-string $factory */
+    #[DataProvider('domainFactories')]
+    public function testADomainFactoryOnlyBuildsItsRecorder(string $factory): void
+    {
+        $methods = (new ReflectionClass($factory))->getMethods(ReflectionMethod::IS_PUBLIC);
+
+        $this->assertSame(['create'], array_column($methods, 'name'));
+    }
+
+    /** @return iterable<string, array{class-string}> */
+    public static function domainFactories(): iterable
+    {
+        yield 'AuthoritativeAudit' => [AuthoritativeAuditFactory::class];
+        yield 'AuditTrail' => [AuditTrailFactory::class];
+        yield 'SecuritySignals' => [SecuritySignalsFactory::class];
+        yield 'BehaviorTrace' => [BehaviorTraceFactory::class];
+        yield 'DiagnosticsTelemetry' => [DiagnosticsTelemetryFactory::class];
+        yield 'DeliveryOperations' => [DeliveryOperationsFactory::class];
     }
 
     public function testEveryFactoryUsesTheHostPolicy(): void

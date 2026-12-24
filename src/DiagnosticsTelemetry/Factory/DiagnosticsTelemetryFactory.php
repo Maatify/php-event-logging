@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\DiagnosticsTelemetry\Factory;
 
 use Maatify\SharedCommon\Contracts\ClockInterface;
-use Maatify\EventLogging\DiagnosticsTelemetry\Repository\DiagnosticsTelemetryLoggerInterface;
 use Maatify\EventLogging\DiagnosticsTelemetry\Service\DiagnosticsTelemetryPolicyInterface;
 use Maatify\EventLogging\DiagnosticsTelemetry\Repository\Mysql\DiagnosticsTelemetryLoggerMysqlRepository;
 use Maatify\EventLogging\DiagnosticsTelemetry\Service\DiagnosticsTelemetryRecorder;
@@ -26,12 +25,6 @@ final class DiagnosticsTelemetryFactory
         ?LoggerInterface $psrLogger = null,
         ?DiagnosticsTelemetryPolicyInterface $policy = null,
     ): DiagnosticsTelemetryRecorder {
-        return new DiagnosticsTelemetryRecorder(self::createLogger($pdo), $clock, $psrLogger, $policy);
-    }
-
-    /** Builds only the MySQL storage, for a host that creates the recorder itself. */
-    public static function createLogger(PDO $pdo): DiagnosticsTelemetryLoggerInterface
-    {
-        return new DiagnosticsTelemetryLoggerMysqlRepository($pdo);
+        return new DiagnosticsTelemetryRecorder(new DiagnosticsTelemetryLoggerMysqlRepository($pdo), $clock, $psrLogger, $policy);
     }
 }

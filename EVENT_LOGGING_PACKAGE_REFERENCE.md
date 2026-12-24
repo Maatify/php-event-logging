@@ -180,7 +180,7 @@ The host chooses the domain. No class routes an event by a domain name, and no d
 | `EventLoggingProviderFactory::createDefault(PDO $pdo, ClockInterface $clock, ?LoggerInterface $psrLogger = null)` | A provider with MySQL storage and default policies |
 | `{Domain}Factory::create(PDO $pdo, ClockInterface $clock, ?LoggerInterface $psrLogger = null, ?{Domain}PolicyInterface $policy = null)` | One recorder. `AuthoritativeAuditFactory::create()` has no logger parameter |
 | `EventLoggingBindings::definitions()` | One closure per service, for a dependency injection container |
-| `{Domain}Factory::createWriter(PDO $pdo)` in AuthoritativeAudit and BehaviorTrace, `createLogger(PDO $pdo)` in the other domains | The domain's MySQL writer, without a recorder |
+| The constructor of the domain's MySQL writer in `Repository\Mysql`, with `PDO $pdo` as its only parameter | The writer alone, for a host that creates the recorder itself |
 | The recorder constructor | One recorder with a storage implementation chosen by the host |
 
 The provider's accessors are `authoritativeAudit()`, `auditTrail()`, `securitySignals()`, `behaviorTrace()`, `diagnosticsTelemetry()` and `deliveryOperations()`.
