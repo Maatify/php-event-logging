@@ -12,7 +12,11 @@ This document classifies every public type of the package, and the internal type
 - **REPLACE:** the capability stays, but the contract changes, under the same name or a new one.
 - **REMOVE:** the member goes away without a successor.
 
-`REPLACE` and `REMOVE` name the decision that causes them. They are conditional: if the Owner rejects that decision, the member is `KEEP`. A change behind an unchanged contract is an internal change and is listed only in the [internal artifacts](#internal-artifacts).
+`REPLACE` and `REMOVE` name the decisions that cause them. The [matrix](#matrix) shows the result if every recommendation is accepted. It does not show other combinations: one member can depend on several decisions, so rejecting one of them does not make it `KEEP`. For example, if C4 is rejected and C3 is accepted, `createLogger()` stays but returns a different interface.
+
+The actual answers of the Owner decide the final classes and the scope of each pull request. Both are settled in Step 7 of the Blueprint, before any Runtime change. If the Owner chooses a combination that this document does not describe, its design needs approval in that step first.
+
+A change behind an unchanged contract is an internal change and is listed only in the [internal artifacts](#internal-artifacts).
 
 ## Evidence
 
@@ -25,11 +29,11 @@ This document classifies every public type of the package, and the internal type
 
 | ID | Question | Recommendation |
 |---|---|---|
-| C1-A | Should BehaviorTrace and DiagnosticsTelemetry use separate types for the event to store and the stored event? | Yes |
+| C1-A | Should BehaviorTrace and DiagnosticsTelemetry use a separate type for the event to store? | Yes |
 | C1-B | Should these two domains return the stored actor type and severity without applying the policy? | Yes |
-| C1-C | If they are separated, should the returned event be flat, as in the other four domains, or keep its nested `context`? | Flat |
+| C1-C | If C1-A and C1-B are accepted, should the returned event be flat, as in the other four domains, or keep its nested `context`? | Flat |
 | C1-D | Should the policies of these two domains return text instead of objects? | No, keep their methods |
-| C2 | Should `read()` stay in these two domains? | Keep it as it is |
+| C2 | Should `read()` stay in these two domains? | Yes. Only the type of the event it returns follows C1 |
 | C3 | Should all domains use one name for the interface that stores events? | Yes, `Writer` and `write()` |
 | C4 | Should the factories keep a public method that builds only the writer? | Remove it |
 | C5 | Should the remaining open MySQL classes and exceptions become `final`? | Yes |
@@ -46,16 +50,16 @@ This document classifies every public type of the package, and the internal type
 
 The second behavior is not a defect against the current contract. The Package Reference and the [Admin Query architecture](../architecture/ADMIN_QUERY_API_ARCHITECTURE.md) describe it, and BehaviorTrace and DiagnosticsTelemetry were approved with it. C1-B therefore proposes to change an approved rule.
 
-**C1-A, separate types.** `{Domain}RecordDTO` holds the event to store, without an ID, and `{Domain}ViewDTO` the stored event. The writer interface accepts the first, and `find()`, `read()` and `paginate()` return the second. This solves only the first problem.
+**C1-A, a separate type for storing.** `{Domain}RecordDTO` holds the event to store, without an ID, and the writer interface accepts it. Reading does not change: `find()`, `read()` and `paginate()` still return `{Domain}EventDTO` with its context, the same values and the same JSON. This solves only the first problem. Accepting C1-A alone is the smallest alternative.
 
-**C1-B, reading without a policy.** The returned event carries the stored text. The query repositories and row mappers lose their policy parameter, so a policy exception can no longer come from reading. This solves the second problem.
+**C1-B, reading without a policy.** It builds on C1-A. The returned event carries the stored text, so it needs a new type, `{Domain}ViewDTO`, in place of the `EventDTO`, whose context holds the actor type as an object of the write side. The query repositories and row mappers lose their policy parameter, so a policy exception can no longer come from reading. This solves the second problem.
 
-**C1-C, shape of the returned event.** This is a design choice that neither problem forces:
+**C1-C, shape of the returned event.** It applies only if C1-A and C1-B are accepted. It is a design choice that neither problem forces:
 
 | Option | Effect on code and JSON | Assessment |
 |---|---|---|
 | Flat `ViewDTO` | `$event->context->occurredAt` becomes `$event->occurredAt`, and the JSON fields under `context` move to the top level | Recommended. All six domains return events of the same shape, and two extra public types disappear. It is the larger break |
-| `ViewDTO` with a nested read-only context | The JSON stays as it is. The context needs a new type, because the current one holds the actor type as an object of the write side | Smaller break. The two domains stay different, and no reason for that is recorded |
+| `ViewDTO` with a nested read-only context | The JSON keeps its shape: the same fields in the same places. Its values can still differ from today, because C1-B returns the stored text, such as `notice` instead of `NOTICE`. The context needs a new read-only type | Smaller break. The two domains stay different, and no reason for that is recorded |
 
 **C1-D, return type of the policies.** This is also a choice. The methods can go on returning `BehaviorTraceActorTypeInterface`, `DiagnosticsTelemetryActorTypeInterface` and `DiagnosticsTelemetrySeverityInterface`, and the recorder takes their `value()`. Returning text would match the other domains, but it would break every custom policy without solving either problem. The recommendation is to keep the methods. With C1-B, only the duty to accept their own stored results ends.
 
@@ -66,15 +70,13 @@ The second behavior is not a defect against the current contract. The Package Re
 - the fail-open boundary and its reports;
 - the stored columns and values.
 
-**Smallest alternative.** Accept only C1-A, use the `RecordDTO` for storing, and keep the `EventDTO` and its context for reading. Returned objects and JSON do not change. The second problem stays.
-
 ### C2: `read()` and its cursor DTOs
 
 `read()` returns events from the oldest to the newest, starting after a cursor. `find()` returns only the newest first, so it cannot continue forward from a saved position. `read()` is therefore not a duplicate. Example 11 and the Usage Guide show it, and Unit, Regression and Integration tests cover it.
 
 Only two domains have it, it accepts no filters, and its default limit is 100 instead of 50. No document gives a reason for these differences.
 
-**Recommendation:** keep the method with its direction, cursor, default limit and lazy reading. This does not fix the type of the returned event, which changes if C1-A or C1-B is accepted. Removing it would lose a capability. Adding it to the other four domains later would add a method to a public interface, so it is a compatible change for callers but not for a host that implements the interface. If the Owner expects that need, it is cheaper to add it before the first release.
+**Recommendation:** keep the method with its direction, cursor, default limit and lazy reading. This does not fix the type of the returned event, which changes if C1-B is accepted. Removing it would lose a capability. Adding it to the other four domains later would add a method to a public interface, so it is a compatible change for callers but not for a host that implements the interface. If the Owner expects that need, it is cheaper to add it before the first release.
 
 ### C3: Names of the storage interfaces
 
@@ -115,7 +117,7 @@ The other 21 have no such reason, and similar classes are already `final`:
 
 ## Matrix
 
-The class assumes that every recommendation above is accepted.
+The class assumes that every recommendation above is accepted. See [how to read the classes](#how-to-read-the-classes) for other answers.
 
 ### Recording
 
@@ -131,8 +133,8 @@ Tests for the whole group: `RecorderInputHandlingTest`, `DomainFactoryTest`, and
 | Constructors of `AuditTrailRecorder`, `SecuritySignalsRecorder`, `DiagnosticsTelemetryRecorder`, `DeliveryOperationsRecorder` | Legacy | Factory, examples 12 and 13 | Manual wiring | REPLACE, C3: type of the first parameter, in two domains also its name |
 | `RecordAuthoritativeAuditCommand`, `RecordAuditTrailCommand`, `RecordSecuritySignalCommand`, `RecordBehaviorTraceCommand`, `RecordDiagnosticsTelemetryCommand`, `RecordDeliveryOperationCommand` | Legacy | Recorder. Examples 03 to 08 and 13 | Input of one event, validated on construction. The singular names are intentional | KEEP |
 | `AuthoritativeAuditOutboxWriteDTO`, `AuditTrailRecordDTO`, `SecuritySignalRecordDTO`, `DeliveryOperationRecordDTO` | Legacy | Recorder, writer | Event to store | KEEP |
-| `BehaviorTraceEventDTO`, `DiagnosticsTelemetryEventDTO` | Legacy | Recorder, writer, row mapper, query and Admin Query classes | Event to store and stored event in one type | REPLACE, C1-A and C1-C: `{Domain}RecordDTO` and `{Domain}ViewDTO` |
-| `BehaviorTraceContextDTO`, `DiagnosticsTelemetryContextDTO` | Legacy | Recorder, row mapper, both `EventDTO`s. Example 11 and the Usage Guide read it | Nested part of these events | REPLACE, C1-C: its fields move into the two new types |
+| `BehaviorTraceEventDTO`, `DiagnosticsTelemetryEventDTO` | Legacy | Recorder, writer, row mapper, query and Admin Query classes | Event to store and stored event in one type | REPLACE, C1-A to C1-C: `{Domain}RecordDTO` for storing and `{Domain}ViewDTO` for reading |
+| `BehaviorTraceContextDTO`, `DiagnosticsTelemetryContextDTO` | Legacy | Recorder, row mapper, both `EventDTO`s. Example 11 and the Usage Guide read it | Nested part of these events | REPLACE, C1-A to C1-C: its fields move into the two new types |
 | `AuthoritativeAuditOutboxWriterInterface` | Legacy | Recorder, factory | Outbox inside the caller's transaction | KEEP |
 | `BehaviorTraceWriterInterface` | Legacy | Recorder, factory | It has the target name already | REPLACE, C1-A: `write()` accepts the `RecordDTO`. Custom writers must change |
 | `DiagnosticsTelemetryLoggerInterface` | Legacy | Recorder, factory | The same role under another name | REPLACE, C1-A and C3 |
@@ -161,14 +163,14 @@ Namespaces: `Repository`, `Repository\Mysql`, `Criteria` and `DTO`. Contract: Pa
 | Surface | Origin | Used by | Reason and overlap | Class and effect |
 |---|---|---|---|---|
 | `AuthoritativeAuditQueryInterface`, `AuditTrailQueryInterface`, `SecuritySignalsQueryInterface`, `DeliveryOperationsQueryInterface` | Legacy | Bindings, host | `find()` reads in sequence for exports and migration. Admin Query cannot replace it, because it reads by page and counts on every call | KEEP |
-| `BehaviorTraceQueryInterface::find()`, `DiagnosticsTelemetryQueryInterface::find()` | Legacy | Same | Same | REPLACE, C1: type and values of the returned events |
-| `BehaviorTraceQueryInterface::read()`, `DiagnosticsTelemetryQueryInterface::read()` | Legacy | Host, example 11. `ArchitectureTest` requires both | Reads forward from a saved position, which `find()` cannot do | REPLACE, C1: type and values of the returned events. C2 keeps everything else |
+| `BehaviorTraceQueryInterface::find()`, `DiagnosticsTelemetryQueryInterface::find()` | Legacy | Same | Same | REPLACE, C1-B and C1-C: type and values of the returned events |
+| `BehaviorTraceQueryInterface::read()`, `DiagnosticsTelemetryQueryInterface::read()` | Legacy | Host, example 11. `ArchitectureTest` requires both | Reads forward from a saved position, which `find()` cannot do | REPLACE, C1-B and C1-C: type and values of the returned events. C2 keeps everything else |
 | `BehaviorTraceCursorDTO`, `DiagnosticsTelemetryCursorDTO` | Legacy | `read()`, example 11 | Position for `read()` | KEEP, C2 |
 | `{Domain}QueryDTO` | Legacy | `find()` | Filters and cursor | KEEP |
 | `AuthoritativeAuditViewDTO`, `AuditTrailViewDTO`, `SecuritySignalsViewDTO`, `DeliveryOperationsViewDTO` | Legacy | Row mapper, both ways to read | Stored event | KEEP |
 | `AuthoritativeAuditQueryMysqlRepository`, `SecuritySignalsQueryMysqlRepository`, `DeliveryOperationsQueryMysqlRepository` | Legacy | Bindings, host | MySQL reading | KEEP |
 | `AuditTrailQueryMysqlRepository` | Legacy | Bindings, example 11 | MySQL reading | REPLACE, C5 |
-| `BehaviorTraceQueryMysqlRepository`, `DiagnosticsTelemetryQueryMysqlRepository` | Legacy | Bindings. BehaviorTrace also in example 11 | MySQL reading with an optional policy | REPLACE, C1 and C5: no policy parameter |
+| `BehaviorTraceQueryMysqlRepository`, `DiagnosticsTelemetryQueryMysqlRepository` | Legacy | Bindings. BehaviorTrace also in example 11 | MySQL reading with an optional policy | REPLACE, C1-B, C1-C and C5: no policy parameter, new returned type |
 
 ### Admin Query
 
@@ -177,12 +179,12 @@ Namespaces as for cursor reads. Contract: Package Reference §9. Usage: Usage Gu
 | Surface | Origin | Used by | Reason and overlap | Class and effect |
 |---|---|---|---|---|
 | `AuthoritativeAuditAdminQueryInterface`, `AuditTrailAdminQueryInterface`, `SecuritySignalsAdminQueryInterface`, `DeliveryOperationsAdminQueryInterface` | New | Host | Pages with totals for administrative screens | KEEP |
-| `BehaviorTraceAdminQueryInterface`, `DiagnosticsTelemetryAdminQueryInterface` | New | Host | Same | REPLACE, C1: type and values of the returned events |
+| `BehaviorTraceAdminQueryInterface`, `DiagnosticsTelemetryAdminQueryInterface` | New | Host | Same | REPLACE, C1-B and C1-C: type and values of the returned events |
 | `{Domain}AdminQueryRequestDTO` | New | Repository, descriptor builder | Filters and page | KEEP |
 | `AuthoritativeAuditAdminPageResultDTO`, `AuditTrailAdminPageResultDTO`, `SecuritySignalsAdminPageResultDTO`, `DeliveryOperationsAdminPageResultDTO` | New | Repository, host | Page owned by the package, so that no type of `maatify/php-persistence` is public | KEEP |
-| `BehaviorTraceAdminPageResultDTO`, `DiagnosticsTelemetryAdminPageResultDTO` | New | Repository, host | Same | REPLACE, C1: type and JSON of `items`. The page fields stay |
+| `BehaviorTraceAdminPageResultDTO`, `DiagnosticsTelemetryAdminPageResultDTO` | New | Repository, host | Same | REPLACE, C1-B and C1-C: type and JSON of `items`. The page fields stay |
 | `AuthoritativeAuditAdminQueryMysqlRepository`, `AuditTrailAdminQueryMysqlRepository`, `SecuritySignalsAdminQueryMysqlRepository`, `DeliveryOperationsAdminQueryMysqlRepository` | New | Host. Examples 09 and 10 | MySQL adapter | KEEP |
-| `BehaviorTraceAdminQueryMysqlRepository`, `DiagnosticsTelemetryAdminQueryMysqlRepository` | New | Host | The same with an optional policy | REPLACE, C1: no policy parameter |
+| `BehaviorTraceAdminQueryMysqlRepository`, `DiagnosticsTelemetryAdminQueryMysqlRepository` | New | Host | The same with an optional policy | REPLACE, C1-B and C1-C: no policy parameter, new returned type |
 
 Review of the points that Step 4 of the Blueprint names:
 
@@ -192,7 +194,7 @@ Review of the points that Step 4 of the Blueprint names:
 | Null state | Only DeliveryOperations has `nullStateFilters`, from a fixed list of fields. It separates SQL `NULL` from a JSON null in `metadataFilters` | KEEP |
 | Sorting | The request accepts only `occurred_at`. The repositories also list `id`, because the pagination library requires the tie-breaker in its list. A caller cannot reach it: the request replaces every other key | KEEP |
 | Page metadata | The same ten fields in every domain, copied from the result of the library | KEEP |
-| Items | The same type and row mapper as cursor reads, so there is no second item contract | KEEP, except C1 |
+| Items | The same type and row mapper as cursor reads, so there is no second item contract | KEEP. The type itself changes with C1-B and C1-C |
 | Overlap with cursor reads | Different purpose: pages and totals against sequential reading | KEEP |
 | Delegation | `PdoPaginator` owns page limits, counting, order and offset. The package owns filters, SQL, mapping and exceptions | KEEP |
 
@@ -232,7 +234,7 @@ These types are marked `@internal` and are not public API. They are listed becau
 |---|---|---|---|
 | `{Domain}\Builder\{Domain}AdminQueryDescriptorBuilder` | Trusted SQL of a page. The filtered count and the rows share one set of conditions and parameters | `{Domain}AdminQueryDescriptorBuilderTest`, and the Integration tests of Admin Query | KEEP |
 | Row mappers of AuthoritativeAudit, AuditTrail, SecuritySignals and DeliveryOperations, in `{Domain}\Mapper` | One stored row to one returned event, for both ways to read | `{Domain}RowMapperTest`, `RowMapperContractTest` | KEEP |
-| `BehaviorTraceRowMapper`, `DiagnosticsTelemetryRowMapper` | The same, with the write policy | Same | REPLACE, C1: new item type, no policy |
+| `BehaviorTraceRowMapper`, `DiagnosticsTelemetryRowMapper` | The same, with the write policy | Same | REPLACE, C1-B and C1-C: new returned type, no policy |
 | `Common\Repository\Mysql\RowReader`, `Exception\RowHydrationException` | Strict conversion of columns. The repositories translate the exception | `RowMapperContractTest` | KEEP |
 | `Common\Repository\Mysql\StatementExecutor` | Detects failures in every PDO error mode | `StatementExecutorTest`, `FetchFailureContractTest` | KEEP |
 | `Common\DateTimeFormat`, `Common\TextLimiter`, `Common\FailOpenReporter` | UTC storage and date format, text limits, reports to the fallback logger | `RecorderToMysqlTest`, `RecorderInputHandlingTest` | KEEP |
@@ -258,7 +260,7 @@ No record is created before the Owner decides. This document is retired only aft
 
 ### How the changes are delivered
 
-Each accepted decision is one pull request that leaves no mixed state in `main`. C1-A to C1-C belong together, because they change the same types.
+The table assumes that every recommendation is accepted. Step 7 adjusts it to the actual answers. Each accepted decision is one pull request that leaves no mixed state in `main`. The accepted parts of C1 belong together, because they change the same types.
 
 | Order | Decision | Changes in the same pull request |
 |---|---|---|
@@ -267,4 +269,4 @@ Each accepted decision is one pull request that leaves no mixed state in `main`.
 | 3 | C3 | Interface, MySQL class, recorder constructor and factory of four domains, with their tests. Examples 12 and 13, Package Reference §3 and §7 |
 | 4 | C5 | 21 classes, Package Reference §13 |
 
-C4 goes before C3, so that methods which are about to be removed are not renamed first. C5 goes last, because C1 and C3 replace some of the same classes. If C2 is answered differently, removing or extending `read()` belongs to the pull request of C1.
+C4 goes before C3, so that methods which are about to be removed are not renamed first. C5 goes last, because C1 and C3 replace some of the same classes. C2 needs no Runtime change. If the Owner answers it differently, removing or extending `read()` needs its own approved scope, and accepting C1 does not authorize it.
