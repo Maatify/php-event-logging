@@ -1,52 +1,114 @@
 # Logging Domain Rules
 
-**Status:** CANONICAL
-**Scope:** Defines the **six canonical logging domains**, their intent, boundaries, and classification rules for `maatify/php-event-logging`.
+This document owns two things: how to choose the domain of an event, and what a host may put in an event. The [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md) owns what the package does with it.
 
----
+## One event, one domain
 
-## 1. The Six Canonical Domains
+Every event belongs to exactly one of the six domains, by its **primary intent**: the main question that the event must answer later.
 
-The unified logging system enforces exactly six distinct logging domains. No additional domains may be created, and generic cross-domain logging is explicitly forbidden.
+- Do not record the same intent in two domains.
+- When one action has two intents, record two separate events, each in its own domain. Do not hide the second intent in metadata.
+- There are exactly six domains. Adding, removing or redefining one needs an Owner decision.
 
-### 1. AuthoritativeAudit
-- **Intent:** Governance, security posture, compliance, and strict state transitions.
-- **Failure Mode:** **Fail-closed**. Storage failures must propagate as exceptions (e.g., `SystemMaatifyException`).
-- **Data Lifecycle:** Immutable. `maa_event_logging_authoritative_audit_outbox` is the
-  authoritative source of truth. `maa_event_logging_authoritative_audit_log` is only the
-  materialized read model and must not be treated as the authoritative write-side record.
+| Action | Domain |
+|---|---|
+| A role or permission is assigned or revoked | AuthoritativeAudit |
+| An administrator is created | Two events: AuthoritativeAudit for the new authority, BehaviorTrace for the operational change |
+| An administrator opens a customer profile | AuditTrail |
+| A customer report is exported | AuditTrail |
+| A login fails, or access is denied | SecuritySignals |
+| A customer record is edited | BehaviorTrace, or AuthoritativeAudit when the change is critical for governance |
+| A request takes 3.2 seconds | DiagnosticsTelemetry |
+| An email fails after several attempts | DeliveryOperations |
 
-### 2. AuditTrail
-- **Intent:** Reads, views, exports, navigation, and data exposure tracking.
-- **Failure Mode:** **Fail-open**. Logging errors are caught at the recorder boundary (optional fallback to PSR-3).
-- **Data Lifecycle:** Temporal record of who viewed what and when.
+## The domains
 
-### 3. SecuritySignals
-- **Intent:** Authentication events, security anomalies, blocking actions, and brute-force indicators.
-- **Failure Mode:** **Fail-open**.
-- **Data Lifecycle:** Temporary retention; primarily used for immediate signaling and active operational threat detection.
+### AuthoritativeAudit
 
-### 4. BehaviorTrace (Operational Activity)
-- **Intent:** Operational mutations, user flows, and day-to-day business actions.
-- **Note:** `BehaviorTrace` is the package implementation name for the conceptual "Operational Activity" domain.
-- **Failure Mode:** **Fail-open**.
-- **Data Lifecycle:** Standard retention; used for support, debugging, and historical user activity tracing.
+**Question:** What changed security, governance or compliance?
 
-### 5. DiagnosticsTelemetry
-- **Intent:** Technical observability, latency, external API call traces, exception tracking, and system performance.
-- **Failure Mode:** **Fail-open**.
-- **Data Lifecycle:** Short retention; operational observability only.
+**Use it for:** creating or deleting privileged accounts; assigning roles and permissions; changing system ownership; changing password, step-up or lockout policy; rotating keys; and ending all sessions of an account when policy requires it.
 
-### 6. DeliveryOperations
-- **Intent:** Asynchronous jobs, queues, notifications, webhooks, and delivery lifecycle events.
-- **Failure Mode:** **Fail-open**.
-- **Data Lifecycle:** Standard retention; used for delivery guarantees, retry analysis, and queue inspection.
+**Do not use it for:** failed logins, denied access, technical errors or routine edits.
 
-## 2. Shared Behavior (Fail-Open)
-Except for `AuthoritativeAudit`, all domains are strictly **fail-open**. The `Recorder::record()` methods must catch all `Throwable` exceptions at the boundary, ensuring host applications are not disrupted by logging infrastructure failures. An optional PSR-3 logger may be provided to the package for fail-open fallback logging.
+It is the only domain whose record is authoritative, and the only one that fails closed. The [pipeline document](AUTHORITATIVE_AUDIT_PIPELINE.md) explains why.
 
-The package exposes both the primitive cursor read path and the separate current
-domain-specific Admin Query path for these six domains. Neither path changes the domain
-classification rules above. Retention and archiving are operationally deferred and are governed
-by `DEFERRED_SCOPE.md`; the lifecycle descriptions above do not constitute implemented cleanup
-policies.
+### AuditTrail
+
+**Question:** Who saw which data, and when?
+
+**Use it for:** views, searches, exports, downloads and navigation that expose data. It is the only domain for reads. Record the subject as well when the data belongs to a person.
+
+**Do not use it for:** any change of state.
+
+### SecuritySignals
+
+**Question:** Was there a suspicious or denied action?
+
+**Use it for:** failed, blocked or throttled logins; denied permissions; session anomalies; failed step-up checks; recovery actions blocked by policy; and suspicious use of tokens.
+
+**Do not use it for:** successful changes of security settings, which belong to AuthoritativeAudit.
+
+A signal is an observation. The host must not make a decision depend on whether the signal was stored. Severity expresses risk, not authority:
+
+| Severity | Meaning |
+|---|---|
+| `INFO` | Informational |
+| `WARNING` | Suspicious behavior |
+| `ERROR` | A security-relevant failure |
+| `CRITICAL` | A high-risk incident |
+
+### BehaviorTrace
+
+**Question:** Who changed what in daily operations?
+
+**Use it for:** successful changes that are not critical for governance, such as creating, editing, deleting, approving or rejecting a record, or changing an ordinary setting. Older documents call this domain Operational Activity.
+
+**Do not use it for:** reads, failures, or events that seem to fit nowhere else. It is not a general-purpose logger.
+
+### DiagnosticsTelemetry
+
+**Question:** What happened technically?
+
+**Use it for:** durations, slow queries, cache results, counters and summaries of errors.
+
+**Do not use it for:** business events, or tracking who accessed data.
+
+### DeliveryOperations
+
+**Question:** What happened to this message, job or webhook?
+
+**Use it for:** each state that asynchronous work reaches, with the attempt number and the provider's message ID or error code.
+
+**Do not use it for:** the business change that started the work.
+
+## Names
+
+Name events with stable keys, not free text, because searches depend on them.
+
+| Domain | Fields | Example |
+|---|---|---|
+| AuthoritativeAudit | `action` | `role.assign` |
+| AuditTrail | `eventKey` | `customer.view` |
+| SecuritySignals | `signalType` | `login_failed` |
+| BehaviorTrace | `action` | `customer.update` |
+| DiagnosticsTelemetry | `eventKey` | `db.slow_query` |
+| DeliveryOperations | `channel`, `operationType`, `status` | The values of the package enums |
+
+A **request ID** identifies one HTTP request. A **correlation ID** connects the requests and background work of one business operation.
+
+## What an event may contain
+
+The host decides what it passes, so the host is responsible for these rules. The package redacts some values as a second line of defense, within the [limits in the Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#metadata-and-secrets).
+
+- **No secrets:** passwords, one-time codes, access tokens, session secrets, encryption keys and signed URLs.
+- **No raw dumps:** complete request bodies, complete stack traces or large debugging output.
+- **Few personal data:** prefer an ID or a hash to a name, an address or a phone number.
+- **Small metadata:** pass a known list of keys, not whatever is available.
+- **URLs as paths only:** remove the query string, and mask path segments that can hold a token. Better, record the route name or a template such as `/reset-password/{token}`. The package does this only for the AuditTrail referrer path, and only for segments that follow a recognizable word.
+
+Stored events describe what happened. The host must not read them to decide permissions, balances, ownership or other current state.
+
+## The PSR-3 logger is not a domain
+
+The optional PSR-3 logger receives problems of the logging system itself, such as an event that could not be stored. It does not replace an event in a domain.
