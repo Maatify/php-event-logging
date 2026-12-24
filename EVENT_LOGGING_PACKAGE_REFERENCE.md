@@ -599,4 +599,4 @@ These non-goals preserve independent failure semantics, retention policies, sche
 - [Admin read usage](docs/integration/ADMIN_READ_USAGE.md) — admin read usage.
 - [Admin query API roadmap](docs/roadmap/ADMIN_QUERY_API_ROADMAP.md) — admin query roadmap.
 - [Admin query API architecture](docs/architecture/ADMIN_QUERY_API_ARCHITECTURE.md) — admin query architecture.
-- [Package building standard](https://github.com/Maatify/php-event-logging/blob/main/docs/php-engineering-standards/standards/packages/PACKAGE_BUILDING_STANDARD.md) — generic package-reference standard using `{PACKAGE_NAME}_PACKAGE_REFERENCE.md`.
+- [Package building standard](https://github.com/Maatify-ltd/php-engineering-standards/blob/00b71f00231aaaca820703f40e429093cfebee2c/standards/packages/PACKAGE_BUILDING_STANDARD.md) — generic package-reference standard using `{PACKAGE_NAME}_PACKAGE_REFERENCE.md`.
