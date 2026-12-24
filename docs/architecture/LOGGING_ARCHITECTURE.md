@@ -34,7 +34,7 @@ Reading does not pass through the recorder. Each domain has its own [cursor read
 The [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#5-construction) lists the entry points. All of them are optional: the host can always construct a recorder from its parts. Their design follows these rules:
 
 - **Factories.** Each domain has its own factory. It receives every dependency as an argument and returns the recorder of that domain, never a common logger type that would hide the domain.
-- **Fallback logger.** Only the factories of the five fail-open domains accept a PSR-3 logger. The AuthoritativeAudit factory accepts none, because a logger must not weaken its failure behavior. The provider and the container definitions never pass it one.
+- **Fallback logger.** Only the factories of the five fail-open domains accept a PSR-3 logger. The AuthoritativeAudit factory accepts none, because a logger must not weaken its failure behavior. Only a logger that is explicitly documented as diagnostic could be added there, and the failure would still have to reach the caller. The provider and the container definitions never pass it one.
 - **Provider.** `EventLoggingProvider` has one typed accessor for each recorder. It is a plain class that implements no framework's service provider interface. It has no method that records, routes or takes a domain name, and there must be no manager class that does. An interface for the provider may be added later if it stays independent of frameworks.
 - **Container definitions.** `EventLoggingBindings` is a convenience for the host's container and never a required step. It must not bring in a framework or a container package, and it follows the same rules as the provider factory.
 
