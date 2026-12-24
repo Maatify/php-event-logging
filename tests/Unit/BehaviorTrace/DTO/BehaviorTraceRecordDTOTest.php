@@ -44,4 +44,39 @@ final class BehaviorTraceRecordDTOTest extends TestCase
             'occurredAt' => '2023-01-01T12:00:00.123456+02:00',
         ], $dto->jsonSerialize());
     }
+
+    public function testMissingOptionalValuesStayNullAndKeepTheirKeys(): void
+    {
+        $dto = new BehaviorTraceRecordDTO(
+            eventId: 'evt-1',
+            action: 'CLICK',
+            entityType: null,
+            entityId: null,
+            actorType: 'partner',
+            actorId: null,
+            correlationId: null,
+            requestId: null,
+            routeName: null,
+            ipAddress: null,
+            userAgent: null,
+            metadata: null,
+            occurredAt: new DateTimeImmutable('2023-01-01T12:00:00.123456+02:00'),
+        );
+
+        $this->assertSame([
+            'eventId' => 'evt-1',
+            'action' => 'CLICK',
+            'entityType' => null,
+            'entityId' => null,
+            'actorType' => 'partner',
+            'actorId' => null,
+            'correlationId' => null,
+            'requestId' => null,
+            'routeName' => null,
+            'ipAddress' => null,
+            'userAgent' => null,
+            'metadata' => null,
+            'occurredAt' => '2023-01-01T12:00:00.123456+02:00',
+        ], $dto->jsonSerialize());
+    }
 }

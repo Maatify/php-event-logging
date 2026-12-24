@@ -20,10 +20,12 @@ use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditRecorder;
 use Maatify\EventLogging\BehaviorTrace\Criteria\BehaviorTraceAdminQueryRequestDTO;
 use Maatify\EventLogging\BehaviorTrace\Criteria\BehaviorTraceQueryDTO;
 use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceViewDTO;
+use Maatify\EventLogging\BehaviorTrace\Enum\BehaviorTraceActorTypeInterface;
 use Maatify\EventLogging\BehaviorTrace\Exception\BehaviorTraceStorageException;
 use Maatify\EventLogging\BehaviorTrace\Factory\BehaviorTraceFactory;
 use Maatify\EventLogging\BehaviorTrace\Repository\Mysql\BehaviorTraceAdminQueryMysqlRepository;
 use Maatify\EventLogging\BehaviorTrace\Repository\Mysql\BehaviorTraceQueryMysqlRepository;
+use Maatify\EventLogging\BehaviorTrace\Service\BehaviorTraceDefaultPolicy;
 use Maatify\EventLogging\DeliveryOperations\Criteria\DeliveryOperationsAdminQueryRequestDTO;
 use Maatify\EventLogging\DeliveryOperations\Criteria\DeliveryOperationsQueryDTO;
 use Maatify\EventLogging\DeliveryOperations\Exception\DeliveryOperationsStorageException;
@@ -32,11 +34,14 @@ use Maatify\EventLogging\DeliveryOperations\Repository\Mysql\DeliveryOperationsQ
 use Maatify\EventLogging\DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryAdminQueryRequestDTO;
 use Maatify\EventLogging\DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryQueryDTO;
 use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryViewDTO;
+use Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeInterface;
 use Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface;
 use Maatify\EventLogging\DiagnosticsTelemetry\Exception\DiagnosticsTelemetryStorageException;
 use Maatify\EventLogging\DiagnosticsTelemetry\Factory\DiagnosticsTelemetryFactory;
 use Maatify\EventLogging\DiagnosticsTelemetry\Repository\Mysql\DiagnosticsTelemetryAdminQueryMysqlRepository;
 use Maatify\EventLogging\DiagnosticsTelemetry\Repository\Mysql\DiagnosticsTelemetryQueryMysqlRepository;
+use Maatify\EventLogging\DiagnosticsTelemetry\Service\DiagnosticsTelemetryDefaultPolicy;
+use Maatify\EventLogging\DiagnosticsTelemetry\Service\DiagnosticsTelemetryPolicyInterface;
 use Maatify\EventLogging\Exception\RowHydrationException;
 use Maatify\EventLogging\SecuritySignals\Criteria\SecuritySignalsAdminQueryRequestDTO;
 use Maatify\EventLogging\SecuritySignals\Criteria\SecuritySignalsQueryDTO;
@@ -46,6 +51,7 @@ use Maatify\EventLogging\SecuritySignals\Repository\Mysql\SecuritySignalsQueryMy
 use Maatify\EventLogging\Tests\Integration\Support\MysqlIntegrationTestCase;
 use Maatify\EventLogging\Tests\Integration\Support\MysqlTestDatabase;
 use Maatify\EventLogging\Tests\Support\FixedClock;
+use Maatify\EventLogging\Tests\Support\SpyLogger;
 use PDO;
 use Pdo\Mysql;
 use PDOException;
@@ -168,37 +174,30 @@ final class ReadBoundaryTest extends MysqlIntegrationTestCase
         ];
     }
 
-    public function testStoredActorTypeAndSeverityAreReturnedUnchanged(): void
+    public function testBehaviorTraceStoresAndReturnsWhatThePolicyGives(): void
     {
-        $pdo = $this->connection();
-        $severity = new class implements DiagnosticsTelemetrySeverityInterface {
-            public function value(): string
+        $policy = new class extends BehaviorTraceDefaultPolicy {
+            public function normalizeActorType(string|BehaviorTraceActorTypeInterface $actorType): BehaviorTraceActorTypeInterface
             {
-                return 'notice';
+                return new class implements BehaviorTraceActorTypeInterface {
+                    public function value(): string
+                    {
+                        return 'partner-1/x!';
+                    }
+                };
             }
         };
-        DiagnosticsTelemetryFactory::create($pdo, new FixedClock())->record('boot', $severity, 'SYSTEM');
-        $pdo->exec("UPDATE maa_event_logging_diagnostics_telemetry SET actor_type = 'partner-1/x!'");
-        BehaviorTraceFactory::create($pdo, new FixedClock())->record('update', 'USER');
-        $pdo->exec("UPDATE maa_event_logging_behavior_trace SET actor_type = 'partner-1/x!'");
+        $pdo = $this->connection();
+        $logger = new SpyLogger();
 
-        $diagnostics = new DiagnosticsTelemetryQueryMysqlRepository($pdo);
-        $reads = [
-            'find' => $diagnostics->find(new DiagnosticsTelemetryQueryDTO()),
-            'read' => $diagnostics->read(null),
-            'paginate' => (new DiagnosticsTelemetryAdminQueryMysqlRepository($pdo))->paginate(new DiagnosticsTelemetryAdminQueryRequestDTO()),
-        ];
-        foreach ($reads as $path => $events) {
-            $events = iterator_to_array($events, false);
-            $this->assertCount(1, $events, $path);
-            $this->assertInstanceOf(DiagnosticsTelemetryViewDTO::class, $events[0], $path);
-            $this->assertSame(['partner-1/x!', 'notice'], [$events[0]->actorType, $events[0]->severity], $path);
-        }
+        BehaviorTraceFactory::create($pdo, new FixedClock(), $logger, $policy)->record('update', 'USER');
 
-        $behavior = new BehaviorTraceQueryMysqlRepository($pdo);
+        $this->assertSame([], $logger->logs);
+        $this->assertSame([['actor_type' => 'partner-1/x!']], $this->rows('SELECT actor_type FROM maa_event_logging_behavior_trace'));
+        $repository = new BehaviorTraceQueryMysqlRepository($pdo);
         $reads = [
-            'find' => $behavior->find(new BehaviorTraceQueryDTO()),
-            'read' => $behavior->read(null),
+            'find' => $repository->find(new BehaviorTraceQueryDTO()),
+            'read' => $repository->read(null),
             'paginate' => (new BehaviorTraceAdminQueryMysqlRepository($pdo))->paginate(new BehaviorTraceAdminQueryRequestDTO()),
         ];
         foreach ($reads as $path => $events) {
@@ -207,6 +206,72 @@ final class ReadBoundaryTest extends MysqlIntegrationTestCase
             $this->assertInstanceOf(BehaviorTraceViewDTO::class, $events[0], $path);
             $this->assertSame('partner-1/x!', $events[0]->actorType, $path);
         }
+    }
+
+    #[DataProvider('diagnosticsPolicies')]
+    public function testDiagnosticsTelemetryStoresAndReturnsWhatThePolicyGives(
+        ?DiagnosticsTelemetryPolicyInterface $policy,
+        DiagnosticsTelemetrySeverityInterface|string $severity,
+        string $storedActorType,
+        string $storedSeverity,
+    ): void {
+        $pdo = $this->connection();
+        $logger = new SpyLogger();
+
+        DiagnosticsTelemetryFactory::create($pdo, new FixedClock(), $logger, $policy)->record('boot', $severity, 'SYSTEM');
+
+        $this->assertSame([], $logger->logs);
+        $this->assertSame(
+            [['actor_type' => $storedActorType, 'severity' => $storedSeverity]],
+            $this->rows('SELECT actor_type, severity FROM maa_event_logging_diagnostics_telemetry'),
+        );
+        $repository = new DiagnosticsTelemetryQueryMysqlRepository($pdo);
+        $reads = [
+            'find' => $repository->find(new DiagnosticsTelemetryQueryDTO()),
+            'read' => $repository->read(null),
+            'paginate' => (new DiagnosticsTelemetryAdminQueryMysqlRepository($pdo))->paginate(new DiagnosticsTelemetryAdminQueryRequestDTO()),
+        ];
+        foreach ($reads as $path => $events) {
+            $events = iterator_to_array($events, false);
+            $this->assertCount(1, $events, $path);
+            $this->assertInstanceOf(DiagnosticsTelemetryViewDTO::class, $events[0], $path);
+            $this->assertSame([$storedActorType, $storedSeverity], [$events[0]->actorType, $events[0]->severity], $path);
+        }
+    }
+
+    /** @return iterable<string, array{?DiagnosticsTelemetryPolicyInterface, DiagnosticsTelemetrySeverityInterface|string, string, string}> */
+    public static function diagnosticsPolicies(): iterable
+    {
+        $severity = static fn(string $value): DiagnosticsTelemetrySeverityInterface => new class ($value) implements DiagnosticsTelemetrySeverityInterface {
+            public function __construct(private readonly string $value) {}
+
+            public function value(): string
+            {
+                return $this->value;
+            }
+        };
+
+        yield 'default policy keeps the case of a severity object' => [null, $severity('notice'), 'SYSTEM', 'notice'];
+
+        $policy = new class ($severity('NoTice')) extends DiagnosticsTelemetryDefaultPolicy {
+            public function __construct(private readonly DiagnosticsTelemetrySeverityInterface $severity) {}
+
+            public function normalizeActorType(string|DiagnosticsTelemetryActorTypeInterface $actorType): DiagnosticsTelemetryActorTypeInterface
+            {
+                return new class implements DiagnosticsTelemetryActorTypeInterface {
+                    public function value(): string
+                    {
+                        return 'partner-1/x!';
+                    }
+                };
+            }
+
+            public function normalizeSeverity(string|DiagnosticsTelemetrySeverityInterface $severity): DiagnosticsTelemetrySeverityInterface
+            {
+                return $this->severity;
+            }
+        };
+        yield 'custom policy' => [$policy, 'INFO', 'partner-1/x!', 'NoTice'];
     }
 
     /**
@@ -265,6 +330,15 @@ final class ReadBoundaryTest extends MysqlIntegrationTestCase
         foreach ($ids as $id) {
             $this->connection()->exec("INSERT INTO $table (id, event_id, occurred_at, $columns) VALUES ($id, 'evt-$id', '2024-01-01 12:00:00', $values)");
         }
+    }
+
+    /** @return array<mixed> */
+    private function rows(string $sql): array
+    {
+        $statement = $this->connection()->query($sql);
+        $this->assertNotFalse($statement);
+
+        return $statement->fetchAll(PDO::FETCH_ASSOC);
     }
 
     /** @param Closure(): mixed $operation */
