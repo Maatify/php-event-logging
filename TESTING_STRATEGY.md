@@ -51,10 +51,11 @@ These rules apply to every change. A new domain, filter, exception or extension 
 |---|---|
 | Commands and request DTOs | Required fields, rejection of invalid values and structures, limits, and immutability |
 | Result DTOs | Construction, null handling, date format, and the exact JSON keys and values |
-| Policies and sanitizers | Allowed and normalized values, rejected input, metadata size limits, and that secrets in metadata, URL queries and URL paths are masked or removed |
+| Policies and sanitizers | Allowed and normalized values, rejected input, metadata size limits, and the treatment of secrets that the [Package Reference](EVENT_LOGGING_PACKAGE_REFERENCE.md#metadata-and-secrets) gives each domain in metadata, payloads, URL queries and URL paths |
 | Recorders | Both ways to record, the injected clock, the policy and sanitizers applied before writing, and the DTO that reaches the writer |
-| AuthoritativeAudit failures | Every failure reaches the caller, nothing is swallowed, and there is no fallback logger |
-| Failures in the other five domains | The recorder never throws, with or without a fallback logger, even when that logger fails. The report never causes another recording. A repository that is called directly still throws |
+| Factories, provider and container definitions | In all six domains, each one builds the right recorder and passes on the host's connection, clock and policy, where it accepts one. The five fail-open domains also receive the optional logger, and AuthoritativeAudit accepts none |
+| AuthoritativeAudit failures | Invalid input and every storage failure reach the caller as the documented exception, nothing is swallowed, and there is no fallback logger |
+| Failures in the other five domains | The recorder never throws, whatever the failure. A fallback logger that is present receives the expected report, with the right level and content, for a failed recording and for dropped or replaced data. Recording also stays fail-open when there is no logger and when the logger itself fails. The report never causes another recording. A repository that is called directly still throws |
 | Repositories, without a database | SQL and parameters, filters, cursor conditions, order, and the translation of database failures |
 | Repositories, on real MySQL | The shipped `schema/*.sql` files, writing and reading in all six domains, every kind of filter, date boundaries, cursor order when events share a time, limits, corrupt JSON, the caller's transaction and storage failures |
 | Admin Query | [Agreement between counts, filters and events](docs/architecture/ADMIN_QUERY_API_ARCHITECTURE.md#design-rules) in every domain |
@@ -62,18 +63,27 @@ These rules apply to every change. A new domain, filter, exception or extension 
 | Public contract | Signatures, factory and accessor names, exception classes and the root namespace change only on purpose. `read()` in BehaviorTrace and DiagnosticsTelemetry stays covered while it exists |
 
 - A mocked connection is enough for SQL, parameters and exception translation. It cannot replace real MySQL for the schema, JSON functions, native prepared statements or indexes.
-- Recorders, providers and repositories are the critical path and must always be covered.
+- Recorders, factories, the provider and repositories are the critical path and must always be covered.
 - Package behavior must not change only to make a test easier.
 - Tests and examples stay at package level and use no framework or host application.
 - Until the first versioned release, the contract tests describe the current contract, and a change that [EL-DEC-001](docs/decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md) allows updates them in the same pull request. After that release they protect the released contract.
 
 Test classes end with `Test`. Test methods start with `test` or use the `#[Test]` attribute.
 
-## Before the first Stable release
+## Before the first release
 
-All gates above must pass on the exact commit to be released, including Integration on real MySQL and every example. The documentation must match the code, and the public contract must have no unintended change. The [release closure sequence](docs/blueprints/PRE_RC_RELEASE_CLOSURE_SEQUENCE.md) owns the full list. Passing the gates does not authorize a release.
+This gate applies to the first versioned release of any kind, including an RC. All gates above must pass on the exact commit to be released, including Integration on real MySQL and every example. The documentation must match the code, and the public contract must have no unintended change. The [release closure sequence](docs/blueprints/PRE_RC_RELEASE_CLOSURE_SEQUENCE.md) owns the full list. Passing the gates does not authorize a release.
 
-One requirement is still open. The retired testing roadmap required tests that values of one-time codes and sessions are masked in metadata, as passwords and tokens are. The default [key list](EVENT_LOGGING_PACKAGE_REFERENCE.md#metadata-and-secrets) does not recognize keys such as `otp` or `session_id`, so these values are stored unchanged. Either the list and its tests are extended before the release, or the Owner explicitly removes the requirement. Until then, the host must not pass such values, as the [data rules](docs/architecture/LOGGING_DOMAIN_RULES.md) already demand.
+### Open requirement: one-time codes and session secrets
+
+The package must keep one-time codes and session secrets out of stored events, as it does for passwords and tokens, and tests must prove it. This is not met. The [default rules](EVENT_LOGGING_PACKAGE_REFERENCE.md#metadata-and-secrets) do not recognize keys such as `otp` or `session_id`:
+
+- The five fail-open domains store such values unchanged.
+- AuthoritativeAudit accepts a payload that contains them. It has its own policy and never changes a payload, so a longer key list for the other five domains would not close the requirement for it.
+
+Which keys count, and whether a domain masks the value or rejects the event, needs a separate decision and design. Phase D of the closure sequence must classify this requirement before the first release, and only an explicit Owner decision can take it out of that release.
+
+Recognizing keys is never a complete protection. The host remains responsible for not passing secrets, as the [data rules](docs/architecture/LOGGING_DOMAIN_RULES.md#what-an-event-may-contain) demand.
 
 The evidence stays in Git and pull requests. It does not become a document in this repository.
 

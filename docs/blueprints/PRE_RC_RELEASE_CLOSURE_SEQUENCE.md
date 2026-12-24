@@ -185,7 +185,7 @@ This list is a snapshot only. A future session must enumerate the live repositor
 - Phase 5 Reporting and Dashboard Summary Contracts: **Not Started**;
 - Phase 6 Host Integration Documentation and Validation: **Pending Phase 5**.
 
-The testing and examples roadmap is retired. `TESTING_STRATEGY.md` owns its permanent rules, its gate before the first Stable release and the one requirement that is still open. `docs/architecture/DEFERRED_SCOPE.md` lists its optional additions, which still need a classification below.
+The testing and examples roadmap is retired. `TESTING_STRATEGY.md` owns its permanent rules, its gate before the first release, RC included, and the requirement about one-time codes and session secrets, which is still open. `docs/architecture/DEFERRED_SCOPE.md` lists its optional additions, which still need a classification below.
 
 Do not assume that an old item is incomplete merely because a document still lists it, and do not assume that it is complete merely because similar work exists.
 
