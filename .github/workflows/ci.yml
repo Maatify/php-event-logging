@@ -201,6 +201,7 @@ jobs:
           composer config --unset platform
           composer update --no-interaction --prefer-dist --no-progress
           composer check-platform-reqs
+          composer dump-autoload --optimize --strict-psr
 
       - name: Validate PHP syntax
         shell: bash
