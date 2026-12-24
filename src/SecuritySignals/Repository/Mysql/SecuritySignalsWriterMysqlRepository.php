@@ -14,7 +14,7 @@ use PDOException;
 use JsonException;
 
 /** Writes security signals to the MySQL table `maa_event_logging_security_signals`. */
-class SecuritySignalsWriterMysqlRepository implements SecuritySignalsWriterInterface
+final class SecuritySignalsWriterMysqlRepository implements SecuritySignalsWriterInterface
 {
     public function __construct(
         private readonly PDO $pdo,

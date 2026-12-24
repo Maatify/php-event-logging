@@ -14,7 +14,7 @@ use PDOException;
 use JsonException;
 
 /** Writes audit trail events to the MySQL table `maa_event_logging_audit_trail`. */
-class AuditTrailWriterMysqlRepository implements AuditTrailWriterInterface
+final class AuditTrailWriterMysqlRepository implements AuditTrailWriterInterface
 {
     public function __construct(
         private readonly PDO $pdo,

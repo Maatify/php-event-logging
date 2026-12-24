@@ -414,6 +414,9 @@ Actor, target, entity and subject IDs come from the host and have no foreign key
 | `AuthoritativeAuditActorTypeInterface`, `BehaviorTraceActorTypeInterface`, `DiagnosticsTelemetryActorTypeInterface`, `DeliveryActorTypeInterface` | The matching domain |
 | `DiagnosticsTelemetrySeverityInterface` | DiagnosticsTelemetry |
 | The storage and query interfaces in `Repository` | All six |
+| Subclasses of `{Domain}DefaultPolicy` and `{Domain}Recorder` | All six |
+
+Every other class is `final`. To replace storage or reading, implement the interface.
 
 A custom writer must throw when it cannot store the event, in every domain. In a fail-open domain, a writer that hides its failure also hides it from the fallback logger. An AuthoritativeAudit writer must also write inside the caller's transaction.
 

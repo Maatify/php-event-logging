@@ -15,7 +15,7 @@ use Throwable;
  *
  * Database failures and invalid rows use {@see AuditTrailStorageException} instead.
  */
-class AuditTrailAdminQueryExecutionException extends SystemMaatifyException implements EventLoggingExceptionInterface
+final class AuditTrailAdminQueryExecutionException extends SystemMaatifyException implements EventLoggingExceptionInterface
 {
     /** Keeps the rejection as the previous throwable. */
     public static function executionFailed(Throwable $previous): self

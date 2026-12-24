@@ -390,6 +390,30 @@ class ArchitectureTest extends TestCase
         }
     }
 
+    public function testOnlyDefaultPoliciesAndRecordersCanBeExtended(): void
+    {
+        $expected = [];
+        foreach (['AuditTrail', 'AuthoritativeAudit', 'BehaviorTrace', 'DeliveryOperations', 'DiagnosticsTelemetry', 'SecuritySignals'] as $domain) {
+            $service = 'Maatify\\EventLogging\\' . $domain . '\\Service\\' . $domain;
+            array_push($expected, $service . 'DefaultPolicy', $service . 'Recorder');
+        }
+
+        $open = [];
+        $source = (string) realpath(__DIR__ . '/../../src');
+        foreach ($this->getSrcFiles() as $file) {
+            $path = substr((string) realpath($file), strlen($source) + 1, -strlen('.php'));
+            $type = 'Maatify\\EventLogging\\' . str_replace('/', '\\', $path);
+            if (class_exists($type) && ! (new ReflectionClass($type))->isFinal()) {
+                $open[] = $type;
+            } else {
+                $this->assertTrue(class_exists($type) || interface_exists($type), $type);
+            }
+        }
+        sort($open);
+
+        $this->assertSame($expected, $open);
+    }
+
     public function testSourceDeclaresNoClassAlias(): void
     {
         foreach ($this->getSrcFiles() as $file) {

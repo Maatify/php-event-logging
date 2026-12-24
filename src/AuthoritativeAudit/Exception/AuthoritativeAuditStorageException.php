@@ -14,7 +14,7 @@ use Maatify\Exceptions\Exception\System\SystemMaatifyException;
  *
  * The recorder lets it reach the caller, so the audited change can be rolled back.
  */
-class AuthoritativeAuditStorageException extends SystemMaatifyException implements EventLoggingExceptionInterface
+final class AuthoritativeAuditStorageException extends SystemMaatifyException implements EventLoggingExceptionInterface
 {
     protected function defaultErrorCode(): ErrorCodeInterface
     {

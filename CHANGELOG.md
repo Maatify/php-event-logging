@@ -29,6 +29,10 @@ The `1.0.0` entry below is a historical record of the legacy `maatify/event-logg
   - In `AuditTrail`, `SecuritySignals`, `DiagnosticsTelemetry` and `DeliveryOperations`, `{Domain}LoggerInterface` is now `{Domain}WriterInterface`, and `{Domain}LoggerMysqlRepository` is now `{Domain}WriterMysqlRepository`. The old names have no aliases.
   - In `DeliveryOperations`, the method `log()` is now `write()`.
   - The constructor parameter `$logger` of the `AuditTrail` and `SecuritySignals` recorders is now `$writer`, which matters for named arguments.
+- Only the default policies and the recorders can be extended. These 21 classes are now `final`; to replace storage or reading, implement the interface in `{Domain}\Repository`:
+  - the MySQL writers and the storage exceptions of all six domains;
+  - the MySQL cursor query repositories of `AuditTrail`, `BehaviorTrace` and `DiagnosticsTelemetry`;
+  - `{Domain}AdminQueryInvalidArgumentException` and `{Domain}AdminQueryExecutionException` of `AuditTrail`, `SecuritySignals` and `BehaviorTrace`.
 - Moved the SQL schema files from `src/{Domain}/Database/` to the package-root `schema/` directory. File names and table definitions are unchanged.
 - Excluded `AGENTS.md`, the pinned engineering standards, GitHub configuration and local development files from distributed archives.
 - The examples run on their own, take their connection from `DB_DSN`, `DB_USER` and `DB_PASSWORD`, and exit with an error when a step fails.

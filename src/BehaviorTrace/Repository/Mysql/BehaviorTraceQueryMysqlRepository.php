@@ -17,7 +17,7 @@ use PDO;
 use PDOException;
 
 /** Reads behavior trace events from the MySQL table `maa_event_logging_behavior_trace`. */
-class BehaviorTraceQueryMysqlRepository implements BehaviorTraceQueryInterface
+final class BehaviorTraceQueryMysqlRepository implements BehaviorTraceQueryInterface
 {
     private const TABLE_NAME = 'maa_event_logging_behavior_trace';
 

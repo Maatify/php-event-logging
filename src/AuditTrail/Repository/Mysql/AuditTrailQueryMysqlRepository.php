@@ -16,7 +16,7 @@ use PDO;
 use PDOException;
 
 /** Reads audit trail events from the MySQL table `maa_event_logging_audit_trail`. */
-class AuditTrailQueryMysqlRepository implements AuditTrailQueryInterface
+final class AuditTrailQueryMysqlRepository implements AuditTrailQueryInterface
 {
     private AuditTrailRowMapper $mapper;
 

@@ -14,7 +14,7 @@ use Maatify\Exceptions\Exception\System\SystemMaatifyException;
  *
  * The recorder catches it. Queries let it reach the caller.
  */
-class AuditTrailStorageException extends SystemMaatifyException implements EventLoggingExceptionInterface
+final class AuditTrailStorageException extends SystemMaatifyException implements EventLoggingExceptionInterface
 {
     protected function defaultErrorCode(): ErrorCodeInterface
     {
