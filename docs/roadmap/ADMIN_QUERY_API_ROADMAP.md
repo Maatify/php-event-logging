@@ -6,11 +6,15 @@ Nothing here authorizes an implementation, a tag or a release. The [release clos
 
 ## Phase 5 — Reporting and dashboard summary contracts
 
-**Status:** Not started. It needs its own approval, and it cannot start before the [pre-RC consolidation](../blueprints/PRE_RC_CONTRACT_SURFACE_CONSOLIDATION_BLUEPRINT.md) is complete.
+**Status:** Not started. It can start only when all of these are true:
+
+- pagination is complete and stable in all six domains;
+- the [pre-RC consolidation](../blueprints/PRE_RC_CONTRACT_SURFACE_CONSOLIDATION_BLUEPRINT.md) is complete;
+- the Owner has approved the phase separately.
 
 Define and implement reporting contracts for all six domains, such as counts, trends, aggregates and dashboard summaries that fit each domain.
 
-The work proceeds one domain at a time, in this order:
+The work proceeds one domain at a time. Each domain needs its own reviewed design, implementation, tests and documentation. The order is:
 
 1. AuditTrail
 2. BehaviorTrace
@@ -26,7 +30,8 @@ Only an explicit, documented decision may change the order, and no domain may be
 **Status:** Pending Phase 5.
 
 - Document how a host wires, authorizes, filters, sorts, pages and exposes Admin Query and the reporting contracts. Controllers, routes, permissions, screens, translated text and exports stay with the host.
-- Search the maintained host repositories for the [removed pagination wrapper](../architecture/ADMIN_QUERY_API_ARCHITECTURE.md#the-earlier-pagination-wrapper-stays-removed) and move any use to Admin Query. When the wrapper was removed, no host was known to have fully adopted it.
+- Search the maintained host repositories for the [removed pagination wrapper](../architecture/ADMIN_QUERY_API_ARCHITECTURE.md#the-earlier-pagination-wrapper-stays-removed). The search covers imports, construction, implementations of the interface, calls, DTOs, factories, bindings, tests and documentation.
+- Move every use that is found to Admin Query, and verify the change in the host repository where it was found. Neither step brings the wrapper back. When the SecuritySignals wrapper was removed, no host was known to have fully adopted it. No such statement is recorded for the other three domains.
 
 ## Rules for both phases
 

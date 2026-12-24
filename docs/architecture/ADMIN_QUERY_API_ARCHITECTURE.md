@@ -12,7 +12,7 @@ The two have separate interfaces. Work on Admin Query or on reports must not cha
 
 | Owner | Responsibility |
 |---|---|
-| This package | Filters and their validation, SQL and parameters, selected columns, allowed sort keys, row mapping, request and result types, exceptions |
+| This package | Mandatory conditions, filters and their validation, SQL and parameters, selected columns, allowed sort keys, row mapping, request and result types, exceptions |
 | `maatify/php-persistence` | Page and page size normalization, offsets, running the counts, applying the order, `LIMIT` and `OFFSET`, page metadata |
 | The host | Controllers, routes, permissions, the names behind IDs, translated text, screens and exports |
 
@@ -26,13 +26,14 @@ This package must not copy or replace the mechanics of `maatify/php-persistence`
 
 - `total` counts the rows that the package's mandatory conditions allow. There are none today, so it counts the whole table.
 - `filtered` and the page of events use the same conditions and parameters, which one method builds.
-- A mandatory condition that is added later must apply to all three queries.
+- A mandatory condition that is added later, such as an ownership or visibility rule, must apply to all three queries.
+- Every domain must prove this agreement with focused Unit tests and with Integration tests on real MySQL that use native prepared statements. The proof covers mandatory conditions, null handling, date boundaries, type and ID pairs, and parameter normalization, where they apply to the domain.
 
 **Safe SQL.**
 
 - A caller can never supply a column name or an SQL expression. Sort keys come from a fixed list.
 - Every query names its columns instead of using `SELECT *`.
-- The SQL given to the paginator contains no `ORDER BY`, `LIMIT` or `OFFSET`.
+- The SQL given to the paginator contains no `ORDER BY`, `LIMIT` or `OFFSET`, and it follows the other rules of `PdoPaginationQueryDescriptor` for SQL and parameters.
 - A named placeholder appears only once in a statement, because native prepared statements do not allow it to be reused. Cursor reads follow the same rule.
 
 **Fixed order.** Every domain has a default order and a tie-breaker. `id` is only the tie-breaker, and a caller cannot sort by it.
@@ -41,7 +42,12 @@ This package must not copy or replace the mechanics of `maatify/php-persistence`
 
 **Small constructors.** An Admin Query repository takes a `PDO`, and in BehaviorTrace and DiagnosticsTelemetry also an optional policy. It creates its other parts itself. No constructor parameter exists only for tests.
 
-**Visible failures.** Reading never fails open. Each failure is wrapped once, in the exception that the [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#11-exceptions) assigns to it, and keeps the original failure.
+**Visible failures.** Reading never fails open. The repository translates only the failures that the package owns, and each translated exception keeps the original as its previous exception:
+
+- A database failure, a failure while the pagination runs, or an invalid stored row becomes the domain's storage exception. It must never become an execution exception, and it is not wrapped again.
+- A pagination configuration or query definition that `maatify/php-persistence` rejects becomes the domain's execution exception.
+
+Two kinds of failure are not translated. An invalid request throws its own exception directly. Whatever the host's code throws, such as a custom policy in BehaviorTrace or DiagnosticsTelemetry, reaches the caller as the same object. The [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#11-exceptions) owns this contract.
 
 **No transactions.** A repository never starts, commits or rolls back a transaction.
 
@@ -71,7 +77,14 @@ These domains do not filter by event ID, route name, metadata or free text. Secu
 
 ### The earlier pagination wrapper stays removed
 
-AuditTrail, BehaviorTrace, SecuritySignals and AuthoritativeAudit once had a pagination service built on cursor reads (`{Domain}PaginatedQueryInterface`, `{Domain}PaginatedQueryService` and their page and cursor DTOs). It was added after `maatify/event-logging` `v1.0.0` and was never part of a release. Admin Query replaced it, and the old classes were deleted in the same change.
+AuditTrail, BehaviorTrace, SecuritySignals and AuthoritativeAudit once had a pagination wrapper around cursor reads that consisted of these classes:
+
+- `{Domain}PaginatedQueryInterface`
+- `{Domain}PaginatedQueryService`
+- `{Domain}QueryPageDTO`
+- `{Domain}QueryCursorDTO`
+
+It was added after `maatify/event-logging` `v1.0.0` and was never part of a release. Admin Query replaced it, and the old classes were deleted in the same change.
 
 - The wrapper must not return, not even as a deprecated layer, without a new explicit Owner decision. It must not be added to the other two domains either.
 - Its interfaces, DTOs, JSON keys and paging behavior are not a compatibility target.
