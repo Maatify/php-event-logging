@@ -16,15 +16,20 @@ use Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditInvalidA
 use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditRecorder;
 use Maatify\EventLogging\BehaviorTrace\Repository\BehaviorTraceWriterInterface;
 use Maatify\EventLogging\BehaviorTrace\Criteria\BehaviorTraceQueryDTO;
+use Maatify\EventLogging\BehaviorTrace\Enum\BehaviorTraceActorTypeInterface;
 use Maatify\EventLogging\BehaviorTrace\Service\BehaviorTraceRecorder;
+use Maatify\EventLogging\BehaviorTrace\Service\BehaviorTraceDefaultPolicy;
 use Maatify\EventLogging\DeliveryOperations\Repository\DeliveryOperationsLoggerInterface;
 use Maatify\EventLogging\DeliveryOperations\DTO\DeliveryOperationRecordDTO;
 use Maatify\EventLogging\DeliveryOperations\Criteria\DeliveryOperationsQueryDTO;
 use Maatify\EventLogging\DeliveryOperations\Service\DeliveryOperationsRecorder;
 use Maatify\EventLogging\DiagnosticsTelemetry\Repository\DiagnosticsTelemetryLoggerInterface;
-use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryEventDTO;
+use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryRecordDTO;
 use Maatify\EventLogging\DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryQueryDTO;
+use Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeInterface;
+use Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface;
 use Maatify\EventLogging\DiagnosticsTelemetry\Service\DiagnosticsTelemetryRecorder;
+use Maatify\EventLogging\DiagnosticsTelemetry\Service\DiagnosticsTelemetryDefaultPolicy;
 use Maatify\EventLogging\Exception\EventLoggingExceptionInterface;
 use Maatify\EventLogging\SecuritySignals\Repository\SecuritySignalsLoggerInterface;
 use Maatify\EventLogging\SecuritySignals\DTO\SecuritySignalRecordDTO;
@@ -36,6 +41,7 @@ use Maatify\EventLogging\Tests\Support\ThrowingLogger;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 
 #[CoversNothing]
 final class RecorderInputHandlingTest extends TestCase
@@ -67,6 +73,78 @@ final class RecorderInputHandlingTest extends TestCase
         (new DeliveryOperationsRecorder($delivery, $clock, $logger))->record('email', 'send', 'sent', metadata: $tooLarge);
     }
 
+    public function testAFailingBehaviorTraceActorTypeIsReportedWithoutWriting(): void
+    {
+        $policy = new class extends BehaviorTraceDefaultPolicy {
+            public function normalizeActorType(string|BehaviorTraceActorTypeInterface $actorType): BehaviorTraceActorTypeInterface
+            {
+                return new class implements BehaviorTraceActorTypeInterface {
+                    public function value(): string
+                    {
+                        throw new RuntimeException('No actor type');
+                    }
+                };
+            }
+        };
+        $logger = new SpyLogger();
+        $writer = $this->createMock(BehaviorTraceWriterInterface::class);
+        $writer->expects($this->never())->method('write');
+
+        (new BehaviorTraceRecorder($writer, new FixedClock(), $logger, $policy))->record('update', 'USER');
+
+        $this->assertSame([[
+            'level' => 'error',
+            'message' => 'Behavior trace logging failed',
+            'context' => ['exception' => 'No actor type', 'action' => 'update'],
+        ]], $logger->logs);
+    }
+
+    #[DataProvider('failingDiagnosticsValues')]
+    public function testAFailingDiagnosticsTelemetryValueIsReportedWithoutWriting(bool $severityFails, string $reason): void
+    {
+        $policy = new class ($severityFails) extends DiagnosticsTelemetryDefaultPolicy {
+            public function __construct(private readonly bool $severityFails) {}
+
+            public function normalizeActorType(string|DiagnosticsTelemetryActorTypeInterface $actorType): DiagnosticsTelemetryActorTypeInterface
+            {
+                return $this->severityFails ? parent::normalizeActorType($actorType) : new class implements DiagnosticsTelemetryActorTypeInterface {
+                    public function value(): string
+                    {
+                        throw new RuntimeException('No actor type');
+                    }
+                };
+            }
+
+            public function normalizeSeverity(string|DiagnosticsTelemetrySeverityInterface $severity): DiagnosticsTelemetrySeverityInterface
+            {
+                return !$this->severityFails ? parent::normalizeSeverity($severity) : new class implements DiagnosticsTelemetrySeverityInterface {
+                    public function value(): string
+                    {
+                        throw new RuntimeException('No severity');
+                    }
+                };
+            }
+        };
+        $logger = new SpyLogger();
+        $writer = $this->createMock(DiagnosticsTelemetryLoggerInterface::class);
+        $writer->expects($this->never())->method('write');
+
+        (new DiagnosticsTelemetryRecorder($writer, new FixedClock(), $logger, $policy))->record('boot', 'INFO', 'USER');
+
+        $this->assertSame([[
+            'level' => 'error',
+            'message' => 'Telemetry logging failed',
+            'context' => ['exception' => $reason, 'event_key' => 'boot'],
+        ]], $logger->logs);
+    }
+
+    /** @return iterable<string, array{bool, string}> */
+    public static function failingDiagnosticsValues(): iterable
+    {
+        yield 'actor type' => [false, 'No actor type'];
+        yield 'severity' => [true, 'No severity'];
+    }
+
     public function testUnsupportedSignalSeverityIsReportedAndStillRecorded(): void
     {
         $logger = new SpyLogger();
@@ -86,7 +164,7 @@ final class RecorderInputHandlingTest extends TestCase
         $logger = new SpyLogger();
         $writer = $this->createMock(DiagnosticsTelemetryLoggerInterface::class);
         $writer->expects($this->once())->method('write')
-            ->with($this->callback(static fn(DiagnosticsTelemetryEventDTO $event): bool => $event->durationMs === null));
+            ->with($this->callback(static fn(DiagnosticsTelemetryRecordDTO $event): bool => $event->durationMs === null));
 
         (new DiagnosticsTelemetryRecorder($writer, new FixedClock(), $logger))->record('boot', 'INFO', 'USER', durationMs: -1);
 

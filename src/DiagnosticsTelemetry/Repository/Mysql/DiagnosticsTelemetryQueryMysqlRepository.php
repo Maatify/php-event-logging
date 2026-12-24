@@ -8,12 +8,10 @@ use Maatify\EventLogging\Common\DateTimeFormat;
 use Maatify\EventLogging\Common\Repository\Mysql\StatementExecutor;
 use Maatify\EventLogging\DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryCursorDTO;
 use Maatify\EventLogging\DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryQueryDTO;
-use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryEventDTO;
+use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryViewDTO;
 use Maatify\EventLogging\DiagnosticsTelemetry\Exception\DiagnosticsTelemetryStorageException;
 use Maatify\EventLogging\DiagnosticsTelemetry\Mapper\DiagnosticsTelemetryRowMapper;
 use Maatify\EventLogging\DiagnosticsTelemetry\Repository\DiagnosticsTelemetryQueryInterface;
-use Maatify\EventLogging\DiagnosticsTelemetry\Service\DiagnosticsTelemetryDefaultPolicy;
-use Maatify\EventLogging\DiagnosticsTelemetry\Service\DiagnosticsTelemetryPolicyInterface;
 use Maatify\EventLogging\Exception\RowHydrationException;
 use PDO;
 use PDOException;
@@ -25,23 +23,16 @@ class DiagnosticsTelemetryQueryMysqlRepository implements DiagnosticsTelemetryQu
 
     private readonly DiagnosticsTelemetryRowMapper $mapper;
 
-    /**
-     * @param DiagnosticsTelemetryPolicyInterface|null $policy Converts the stored actor type and severity. Null uses
-     *     the default policy.
-     */
     public function __construct(
         private readonly PDO $pdo,
-        ?DiagnosticsTelemetryPolicyInterface $policy = null,
     ) {
-        $effectivePolicy = $policy ?? new DiagnosticsTelemetryDefaultPolicy();
-        $this->mapper = new DiagnosticsTelemetryRowMapper($effectivePolicy);
+        $this->mapper = new DiagnosticsTelemetryRowMapper();
     }
 
     /**
-     * Sorts by time and then ID, newest first. A limit below 1 is raised to 1. An exception from the host policy
-     * reaches the caller unchanged.
+     * Sorts by time and then ID, newest first. A limit below 1 is raised to 1.
      *
-     * @return array<DiagnosticsTelemetryEventDTO>
+     * @return array<DiagnosticsTelemetryViewDTO>
      * @throws DiagnosticsTelemetryStorageException When the database fails or a stored row is invalid.
      */
     public function find(DiagnosticsTelemetryQueryDTO $query): array
@@ -111,9 +102,9 @@ class DiagnosticsTelemetryQueryMysqlRepository implements DiagnosticsTelemetryQu
 
     /**
      * Sorts by time and then ID, oldest first. A limit below 1 is raised to 1. The query runs, and can fail, while
-     * the result is iterated. An exception from the host policy reaches the caller unchanged.
+     * the result is iterated.
      *
-     * @return iterable<DiagnosticsTelemetryEventDTO>
+     * @return iterable<DiagnosticsTelemetryViewDTO>
      * @throws DiagnosticsTelemetryStorageException When the database fails or a stored row is invalid.
      */
     public function read(?DiagnosticsTelemetryCursorDTO $cursor, int $limit = 100): iterable
@@ -159,13 +150,11 @@ class DiagnosticsTelemetryQueryMysqlRepository implements DiagnosticsTelemetryQu
     }
 
     /**
-     * Runs outside the storage boundary, so an exception from the host policy keeps its identity.
-     *
      * @param array<string, mixed> $row
      *
      * @throws DiagnosticsTelemetryStorageException When the stored row is invalid.
      */
-    private function mapRow(array $row): DiagnosticsTelemetryEventDTO
+    private function mapRow(array $row): DiagnosticsTelemetryViewDTO
     {
         try {
             return $this->mapper->map($row);

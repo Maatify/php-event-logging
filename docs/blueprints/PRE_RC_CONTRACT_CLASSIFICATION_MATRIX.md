@@ -261,7 +261,7 @@ Each decision is one pull request that leaves no mixed state in `main`. The part
 | Order | Decision | Status | Changes in the same pull request |
 |---|---|---|---|
 | 1 | C4 | Implemented | Six factories and their test, Package Reference §5 |
-| 2 | C1 | Open | In both domains: DTOs, writer, recorder, row mapper, both query repositories, page result and policy documentation. Their Unit, Regression and Integration tests, including the tests of a policy that throws while reading. Example 11, Usage Guide, Package Reference §3, §7, §8, §10 and §11, Admin Query architecture, cursor read design |
+| 2 | C1 | Implemented | In both domains: DTOs, writer, recorder, row mapper, both query repositories, page result and policy documentation. Their Unit, Regression and Integration tests. The tests of a policy that is called while reading are replaced by tests that the text from the policy is stored and returned unchanged. Example 11, Usage Guide, Package Reference §3, §7, §8, §10 and §11, Admin Query architecture, cursor read design |
 | 3 | C3 | Open | Interface, MySQL class, recorder constructor and factory of four domains, with their tests. Examples 12 and 13, Package Reference §3 and §7 |
 | 4 | C5 | Open | 21 classes, Package Reference §13 |
 

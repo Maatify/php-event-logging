@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\Tests\Integration\DiagnosticsTelemetry;
 
 use DateTimeImmutable;
-use DateTimeZone;
 use Maatify\EventLogging\DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryAdminQueryRequestDTO;
 use Maatify\EventLogging\DiagnosticsTelemetry\Exception\DiagnosticsTelemetryStorageException;
 use Maatify\EventLogging\DiagnosticsTelemetry\Repository\Mysql\DiagnosticsTelemetryAdminQueryMysqlRepository;
@@ -257,7 +256,7 @@ final class DiagnosticsTelemetryAdminQueryMysqlRepositoryTest extends TestCase
         $result = $this->repository->paginate(new DiagnosticsTelemetryAdminQueryRequestDTO());
 
         $this->assertCount(1, $result->items);
-        $this->assertSame('2025-01-01 10:00:00.123456', $result->items[0]->context->occurredAt->format('Y-m-d H:i:s.u'));
+        $this->assertSame('2025-01-01 10:00:00.123456', $result->items[0]->occurredAt->format('Y-m-d H:i:s.u'));
     }
 
     public function testItAppliesTieBreakerSort(): void
@@ -299,76 +298,5 @@ final class DiagnosticsTelemetryAdminQueryMysqlRepositoryTest extends TestCase
             $this->assertStringContainsString('Failed to query DiagnosticsTelemetry records', $e->getMessage());
             $this->assertInstanceOf(\PDOException::class, $e->getPrevious());
         }
-    }
-
-    public function testHostPolicyFailurePropagatesUnchanged(): void
-    {
-        $throwingPolicy = new class implements \Maatify\EventLogging\DiagnosticsTelemetry\Service\DiagnosticsTelemetryPolicyInterface {
-            public function normalizeSeverity(string|\Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface $severity): \Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface
-            {
-                throw new \Exception('Simulated policy exception');
-            }
-
-            public function normalizeActorType(string|\Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeInterface $actorType): \Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeInterface
-            {
-                throw new \Exception('Simulated policy exception');
-            }
-
-            public function validateMetadataSize(string $json): bool
-            {
-                return true;
-            }
-        };
-
-        $repo = new DiagnosticsTelemetryAdminQueryMysqlRepository($this->pdo, $throwingPolicy);
-
-        $this->insertLog(eventId: 'evt-fail');
-
-        try {
-            $repo->paginate(new DiagnosticsTelemetryAdminQueryRequestDTO());
-            $this->fail('Expected the policy exception');
-        } catch (\Exception $e) {
-            $this->assertSame('Simulated policy exception', $e->getMessage());
-        }
-    }
-
-    public function testItUsesCustomPolicyForAdminHydration(): void
-    {
-        $customPolicy = new class implements \Maatify\EventLogging\DiagnosticsTelemetry\Service\DiagnosticsTelemetryPolicyInterface {
-            public function normalizeSeverity(string|\Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface $severity): \Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface
-            {
-                return new class implements \Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface {
-                    public function value(): string
-                    {
-                        return 'CUSTOM_SEVERITY';
-                    }
-                };
-            }
-
-            public function normalizeActorType(string|\Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeInterface $actorType): \Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeInterface
-            {
-                return new class implements \Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeInterface {
-                    public function value(): string
-                    {
-                        return 'CUSTOM_ACTOR';
-                    }
-                };
-            }
-
-            public function validateMetadataSize(string $json): bool
-            {
-                return true;
-            }
-        };
-
-        $repo = new DiagnosticsTelemetryAdminQueryMysqlRepository($this->pdo, $customPolicy);
-
-        $this->insertLog(eventId: 'evt-custom', actorType: 'SYS', severity: 'INFO');
-
-        $result = $repo->paginate(new DiagnosticsTelemetryAdminQueryRequestDTO());
-
-        $this->assertCount(1, $result->items);
-        $this->assertSame('CUSTOM_SEVERITY', $result->items[0]->severity->value());
-        $this->assertSame('CUSTOM_ACTOR', $result->items[0]->context->actorType->value());
     }
 }

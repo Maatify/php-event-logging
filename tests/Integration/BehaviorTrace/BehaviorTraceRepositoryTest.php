@@ -6,10 +6,8 @@ namespace Maatify\EventLogging\Tests\Integration\BehaviorTrace;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceContextDTO;
-use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceEventDTO;
+use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceRecordDTO;
 use Maatify\EventLogging\BehaviorTrace\Criteria\BehaviorTraceQueryDTO;
-use Maatify\EventLogging\BehaviorTrace\Enum\BehaviorTraceActorTypeInterface;
 use Maatify\EventLogging\BehaviorTrace\Repository\Mysql\BehaviorTraceWriterMysqlRepository;
 use Maatify\EventLogging\BehaviorTrace\Repository\Mysql\BehaviorTraceQueryMysqlRepository;
 use Maatify\EventLogging\Tests\Integration\Support\MysqlIntegrationTestCase;
@@ -50,14 +48,13 @@ final class BehaviorTraceRepositoryTest extends MysqlIntegrationTestCase
     {
         $now = new DateTimeImmutable('2024-01-01 10:00:00', new DateTimeZone('UTC'));
 
-        $actorType = new class implements BehaviorTraceActorTypeInterface {
-            public function value(): string
-            {
-                return 'SYSTEM';
-            }
-        };
+        $actorType = 'SYSTEM';
 
-        $context = new BehaviorTraceContextDTO(
+        $recordDto = new BehaviorTraceRecordDTO(
+            eventId: 'beh-event-1',
+            action: 'create_record',
+            entityType: 'post',
+            entityId: 10,
             actorType: $actorType,
             actorId: 2,
             correlationId: 'corr-beh',
@@ -66,15 +63,6 @@ final class BehaviorTraceRepositoryTest extends MysqlIntegrationTestCase
             ipAddress: '10.0.0.1',
             userAgent: 'Chrome',
             occurredAt: $now,
-        );
-
-        $recordDto = new BehaviorTraceEventDTO(
-            id: 0,
-            eventId: 'beh-event-1',
-            action: 'create_record',
-            entityType: 'post',
-            entityId: 10,
-            context: $context,
             metadata: ['status' => 'published'],
         );
 
@@ -91,14 +79,14 @@ final class BehaviorTraceRepositoryTest extends MysqlIntegrationTestCase
 
         $viewDto = $results[0];
         $this->assertSame('beh-event-1', $viewDto->eventId);
-        $this->assertSame('SYSTEM', $viewDto->context->actorType->value());
-        $this->assertSame(2, $viewDto->context->actorId);
+        $this->assertSame('SYSTEM', $viewDto->actorType);
+        $this->assertSame(2, $viewDto->actorId);
         $this->assertSame('create_record', $viewDto->action);
         $this->assertSame('post', $viewDto->entityType);
         $this->assertSame(10, $viewDto->entityId);
         $this->assertSame(['status' => 'published'], $viewDto->metadata);
-        $this->assertSame('corr-beh', $viewDto->context->correlationId);
-        $this->assertEquals($now, $viewDto->context->occurredAt);
+        $this->assertSame('corr-beh', $viewDto->correlationId);
+        $this->assertEquals($now, $viewDto->occurredAt);
     }
 
     public function testCursorPagination(): void
@@ -106,19 +94,12 @@ final class BehaviorTraceRepositoryTest extends MysqlIntegrationTestCase
         $now1 = new DateTimeImmutable('2024-01-01 10:00:00', new DateTimeZone('UTC'));
         $now2 = new DateTimeImmutable('2024-01-01 11:00:00', new DateTimeZone('UTC'));
 
-        $actorType = new class implements BehaviorTraceActorTypeInterface {
-            public function value(): string
-            {
-                return 'SYSTEM';
-            }
-        };
+        $actorType = 'SYSTEM';
 
-        $c1 = new BehaviorTraceContextDTO($actorType, 1, null, null, null, null, null, $now1);
-        $c2 = new BehaviorTraceContextDTO($actorType, 1, null, null, null, null, null, $now2);
 
-        $dto1 = new BehaviorTraceEventDTO(1, 'evt-1', 'act', null, null, $c1, []);
-        $dto2 = new BehaviorTraceEventDTO(2, 'evt-2', 'act', null, null, $c2, []);
-        $dto3 = new BehaviorTraceEventDTO(3, 'evt-3', 'act', null, null, $c2, []);
+        $dto1 = new BehaviorTraceRecordDTO('evt-1', 'act', null, null, $actorType, 1, null, null, null, null, null, [], $now1);
+        $dto2 = new BehaviorTraceRecordDTO('evt-2', 'act', null, null, $actorType, 1, null, null, null, null, null, [], $now2);
+        $dto3 = new BehaviorTraceRecordDTO('evt-3', 'act', null, null, $actorType, 1, null, null, null, null, null, [], $now2);
 
         $this->writer->write($dto1);
         $this->writer->write($dto2);
@@ -142,7 +123,7 @@ final class BehaviorTraceRepositoryTest extends MysqlIntegrationTestCase
         $evt3Id = (int) $stmt->fetchColumn();
 
         $query2 = new BehaviorTraceQueryDTO(
-            cursorOccurredAt: $res1[0]->context->occurredAt,
+            cursorOccurredAt: $res1[0]->occurredAt,
             cursorId: $evt3Id,
             limit: 1,
         );
@@ -157,7 +138,7 @@ final class BehaviorTraceRepositoryTest extends MysqlIntegrationTestCase
         $evt2Id = (int) $stmt->fetchColumn();
 
         $query3 = new BehaviorTraceQueryDTO(
-            cursorOccurredAt: $res2[0]->context->occurredAt,
+            cursorOccurredAt: $res2[0]->occurredAt,
             cursorId: $evt2Id,
             limit: 1,
         );

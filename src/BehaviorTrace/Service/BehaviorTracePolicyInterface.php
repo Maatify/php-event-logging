@@ -11,7 +11,7 @@ interface BehaviorTracePolicyInterface
 {
     /**
      * Returns the actor type to record. It must fit 32 characters, because the recorder does not shorten it and the
-     * database can reject a longer one. The method also converts stored values, so it must accept its own results.
+     * database can reject a longer one.
      */
     public function normalizeActorType(string|BehaviorTraceActorTypeInterface $actorType): BehaviorTraceActorTypeInterface;
 

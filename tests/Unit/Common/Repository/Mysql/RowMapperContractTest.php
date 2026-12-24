@@ -9,11 +9,9 @@ use DateTimeImmutable;
 use Maatify\EventLogging\AuditTrail\Mapper\AuditTrailRowMapper;
 use Maatify\EventLogging\AuthoritativeAudit\Mapper\AuthoritativeAuditRowMapper;
 use Maatify\EventLogging\BehaviorTrace\Mapper\BehaviorTraceRowMapper;
-use Maatify\EventLogging\BehaviorTrace\Service\BehaviorTraceDefaultPolicy;
 use Maatify\EventLogging\Common\Repository\Mysql\RowReader;
 use Maatify\EventLogging\DeliveryOperations\Mapper\DeliveryOperationsRowMapper;
 use Maatify\EventLogging\DiagnosticsTelemetry\Mapper\DiagnosticsTelemetryRowMapper;
-use Maatify\EventLogging\DiagnosticsTelemetry\Service\DiagnosticsTelemetryDefaultPolicy;
 use Maatify\EventLogging\Exception\RowHydrationException;
 use Maatify\EventLogging\SecuritySignals\Mapper\SecuritySignalsRowMapper;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -193,9 +191,9 @@ final class RowMapperContractTest extends TestCase
         return [
             'AuditTrail' => [(new AuditTrailRowMapper())->map(...), $rows['AuditTrail']],
             'AuthoritativeAudit' => [(new AuthoritativeAuditRowMapper())->map(...), $rows['AuthoritativeAudit']],
-            'BehaviorTrace' => [(new BehaviorTraceRowMapper(new BehaviorTraceDefaultPolicy()))->map(...), $rows['BehaviorTrace']],
+            'BehaviorTrace' => [(new BehaviorTraceRowMapper())->map(...), $rows['BehaviorTrace']],
             'DeliveryOperations' => [(new DeliveryOperationsRowMapper())->map(...), $rows['DeliveryOperations']],
-            'DiagnosticsTelemetry' => [(new DiagnosticsTelemetryRowMapper(new DiagnosticsTelemetryDefaultPolicy()))->map(...), $rows['DiagnosticsTelemetry']],
+            'DiagnosticsTelemetry' => [(new DiagnosticsTelemetryRowMapper())->map(...), $rows['DiagnosticsTelemetry']],
             'SecuritySignals' => [(new SecuritySignalsRowMapper())->map(...), $rows['SecuritySignals']],
         ];
     }

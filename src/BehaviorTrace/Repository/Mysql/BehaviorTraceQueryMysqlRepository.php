@@ -6,12 +6,10 @@ namespace Maatify\EventLogging\BehaviorTrace\Repository\Mysql;
 
 use Maatify\EventLogging\BehaviorTrace\Criteria\BehaviorTraceCursorDTO;
 use Maatify\EventLogging\BehaviorTrace\Criteria\BehaviorTraceQueryDTO;
-use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceEventDTO;
+use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceViewDTO;
 use Maatify\EventLogging\BehaviorTrace\Exception\BehaviorTraceStorageException;
 use Maatify\EventLogging\BehaviorTrace\Mapper\BehaviorTraceRowMapper;
 use Maatify\EventLogging\BehaviorTrace\Repository\BehaviorTraceQueryInterface;
-use Maatify\EventLogging\BehaviorTrace\Service\BehaviorTraceDefaultPolicy;
-use Maatify\EventLogging\BehaviorTrace\Service\BehaviorTracePolicyInterface;
 use Maatify\EventLogging\Common\DateTimeFormat;
 use Maatify\EventLogging\Common\Repository\Mysql\StatementExecutor;
 use Maatify\EventLogging\Exception\RowHydrationException;
@@ -25,22 +23,16 @@ class BehaviorTraceQueryMysqlRepository implements BehaviorTraceQueryInterface
 
     private BehaviorTraceRowMapper $mapper;
 
-    /** @param BehaviorTracePolicyInterface|null $policy Converts the stored actor type. Null uses the default policy. */
     public function __construct(
         private readonly PDO $pdo,
-        ?BehaviorTracePolicyInterface $policy = null,
     ) {
-        $this->mapper = new BehaviorTraceRowMapper(
-            $policy ?? new BehaviorTraceDefaultPolicy(),
-        );
+        $this->mapper = new BehaviorTraceRowMapper();
     }
 
-
     /**
-     * Sorts by time and then ID, newest first. A limit below 1 is raised to 1. An exception from the host policy
-     * reaches the caller unchanged.
+     * Sorts by time and then ID, newest first. A limit below 1 is raised to 1.
      *
-     * @return array<BehaviorTraceEventDTO>
+     * @return array<BehaviorTraceViewDTO>
      * @throws BehaviorTraceStorageException When the database fails or a stored row is invalid.
      */
     public function find(BehaviorTraceQueryDTO $query): array
@@ -115,9 +107,9 @@ class BehaviorTraceQueryMysqlRepository implements BehaviorTraceQueryInterface
 
     /**
      * Sorts by time and then ID, oldest first. A limit below 1 is raised to 1. The query runs, and can fail, while
-     * the result is iterated. An exception from the host policy reaches the caller unchanged.
+     * the result is iterated.
      *
-     * @return iterable<BehaviorTraceEventDTO>
+     * @return iterable<BehaviorTraceViewDTO>
      * @throws BehaviorTraceStorageException When the database fails or a stored row is invalid.
      */
     public function read(?BehaviorTraceCursorDTO $cursor, int $limit = 100): iterable
@@ -163,13 +155,11 @@ class BehaviorTraceQueryMysqlRepository implements BehaviorTraceQueryInterface
     }
 
     /**
-     * Runs outside the storage boundary, so an exception from the host policy keeps its identity.
-     *
      * @param array<string, mixed> $row
      *
      * @throws BehaviorTraceStorageException When the stored row is invalid.
      */
-    private function mapRow(array $row): BehaviorTraceEventDTO
+    private function mapRow(array $row): BehaviorTraceViewDTO
     {
         try {
             return $this->mapper->map($row);

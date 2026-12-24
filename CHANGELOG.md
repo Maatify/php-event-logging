@@ -33,7 +33,7 @@ The `1.0.0` entry below is a historical record of the legacy `maatify/event-logg
 - Documented the contract of every class, interface and enum in `src/`, and corrected `@throws`: the package raises the Admin Query argument exceptions only in the request DTO constructors, not in `paginate()`.
 - Declared `ext-mbstring`, which the Recorders already used. `maatify/php-persistence` also requires `ext-pdo_mysql`.
 - Raised the minimum supported PHP contract from `^8.2` to `^8.4` and aligned the Composer platform baseline and CI matrix.
-- Extracted domain-specific shared internal row hydration mappers, including policy-aware mapping where required, while preserving primitive `find()` and `read()` behavior.
+- Extracted domain-specific shared internal row hydration mappers, while preserving primitive `find()` and `read()` behavior.
 - Corrected primitive `find()` cursor placeholders for native PDO prepared statements without changing cursor semantics in affected domains.
 - Updated blueprints and package references to reflect the current post-legacy-v1 Admin Query architecture.
 - Polished Composer metadata (`composer.json`) to accurately reflect package scope, requirements, and dependencies.
@@ -45,8 +45,12 @@ The `1.0.0` entry below is a historical record of the legacy `maatify/event-logg
 - DTO dates serialize as ISO 8601 with microseconds instead of `DATE_ATOM`.
 - Commands and query DTOs throw `{Domain}InvalidArgumentException` instead of the native `InvalidArgumentException`. A query DTO with only one of the two cursor values is now rejected.
 - `AuthoritativeAudit` rejects unknown risk levels and unusable actor types.
-- Hydration raises the domain storage exception for a missing required value, an integer that PHP cannot represent, or a date that does not exist, instead of inventing or coercing it. Policy normalization of actor types and severities during reads is unchanged. JSON lists are returned instead of `null`.
-- Exceptions from a host policy propagate unchanged from `find()`, `read()` and `paginate()`, even when the policy throws a `PDOException` or a pagination exception.
+- Hydration raises the domain storage exception for a missing required value, an integer that PHP cannot represent, or a date that does not exist, instead of inventing or coercing it. JSON lists are returned instead of `null`.
+- `BehaviorTrace` and `DiagnosticsTelemetry` use separate types for the event to store and the stored event:
+  - `{Domain}RecordDTO` and `{Domain}ViewDTO` replace `{Domain}EventDTO` and `{Domain}ContextDTO`. Both are flat: read `$event->occurredAt` instead of `$event->context->occurredAt`. In JSON, the fields under `context` moved to the top level.
+  - A custom writer receives `{Domain}RecordDTO`, which has no `id`. Its actor type is text, and in `DiagnosticsTelemetry` also its severity.
+  - `find()`, `read()` and `paginate()` return the stored actor type and severity as text, without applying the policy. A severity stored as `notice` is returned as `notice` and no longer as `NOTICE`.
+  - The cursor and Admin Query repositories no longer accept a policy. Remove that argument. The policy interfaces are unchanged and apply only to recording.
 - Storage exceptions use the `MAATIFY_ERROR` code instead of `DATABASE_CONNECTION_FAILED`, and their `defaultErrorCode()` is now `protected`. Call `getErrorCode()` instead.
 - A negative `DiagnosticsTelemetry` duration is recorded as null instead of 0, and an unsupported `SecuritySignals` severity is reported to the fallback logger.
 - `EventLoggingBindings` propagates a container failure while resolving a registered logger instead of ignoring it.

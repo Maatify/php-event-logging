@@ -120,8 +120,8 @@ class BehaviorTraceQueryMysqlRepositoryTest extends TestCase
         $this->assertEquals(1, $dto->id);
         $this->assertEquals('evt_1', $dto->eventId);
         $this->assertEquals('click', $dto->action);
-        $this->assertEquals('USER', $dto->context->actorType->value());
-        $this->assertEquals(123, $dto->context->actorId);
+        $this->assertEquals('USER', $dto->actorType);
+        $this->assertEquals(123, $dto->actorId);
         $this->assertEquals(['foo' => 'bar'], $dto->metadata);
     }
 

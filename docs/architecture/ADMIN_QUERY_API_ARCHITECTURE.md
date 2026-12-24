@@ -38,16 +38,16 @@ This package must not copy or replace the mechanics of `maatify/php-persistence`
 
 **Fixed order.** Every domain has a default order and a tie-breaker. `id` is only the tie-breaker, and a caller cannot sort by it.
 
-**One row mapper.** Both ways to read use the same mapper in a domain, so a stored row always gives the same item. Only the BehaviorTrace and DiagnosticsTelemetry mappers use the domain policy. In the other four domains the policy belongs to recording and does not affect reading.
+**One row mapper.** Both ways to read use the same mapper in a domain, so a stored row always gives the same item. The policy belongs to recording and does not affect reading, so an event is returned as it was stored.
 
-**Small constructors.** An Admin Query repository takes a `PDO`, and in BehaviorTrace and DiagnosticsTelemetry also an optional policy. It creates its other parts itself. No constructor parameter exists only for tests.
+**Small constructors.** An Admin Query repository takes only a `PDO`. It creates its other parts itself. No constructor parameter exists only for tests.
 
 **Visible failures.** Reading never fails open. The repository translates only the failures that the package owns, and each translated exception keeps the original as its previous exception:
 
 - A database failure, a failure while the pagination runs, or an invalid stored row becomes the domain's storage exception. It must never become an execution exception, and it is not wrapped again.
 - A pagination configuration or query definition that `maatify/php-persistence` rejects becomes the domain's execution exception.
 
-Two kinds of failure are not translated. An invalid request throws its own exception directly. Whatever the host's code throws, such as a custom policy in BehaviorTrace or DiagnosticsTelemetry, reaches the caller as the same object. The [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#11-exceptions) owns this contract.
+An invalid request throws its own exception directly. The [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#11-exceptions) owns this contract.
 
 **No transactions.** A repository never starts, commits or rolls back a transaction.
 
@@ -57,9 +57,9 @@ Joins, caching, approximate counts and cursor pagination are not part of Admin Q
 
 The Owner approved the Admin Query contract of each domain before it was implemented: SecuritySignals on 2026-07-15, AuthoritativeAudit on 2026-07-16, DiagnosticsTelemetry on 2026-07-22 and DeliveryOperations on 2026-07-24. The approvals for AuditTrail and BehaviorTrace were recorded without a date. These decisions still apply:
 
-### BehaviorTrace and DiagnosticsTelemetry will read without a policy
+### BehaviorTrace and DiagnosticsTelemetry read without a policy
 
-[EL-DEC-005](../decisions/EL-DEC-005-STORED-AND-RETURNED-EVENTS.md) replaces the use of the domain policy during reading. It is approved but not implemented. Until then, the rules above describe the current behavior.
+These two domains were approved with a policy that also applied to reading. [EL-DEC-005](../decisions/EL-DEC-005-STORED-AND-RETURNED-EVENTS.md) replaced that rule on 2026-12-24.
 
 ### ID filters without a type filter
 

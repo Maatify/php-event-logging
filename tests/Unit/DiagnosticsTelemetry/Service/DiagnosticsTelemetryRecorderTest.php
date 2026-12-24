@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\Tests\Unit\DiagnosticsTelemetry\Service;
 
 use Maatify\EventLogging\DiagnosticsTelemetry\Repository\DiagnosticsTelemetryLoggerInterface;
-use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryEventDTO;
+use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryRecordDTO;
 use Maatify\EventLogging\DiagnosticsTelemetry\Service\DiagnosticsTelemetryRecorder;
 use Maatify\EventLogging\Tests\Support\FixedClock;
 use Maatify\EventLogging\Tests\Support\SpyLogger;
@@ -23,12 +23,12 @@ final class DiagnosticsTelemetryRecorderTest extends TestCase
 
         $writer->expects($this->once())
             ->method('write')
-            ->with($this->callback(function (DiagnosticsTelemetryEventDTO $dto) use ($clock) {
+            ->with($this->callback(function (DiagnosticsTelemetryRecordDTO $dto) use ($clock) {
                 return $dto->eventKey === 'app.start'
-                    && $dto->severity->value() === 'INFO'
-                    && $dto->context->actorType->value() === 'SYSTEM'
+                    && $dto->severity === 'INFO'
+                    && $dto->actorType === 'SYSTEM'
                     && $dto->durationMs === 120
-                    && $dto->context->occurredAt === $clock->now();
+                    && $dto->occurredAt === $clock->now();
             }));
 
         $recorder = new DiagnosticsTelemetryRecorder($writer, $clock, $spyLogger);
@@ -53,12 +53,12 @@ final class DiagnosticsTelemetryRecorderTest extends TestCase
 
         $writer->expects($this->once())
             ->method('write')
-            ->with($this->callback(function (DiagnosticsTelemetryEventDTO $dto) use ($clock) {
+            ->with($this->callback(function (DiagnosticsTelemetryRecordDTO $dto) use ($clock) {
                 return $dto->eventKey === 'app.start'
-                    && $dto->severity->value() === 'INFO'
-                    && $dto->context->actorType->value() === 'SYSTEM'
+                    && $dto->severity === 'INFO'
+                    && $dto->actorType === 'SYSTEM'
                     && $dto->durationMs === 120
-                    && $dto->context->occurredAt === $clock->now();
+                    && $dto->occurredAt === $clock->now();
             }));
 
         $recorder = new DiagnosticsTelemetryRecorder($writer, $clock, $spyLogger);
@@ -84,7 +84,7 @@ final class DiagnosticsTelemetryRecorderTest extends TestCase
 
         $writer->expects($this->once())
             ->method('write')
-            ->with($this->callback(function (DiagnosticsTelemetryEventDTO $dto): bool {
+            ->with($this->callback(function (DiagnosticsTelemetryRecordDTO $dto): bool {
                 return $dto->metadata === [
                     'visible' => 'value',
                     'request' => ['cookie' => '[redacted]', 'duration' => 120],
@@ -150,7 +150,7 @@ final class DiagnosticsTelemetryRecorderTest extends TestCase
 
         $writer->expects($this->once())
             ->method('write')
-            ->with($this->callback(function (DiagnosticsTelemetryEventDTO $dto) {
+            ->with($this->callback(function (DiagnosticsTelemetryRecordDTO $dto) {
                 return $dto->metadata === ['error' => 'Metadata dropped due to size limit'];
             }));
 
@@ -178,7 +178,7 @@ final class DiagnosticsTelemetryRecorderTest extends TestCase
 
         $writer->expects($this->once())
             ->method('write')
-            ->with($this->callback(function (DiagnosticsTelemetryEventDTO $dto) {
+            ->with($this->callback(function (DiagnosticsTelemetryRecordDTO $dto) {
                 return $dto->metadata === ['error' => 'Metadata dropped due to encoding error'];
             }));
 

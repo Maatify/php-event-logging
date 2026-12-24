@@ -130,10 +130,10 @@ final class BehaviorTraceAdminQueryMysqlRepositoryTest extends TestCase
 
         $item = $this->repository->paginate(new BehaviorTraceAdminQueryRequestDTO())->items[0];
 
-        $this->assertNull($item->context->actorId);
+        $this->assertNull($item->actorId);
         $this->assertNull($item->entityType);
         $this->assertNull($item->entityId);
-        $this->assertNull($item->context->requestId);
+        $this->assertNull($item->requestId);
         $this->assertSame([], $item->metadata);
 
         $this->assertFalse($this->pdo->inTransaction());
