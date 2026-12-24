@@ -25,6 +25,11 @@ class FakeStatement extends PDOStatement
         return true;
     }
 
+    public function errorCode(): string
+    {
+        return PDO::ERR_NONE;
+    }
+
     /** @return array<int, mixed> */
     public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array
     {

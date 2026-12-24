@@ -77,10 +77,9 @@ final class SecuritySignalsQueryMysqlRepository implements SecuritySignalsQueryI
 
         try {
             $stmt = StatementExecutor::execute($this->pdo, $sql, $params);
-            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            $rows = StatementExecutor::fetchAll($stmt);
             $results = [];
             foreach ($rows as $row) {
-                /** @var array<string, mixed> $row */
                 $results[] = $this->mapper->map($row);
             }
 

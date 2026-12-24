@@ -107,11 +107,9 @@ class AuthoritativeAuditRecorder
         return $normalized;
     }
 
+    /** Cuts by characters. Invalid UTF-8 is left for storage to reject, so an audit value is never altered silently. */
     private function truncateString(string $value, int $limit): string
     {
-        if (mb_strlen($value) > $limit) {
-            return mb_substr($value, 0, $limit);
-        }
-        return $value;
+        return mb_strlen($value, 'UTF-8') > $limit ? mb_substr($value, 0, $limit, 'UTF-8') : $value;
     }
 }

@@ -196,6 +196,7 @@ final class SecuritySignalsQueryMysqlRepositoryRegressionTest extends TestCase
     {
         $statement = $this->createMock(PDOStatement::class);
         $statement->method('execute')->willReturn(true);
+        $statement->method('errorCode')->willReturn('00000');
         $statement->method('fetchAll')->willReturn([]);
         $pdo = $this->createMock(PDO::class);
         $pdo->expects($this->never())->method('beginTransaction');
@@ -262,7 +263,7 @@ final class SecuritySignalsQueryMysqlRepositoryRegressionTest extends TestCase
             'signal_type' => 'login',
             'severity' => 'INFO',
             'metadata' => $metadata,
-            'occurred_at' => '2024-01-01',
+            'occurred_at' => '2024-01-01 00:00:00.000000',
         ]);
     }
 
@@ -271,6 +272,7 @@ final class SecuritySignalsQueryMysqlRepositoryRegressionTest extends TestCase
     {
         $statement = $this->createMock(PDOStatement::class);
         $statement->method('execute')->willReturn(true);
+        $statement->method('errorCode')->willReturn('00000');
         $statement->method('fetchAll')->willReturn([$row]);
         $pdo = $this->createMock(PDO::class);
         $pdo->method('prepare')->willReturn($statement);

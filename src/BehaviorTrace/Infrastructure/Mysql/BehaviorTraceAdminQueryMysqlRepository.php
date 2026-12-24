@@ -58,12 +58,13 @@ final class BehaviorTraceAdminQueryMysqlRepository implements BehaviorTraceAdmin
             $descriptor = $this->descriptorBuilder->build($request);
             $paginationConfig = $this->createPaginationConfig();
 
+            // Rows are mapped after the storage boundary, so an exception from the host policy keeps its identity.
             $result = $this->paginator->paginate(
                 $this->pdo,
                 $descriptor,
                 $pageRequest,
                 $paginationConfig,
-                fn (array $row): BehaviorTraceEventDTO => $this->mapRow($row),
+                static fn (array $row): array => $row,
             );
         } catch (PaginationExecutionException | PDOException $exception) {
             throw new BehaviorTraceStorageException(
@@ -81,7 +82,7 @@ final class BehaviorTraceAdminQueryMysqlRepository implements BehaviorTraceAdmin
         }
 
         return new BehaviorTraceAdminPageResultDTO(
-            items: $result->data,
+            items: array_map($this->mapRow(...), $result->data),
             page: $result->page,
             perPage: $result->perPage,
             total: $result->total,

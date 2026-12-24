@@ -113,6 +113,8 @@ Each domain is isolated. Cross-domain helpers are limited to neutral utilities a
 - `UrlSanitizer`: URL normalization/sanitization helper for logging-safe values. Its existing `sanitize()` behavior is preserved; `sanitizePath()` is the explicit path-safe boundary for path-only values, query/fragment removal, and deterministic sensitive marker/value redaction.
 - `MetadataSanitizer`: metadata sanitization helper for safe structural metadata.
 
+Every other class in `Common` is marked `@internal` and is not part of the public API.
+
 `Common` is not a shared logging domain and does not own logging policy or persistence. Clock
 ownership is external to this package: the contract comes from
 `Maatify\SharedCommon\Contracts\ClockInterface`, and the concrete system-clock implementation
@@ -164,9 +166,9 @@ View DTOs are read/output models returned by primitive query interfaces and read
 
 Recorders own public recording behavior. They validate command input, apply domain policies, generate event identifiers, sanitize structural metadata before size/encoding handling, assign timestamps, construct write DTOs, call domain writers/repositories, and enforce each domain's fail-open or fail-closed boundary. The five non-authoritative Recorders (`AuditTrail`, `SecuritySignals`, `BehaviorTrace`, `DiagnosticsTelemetry`, and `DeliveryOperations`) apply `MetadataSanitizer` before metadata reaches their writer boundary. `AuditTrailRecorder` also applies `UrlSanitizer::sanitizePath()` to `referrerPath` before constructing its write DTO.
 
-Recorders replace invalid UTF-8 and cut free text to its column length in characters. An unsupported `SecuritySignals` severity is recorded as the policy fallback and a negative `DiagnosticsTelemetry` duration as null; both are reported to the fallback logger. `AuthoritativeAudit` instead rejects a risk level outside `LOW`, `MEDIUM`, `HIGH` and `CRITICAL`, and an actor type that is empty or longer than 32 characters. Its default policy, like that of `DeliveryOperations`, accepts host-defined actor types.
+The five non-authoritative Recorders replace invalid UTF-8 and cut free text to its column length in characters. The actor type and severity that `BehaviorTrace` and `DiagnosticsTelemetry` store come from the policy: the default policies fit them to their columns, and a host policy must do the same. An unsupported `SecuritySignals` severity is recorded as the policy fallback and a negative `DiagnosticsTelemetry` duration as null; both are reported to the fallback logger. `AuthoritativeAudit` instead rejects a risk level outside `LOW`, `MEDIUM`, `HIGH` and `CRITICAL`, and an actor type that is empty or longer than 32 characters. Its default policy, like that of `DeliveryOperations`, accepts host-defined actor types. `AuthoritativeAudit` cuts long text by characters but does not replace invalid UTF-8, so the audit value is never altered silently: MySQL in strict SQL mode rejects it and the storage exception reaches the caller.
 
-Writers and repositories persist already-structured DTOs only. They store every date in UTC, whatever timezone the DTO carries. They do not apply policy, generate event ids, normalize actor/severity values, or decide fail-open/fail-closed behavior. Storage failures are wrapped in domain-specific storage exceptions under every PDO error mode.
+Writers and repositories persist already-structured DTOs only. They store every date in UTC, whatever timezone the DTO carries. They do not apply policy, generate event ids, normalize actor/severity values, or decide fail-open/fail-closed behavior. Storage failures are wrapped in domain-specific storage exceptions under every PDO error mode, including a fetch that fails after the first rows.
 
 Query repositories read stored rows and hydrate view DTOs. They are primitive read adapters, not generic readers, report builders, controllers, or UI-grid backends.
 
@@ -183,7 +185,7 @@ The package exposes only domain-specific primitive query contracts, DTOs, and My
 
 All primitive query repositories order results by `occurred_at DESC, id DESC`, apply descending cursor pagination with `cursorOccurredAt` and `cursorId`, decode JSON objects and lists to arrays, return `null` for scalar or corrupt JSON, and wrap read/storage failures in the domain-specific storage exception. Date filters and cursors are compared in UTC. A query DTO that carries only one of the two cursor values is rejected, and a limit below 1 is raised to 1.
 
-Hydration never invents a value: a row that lacks a column its schema requires raises the domain storage exception. An exception thrown by a host policy during hydration propagates unchanged.
+Hydration never invents or changes a value. The domain storage exception is raised when a required column is missing, when an integer does not fit a PHP `int` (an unsigned `id` can exceed it), and when a date is not an existing `DATETIME` value. An exception thrown by a host policy during hydration propagates unchanged, whatever its type, from `find()`, `read()` and `paginate()`.
 
 The primitive read side is designed for archiving, sequential processing, export jobs, and migration jobs.
 

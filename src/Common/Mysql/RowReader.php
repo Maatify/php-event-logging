@@ -6,7 +6,6 @@ namespace Maatify\EventLogging\Common\Mysql;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use Exception;
 use JsonException;
 use Maatify\EventLogging\Exception\RowHydrationException;
 
@@ -17,6 +16,8 @@ use Maatify\EventLogging\Exception\RowHydrationException;
  */
 final readonly class RowReader
 {
+    private const string STORED_DATE = '/\A\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d{1,6})?\z/';
+
     /** @param array<string, mixed> $row */
     public function __construct(private array $row)
     {
@@ -35,17 +36,31 @@ final readonly class RowReader
         return is_string($value) ? $value : null;
     }
 
-    /** @throws RowHydrationException When the column is absent, null or not numeric. */
+    /** @throws RowHydrationException When the column is absent, null or not an integer that PHP can hold. */
     public function requiredInt(string $column): int
     {
         return $this->nullableInt($column) ?? throw RowHydrationException::invalidColumn($column);
     }
 
+    /**
+     * Reads an optional integer without changing its value.
+     *
+     * An unsigned 64-bit column can hold more than PHP_INT_MAX, and a cast would silently return another number.
+     *
+     * @throws RowHydrationException When the column holds anything but an integer that PHP can hold.
+     */
     public function nullableInt(string $column): ?int
     {
         $value = $this->row[$column] ?? null;
+        if ($value === null || is_int($value)) {
+            return $value;
+        }
 
-        return is_numeric($value) ? (int) $value : null;
+        if (! is_string($value) || (string) (int) $value !== $value) {
+            throw RowHydrationException::invalidColumn($column);
+        }
+
+        return (int) $value;
     }
 
     /**
@@ -61,24 +76,29 @@ final readonly class RowReader
     /**
      * Reads an optional stored UTC date.
      *
-     * @throws RowHydrationException When the column holds an invalid date.
+     * Only the `DATETIME` text form is accepted. PHP would otherwise resolve relative text such as `now` and roll
+     * a zero date or 30 February over to another day.
+     *
+     * @throws RowHydrationException When the column holds anything but an existing date and time.
      */
     public function nullableDate(string $column): ?DateTimeImmutable
     {
-        $value = $this->nullableString($column);
+        $value = $this->row[$column] ?? null;
         if ($value === null) {
             return null;
         }
 
-        if ($value === '') {
+        if (! is_string($value) || preg_match(self::STORED_DATE, $value) !== 1) {
             throw RowHydrationException::invalidColumn($column);
         }
 
-        try {
-            return new DateTimeImmutable($value, new DateTimeZone('UTC'));
-        } catch (Exception $exception) {
-            throw RowHydrationException::invalidColumn($column, $exception);
+        $format = str_contains($value, '.') ? '!Y-m-d H:i:s.u' : '!Y-m-d H:i:s';
+        $date = DateTimeImmutable::createFromFormat($format, $value, new DateTimeZone('UTC'));
+        if ($date === false || $date->format('Y-m-d H:i:s') !== substr($value, 0, 19)) {
+            throw RowHydrationException::invalidColumn($column);
         }
+
+        return $date;
     }
 
     /**
