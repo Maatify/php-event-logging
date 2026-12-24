@@ -73,6 +73,8 @@ Test classes end with `Test`. Test methods start with `test` or use the `#[Test]
 
 All gates above must pass on the exact commit to be released, including Integration on real MySQL and every example. The documentation must match the code, and the public contract must have no unintended change. The [release closure sequence](docs/blueprints/PRE_RC_RELEASE_CLOSURE_SEQUENCE.md) owns the full list. Passing the gates does not authorize a release.
 
+One requirement is still open. The retired testing roadmap required tests that values of one-time codes and sessions are masked in metadata, as passwords and tokens are. The default [key list](EVENT_LOGGING_PACKAGE_REFERENCE.md#metadata-and-secrets) does not recognize keys such as `otp` or `session_id`, so these values are stored unchanged. Either the list and its tests are extended before the release, or the Owner explicitly removes the requirement. Until then, the host must not pass such values, as the [data rules](docs/architecture/LOGGING_DOMAIN_RULES.md) already demand.
+
 The evidence stays in Git and pull requests. It does not become a document in this repository.
 
 ## Real MySQL
