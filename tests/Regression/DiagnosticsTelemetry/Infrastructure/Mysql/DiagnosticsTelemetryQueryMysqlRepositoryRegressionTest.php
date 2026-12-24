@@ -205,7 +205,7 @@ final class DiagnosticsTelemetryQueryMysqlRepositoryRegressionTest extends TestC
         $this->assertTrue(interface_exists('Maatify\EventLogging\DiagnosticsTelemetry\Contract\DiagnosticsTelemetryAdminQueryInterface'));
         $this->assertTrue(class_exists('Maatify\EventLogging\DiagnosticsTelemetry\Infrastructure\Mysql\DiagnosticsTelemetryAdminQueryMysqlRepository'));
 
-        $schemaPath = __DIR__ . '/../../../../../src/DiagnosticsTelemetry/Database/schema.maa_event_logging_diagnostics_telemetry.sql';
+        $schemaPath = __DIR__ . '/../../../../../schema/schema.maa_event_logging_diagnostics_telemetry.sql';
         $this->assertFileExists($schemaPath);
         $this->assertStringContainsString(
             'CREATE TABLE maa_event_logging_diagnostics_telemetry',

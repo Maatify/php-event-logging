@@ -73,12 +73,13 @@ blueprint does not require files that are not present in the package.
 ModuleName/
 ├── Contract/          # Domain writer, reader, and policy contracts
 ├── DTO/               # Domain write, query, page, and view transfer types where applicable
-├── Database/          # Domain-owned SQL schema role
 ├── Enum/              # Domain enum types where applicable
 ├── Exception/         # Domain-specific exception role
 ├── Infrastructure/    # MySQL storage adapter role
 └── Recorder/          # Public recording entry point and policy boundary
 ```
+
+SQL schema files live in the package-root `schema/` directory, one file per domain.
 
 The root Package Reference is not duplicated inside each domain module. The package uses the
 current namespace `Maatify\EventLogging\<Domain>` for its domain-owned contracts and types.

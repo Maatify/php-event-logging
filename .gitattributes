@@ -1,0 +1,6 @@
+# Repository governance and development files. They stay in Git but are not shipped to consumers.
+/.gitattributes export-ignore
+/.github export-ignore
+/.gitignore export-ignore
+/AGENTS.md export-ignore
+/docs/php-engineering-standards export-ignore

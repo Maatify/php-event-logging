@@ -109,7 +109,7 @@ Using mocked PDO / fake PDO wrappers where reasonable to test logic without DB o
 Define integration test strategy using a disposable MySQL database.
 
 **Coverage:**
-- Schema creation from actual `src/{Domain}/Database/*.sql` files.
+- Schema creation from actual `schema/*.sql` files.
 - Insert and query roundtrip per domain.
 - All six write tables.
 - All six query repositories.

@@ -29,7 +29,7 @@ contract; this blueprint does **not** authorize tagging or release work.
 - `src/SecuritySignals/Recorder/SecuritySignalsRecorder.php`
 - `src/SecuritySignals/Recorder/SecuritySignalsDefaultPolicy.php`
 - `src/SecuritySignals/Exception/SecuritySignalsStorageException.php`
-- `src/SecuritySignals/Database/schema.maa_event_logging_security_signals.sql`
+- `schema/schema.maa_event_logging_security_signals.sql`
 - `src/Bootstrap/EventLoggingBindings.php`
 - `src/Factory/SecuritySignalsFactory.php`
 

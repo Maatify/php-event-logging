@@ -35,7 +35,7 @@ Stable consumer installation through `composer require maatify/php-event-logging
 
 This package does not execute automatic database migrations. The SQL schema files are located within the package and it is the host application's responsibility to run them using its own migration tooling.
 
-You can find the comprehensive list of schema files in `schema/README.md` and the SQL files are stored locally within each domain's directory, for example: `src/AuthoritativeAudit/Database/`. The table names follow the `maa_event_logging_*` prefix.
+The `schema/` directory holds one SQL file per domain, and [its index](../../schema/README.md) lists the files and tables. After installation the path is `vendor/maatify/php-event-logging/schema/`. The table names follow the `maa_event_logging_*` prefix.
 
 ## Host application integration
 

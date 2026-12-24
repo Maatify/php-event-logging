@@ -46,7 +46,7 @@ final class DiagnosticsTelemetryAdminQueryMysqlRepositoryTest extends TestCase
 
     private function resetSchema(): void
     {
-        $schema = file_get_contents(__DIR__ . '/../../../src/DiagnosticsTelemetry/Database/schema.maa_event_logging_diagnostics_telemetry.sql');
+        $schema = file_get_contents(__DIR__ . '/../../../schema/schema.maa_event_logging_diagnostics_telemetry.sql');
         if (! is_string($schema) || $schema === '') {
             throw new RuntimeException('Failed to read DiagnosticsTelemetry schema.');
         }
@@ -205,7 +205,7 @@ final class DiagnosticsTelemetryAdminQueryMysqlRepositoryTest extends TestCase
     public function testItHydratesDTOsAndMetadataCorrectlyIncludingNumericArrays(): void
     {
         // Recreate the table with metadata as TEXT to bypass MySQL JSON validation for this specific test
-        $schema = file_get_contents(__DIR__ . '/../../../src/DiagnosticsTelemetry/Database/schema.maa_event_logging_diagnostics_telemetry.sql');
+        $schema = file_get_contents(__DIR__ . '/../../../schema/schema.maa_event_logging_diagnostics_telemetry.sql');
         if (! is_string($schema)) {
             $this->fail('Failed to load schema.');
         }

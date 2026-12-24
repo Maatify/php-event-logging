@@ -33,7 +33,7 @@ final class BehaviorTraceRepositoryTest extends MysqlIntegrationTestCase
 
     protected function getDomainSchemaFile(): string
     {
-        return 'src/BehaviorTrace/Database/schema.maa_event_logging_behavior_trace.sql';
+        return 'schema/schema.maa_event_logging_behavior_trace.sql';
     }
 
     /**

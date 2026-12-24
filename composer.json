@@ -1,19 +1,19 @@
 {
   "name": "maatify/php-event-logging",
-  "description": "Framework-agnostic standalone event logging library containing isolated Maatify logging domains. Depends only on explicit Composer/runtime dependencies.",
+  "description": "Records audit, access, security, behavior, diagnostics and delivery events in isolated MySQL logging domains",
   "keywords": [
-    "audit",
-    "audit-trail",
-    "behavior-trace",
-    "delivery-operations",
-    "diagnostics-telemetry",
     "event-logging",
     "logging",
-    "maatify",
-    "mysql",
     "pdo",
+    "mysql",
+    "audit",
+    "audit-trail",
+    "security-signals",
+    "behavior-trace",
+    "diagnostics-telemetry",
+    "delivery-operations",
     "php",
-    "security-signals"
+    "maatify"
   ],
   "homepage": "https://github.com/Maatify/php-event-logging",
   "type": "library",
@@ -55,7 +55,7 @@
     "phpunit/phpunit": "^10.0 || ^11.0"
   },
   "suggest": {
-    "php-di/php-di": "Optional DI container integration for wiring maatify/php-event-logging bindings."
+    "php-di/php-di": "Optional container that can load the EventLoggingBindings::definitions() closures. Factories, the provider and manual wiring do not need it."
   },
   "scripts": {
     "analyse": "phpstan analyse src tests --level=max",
@@ -70,6 +70,25 @@
       "php": "8.4.0"
     },
     "sort-packages": true
+  },
+  "archive": {
+    "exclude": [
+      "/.*",
+      "/AGENTS.md",
+      "/docs/php-engineering-standards",
+      "/vendor",
+      "*.patch",
+      "*.tmp",
+      ".DS_Store",
+      ".env",
+      ".env.testing.local",
+      ".idea",
+      ".phpstan.cache",
+      ".phpunit.cache",
+      ".phpunit.result.cache",
+      ".vscode",
+      "composer.lock"
+    ]
   },
   "minimum-stability": "stable",
   "prefer-stable": true

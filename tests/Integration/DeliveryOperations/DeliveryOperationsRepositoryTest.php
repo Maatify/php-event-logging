@@ -32,7 +32,7 @@ final class DeliveryOperationsRepositoryTest extends MysqlIntegrationTestCase
 
     protected function getDomainSchemaFile(): string
     {
-        return 'src/DeliveryOperations/Database/schema.maa_event_logging_delivery_operations.sql';
+        return 'schema/schema.maa_event_logging_delivery_operations.sql';
     }
 
     /**

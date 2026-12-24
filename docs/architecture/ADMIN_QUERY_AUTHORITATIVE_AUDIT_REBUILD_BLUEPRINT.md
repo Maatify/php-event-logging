@@ -159,7 +159,7 @@ The following exactly 7 files were superseded post-legacy-v1 artifacts and were 
 
 ### 1.3 Exact Schema/Index Contract
 
-Database operations strictly abide by the schema defined in `src/AuthoritativeAudit/Database/schema.maa_event_logging_authoritative_audit.sql`:
+Database operations strictly abide by the schema defined in `schema/schema.maa_event_logging_authoritative_audit.sql`:
 - **maa_event_logging_authoritative_audit_outbox** (InnoDB):
   - `id` BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY
   - `event_id` CHAR(36) NOT NULL

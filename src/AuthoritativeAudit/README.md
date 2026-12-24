@@ -105,7 +105,7 @@ Commit Transaction
 
 The module requires the `maa_event_logging_authoritative_audit_outbox` (and `maa_event_logging_authoritative_audit_log` for consumers) table. A canonical schema definition is provided within the module:
 
-`src/AuthoritativeAudit/Database/schema.maa_event_logging_authoritative_audit.sql`
+`schema/schema.maa_event_logging_authoritative_audit.sql`
 
 This file should be used to initialize the database table.
 

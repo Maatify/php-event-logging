@@ -31,7 +31,7 @@ final class SecuritySignalsRepositoryTest extends MysqlIntegrationTestCase
 
     protected function getDomainSchemaFile(): string
     {
-        return 'src/SecuritySignals/Database/schema.maa_event_logging_security_signals.sql';
+        return 'schema/schema.maa_event_logging_security_signals.sql';
     }
 
     /**
