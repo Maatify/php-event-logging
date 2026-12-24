@@ -6,7 +6,7 @@ namespace Maatify\EventLogging\SecuritySignals\Command;
 
 use Maatify\EventLogging\SecuritySignals\Enum\SecuritySignalActorTypeEnum;
 use Maatify\EventLogging\SecuritySignals\Enum\SecuritySignalSeverityEnum;
-use InvalidArgumentException;
+use Maatify\EventLogging\SecuritySignals\Exception\SecuritySignalsInvalidArgumentException;
 
 final readonly class RecordSecuritySignalCommand
 {
@@ -26,10 +26,10 @@ final readonly class RecordSecuritySignalCommand
         public ?string $userAgent = null
     ) {
         if (trim($this->signalType) === '') {
-            throw new InvalidArgumentException('Security signal type must not be empty.');
+            throw new SecuritySignalsInvalidArgumentException('Security signal type must not be empty.');
         }
         if ($this->actorId !== null && $this->actorId < 1) {
-            throw new InvalidArgumentException('Security signal actor id must be a positive integer when provided.');
+            throw new SecuritySignalsInvalidArgumentException('Security signal actor id must be a positive integer when provided.');
         }
     }
 }

@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\AuditTrail\Infrastructure\Mysql;
 
-use DateTimeInterface;
+use Maatify\EventLogging\Common\DateTimeFormat;
+use Maatify\EventLogging\Common\Mysql\StatementExecutor;
 use Maatify\EventLogging\AuditTrail\Contract\AuditTrailLoggerInterface;
 use Maatify\EventLogging\AuditTrail\DTO\AuditTrailRecordDTO;
 use Maatify\EventLogging\AuditTrail\Exception\AuditTrailStorageException;
@@ -64,9 +65,7 @@ class AuditTrailLoggerMysqlRepository implements AuditTrailLoggerInterface
 SQL;
 
         try {
-            $stmt = $this->pdo->prepare($sql);
-
-            $stmt->execute([
+            StatementExecutor::execute($this->pdo, $sql, [
                 'event_id' => $record->eventId,
                 'actor_type' => $record->actorType,
                 'actor_id' => $record->actorId,
@@ -84,7 +83,7 @@ SQL;
                 'ip_address' => $record->ipAddress,
                 'user_agent' => $record->userAgent,
                 'metadata' => json_encode($record->metadata, JSON_THROW_ON_ERROR),
-                'occurred_at' => $record->occurredAt->format('Y-m-d H:i:s.u'),
+                'occurred_at' => DateTimeFormat::toUtcStorage($record->occurredAt),
             ]);
         } catch (PDOException | JsonException $e) {
             throw new AuditTrailStorageException(

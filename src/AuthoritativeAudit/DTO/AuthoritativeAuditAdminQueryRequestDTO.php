@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\AuthoritativeAudit\DTO;
 
 use DateTimeImmutable;
+use Maatify\EventLogging\Common\DateTimeFormat;
 use JsonSerializable;
 use Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditAdminQueryInvalidArgumentException;
 
@@ -156,8 +157,8 @@ final readonly class AuthoritativeAuditAdminQueryRequestDTO implements JsonSeria
             'targetId' => $this->targetId,
             'action' => $this->action,
             'correlationId' => $this->correlationId,
-            'after' => $this->after?->format(DATE_ATOM),
-            'before' => $this->before?->format(DATE_ATOM),
+            'after' => $this->after?->format(DateTimeFormat::SERIALIZED),
+            'before' => $this->before?->format(DateTimeFormat::SERIALIZED),
             'page' => $this->page,
             'perPage' => $this->perPage,
             'sortBy' => $this->sortBy,

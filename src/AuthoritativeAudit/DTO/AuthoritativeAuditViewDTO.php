@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\AuthoritativeAudit\DTO;
 
+use Maatify\EventLogging\Common\DateTimeFormat;
+
 final readonly class AuthoritativeAuditViewDTO implements \JsonSerializable
 {
-    /** @param array<string, mixed>|null $changes */
+    /** @param array<mixed>|null $changes */
     public function __construct(
         public int $id,
         public string $eventId,
@@ -38,7 +40,7 @@ final readonly class AuthoritativeAuditViewDTO implements \JsonSerializable
             'userAgent' => $this->userAgent,
             'correlationId' => $this->correlationId,
             'changes' => $this->changes,
-            'occurredAt' => $this->occurredAt->format(DATE_ATOM),
+            'occurredAt' => $this->occurredAt->format(DateTimeFormat::SERIALIZED),
         ];
     }
 }

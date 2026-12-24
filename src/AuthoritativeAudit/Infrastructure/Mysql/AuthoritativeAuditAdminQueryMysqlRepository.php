@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\AuthoritativeAudit\Infrastructure\Mysql;
 
+use Maatify\EventLogging\Exception\RowHydrationException;
 use Maatify\EventLogging\AuthoritativeAudit\Contract\AuthoritativeAuditAdminQueryInterface;
 use Maatify\EventLogging\AuthoritativeAudit\DTO\AuthoritativeAuditAdminPageResultDTO;
 use Maatify\EventLogging\AuthoritativeAudit\DTO\AuthoritativeAuditAdminQueryRequestDTO;
@@ -21,7 +22,6 @@ use Maatify\PhpPersistence\Pagination\Enum\SortDirectionEnum;
 use Maatify\PhpPersistence\Pagination\ValueObject\SortWhitelist;
 use PDO;
 use PDOException;
-use Throwable;
 
 final class AuthoritativeAuditAdminQueryMysqlRepository implements AuthoritativeAuditAdminQueryInterface
 {
@@ -98,9 +98,7 @@ final class AuthoritativeAuditAdminQueryMysqlRepository implements Authoritative
     {
         try {
             return $this->mapper->map($row);
-        } catch (AuthoritativeAuditStorageException $exception) {
-            throw $exception;
-        } catch (Throwable $exception) {
+        } catch (RowHydrationException $exception) {
             throw new AuthoritativeAuditStorageException('Failed to map AuthoritativeAudit row: ' . $exception->getMessage(), 0, $exception);
         }
     }

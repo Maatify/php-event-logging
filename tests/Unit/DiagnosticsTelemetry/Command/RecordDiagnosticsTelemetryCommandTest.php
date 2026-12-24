@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\Tests\Unit\DiagnosticsTelemetry\Command;
 
-use InvalidArgumentException;
+use Maatify\EventLogging\DiagnosticsTelemetry\Exception\DiagnosticsTelemetryInvalidArgumentException;
 use Maatify\EventLogging\DiagnosticsTelemetry\Command\RecordDiagnosticsTelemetryCommand;
 use Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeEnum;
 use Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityEnum;
@@ -68,7 +68,7 @@ class RecordDiagnosticsTelemetryCommandTest extends TestCase
 
     public function testThrowsOnEmptyEventKey(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(DiagnosticsTelemetryInvalidArgumentException::class);
         $this->expectExceptionMessage('Diagnostics telemetry event key must not be empty.');
 
         new RecordDiagnosticsTelemetryCommand(
@@ -80,7 +80,7 @@ class RecordDiagnosticsTelemetryCommandTest extends TestCase
 
     public function testThrowsOnInvalidActorId(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(DiagnosticsTelemetryInvalidArgumentException::class);
         $this->expectExceptionMessage('Diagnostics telemetry actor id must be a positive integer when provided.');
 
         new RecordDiagnosticsTelemetryCommand(

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\BehaviorTrace\Command;
 
 use Maatify\EventLogging\BehaviorTrace\Enum\BehaviorTraceActorTypeInterface;
-use InvalidArgumentException;
+use Maatify\EventLogging\BehaviorTrace\Exception\BehaviorTraceInvalidArgumentException;
 
 final readonly class RecordBehaviorTraceCommand
 {
@@ -26,11 +26,11 @@ final readonly class RecordBehaviorTraceCommand
         public ?array $metadata = null
     ) {
         if (trim($this->action) === '') {
-            throw new InvalidArgumentException('Behavior trace action must not be empty.');
+            throw new BehaviorTraceInvalidArgumentException('Behavior trace action must not be empty.');
         }
         foreach (['actorId' => $this->actorId, 'entityId' => $this->entityId] as $field => $value) {
             if ($value !== null && $value < 1) {
-                throw new InvalidArgumentException(sprintf('Behavior trace %s must be a positive integer when provided.', $field));
+                throw new BehaviorTraceInvalidArgumentException(sprintf('Behavior trace %s must be a positive integer when provided.', $field));
             }
         }
     }

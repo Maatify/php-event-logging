@@ -27,7 +27,6 @@ use Maatify\EventLogging\SecuritySignals\Recorder\SecuritySignalsRecorder;
 use Maatify\SharedCommon\Contracts\ClockInterface;
 use PDO;
 use Psr\Log\LoggerInterface;
-use Throwable;
 
 final class EventLoggingBindings
 {
@@ -93,11 +92,7 @@ final class EventLoggingBindings
             return null;
         }
 
-        try {
-            $logger = self::get($container, LoggerInterface::class);
-        } catch (Throwable) {
-            return null;
-        }
+        $logger = self::get($container, LoggerInterface::class);
 
         return $logger instanceof LoggerInterface ? $logger : null;
     }

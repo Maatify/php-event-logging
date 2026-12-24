@@ -306,7 +306,7 @@ final class DiagnosticsTelemetryAdminQueryMysqlRepositoryTest extends TestCase
         }
     }
 
-    public function testItTranslatesPolicyFailuresToStorageExceptionWithoutDoubleWrapping(): void
+    public function testHostPolicyFailurePropagatesUnchanged(): void
     {
         $throwingPolicy = new class implements \Maatify\EventLogging\DiagnosticsTelemetry\Contract\DiagnosticsTelemetryPolicyInterface {
             public function normalizeSeverity(string|\Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface $severity): \Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface
@@ -331,11 +331,9 @@ final class DiagnosticsTelemetryAdminQueryMysqlRepositoryTest extends TestCase
 
         try {
             $repo->paginate(new DiagnosticsTelemetryAdminQueryRequestDTO());
-            $this->fail('Expected DiagnosticsTelemetryStorageException');
-        } catch (DiagnosticsTelemetryStorageException $e) {
-            $this->assertStringContainsString('Failed to map DiagnosticsTelemetry row: Simulated policy exception', $e->getMessage());
-            $this->assertInstanceOf(\Exception::class, $e->getPrevious());
-            $this->assertSame('Simulated policy exception', $e->getPrevious()->getMessage());
+            $this->fail('Expected the policy exception');
+        } catch (\Exception $e) {
+            $this->assertSame('Simulated policy exception', $e->getMessage());
         }
     }
 

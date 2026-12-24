@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\Tests\Unit\DeliveryOperations\Command;
 
 use DateTimeImmutable;
-use InvalidArgumentException;
+use Maatify\EventLogging\DeliveryOperations\Exception\DeliveryOperationsInvalidArgumentException;
 use Maatify\EventLogging\DeliveryOperations\Command\RecordDeliveryOperationCommand;
 use PHPUnit\Framework\TestCase;
 
@@ -74,7 +74,7 @@ class RecordDeliveryOperationCommandTest extends TestCase
 
     public function testThrowsOnEmptyChannel(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(DeliveryOperationsInvalidArgumentException::class);
         $this->expectExceptionMessage('Delivery operation channel must not be empty.');
 
         new RecordDeliveryOperationCommand(
@@ -86,7 +86,7 @@ class RecordDeliveryOperationCommandTest extends TestCase
 
     public function testThrowsOnEmptyOperationType(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(DeliveryOperationsInvalidArgumentException::class);
         $this->expectExceptionMessage('Delivery operation type must not be empty.');
 
         new RecordDeliveryOperationCommand(
@@ -98,7 +98,7 @@ class RecordDeliveryOperationCommandTest extends TestCase
 
     public function testThrowsOnEmptyStatus(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(DeliveryOperationsInvalidArgumentException::class);
         $this->expectExceptionMessage('Delivery operation status must not be empty.');
 
         new RecordDeliveryOperationCommand(
@@ -110,7 +110,7 @@ class RecordDeliveryOperationCommandTest extends TestCase
 
     public function testThrowsOnInvalidAttemptNo(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(DeliveryOperationsInvalidArgumentException::class);
         $this->expectExceptionMessage('Delivery operation attempt number must be zero or greater.');
 
         new RecordDeliveryOperationCommand(
@@ -123,7 +123,7 @@ class RecordDeliveryOperationCommandTest extends TestCase
 
     public function testThrowsOnInvalidActorId(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(DeliveryOperationsInvalidArgumentException::class);
         $this->expectExceptionMessage('Delivery operation actorId must be a positive integer when provided.');
 
         new RecordDeliveryOperationCommand(
@@ -138,7 +138,7 @@ class RecordDeliveryOperationCommandTest extends TestCase
 
     public function testThrowsOnInvalidTargetId(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(DeliveryOperationsInvalidArgumentException::class);
         $this->expectExceptionMessage('Delivery operation targetId must be a positive integer when provided.');
 
         new RecordDeliveryOperationCommand(

@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\AuthoritativeAudit\Infrastructure\Mysql;
 
-use DateTimeZone;
+use Maatify\EventLogging\Common\DateTimeFormat;
+use Maatify\EventLogging\Common\Mysql\StatementExecutor;
 use Maatify\EventLogging\AuthoritativeAudit\Contract\AuthoritativeAuditOutboxWriterInterface;
 use Maatify\EventLogging\AuthoritativeAudit\DTO\AuthoritativeAuditOutboxWriteDTO;
 use Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditStorageException;
@@ -47,13 +48,11 @@ class AuthoritativeAuditOutboxWriterMysqlRepository implements AuthoritativeAudi
         SQL;
 
         try {
-            $stmt = $this->pdo->prepare($sql);
-
             $payloadJson = $dto->payload ? json_encode($dto->payload, JSON_THROW_ON_ERROR) : '{}';
 
-            $createdAt = $dto->createdAt->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s.u');
+            $createdAt = DateTimeFormat::toUtcStorage($dto->createdAt);
 
-            $stmt->execute([
+            StatementExecutor::execute($this->pdo, $sql, [
                 ':event_id' => $dto->eventId,
                 ':actor_type' => $dto->actorType,
                 ':actor_id' => $dto->actorId,

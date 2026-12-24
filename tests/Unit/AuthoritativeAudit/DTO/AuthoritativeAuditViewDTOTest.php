@@ -40,7 +40,7 @@ class AuthoritativeAuditViewDTOTest extends TestCase
             'userAgent' => 'Mozilla',
             'correlationId' => 'corr-1',
             'changes' => ['foo' => 'bar'],
-            'occurredAt' => $date->format(DATE_ATOM),
+            'occurredAt' => $date->format("Y-m-d\\TH:i:s.uP"),
         ];
 
         $this->assertSame($expected, $dto->jsonSerialize());

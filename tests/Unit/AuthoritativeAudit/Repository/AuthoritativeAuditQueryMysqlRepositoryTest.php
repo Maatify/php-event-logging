@@ -97,6 +97,7 @@ class AuthoritativeAuditQueryMysqlRepositoryTest extends TestCase
         // Wait, FakePdo stores statements by query string, but we can just use PHPUnit mocks here for simplicity of returning rows
         $mockStatement = $this->createMock(\PDOStatement::class);
         $mockStatement->method('execute')->willReturn(true);
+        $mockStatement->method('errorCode')->willReturn('00000');
         $mockStatement->method('fetchAll')->willReturn([
             [
                 'id' => 1,
@@ -104,7 +105,7 @@ class AuthoritativeAuditQueryMysqlRepositoryTest extends TestCase
                 'actor_type' => 'user',
                 'actor_id' => 123,
                 'action' => 'login',
-                'target_type' => null,
+                'target_type' => 'session',
                 'target_id' => null,
                 'ip_address' => '127.0.0.1',
                 'user_agent' => 'Browser',
@@ -127,7 +128,7 @@ class AuthoritativeAuditQueryMysqlRepositoryTest extends TestCase
         $this->assertEquals('user', $dto->actorType);
         $this->assertEquals(123, $dto->actorId);
         $this->assertEquals('login', $dto->action);
-        $this->assertNull($dto->targetType);
+        $this->assertEquals('session', $dto->targetType);
         $this->assertNull($dto->targetId);
         $this->assertEquals('127.0.0.1', $dto->ipAddress);
         $this->assertEquals('Browser', $dto->userAgent);
@@ -140,6 +141,7 @@ class AuthoritativeAuditQueryMysqlRepositoryTest extends TestCase
     {
         $mockStatement = $this->createMock(\PDOStatement::class);
         $mockStatement->method('execute')->willReturn(true);
+        $mockStatement->method('errorCode')->willReturn('00000');
         $mockStatement->method('fetchAll')->willReturn([]);
 
         $mockPdo = $this->createMock(\PDO::class);
@@ -155,10 +157,14 @@ class AuthoritativeAuditQueryMysqlRepositoryTest extends TestCase
     {
         $mockStatement = $this->createMock(\PDOStatement::class);
         $mockStatement->method('execute')->willReturn(true);
+        $mockStatement->method('errorCode')->willReturn('00000');
         $mockStatement->method('fetchAll')->willReturn([
             [
                 'id' => 1,
                 'event_id' => 'evt_1',
+                'actor_type' => 'USER',
+                'action' => 'update',
+                'target_type' => 'doc',
                 'changes' => '{corrupt_json',
                 'occurred_at' => '2024-01-01 12:00:00.000000',
             ]

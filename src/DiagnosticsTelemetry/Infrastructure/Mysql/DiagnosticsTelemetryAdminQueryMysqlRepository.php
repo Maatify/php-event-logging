@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\DiagnosticsTelemetry\Infrastructure\Mysql;
 
+use Maatify\EventLogging\Exception\RowHydrationException;
 use Maatify\EventLogging\DiagnosticsTelemetry\Contract\DiagnosticsTelemetryAdminQueryInterface;
 use Maatify\EventLogging\DiagnosticsTelemetry\Contract\DiagnosticsTelemetryPolicyInterface;
 use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryAdminPageResultDTO;
@@ -23,7 +24,6 @@ use Maatify\PhpPersistence\Pagination\Enum\SortDirectionEnum;
 use Maatify\PhpPersistence\Pagination\ValueObject\SortWhitelist;
 use PDO;
 use PDOException;
-use Throwable;
 
 final class DiagnosticsTelemetryAdminQueryMysqlRepository implements DiagnosticsTelemetryAdminQueryInterface
 {
@@ -51,31 +51,32 @@ final class DiagnosticsTelemetryAdminQueryMysqlRepository implements Diagnostics
         );
 
         try {
+            // Rows are mapped after the storage boundary, so an exception from the host policy keeps its identity.
             $result = $this->paginator->paginate(
                 $this->pdo,
                 $this->descriptorBuilder->build($request),
                 $pageRequest,
                 $this->createPaginationConfig(),
-                fn (array $row): DiagnosticsTelemetryEventDTO => $this->mapRow($row)
-            );
-
-            return new DiagnosticsTelemetryAdminPageResultDTO(
-                items: $result->data,
-                page: $result->page,
-                perPage: $result->perPage,
-                total: $result->total,
-                filtered: $result->filtered,
-                totalPages: $result->totalPages,
-                hasNext: $result->hasNext,
-                hasPrevious: $result->hasPrevious,
-                sortBy: $result->sortBy,
-                sortDirection: $result->sortDirection->value
+                static fn (array $row): array => $row
             );
         } catch (InvalidPaginationConfigurationException | InvalidPaginationQueryException $exception) {
             throw DiagnosticsTelemetryAdminQueryExecutionException::executionFailed($exception);
         } catch (PaginationExecutionException | PDOException $exception) {
             throw new DiagnosticsTelemetryStorageException('Failed to query DiagnosticsTelemetry records: ' . $exception->getMessage(), 0, $exception);
         }
+
+        return new DiagnosticsTelemetryAdminPageResultDTO(
+            items: array_map($this->mapRow(...), $result->data),
+            page: $result->page,
+            perPage: $result->perPage,
+            total: $result->total,
+            filtered: $result->filtered,
+            totalPages: $result->totalPages,
+            hasNext: $result->hasNext,
+            hasPrevious: $result->hasPrevious,
+            sortBy: $result->sortBy,
+            sortDirection: $result->sortDirection->value
+        );
     }
 
     private function createPaginationConfig(): PaginationConfig
@@ -103,9 +104,7 @@ final class DiagnosticsTelemetryAdminQueryMysqlRepository implements Diagnostics
     {
         try {
             return $this->mapper->map($row);
-        } catch (DiagnosticsTelemetryStorageException $exception) {
-            throw $exception;
-        } catch (Throwable $exception) {
+        } catch (RowHydrationException $exception) {
             throw new DiagnosticsTelemetryStorageException('Failed to map DiagnosticsTelemetry row: ' . $exception->getMessage(), 0, $exception);
         }
     }

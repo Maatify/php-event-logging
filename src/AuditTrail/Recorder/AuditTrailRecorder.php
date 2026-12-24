@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\AuditTrail\Recorder;
 
+use Maatify\EventLogging\Common\FailOpenReporter;
+use Maatify\EventLogging\Common\TextLimiter;
 use Maatify\EventLogging\AuditTrail\Command\RecordAuditTrailCommand;
 use Maatify\EventLogging\AuditTrail\Contract\AuditTrailLoggerInterface;
 use Maatify\EventLogging\AuditTrail\Contract\AuditTrailPolicyInterface;
@@ -20,14 +22,16 @@ use Throwable;
 class AuditTrailRecorder
 {
     private readonly AuditTrailPolicyInterface $policy;
+    private readonly FailOpenReporter $reporter;
 
     public function __construct(
         private readonly AuditTrailLoggerInterface $logger,
         private readonly ClockInterface $clock,
-        private readonly ?LoggerInterface $fallbackLogger = null,
+        ?LoggerInterface $fallbackLogger = null,
         ?AuditTrailPolicyInterface $policy = null
     ) {
         $this->policy = $policy ?? new AuditTrailDefaultPolicy();
+        $this->reporter = new FailOpenReporter($fallbackLogger);
     }
 
     /**
@@ -71,7 +75,7 @@ class AuditTrailRecorder
                     userAgent: $userAgent
                 ));
             } catch (Throwable $e) {
-            $this->reportFailure('AuditTrail logging failed', [
+            $this->reporter->error('AuditTrail logging failed', [
                 'exception' => $e->getMessage(),
             ]);
         }
@@ -93,21 +97,17 @@ class AuditTrailRecorder
                     try {
                         $json = json_encode($metadata, JSON_THROW_ON_ERROR);
                         if (!$this->policy->validateMetadataSize($json)) {
-                            if ($this->fallbackLogger) {
-                                $this->fallbackLogger->warning('AuditTrail metadata exceeded limit. Dropping metadata.', [
+                            $this->reporter->warning('AuditTrail metadata exceeded limit. Dropping metadata.', [
                                     'event_key' => $command->eventKey,
                                     'size' => strlen($json),
                                 ]);
-                            }
                             $metadata = ['error' => 'Metadata dropped due to size limit'];
                         }
                     } catch (JsonException $e) {
-                        if ($this->fallbackLogger) {
-                            $this->fallbackLogger->warning('AuditTrail metadata JSON encoding failed.', [
+                        $this->reporter->warning('AuditTrail metadata JSON encoding failed.', [
                                 'event_key' => $command->eventKey,
                                 'error' => $e->getMessage(),
                             ]);
-                        }
                         $metadata = ['error' => 'Metadata dropped due to encoding error'];
                     }
                 } else {
@@ -116,21 +116,21 @@ class AuditTrailRecorder
 
                 $recordDTO = new AuditTrailRecordDTO(
                     eventId: Uuid::uuid4()->toString(),
-                    actorType: $normalizedActorType,
+                    actorType: TextLimiter::limit($normalizedActorType, 32),
                     actorId: $command->actorId,
-                    eventKey: $command->eventKey,
-                    entityType: $command->entityType,
+                    eventKey: TextLimiter::limit($command->eventKey, 255),
+                    entityType: TextLimiter::limit($command->entityType, 64),
                     entityId: $command->entityId,
-                    subjectType: $command->subjectType,
+                    subjectType: TextLimiter::limitNullable($command->subjectType, 64),
                     subjectId: $command->subjectId,
-                    referrerRouteName: $command->referrerRouteName,
-                    referrerPath: $referrerPath,
-                    referrerHost: $command->referrerHost,
-                    correlationId: $command->correlationId,
-                    requestId: $command->requestId,
-                    routeName: $command->routeName,
-                    ipAddress: $command->ipAddress,
-                    userAgent: $command->userAgent,
+                    referrerRouteName: TextLimiter::limitNullable($command->referrerRouteName, 255),
+                    referrerPath: TextLimiter::limitNullable($referrerPath, 1024),
+                    referrerHost: TextLimiter::limitNullable($command->referrerHost, 255),
+                    correlationId: TextLimiter::limitNullable($command->correlationId, 36),
+                    requestId: TextLimiter::limitNullable($command->requestId, 64),
+                    routeName: TextLimiter::limitNullable($command->routeName, 255),
+                    ipAddress: TextLimiter::limitNullable($command->ipAddress, 45),
+                    userAgent: TextLimiter::limitNullable($command->userAgent, 512),
                     metadata: $metadata,
                     occurredAt: $this->clock->now()
                 );
@@ -138,33 +138,15 @@ class AuditTrailRecorder
                 try {
                     $this->logger->write($recordDTO);
                 } catch (Throwable $e) {
-                    if ($this->fallbackLogger) {
-                        $this->fallbackLogger->error('AuditTrail logging failed', [
+                    $this->reporter->error('AuditTrail logging failed', [
                             'event_key' => $command->eventKey,
                             'exception' => $e->getMessage(),
                         ]);
-                    }
                 }
             } catch (Throwable $e) {
-            $this->reportFailure('AuditTrail logging failed', [
+            $this->reporter->error('AuditTrail logging failed', [
                 'exception' => $e->getMessage(),
             ]);
         }
     }
-    /**
-     * @param array<string, mixed> $context
-     */
-    private function reportFailure(string $message, array $context = []): void
-    {
-        if ($this->fallbackLogger === null) {
-            return;
-        }
-
-        try {
-            $this->fallbackLogger->error($message, $context);
-        } catch (Throwable) {
-            // Fail-open logging must not throw if fallback logging fails.
-        }
-    }
-
 }

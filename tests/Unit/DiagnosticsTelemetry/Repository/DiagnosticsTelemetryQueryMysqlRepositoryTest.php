@@ -84,6 +84,7 @@ class DiagnosticsTelemetryQueryMysqlRepositoryTest extends TestCase
     {
         $mockStatement = $this->createMock(\PDOStatement::class);
         $mockStatement->method('execute')->willReturn(true);
+        $mockStatement->method('errorCode')->willReturn('00000');
         $mockStatement->method('fetchAll')->willReturn([
             [
                 'id' => 1,
@@ -125,10 +126,14 @@ class DiagnosticsTelemetryQueryMysqlRepositoryTest extends TestCase
     {
         $mockStatement = $this->createMock(\PDOStatement::class);
         $mockStatement->method('execute')->willReturn(true);
+        $mockStatement->method('errorCode')->willReturn('00000');
         $mockStatement->method('fetchAll')->willReturn([
             [
                 'id' => 1,
                 'event_id' => 'evt_1',
+                'actor_type' => 'USER',
+                'event_key' => 'boot',
+                'severity' => 'INFO',
                 'metadata' => '{corrupt_json',
                 'occurred_at' => '2024-01-01 12:00:00.000000',
             ]
@@ -148,17 +153,24 @@ class DiagnosticsTelemetryQueryMysqlRepositoryTest extends TestCase
     {
         $mockStatement = $this->createMock(\PDOStatement::class);
         $mockStatement->method('execute')->willReturn(true);
+        $mockStatement->method('errorCode')->willReturn('00000');
 
         $mockStatement->method('fetch')->willReturnOnConsecutiveCalls(
             [
                 'id' => 1,
                 'event_id' => 'evt_1',
+                'actor_type' => 'USER',
+                'event_key' => 'boot',
+                'severity' => 'INFO',
                 'metadata' => '{}',
                 'occurred_at' => '2024-01-01 12:00:00.000000',
             ],
             [
                 'id' => 2,
                 'event_id' => 'evt_2',
+                'actor_type' => 'USER',
+                'event_key' => 'boot',
+                'severity' => 'INFO',
                 'metadata' => '{}',
                 'occurred_at' => '2024-01-01 12:00:01.000000',
             ],
@@ -196,6 +208,7 @@ class DiagnosticsTelemetryQueryMysqlRepositoryTest extends TestCase
     {
         $mockStatement = $this->createMock(\PDOStatement::class);
         $mockStatement->method('execute')->willReturn(true);
+        $mockStatement->method('errorCode')->willReturn('00000');
         $mockStatement->method('fetchAll')->willReturn([]);
 
         $mockPdo = $this->createMock(\PDO::class);

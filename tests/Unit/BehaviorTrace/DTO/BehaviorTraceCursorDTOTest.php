@@ -16,7 +16,7 @@ class BehaviorTraceCursorDTOTest extends TestCase
         $dto = new BehaviorTraceCursorDTO($date, 42);
 
         $expected = [
-            'lastOccurredAt' => $date->format(DATE_ATOM),
+            'lastOccurredAt' => $date->format("Y-m-d\\TH:i:s.uP"),
             'lastId' => 42,
         ];
 

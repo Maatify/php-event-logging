@@ -98,6 +98,7 @@ class AuditTrailQueryMysqlRepositoryTest extends TestCase
     {
         $mockStatement = $this->createMock(\PDOStatement::class);
         $mockStatement->method('execute')->willReturn(true);
+        $mockStatement->method('errorCode')->willReturn('00000');
         $mockStatement->method('fetchAll')->willReturn([
             [
                 'id' => 1,
@@ -148,9 +149,14 @@ class AuditTrailQueryMysqlRepositoryTest extends TestCase
     {
         $mockStatement = $this->createMock(\PDOStatement::class);
         $mockStatement->method('execute')->willReturn(true);
+        $mockStatement->method('errorCode')->willReturn('00000');
         $mockStatement->method('fetchAll')->willReturn([
             [
                 'id' => 1,
+                'event_id' => 'evt_1',
+                'actor_type' => 'USER',
+                'event_key' => 'view',
+                'entity_type' => 'doc',
                 'metadata' => '{corrupt_json',
                 'occurred_at' => '2024-01-01 12:00:00.000000',
             ]
@@ -181,6 +187,7 @@ class AuditTrailQueryMysqlRepositoryTest extends TestCase
     {
         $mockStatement = $this->createMock(\PDOStatement::class);
         $mockStatement->method('execute')->willReturn(true);
+        $mockStatement->method('errorCode')->willReturn('00000');
         $mockStatement->method('fetchAll')->willReturn([]);
 
         $mockPdo = $this->createMock(\PDO::class);

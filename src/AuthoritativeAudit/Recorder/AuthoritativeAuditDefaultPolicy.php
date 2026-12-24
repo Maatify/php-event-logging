@@ -9,15 +9,9 @@ use Maatify\EventLogging\AuthoritativeAudit\Enum\AuthoritativeAuditActorTypeInte
 
 class AuthoritativeAuditDefaultPolicy implements AuthoritativeAuditPolicyInterface
 {
-    private const ALLOWED_ACTOR_TYPES = [
-        'SYSTEM',
-        'ADMIN',
-        'USER',
-        'SERVICE',
-        'API_CLIENT',
-        'ANONYMOUS',
-    ];
-
+    /**
+     * Uppercases the value. Hosts may use actor types beyond the package's own.
+     */
     public function normalizeActorType(AuthoritativeAuditActorTypeInterface|string $actorType): string
     {
         if ($actorType instanceof AuthoritativeAuditActorTypeInterface) {
@@ -26,13 +20,7 @@ class AuthoritativeAuditDefaultPolicy implements AuthoritativeAuditPolicyInterfa
             $value = $actorType;
         }
 
-        $upper = strtoupper($value);
-
-        if (in_array($upper, self::ALLOWED_ACTOR_TYPES, true)) {
-            return $upper;
-        }
-
-        return $upper;
+        return strtoupper($value);
     }
 
     /**

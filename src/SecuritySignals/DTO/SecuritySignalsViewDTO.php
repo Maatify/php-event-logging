@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\SecuritySignals\DTO;
 
+use Maatify\EventLogging\Common\DateTimeFormat;
+
 final readonly class SecuritySignalsViewDTO implements \JsonSerializable
 {
-    /** @param array<string, mixed>|null $metadata */
+    /** @param array<mixed>|null $metadata */
     public function __construct(
         public int $id,
         public string $eventId,
@@ -40,7 +42,7 @@ final readonly class SecuritySignalsViewDTO implements \JsonSerializable
             'ipAddress' => $this->ipAddress,
             'userAgent' => $this->userAgent,
             'metadata' => $this->metadata,
-            'occurredAt' => $this->occurredAt->format(DATE_ATOM),
+            'occurredAt' => $this->occurredAt->format(DateTimeFormat::SERIALIZED),
         ];
     }
 }

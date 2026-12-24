@@ -47,6 +47,13 @@ abstract class MysqlIntegrationTestCase extends TestCase
     }
 
     abstract protected function getDomainSchemaFile(): string;
+
+    /** @return list<string> */
+    protected function getDomainSchemaFiles(): array
+    {
+        return [$this->getDomainSchemaFile()];
+    }
+
     /**
      * @return array<int, string>
      */
@@ -58,12 +65,14 @@ abstract class MysqlIntegrationTestCase extends TestCase
             return;
         }
 
-        $file = __DIR__ . '/../../../' . $this->getDomainSchemaFile();
-        if (!file_exists($file)) {
-            throw new RuntimeException("Schema file not found: " . $file);
+        $sql = '';
+        foreach ($this->getDomainSchemaFiles() as $schemaFile) {
+            $contents = file_get_contents(__DIR__ . '/../../../' . $schemaFile);
+            if ($contents === false) {
+                throw new RuntimeException('Schema file cannot be read: ' . $schemaFile);
+            }
+            $sql .= $contents . "\n";
         }
-
-        $sql = file_get_contents($file);
 
         $this->pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
 
@@ -76,8 +85,7 @@ abstract class MysqlIntegrationTestCase extends TestCase
 
         $statements = [];
         $current = '';
-        /** @var string|false $sql */
-        $lines = explode("\n", (string) $sql);
+        $lines = explode("\n", $sql);
         foreach ($lines as $line) {
             if (str_starts_with(trim($line), '--')) continue; // Skip full line comments
             $current .= $line . "\n";

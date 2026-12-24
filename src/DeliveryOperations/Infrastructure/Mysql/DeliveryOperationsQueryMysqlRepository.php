@@ -4,22 +4,26 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\DeliveryOperations\Infrastructure\Mysql;
 
-use DateTimeImmutable;
-use DateTimeZone;
-use JsonException;
+use Maatify\EventLogging\Common\DateTimeFormat;
+use Maatify\EventLogging\Common\Mysql\StatementExecutor;
+use Maatify\EventLogging\Exception\RowHydrationException;
 use Maatify\EventLogging\DeliveryOperations\Contract\DeliveryOperationsQueryInterface;
 use Maatify\EventLogging\DeliveryOperations\DTO\DeliveryOperationsQueryDTO;
 use Maatify\EventLogging\DeliveryOperations\DTO\DeliveryOperationsViewDTO;
 use Maatify\EventLogging\DeliveryOperations\Exception\DeliveryOperationsStorageException;
 use PDO;
 use PDOException;
-use Throwable;
 
 final class DeliveryOperationsQueryMysqlRepository implements DeliveryOperationsQueryInterface
 {
     private const TABLE_NAME = 'maa_event_logging_delivery_operations';
 
-    public function __construct(private readonly PDO $pdo) {}
+    private readonly DeliveryOperationsRowMapper $mapper;
+
+    public function __construct(private readonly PDO $pdo)
+    {
+        $this->mapper = new DeliveryOperationsRowMapper();
+    }
 
     /** @return array<DeliveryOperationsViewDTO> */
     public function find(DeliveryOperationsQueryDTO $query): array
@@ -72,11 +76,11 @@ final class DeliveryOperationsQueryMysqlRepository implements DeliveryOperations
             $params['correlation_id'] = $query->correlationId;
         }
 
-        if ($query->after !== null) { $conditions[] = 'occurred_at >= :after'; $params['after'] = $query->after->format('Y-m-d H:i:s.u'); }
-        if ($query->before !== null) { $conditions[] = 'occurred_at <= :before'; $params['before'] = $query->before->format('Y-m-d H:i:s.u'); }
+        if ($query->after !== null) { $conditions[] = 'occurred_at >= :after'; $params['after'] = DateTimeFormat::toUtcStorage($query->after); }
+        if ($query->before !== null) { $conditions[] = 'occurred_at <= :before'; $params['before'] = DateTimeFormat::toUtcStorage($query->before); }
         if ($query->cursorOccurredAt !== null && $query->cursorId !== null) {
             $conditions[] = '(occurred_at < :cursor_at_before OR (occurred_at = :cursor_at_equal AND id < :cursor_id))';
-            $cursorAt = $query->cursorOccurredAt->format('Y-m-d H:i:s.u');
+            $cursorAt = DateTimeFormat::toUtcStorage($query->cursorOccurredAt);
             $params['cursor_at_before'] = $cursorAt;
             $params['cursor_at_equal'] = $cursorAt;
             $params['cursor_id'] = $query->cursorId;
@@ -87,105 +91,18 @@ final class DeliveryOperationsQueryMysqlRepository implements DeliveryOperations
         $sql = sprintf('SELECT * FROM %s %s ORDER BY occurred_at DESC, id DESC LIMIT %d', self::TABLE_NAME, $where, $limit);
 
         try {
-            $stmt = $this->pdo->prepare($sql);
-            $stmt->execute($params);
-            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            $stmt = StatementExecutor::execute($this->pdo, $sql, $params);
+            $rows = StatementExecutor::fetchAll($stmt);
             $results = [];
             foreach ($rows as $row) {
-                if (!is_array($row)) {
-                    continue;
-                }
-                /** @var array<string, mixed> $row */
-                $results[] = $this->mapRowToDTO($row);
+                $results[] = $this->mapper->map($row);
             }
 
             return $results;
         } catch (PDOException $e) {
             throw new DeliveryOperationsStorageException('Failed to query DeliveryOperations records: ' . $e->getMessage(), 0, $e);
-        } catch (Throwable $e) {
+        } catch (RowHydrationException $e) {
             throw new DeliveryOperationsStorageException('Failed to map DeliveryOperations row: ' . $e->getMessage(), 0, $e);
         }
-    }
-
-    /** @param array<string, mixed> $row */
-    private function mapRowToDTO(array $row): DeliveryOperationsViewDTO
-    {
-        return new DeliveryOperationsViewDTO(
-            id: self::intValue($row, 'id') ?? 0,
-            eventId: self::stringValue($row, 'event_id') ?? '',
-            channel: self::stringValue($row, 'channel') ?? '',
-            operationType: self::stringValue($row, 'operation_type') ?? '',
-            actorType: self::stringValue($row, 'actor_type'),
-            actorId: self::intValue($row, 'actor_id'),
-            targetType: self::stringValue($row, 'target_type'),
-            targetId: self::intValue($row, 'target_id'),
-            status: self::stringValue($row, 'status') ?? '',
-            attemptNo: self::intValue($row, 'attempt_no') ?? 0,
-            scheduledAt: self::nullableDate($row, 'scheduled_at'),
-            completedAt: self::nullableDate($row, 'completed_at'),
-            correlationId: self::stringValue($row, 'correlation_id'),
-            requestId: self::stringValue($row, 'request_id'),
-            provider: self::stringValue($row, 'provider'),
-            providerMessageId: self::stringValue($row, 'provider_message_id'),
-            errorCode: self::stringValue($row, 'error_code'),
-            errorMessage: self::stringValue($row, 'error_message'),
-            metadata: self::jsonArray($row, 'metadata'),
-            occurredAt: self::dateValue($row, 'occurred_at')
-        );
-    }
-
-
-    /** @param array<string, mixed> $row */
-    private static function stringValue(array $row, string $key): ?string
-    {
-        return is_string($row[$key] ?? null) ? $row[$key] : null;
-    }
-
-    /** @param array<string, mixed> $row */
-    private static function intValue(array $row, string $key): ?int
-    {
-        return isset($row[$key]) && is_numeric($row[$key]) ? (int) $row[$key] : null;
-    }
-
-    /** @param array<string, mixed> $row */
-    private static function dateValue(array $row, string $key): DateTimeImmutable
-    {
-        return new DateTimeImmutable(is_string($row[$key] ?? null) ? $row[$key] : '1970-01-01 00:00:00', new DateTimeZone('UTC'));
-    }
-
-    /** @param array<string, mixed> $row */
-    private static function nullableDate(array $row, string $key): ?DateTimeImmutable
-    {
-        return isset($row[$key]) && is_string($row[$key]) ? new DateTimeImmutable($row[$key], new DateTimeZone('UTC')) : null;
-    }
-
-    /**
-     * @param array<string, mixed> $row
-     * @return array<string, mixed>|null
-     */
-    private static function jsonArray(array $row, string $key): ?array
-    {
-        if (!isset($row[$key]) || !is_string($row[$key]) || $row[$key] === '') {
-            return null;
-        }
-
-        try {
-            $decoded = json_decode($row[$key], true, 512, JSON_THROW_ON_ERROR);
-        } catch (JsonException) {
-            return null;
-        }
-
-        if (!is_array($decoded)) {
-            return null;
-        }
-
-        foreach (array_keys($decoded) as $decodedKey) {
-            if (!is_string($decodedKey)) {
-                return null;
-            }
-        }
-
-        /** @var array<string, mixed> $decoded */
-        return $decoded;
     }
 }

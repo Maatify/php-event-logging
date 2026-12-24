@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\DiagnosticsTelemetry\Infrastructure\Mysql;
 
+use Maatify\EventLogging\Common\DateTimeFormat;
+use Maatify\EventLogging\Common\Mysql\StatementExecutor;
 use Maatify\EventLogging\DiagnosticsTelemetry\Contract\DiagnosticsTelemetryLoggerInterface;
 use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryEventDTO;
 use Maatify\EventLogging\DiagnosticsTelemetry\Exception\DiagnosticsTelemetryStorageException;
@@ -58,8 +60,7 @@ class DiagnosticsTelemetryLoggerMysqlRepository implements DiagnosticsTelemetryL
         try {
             $metadataJson = $dto->metadata ? json_encode($dto->metadata, JSON_THROW_ON_ERROR) : null;
 
-            $stmt = $this->pdo->prepare($sql);
-            $stmt->execute([
+            StatementExecutor::execute($this->pdo, $sql, [
                 ':event_id' => $dto->eventId,
                 ':event_key' => $dto->eventKey,
                 ':severity' => $dto->severity->value(),
@@ -72,7 +73,7 @@ class DiagnosticsTelemetryLoggerMysqlRepository implements DiagnosticsTelemetryL
                 ':user_agent' => $dto->context->userAgent,
                 ':duration_ms' => $dto->durationMs,
                 ':metadata' => $metadataJson,
-                ':occurred_at' => $dto->context->occurredAt->format('Y-m-d H:i:s.u'),
+                ':occurred_at' => DateTimeFormat::toUtcStorage($dto->context->occurredAt),
             ]);
         } catch (PDOException $e) {
             throw new DiagnosticsTelemetryStorageException('Failed to write telemetry log: ' . $e->getMessage(), 0, $e);

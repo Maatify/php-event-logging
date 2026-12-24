@@ -48,8 +48,8 @@ class DeliveryOperationRecordDTOTest extends TestCase
             'targetId' => 456,
             'status' => 'SUCCESS',
             'attemptNo' => 1,
-            'scheduledAt' => $sched->format(DATE_ATOM),
-            'completedAt' => $comp->format(DATE_ATOM),
+            'scheduledAt' => $sched->format("Y-m-d\\TH:i:s.uP"),
+            'completedAt' => $comp->format("Y-m-d\\TH:i:s.uP"),
             'correlationId' => 'corr',
             'requestId' => 'req',
             'provider' => 'smtp',
@@ -57,7 +57,7 @@ class DeliveryOperationRecordDTOTest extends TestCase
             'errorCode' => 'err',
             'errorMessage' => 'msg_err',
             'metadata' => ['foo' => 'bar'],
-            'occurredAt' => $occ->format(DATE_ATOM),
+            'occurredAt' => $occ->format("Y-m-d\\TH:i:s.uP"),
         ];
 
         $this->assertSame($expected, $dto->jsonSerialize());

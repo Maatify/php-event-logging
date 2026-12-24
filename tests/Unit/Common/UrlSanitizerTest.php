@@ -75,4 +75,18 @@ class UrlSanitizerTest extends TestCase
         $this->assertStringNotContainsString('?', $sanitized);
         $this->assertStringNotContainsString('#', $sanitized);
     }
+
+    public function testSanitizeRedactsNestedKeysCredentialsAndFragments(): void
+    {
+        $this->assertSame(
+            'https://[redacted]@host.test/p?a%5Btoken%5D=%5Bredacted%5D&b=1',
+            UrlSanitizer::sanitize('https://user:pass@host.test/p?a[token]=abc&b=1#access=xyz'),
+        );
+        $this->assertSame('https://host.test/p', UrlSanitizer::sanitize('https://host.test/p#token=abc'));
+    }
+
+    public function testSanitizeRedactsAUrlThatCannotBeParsed(): void
+    {
+        $this->assertSame('[redacted]', UrlSanitizer::sanitize('http:///path?token=abc'));
+    }
 }

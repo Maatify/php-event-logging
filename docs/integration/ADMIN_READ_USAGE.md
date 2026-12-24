@@ -50,7 +50,9 @@ The primitive query interfaces enforce robust cursor pagination to ensure stable
 
 - `cursorOccurredAt`: The timestamp of the last record seen (descending).
 - `cursorId`: The database ID of the last record seen (descending, for tie-breaking).
-- `limit`: The maximum number of records to return.
+- `limit`: The maximum number of records to return. Values below 1 are raised to 1.
+
+Pass both cursor values or neither; the query DTO rejects half a cursor. Dates may use any timezone, and serialized dates keep microseconds so a cursor can be rebuilt exactly.
 
 The queries rigidly maintain a stable `ORDER BY occurred_at DESC, id DESC` to guarantee consistent traversal of the log data.
 
@@ -124,7 +126,7 @@ $page = $repository->paginate(new SecuritySignalsAdminQueryRequestDTO(
     actorType: 'admin',
     actorId: 123,
     signalType: 'login_failed',
-    severity: 'HIGH',
+    severity: 'WARNING',
     page: 1,
     perPage: 20,
     sortBy: 'occurred_at',

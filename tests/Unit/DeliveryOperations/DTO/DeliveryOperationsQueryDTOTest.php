@@ -55,7 +55,7 @@ class DeliveryOperationsQueryDTOTest extends TestCase
         );
 
         $expected = [
-            'after' => $after->format(DATE_ATOM),
+            'after' => $after->format("Y-m-d\\TH:i:s.uP"),
             'before' => null,
             'actorType' => 'SYSTEM',
             'actorId' => 1,

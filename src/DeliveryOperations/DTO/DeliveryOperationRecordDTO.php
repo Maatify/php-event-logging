@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\DeliveryOperations\DTO;
 
 use DateTimeImmutable;
+use Maatify\EventLogging\Common\DateTimeFormat;
 
 final readonly class DeliveryOperationRecordDTO implements \JsonSerializable
 {
@@ -66,8 +67,8 @@ final readonly class DeliveryOperationRecordDTO implements \JsonSerializable
             'targetId' => $this->targetId,
             'status' => $this->status,
             'attemptNo' => $this->attemptNo,
-            'scheduledAt' => $this->scheduledAt?->format(DATE_ATOM),
-            'completedAt' => $this->completedAt?->format(DATE_ATOM),
+            'scheduledAt' => $this->scheduledAt?->format(DateTimeFormat::SERIALIZED),
+            'completedAt' => $this->completedAt?->format(DateTimeFormat::SERIALIZED),
             'correlationId' => $this->correlationId,
             'requestId' => $this->requestId,
             'provider' => $this->provider,
@@ -75,7 +76,7 @@ final readonly class DeliveryOperationRecordDTO implements \JsonSerializable
             'errorCode' => $this->errorCode,
             'errorMessage' => $this->errorMessage,
             'metadata' => $this->metadata,
-            'occurredAt' => $this->occurredAt->format(DATE_ATOM),
+            'occurredAt' => $this->occurredAt->format(DateTimeFormat::SERIALIZED),
         ];
     }
 

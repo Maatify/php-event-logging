@@ -92,6 +92,7 @@ class DeliveryOperationsQueryMysqlRepositoryTest extends TestCase
     {
         $mockStatement = $this->createMock(\PDOStatement::class);
         $mockStatement->method('execute')->willReturn(true);
+        $mockStatement->method('errorCode')->willReturn('00000');
         $mockStatement->method('fetchAll')->willReturn([
             [
                 'id' => 1,
@@ -139,10 +140,15 @@ class DeliveryOperationsQueryMysqlRepositoryTest extends TestCase
     {
         $mockStatement = $this->createMock(\PDOStatement::class);
         $mockStatement->method('execute')->willReturn(true);
+        $mockStatement->method('errorCode')->willReturn('00000');
         $mockStatement->method('fetchAll')->willReturn([
             [
                 'id' => 1,
                 'event_id' => 'evt_1',
+                'channel' => 'email',
+                'operation_type' => 'send',
+                'status' => 'sent',
+                'attempt_no' => 0,
                 'metadata' => '{corrupt_json',
                 'occurred_at' => '2024-01-01 12:00:00.000000',
             ]
@@ -173,6 +179,7 @@ class DeliveryOperationsQueryMysqlRepositoryTest extends TestCase
     {
         $mockStatement = $this->createMock(\PDOStatement::class);
         $mockStatement->method('execute')->willReturn(true);
+        $mockStatement->method('errorCode')->willReturn('00000');
         $mockStatement->method('fetchAll')->willReturn([]);
 
         $mockPdo = $this->createMock(\PDO::class);

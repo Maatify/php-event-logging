@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\DeliveryOperations\Recorder;
 
+use Maatify\EventLogging\Common\FailOpenReporter;
+use Maatify\EventLogging\Common\TextLimiter;
 use BackedEnum;
 use Maatify\EventLogging\DeliveryOperations\Command\RecordDeliveryOperationCommand;
 use Maatify\EventLogging\Common\MetadataSanitizer;
@@ -24,15 +26,20 @@ use JsonException;
 
 class DeliveryOperationsRecorder
 {
+    /** Characters that always fit the 65,535-byte `TEXT` column, at four bytes per character. */
+    private const int MAX_ERROR_MESSAGE_LENGTH = 16383;
+
     private readonly DeliveryOperationsPolicyInterface $policy;
+    private readonly FailOpenReporter $reporter;
 
     public function __construct(
         private readonly DeliveryOperationsLoggerInterface $writer,
         private readonly ClockInterface $clock,
-        private readonly ?LoggerInterface $fallbackLogger = null,
+        ?LoggerInterface $fallbackLogger = null,
         ?DeliveryOperationsPolicyInterface $policy = null
     ) {
         $this->policy = $policy ?? new DeliveryOperationsDefaultPolicy();
+        $this->reporter = new FailOpenReporter($fallbackLogger);
     }
 
     /**
@@ -78,7 +85,7 @@ class DeliveryOperationsRecorder
                     metadata: $metadata
                 ));
             } catch (Throwable $e) {
-            $this->reportFailure('DeliveryOperations logging failed', [
+            $this->reporter->error('DeliveryOperations logging failed', [
                 'exception' => $e->getMessage(),
             ]);
         }
@@ -93,18 +100,19 @@ class DeliveryOperationsRecorder
 
             $normalizedActorType = null;
             if ($command->actorType !== null) {
-                $normalizedActorType = $this->policy->normalizeActorType($command->actorType);
+                $normalizedActorType = TextLimiter::limit($this->policy->normalizeActorType($command->actorType), 32);
+                $normalizedActorType = $normalizedActorType === '' ? null : $normalizedActorType;
             }
 
-            $channelStr = $this->truncateString($channelStr, 32);
-            $operationTypeStr = $this->truncateString($operationTypeStr, 64);
-            $statusStr = $this->truncateString($statusStr, 32);
-            $targetType = $this->truncate($command->targetType, 64);
-            $correlationId = $this->truncate($command->correlationId, 36);
-            $requestId = $this->truncate($command->requestId, 64);
-            $provider = $this->truncate($command->provider, 64);
-            $providerMessageId = $this->truncate($command->providerMessageId, 128);
-            $errorCode = $this->truncate($command->errorCode, 64);
+            $channelStr = TextLimiter::limit($channelStr, 32);
+            $operationTypeStr = TextLimiter::limit($operationTypeStr, 64);
+            $statusStr = TextLimiter::limit($statusStr, 32);
+            $targetType = TextLimiter::limitNullable($command->targetType, 64);
+            $correlationId = TextLimiter::limitNullable($command->correlationId, 36);
+            $requestId = TextLimiter::limitNullable($command->requestId, 64);
+            $provider = TextLimiter::limitNullable($command->provider, 64);
+            $providerMessageId = TextLimiter::limitNullable($command->providerMessageId, 128);
+            $errorCode = TextLimiter::limitNullable($command->errorCode, 64);
             $metadata = $command->metadata === null
                 ? null
                 : MetadataSanitizer::sanitize($command->metadata);
@@ -113,15 +121,11 @@ class DeliveryOperationsRecorder
                 try {
                     $json = json_encode($metadata, JSON_THROW_ON_ERROR);
                     if (!$this->policy->validateMetadataSize($json)) {
-                        if ($this->fallbackLogger) {
-                            $this->fallbackLogger->warning('DeliveryOperations metadata too large', ['size' => strlen($json)]);
-                        }
+                        $this->reporter->warning('DeliveryOperations metadata too large', ['size' => strlen($json)]);
                         $metadata = ['error' => 'Metadata dropped: too large'];
                     }
                 } catch (JsonException $e) {
-                    if ($this->fallbackLogger) {
-                        $this->fallbackLogger->warning('DeliveryOperations metadata encoding failed', ['error' => $e->getMessage()]);
-                    }
+                    $this->reporter->warning('DeliveryOperations metadata encoding failed', ['error' => $e->getMessage()]);
                     $metadata = ['error' => 'Metadata dropped: encoding error'];
                 }
             } else {
@@ -145,14 +149,14 @@ class DeliveryOperationsRecorder
                 provider: $provider,
                 providerMessageId: $providerMessageId,
                 errorCode: $errorCode,
-                errorMessage: $command->errorMessage,
+                errorMessage: TextLimiter::limitNullable($command->errorMessage, self::MAX_ERROR_MESSAGE_LENGTH),
                 metadata: $metadata,
                 occurredAt: $this->clock->now()
             );
 
             $this->writer->log($dto);
         } catch (Throwable $e) {
-            $this->reportFailure('DeliveryOperations logging failed', [
+            $this->reporter->error('DeliveryOperations logging failed', [
                 'exception' => $e->getMessage(),
                 'trace' => $e->getTraceAsString()
             ]);
@@ -181,36 +185,4 @@ class DeliveryOperationsRecorder
 
         return '';
     }
-
-    private function truncate(?string $value, int $limit): ?string
-    {
-        if ($value === null) {
-            return null;
-        }
-        return $this->truncateString($value, $limit);
-    }
-
-    private function truncateString(string $value, int $limit): string
-    {
-        if (mb_strlen($value) > $limit) {
-            return mb_substr($value, 0, $limit);
-        }
-        return $value;
-    }
-    /**
-     * @param array<string, mixed> $context
-     */
-    private function reportFailure(string $message, array $context = []): void
-    {
-        if ($this->fallbackLogger === null) {
-            return;
-        }
-
-        try {
-            $this->fallbackLogger->error($message, $context);
-        } catch (Throwable) {
-            // Fail-open logging must not throw if fallback logging fails.
-        }
-    }
-
 }

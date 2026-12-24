@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\Tests\Unit\AuditTrail\Command;
 
-use InvalidArgumentException;
+use Maatify\EventLogging\AuditTrail\Exception\AuditTrailInvalidArgumentException;
 use Maatify\EventLogging\AuditTrail\Command\RecordAuditTrailCommand;
 use Maatify\EventLogging\AuditTrail\Enum\AuditTrailActorTypeEnum;
 use PHPUnit\Framework\TestCase;
@@ -81,7 +81,7 @@ class RecordAuditTrailCommandTest extends TestCase
 
     public function testThrowsOnEmptyEventKey(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(AuditTrailInvalidArgumentException::class);
         $this->expectExceptionMessage('Audit trail event key must not be empty.');
 
         new RecordAuditTrailCommand(
@@ -95,7 +95,7 @@ class RecordAuditTrailCommandTest extends TestCase
 
     public function testThrowsOnEmptyEntityType(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(AuditTrailInvalidArgumentException::class);
         $this->expectExceptionMessage('Audit trail entity type must not be empty.');
 
         new RecordAuditTrailCommand(
@@ -109,7 +109,7 @@ class RecordAuditTrailCommandTest extends TestCase
 
     public function testThrowsOnInvalidActorId(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(AuditTrailInvalidArgumentException::class);
         $this->expectExceptionMessage('Audit trail actorId must be a positive integer when provided.');
 
         new RecordAuditTrailCommand(
@@ -123,7 +123,7 @@ class RecordAuditTrailCommandTest extends TestCase
 
     public function testThrowsOnInvalidEntityId(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(AuditTrailInvalidArgumentException::class);
         $this->expectExceptionMessage('Audit trail entityId must be a positive integer when provided.');
 
         new RecordAuditTrailCommand(

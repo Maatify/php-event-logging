@@ -94,8 +94,8 @@ final class SecuritySignalsAdminQueryRequestDTOTest extends TestCase
         $this->assertSame('high', $dto->severity);
         $this->assertSame('req', $dto->requestId);
         $this->assertSame('corr', $dto->correlationId);
-        $this->assertSame($after->format(DATE_ATOM), $dto->jsonSerialize()['after']);
-        $this->assertSame($before->format(DATE_ATOM), $dto->jsonSerialize()['before']);
+        $this->assertSame($after->format("Y-m-d\\TH:i:s.uP"), $dto->jsonSerialize()['after']);
+        $this->assertSame($before->format("Y-m-d\\TH:i:s.uP"), $dto->jsonSerialize()['before']);
     }
 
     public function testActorFiltersAreIndependentAndIdsMustBePositive(): void

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\DeliveryOperations\Infrastructure\Mysql;
 
+use Maatify\EventLogging\Exception\RowHydrationException;
 use Maatify\EventLogging\DeliveryOperations\Contract\DeliveryOperationsAdminQueryInterface;
 use Maatify\EventLogging\DeliveryOperations\DTO\DeliveryOperationsAdminPageResultDTO;
 use Maatify\EventLogging\DeliveryOperations\DTO\DeliveryOperationsAdminQueryRequestDTO;
@@ -95,7 +96,7 @@ final class DeliveryOperationsAdminQueryMysqlRepository implements DeliveryOpera
     {
         try {
             return $this->mapper->map($row);
-        } catch (\Throwable $e) {
+        } catch (RowHydrationException $e) {
             throw new DeliveryOperationsStorageException('Failed to map DeliveryOperations row: ' . $e->getMessage(), previous: $e);
         }
     }

@@ -28,6 +28,7 @@ final class DeliveryOperationsQueryMysqlRepositoryRegressionTest extends TestCas
     {
         $this->pdo = $this->createMock(PDO::class);
         $this->statement = $this->createMock(PDOStatement::class);
+        $this->statement->method('errorCode')->willReturn('00000');
         $this->repository = new DeliveryOperationsQueryMysqlRepository($this->pdo);
     }
 
@@ -59,7 +60,8 @@ final class DeliveryOperationsQueryMysqlRepositoryRegressionTest extends TestCas
                 'cursor_at_before' => '2023-01-01 12:00:00.000000',
                 'cursor_at_equal' => '2023-01-01 12:00:00.000000',
                 'cursor_id' => 99,
-            ]);
+            ])
+            ->willReturn(true);
 
         $this->statement->expects($this->once())
             ->method('fetchAll')
@@ -83,94 +85,6 @@ final class DeliveryOperationsQueryMysqlRepositoryRegressionTest extends TestCas
         );
 
         $this->repository->find($query);
-    }
-
-    public function testPrimitiveRepositoryIgnoresCursorIfEitherPartIsMissing(): void
-    {
-        $this->pdo->expects($this->exactly(2))
-            ->method('prepare')
-            ->willReturnCallback(function (string $sql) {
-                $this->assertStringNotContainsString(':cursor_at', $sql);
-                $this->assertStringNotContainsString(':cursor_id', $sql);
-                return $this->statement;
-            });
-
-        $this->statement->expects($this->exactly(2))
-            ->method('execute')
-            ->willReturnCallback(function (array $params) {
-                $this->assertArrayNotHasKey('cursor_at', $params);
-                $this->assertArrayNotHasKey('cursor_at_before', $params);
-                $this->assertArrayNotHasKey('cursor_at_equal', $params);
-                $this->assertArrayNotHasKey('cursor_id', $params);
-                return true;
-            });
-
-        $this->statement->method('fetchAll')->willReturn([]);
-
-        $this->repository->find(new DeliveryOperationsQueryDTO(
-            cursorOccurredAt: new DateTimeImmutable('2023-01-01 12:00:00', new DateTimeZone('UTC')),
-            cursorId: null
-        ));
-
-        $this->repository->find(new DeliveryOperationsQueryDTO(
-            cursorOccurredAt: null,
-            cursorId: 99
-        ));
-    }
-
-    public function testPrimitiveRepositoryAppliesFallbacksCorrectly(): void
-    {
-        $this->pdo->method('prepare')->willReturn($this->statement);
-        $this->statement->method('execute')->willReturn(true);
-        $this->statement->method('fetchAll')->willReturn([
-            [
-                'id' => '123',
-                'event_id' => 'evt-1',
-                // channel missing
-                // operationType missing
-                // actor_type missing
-                // actor_id missing
-                // target_type missing
-                // target_id missing
-                // status missing
-                // attempt_no missing
-                'scheduled_at' => null,
-                'completed_at' => null,
-                'correlation_id' => null,
-                'request_id' => null,
-                'provider' => null,
-                'provider_message_id' => null,
-                'error_code' => null,
-                'error_message' => null,
-                'metadata' => '{"foo": "bar"}',
-                'occurred_at' => null, // Should fallback to 1970
-            ]
-        ]);
-
-        $results = $this->repository->find(new DeliveryOperationsQueryDTO());
-
-        $this->assertCount(1, $results);
-        $dto = $results[0];
-        $this->assertEquals(123, $dto->id);
-        $this->assertEquals('evt-1', $dto->eventId);
-        $this->assertEquals('', $dto->channel);
-        $this->assertEquals('', $dto->operationType);
-        $this->assertNull($dto->actorType);
-        $this->assertNull($dto->actorId);
-        $this->assertNull($dto->targetType);
-        $this->assertNull($dto->targetId);
-        $this->assertEquals('', $dto->status);
-        $this->assertEquals(0, $dto->attemptNo);
-        $this->assertNull($dto->scheduledAt);
-        $this->assertNull($dto->completedAt);
-        $this->assertNull($dto->correlationId);
-        $this->assertNull($dto->requestId);
-        $this->assertNull($dto->provider);
-        $this->assertNull($dto->providerMessageId);
-        $this->assertNull($dto->errorCode);
-        $this->assertNull($dto->errorMessage);
-        $this->assertEquals(['foo' => 'bar'], $dto->metadata);
-        $this->assertEquals('1970-01-01T00:00:00+00:00', $dto->occurredAt->format(\DATE_ATOM));
     }
 
     public function testPrimitiveRepositoryPDOExceptionMapping(): void

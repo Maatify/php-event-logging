@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\SecuritySignals\Infrastructure\Mysql;
 
+use Maatify\EventLogging\Exception\RowHydrationException;
 use Maatify\EventLogging\SecuritySignals\Contract\SecuritySignalsAdminQueryInterface;
 use Maatify\EventLogging\SecuritySignals\DTO\SecuritySignalsAdminPageResultDTO;
 use Maatify\EventLogging\SecuritySignals\DTO\SecuritySignalsAdminQueryRequestDTO;
@@ -86,9 +87,7 @@ final class SecuritySignalsAdminQueryMysqlRepository implements SecuritySignalsA
     {
         try {
             return $this->mapper->map($row);
-        } catch (SecuritySignalsStorageException $exception) {
-            throw $exception;
-        } catch (\Throwable $exception) {
+        } catch (RowHydrationException $exception) {
             throw new SecuritySignalsStorageException(
                 message: 'Failed to map SecuritySignals row: ' . $exception->getMessage(),
                 previous: $exception,

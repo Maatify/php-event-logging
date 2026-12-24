@@ -166,14 +166,6 @@ final class SecuritySignalsAdminQueryMysqlRepositoryTest extends TestCase
         $this->assertStringContainsString('throw SecuritySignalsAdminQueryExecutionException::executionFailed($exception);', $source);
     }
 
-    public function testMapperStorageExceptionPassThroughIsKeptInSourceWithoutProductionSeam(): void
-    {
-        $source = (string) file_get_contents(__DIR__ . '/../../../../../src/SecuritySignals/Infrastructure/Mysql/SecuritySignalsAdminQueryMysqlRepository.php');
-
-        $this->assertStringContainsString('} catch (SecuritySignalsStorageException $exception) {', $source);
-        $this->assertStringContainsString('throw $exception;', $source);
-    }
-
     public function testMapRowCatchesThrowableAndPreservesPrevious(): void
     {
         $repository = new SecuritySignalsAdminQueryMysqlRepository(new SecuritySignalsAdminQueryPagedPdo([]));
@@ -186,16 +178,6 @@ final class SecuritySignalsAdminQueryMysqlRepositoryTest extends TestCase
             $this->assertStringStartsWith('Failed to map SecuritySignals row: ', $exception->getMessage());
             $this->assertInstanceOf(\Throwable::class, $exception->getPrevious());
         }
-    }
-
-    public function testMapRowCatchesNonExceptionThrowablesWithoutProductionSeam(): void
-    {
-        $source = (string) file_get_contents(__DIR__ . '/../../../../../src/SecuritySignals/Infrastructure/Mysql/SecuritySignalsAdminQueryMysqlRepository.php');
-
-        $this->assertStringContainsString('} catch (\Throwable $exception) {', $source);
-        $this->assertStringContainsString('Failed to map SecuritySignals row: ', $source);
-        $this->assertStringContainsString('$exception->getMessage()', $source);
-        $this->assertStringContainsString('previous: $exception,', $source);
     }
 
     public function testRepositoryKeepsProductionSeamsClosed(): void

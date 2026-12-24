@@ -52,7 +52,7 @@ class AuditTrailRecordDTOTest extends TestCase
             'ipAddress' => 'ip',
             'userAgent' => 'ua',
             'metadata' => ['k' => 'v'],
-            'occurredAt' => $date->format(DATE_ATOM),
+            'occurredAt' => $date->format("Y-m-d\\TH:i:s.uP"),
         ];
 
         $this->assertSame($expected, $dto->jsonSerialize());

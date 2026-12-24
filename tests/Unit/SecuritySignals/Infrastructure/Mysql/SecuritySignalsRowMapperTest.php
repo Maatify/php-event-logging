@@ -29,66 +29,6 @@ final class SecuritySignalsRowMapperTest extends TestCase
         $this->assertSame('2024-01-01 12:00:00.000000', $dto->occurredAt->format('Y-m-d H:i:s.u'));
     }
 
-    public function testScalarFieldFallbacks(): void
-    {
-        $dto = (new SecuritySignalsRowMapper())->map([
-            'id' => 'bad',
-            'event_id' => [],
-            'actor_type' => [],
-            'actor_id' => 'bad',
-            'signal_type' => [],
-            'severity' => [],
-            'correlation_id' => [],
-            'request_id' => [],
-            'route_name' => [],
-            'ip_address' => [],
-            'user_agent' => [],
-            'occurred_at' => '2024-01-01',
-        ]);
-
-        $this->assertSame(0, $dto->id);
-        $this->assertSame('', $dto->eventId);
-        $this->assertNull($dto->actorType);
-        $this->assertNull($dto->actorId);
-        $this->assertSame('', $dto->signalType);
-        $this->assertSame('', $dto->severity);
-        $this->assertNull($dto->correlationId);
-        $this->assertNull($dto->requestId);
-        $this->assertNull($dto->routeName);
-        $this->assertNull($dto->ipAddress);
-        $this->assertNull($dto->userAgent);
-    }
-
-    public function testMissingAndNonStringDateFallbackToUnixEpochText(): void
-    {
-        $mapper = new SecuritySignalsRowMapper();
-
-        $this->assertSame('1970-01-01 00:00:00.000000', $mapper->map([])->occurredAt->format('Y-m-d H:i:s.u'));
-        $this->assertSame('1970-01-01 00:00:00.000000', $mapper->map(['occurred_at' => []])->occurredAt->format('Y-m-d H:i:s.u'));
-    }
-
-    public function testInvalidPersistedDateTextThrows(): void
-    {
-        $this->expectException(\Exception::class);
-        (new SecuritySignalsRowMapper())->map(['occurred_at' => 'not a date']);
-    }
-
-    public function testAssociativeMetadataMapsAndFallbacksReturnNull(): void
-    {
-        $mapper = new SecuritySignalsRowMapper();
-
-        $this->assertSame(['key' => ['nested' => true]], $mapper->map([
-            'metadata' => '{"key":{"nested":true}}',
-            'occurred_at' => '2024-01-01',
-        ])->metadata);
-        $this->assertNull($mapper->map(['occurred_at' => '2024-01-01'])->metadata);
-        $this->assertNull($mapper->map(['metadata' => 123, 'occurred_at' => '2024-01-01'])->metadata);
-        $this->assertNull($mapper->map(['metadata' => '', 'occurred_at' => '2024-01-01'])->metadata);
-        $this->assertNull($mapper->map(['metadata' => '{bad', 'occurred_at' => '2024-01-01'])->metadata);
-        $this->assertNull($mapper->map(['metadata' => '"scalar"', 'occurred_at' => '2024-01-01'])->metadata);
-        $this->assertNull($mapper->map(['metadata' => '["list"]', 'occurred_at' => '2024-01-01'])->metadata);
-    }
-
     public function testMapperHasNoConstructorOrPolicyDependency(): void
     {
         $reflection = new ReflectionClass(SecuritySignalsRowMapper::class);

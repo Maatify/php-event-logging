@@ -64,15 +64,15 @@ class AuthoritativeAuditQueryDTOTest extends TestCase
         );
 
         $expected = [
-            'after' => $after->format(DATE_ATOM),
-            'before' => $before->format(DATE_ATOM),
+            'after' => $after->format("Y-m-d\\TH:i:s.uP"),
+            'before' => $before->format("Y-m-d\\TH:i:s.uP"),
             'actorType' => 'ADMIN',
             'actorId' => 1,
             'targetType' => 'USER',
             'targetId' => 2,
             'action' => 'CREATE',
             'correlationId' => 'corr-1',
-            'cursorOccurredAt' => $cursorOccurredAt->format(DATE_ATOM),
+            'cursorOccurredAt' => $cursorOccurredAt->format("Y-m-d\\TH:i:s.uP"),
             'cursorId' => 99,
             'limit' => 100,
         ];

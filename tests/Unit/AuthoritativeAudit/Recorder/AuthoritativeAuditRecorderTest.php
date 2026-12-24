@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\Tests\Unit\AuthoritativeAudit\Recorder;
 
-use InvalidArgumentException;
+use Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditInvalidArgumentException;
 use Maatify\EventLogging\AuthoritativeAudit\Command\RecordAuthoritativeAuditCommand;
 use Maatify\EventLogging\AuthoritativeAudit\Contract\AuthoritativeAuditOutboxWriterInterface;
 use Maatify\EventLogging\AuthoritativeAudit\DTO\AuthoritativeAuditOutboxWriteDTO;
@@ -90,7 +90,7 @@ final class AuthoritativeAuditRecorderTest extends TestCase
 
         $recorder = new AuthoritativeAuditRecorder($writer, $clock);
 
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(AuthoritativeAuditInvalidArgumentException::class);
 
         $recorder->record(
             action: 'test-action',
@@ -125,5 +125,24 @@ final class AuthoritativeAuditRecorderTest extends TestCase
             payload: ['key' => 'value'],
             correlationId: 'corr-123'
         );
+    }
+
+    public function testTextIsCutByCharactersWhateverTheHostDefaultEncodingIs(): void
+    {
+        $writer = $this->createMock(AuthoritativeAuditOutboxWriterInterface::class);
+        $writer->expects($this->once())->method('write')->with($this->callback(
+            static fn (AuthoritativeAuditOutboxWriteDTO $dto): bool => $dto->action === str_repeat('ع', 128)
+                && $dto->targetType === str_repeat('ع', 64)
+                && $dto->correlationId === str_repeat('ع', 36),
+        ));
+        $text = str_repeat('ع', 200);
+        $encoding = mb_internal_encoding();
+        mb_internal_encoding('ISO-8859-1');
+
+        try {
+            (new AuthoritativeAuditRecorder($writer, new FixedClock()))->record($text, $text, 1, 'HIGH', 'ADMIN', 1, [], $text);
+        } finally {
+            mb_internal_encoding($encoding);
+        }
     }
 }

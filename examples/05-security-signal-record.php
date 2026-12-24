@@ -26,7 +26,7 @@ $securitySignals = $provider->securitySignals();
 
 $command = new RecordSecuritySignalCommand(
     signalType: 'failed_login',
-    severity: 'HIGH',
+    severity: 'WARNING',
     actorType: 'user',
     actorId: 42,
     metadata: ['ip_blacklisted' => true]

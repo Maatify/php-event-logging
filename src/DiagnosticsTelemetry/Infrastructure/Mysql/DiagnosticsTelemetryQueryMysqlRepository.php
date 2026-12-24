@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\DiagnosticsTelemetry\Infrastructure\Mysql;
 
+use Maatify\EventLogging\Common\DateTimeFormat;
+use Maatify\EventLogging\Common\Mysql\StatementExecutor;
+use Maatify\EventLogging\Exception\RowHydrationException;
 use Maatify\EventLogging\DiagnosticsTelemetry\Contract\DiagnosticsTelemetryPolicyInterface;
 use Maatify\EventLogging\DiagnosticsTelemetry\Contract\DiagnosticsTelemetryQueryInterface;
 use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryCursorDTO;
@@ -13,7 +16,6 @@ use Maatify\EventLogging\DiagnosticsTelemetry\Exception\DiagnosticsTelemetryStor
 use Maatify\EventLogging\DiagnosticsTelemetry\Recorder\DiagnosticsTelemetryDefaultPolicy;
 use PDO;
 use PDOException;
-use Exception;
 
 class DiagnosticsTelemetryQueryMysqlRepository implements DiagnosticsTelemetryQueryInterface
 {
@@ -69,18 +71,18 @@ class DiagnosticsTelemetryQueryMysqlRepository implements DiagnosticsTelemetryQu
 
         if ($query->after !== null) {
             $conditions[] = 'occurred_at >= :after';
-            $params['after'] = $query->after->format('Y-m-d H:i:s.u');
+            $params['after'] = DateTimeFormat::toUtcStorage($query->after);
         }
 
         if ($query->before !== null) {
             $conditions[] = 'occurred_at <= :before';
-            $params['before'] = $query->before->format('Y-m-d H:i:s.u');
+            $params['before'] = DateTimeFormat::toUtcStorage($query->before);
         }
 
         if ($query->cursorOccurredAt !== null && $query->cursorId !== null) {
             $conditions[] = '(occurred_at < :cursor_at_before OR (occurred_at = :cursor_at_equal AND id < :cursor_id))';
-            $params['cursor_at_before'] = $query->cursorOccurredAt->format('Y-m-d H:i:s.u');
-            $params['cursor_at_equal'] = $query->cursorOccurredAt->format('Y-m-d H:i:s.u');
+            $params['cursor_at_before'] = DateTimeFormat::toUtcStorage($query->cursorOccurredAt);
+            $params['cursor_at_equal'] = DateTimeFormat::toUtcStorage($query->cursorOccurredAt);
             $params['cursor_id'] = $query->cursorId;
         }
 
@@ -89,25 +91,12 @@ class DiagnosticsTelemetryQueryMysqlRepository implements DiagnosticsTelemetryQu
         $sql = sprintf('SELECT * FROM %s %s ORDER BY occurred_at DESC, id DESC LIMIT %d', self::TABLE_NAME, $whereClause, $limit);
 
         try {
-            $stmt = $this->pdo->prepare($sql);
-            $stmt->execute($params);
-            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-            $results = [];
-            foreach ($rows as $row) {
-                if (!is_array($row)) {
-                    continue;
-                }
-                /** @var array<string, mixed> $row */
-                $results[] = $this->mapper->map($row);
-            }
-
-            return $results;
+            $rows = StatementExecutor::fetchAll(StatementExecutor::execute($this->pdo, $sql, $params));
         } catch (PDOException $e) {
             throw new DiagnosticsTelemetryStorageException('Failed to query DiagnosticsTelemetry records: ' . $e->getMessage(), 0, $e);
-        } catch (Exception $e) {
-            throw new DiagnosticsTelemetryStorageException('Failed to map DiagnosticsTelemetry row: ' . $e->getMessage(), 0, $e);
         }
+
+        return array_map($this->mapRow(...), $rows);
     }
 
     /**
@@ -124,33 +113,50 @@ class DiagnosticsTelemetryQueryMysqlRepository implements DiagnosticsTelemetryQu
 
         if ($cursor) {
             $sql .= ' AND (occurred_at > :last_occurred_at OR (occurred_at = :last_occurred_at_eq AND id > :last_id))';
-            $params[':last_occurred_at'] = $cursor->lastOccurredAt->format('Y-m-d H:i:s.u');
-            $params[':last_occurred_at_eq'] = $cursor->lastOccurredAt->format('Y-m-d H:i:s.u');
+            $params[':last_occurred_at'] = DateTimeFormat::toUtcStorage($cursor->lastOccurredAt);
+            $params[':last_occurred_at_eq'] = DateTimeFormat::toUtcStorage($cursor->lastOccurredAt);
             $params[':last_id'] = $cursor->lastId;
         }
 
-        $sql .= ' ORDER BY occurred_at ASC, id ASC LIMIT :limit';
+        $sql .= ' ORDER BY occurred_at ASC, id ASC LIMIT ' . max(1, $limit);
 
+        foreach ($this->readRows($sql, $params) as $row) {
+            yield $this->mapRow($row);
+        }
+    }
+
+    /**
+     * @param array<string, int|string|null> $params
+     *
+     * @return iterable<array<string, mixed>>
+     *
+     * @throws DiagnosticsTelemetryStorageException When the query or a later fetch fails.
+     */
+    private function readRows(string $sql, array $params): iterable
+    {
         try {
-            $stmt = $this->pdo->prepare($sql);
-
-            $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
-
-            foreach ($params as $key => $value) {
-                $stmt->bindValue($key, $value);
+            $statement = StatementExecutor::execute($this->pdo, $sql, $params);
+            while (($row = StatementExecutor::fetchNext($statement)) !== null) {
+                yield $row;
             }
-
-            $stmt->execute();
-
-            while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-                /** @var array<string, mixed> $row */
-                yield $this->mapper->map($row);
-            }
-
         } catch (PDOException $e) {
             throw new DiagnosticsTelemetryStorageException('Failed to read telemetry logs: ' . $e->getMessage(), 0, $e);
-        } catch (Exception $e) {
-            throw new DiagnosticsTelemetryStorageException('Failed to map telemetry row: ' . $e->getMessage(), 0, $e);
+        }
+    }
+
+    /**
+     * Runs outside the storage boundary, so an exception from the host policy keeps its identity.
+     *
+     * @param array<string, mixed> $row
+     *
+     * @throws DiagnosticsTelemetryStorageException When the stored row is invalid.
+     */
+    private function mapRow(array $row): DiagnosticsTelemetryEventDTO
+    {
+        try {
+            return $this->mapper->map($row);
+        } catch (RowHydrationException $e) {
+            throw new DiagnosticsTelemetryStorageException('Failed to map DiagnosticsTelemetry row: ' . $e->getMessage(), 0, $e);
         }
     }
 }
