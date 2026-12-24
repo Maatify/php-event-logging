@@ -15,7 +15,7 @@ use Maatify\EventLogging\DeliveryOperations\Exception\DeliveryOperationsInvalidA
  * One delivery operation to record, as the host supplies it.
  *
  * Delivery operations follow asynchronous work, such as notifications, jobs and webhooks, through its states. The
- * recorder shortens long text, redacts sensitive metadata keys, and adds the event ID and time.
+ * recorder shortens long text, redacts metadata under sensitive array keys, and adds the event ID and time.
  */
 final readonly class RecordDeliveryOperationCommand
 {
@@ -24,8 +24,8 @@ final readonly class RecordDeliveryOperationCommand
      * @param DateTimeImmutable|null $scheduledAt When the work is due.
      * @param DateTimeImmutable|null $completedAt When the work ended.
      * @param string|null $provider External service that delivers, and its own identifier in `$providerMessageId`.
-     * @param array<mixed>|null $metadata Extra details. Must not contain secrets; only values under keys that look
-     *     sensitive are redacted.
+     * @param array<mixed>|null $metadata Extra details. Must not contain secrets; redaction finds them only by array
+     *     key, not in other values or objects.
      * @throws DeliveryOperationsInvalidArgumentException When the channel, operation type or status is blank, an ID
      *     is below 1, or the attempt number is negative.
      */

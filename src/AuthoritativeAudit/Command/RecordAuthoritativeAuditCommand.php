@@ -19,8 +19,8 @@ final readonly class RecordAuthoritativeAuditCommand
     /**
      * @param int|null $targetId Affected resource; null when the target has no numeric ID.
      * @param AuthoritativeAuditRiskLevelEnum|string $riskLevel Checked by the recorder, not here.
-     * @param array<mixed> $payload Minimal details of the change. Must not contain secrets; the default policy
-     *     rejects keys that look like one.
+     * @param array<mixed> $payload Minimal details of the change. Must not contain secrets; the default policy finds
+     *     them only by array key, not in values or objects.
      * @param string $correlationId Connects the event with related logs.
      * @throws AuthoritativeAuditInvalidArgumentException When the action, target type or correlation ID is blank, or
      *     an ID is below 1.

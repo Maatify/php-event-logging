@@ -67,8 +67,8 @@ class AuthoritativeAuditRecorder
     /**
      * Assigns the event ID and time, and writes the event to the outbox.
      *
-     * The payload is stored as given. Long action, target type and correlation ID values are cut to their column
-     * size.
+     * The payload is stored as given. An exception from a custom policy, writer or clock reaches the caller
+     * unchanged. Long action, target type and correlation ID values are cut to their column size.
      *
      * @throws AuthoritativeAuditStorageException When the event cannot be stored.
      * @throws AuthoritativeAuditInvalidArgumentException When the policy rejects the payload, the risk level is not

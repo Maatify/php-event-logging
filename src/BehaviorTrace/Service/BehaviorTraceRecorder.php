@@ -86,7 +86,8 @@ class BehaviorTraceRecorder
     /**
      * Assigns the event ID and time, applies the policy, and stores the event. Never throws.
      *
-     * Long text is cut to its column size, and values under sensitive metadata keys are redacted. Metadata that is
+     * Long text is cut to its column size and invalid UTF-8 is replaced; the actor type from the policy is stored as
+     * given. Metadata values under sensitive array keys are redacted, but objects are not inspected. Metadata that is
      * too large or cannot be encoded is replaced with an error marker.
      */
     public function recordCommand(RecordBehaviorTraceCommand $command): void

@@ -13,10 +13,16 @@ use Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityI
  */
 interface DiagnosticsTelemetryPolicyInterface
 {
-    /** Returns the actor type to record. It also converts stored values, so it must accept its own results. */
+    /**
+     * Returns the actor type to record. It must fit 32 characters, because the recorder does not shorten it and the
+     * database can reject a longer one. The method also converts stored values, so it must accept its own results.
+     */
     public function normalizeActorType(string|DiagnosticsTelemetryActorTypeInterface $actorType): DiagnosticsTelemetryActorTypeInterface;
 
-    /** Returns the severity to record. It also converts stored values, so it must accept its own results. */
+    /**
+     * Returns the severity to record. It must fit 16 characters, because the recorder does not shorten it and the
+     * database can reject a longer one. The method also converts stored values, so it must accept its own results.
+     */
     public function normalizeSeverity(string|DiagnosticsTelemetrySeverityInterface $severity): DiagnosticsTelemetrySeverityInterface;
 
     /**

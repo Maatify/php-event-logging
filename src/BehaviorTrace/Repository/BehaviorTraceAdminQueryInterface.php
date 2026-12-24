@@ -16,8 +16,10 @@ interface BehaviorTraceAdminQueryInterface
     /**
      * Returns one page. Without matches it is an empty first page, and a page after the last one returns the first.
      *
-     * Counts and events are separate reads. Call it inside your own transaction when they must agree. An exception
-     * from the host policy is not translated.
+     * Counts and events are separate reads, so concurrent writes can make them disagree. When they must agree, the
+     * host must call this in a transaction whose isolation level gives all reads one snapshot, such as `REPEATABLE
+     * READ` in MySQL. An open transaction alone does not guarantee that. An exception from the host policy reaches
+     * the caller unchanged.
      *
      * @throws BehaviorTraceStorageException When the database fails or a stored row is invalid.
      * @throws BehaviorTraceAdminQueryExecutionException When the pagination library rejects the query.

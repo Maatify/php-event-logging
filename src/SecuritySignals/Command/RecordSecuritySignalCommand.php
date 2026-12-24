@@ -12,14 +12,14 @@ use Maatify\EventLogging\SecuritySignals\Exception\SecuritySignalsInvalidArgumen
  * One security signal to record, as the host supplies it.
  *
  * Security signals describe suspicious or denied activity, such as failed logins. The recorder shortens long text,
- * redacts sensitive metadata keys, and adds the event ID and time.
+ * redacts metadata under sensitive array keys, and adds the event ID and time.
  */
 final readonly class RecordSecuritySignalCommand
 {
     /**
      * @param string $signalType What was noticed, such as `failed_login`.
-     * @param array<string, mixed>|null $metadata Extra details. Must not contain secrets; only values under keys that
-     *     look sensitive are redacted.
+     * @param array<string, mixed>|null $metadata Extra details. Must not contain secrets; redaction finds them only
+     *     by array key, not in other values or objects.
      * @throws SecuritySignalsInvalidArgumentException When the signal type is blank, or the actor ID is below 1.
      */
     public function __construct(

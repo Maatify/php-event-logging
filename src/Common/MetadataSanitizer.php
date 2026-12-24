@@ -8,9 +8,11 @@ namespace Maatify\EventLogging\Common;
 final class MetadataSanitizer
 {
     /**
-     * Replaces the value of every key that contains a sensitive part with `[redacted]`, at any depth.
+     * Replaces values with `[redacted]` when their array key contains a sensitive part, including keys of nested
+     * arrays.
      *
-     * Values under other keys are not inspected, so a secret there stays.
+     * Other values are not inspected. Objects are left unchanged, although JSON encoding can include their
+     * properties, so the host must not pass secrets.
      *
      * @template TKey of array-key
      * @param array<TKey, mixed> $metadata

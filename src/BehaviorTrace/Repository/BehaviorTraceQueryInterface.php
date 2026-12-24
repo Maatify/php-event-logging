@@ -13,7 +13,8 @@ use Maatify\EventLogging\BehaviorTrace\Exception\BehaviorTraceStorageException;
 interface BehaviorTraceQueryInterface
 {
     /**
-     * Returns the matching events, newest first, up to the limit of the query.
+     * Returns the matching events, newest first, up to the limit of the query. An exception from the host policy
+     * reaches the caller unchanged.
      *
      * @return array<BehaviorTraceEventDTO>
      * @throws BehaviorTraceStorageException When the database fails or a stored row is invalid.
@@ -23,7 +24,8 @@ interface BehaviorTraceQueryInterface
     /**
      * Reads events oldest first, starting after the cursor. Null starts at the oldest event.
      *
-     * The query runs while the result is iterated, so a failure also appears there.
+     * The query runs while the result is iterated, so a failure also appears there. An exception from the host policy
+     * reaches the caller unchanged.
      *
      * @return iterable<BehaviorTraceEventDTO>
      * @throws BehaviorTraceStorageException When the database fails or a stored row is invalid.

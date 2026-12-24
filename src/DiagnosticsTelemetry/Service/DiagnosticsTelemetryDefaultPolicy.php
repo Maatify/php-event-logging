@@ -63,9 +63,9 @@ class DiagnosticsTelemetryDefaultPolicy implements DiagnosticsTelemetryPolicyInt
     }
 
     /**
-     * Uppercases text and cuts it to 16 characters. An unlisted severity is kept.
+     * Uppercases text, replaces invalid UTF-8 and cuts it to 16 characters. An unlisted severity is kept.
      *
-     * The value of a severity object is only cut, not uppercased.
+     * The value of a severity object gets the same treatment, except that it is not uppercased.
      */
     public function normalizeSeverity(string|DiagnosticsTelemetrySeverityInterface $severity): DiagnosticsTelemetrySeverityInterface
     {

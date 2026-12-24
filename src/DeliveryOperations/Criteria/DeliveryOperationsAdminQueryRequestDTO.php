@@ -10,8 +10,11 @@ use Maatify\EventLogging\Common\DateTimeFormat;
 /**
  * Filters, page and sort order of one admin page of delivery operations.
  *
- * Text is trimmed, and blank text means no filter. An unsupported sort key or direction is ignored, so the default
- * order, newest first, applies.
+ * Text is trimmed, and blank text means no filter. Text that is too long or not valid UTF-8 is rejected, also in the
+ * sort fields.
+ *
+ * The sort key and direction fall back separately: an unsupported key becomes `occurred_at` and an unsupported
+ * direction becomes `DESC`. An unsupported key with `ASC` therefore returns the oldest events first.
  */
 final readonly class DeliveryOperationsAdminQueryRequestDTO implements \JsonSerializable
 {
@@ -50,8 +53,10 @@ final readonly class DeliveryOperationsAdminQueryRequestDTO implements \JsonSeri
     /**
      * @param int|string|null $page Page number, starting at 1. The repository normalizes it.
      * @param int|string|null $perPage Events per page. The repository normalizes it.
-     * @param string|null $sortBy Only `occurred_at` is supported.
-     * @param string|null $sortDirection `ASC` or `DESC`, in any letter case.
+     * @param string|null $sortBy Only `occurred_at` is supported; another key of up to 64 characters is replaced by
+     *     it.
+     * @param string|null $sortDirection `ASC` or `DESC`, in any letter case; another value of up to 4 characters
+     *     means `DESC`.
      * @param int|null $attemptNoMin Lowest attempt number, inclusive.
      * @param int|null $attemptNoMax Highest attempt number, inclusive.
      * @param string|null $errorMessageLike Text that the error message contains. `%` and `_` have no special meaning.

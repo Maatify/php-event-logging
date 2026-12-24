@@ -14,8 +14,8 @@ interface SecuritySignalsPolicyInterface
     public function normalizeActorType(string|SecuritySignalActorTypeEnum $actorType): string;
 
     /**
-     * Returns the severity to record. The recorder reports a text value that this method replaced with another
-     * severity.
+     * Returns the severity to record. The recorder cuts it to 16 characters. It also reports a text value that this
+     * method replaced with another severity.
      */
     public function normalizeSeverity(string|SecuritySignalSeverityEnum $severity): string;
 

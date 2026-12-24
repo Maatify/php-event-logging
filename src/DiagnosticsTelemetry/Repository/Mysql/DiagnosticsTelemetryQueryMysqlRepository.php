@@ -38,7 +38,8 @@ class DiagnosticsTelemetryQueryMysqlRepository implements DiagnosticsTelemetryQu
     }
 
     /**
-     * Sorts by time and then ID, newest first. A limit below 1 is raised to 1.
+     * Sorts by time and then ID, newest first. A limit below 1 is raised to 1. An exception from the host policy
+     * reaches the caller unchanged.
      *
      * @return array<DiagnosticsTelemetryEventDTO>
      * @throws DiagnosticsTelemetryStorageException When the database fails or a stored row is invalid.
@@ -109,8 +110,8 @@ class DiagnosticsTelemetryQueryMysqlRepository implements DiagnosticsTelemetryQu
     }
 
     /**
-     * Sorts by time and then ID, oldest first. A limit below 1 is raised to 1. The query runs while the result is
-     * iterated.
+     * Sorts by time and then ID, oldest first. A limit below 1 is raised to 1. The query runs, and can fail, while
+     * the result is iterated. An exception from the host policy reaches the caller unchanged.
      *
      * @return iterable<DiagnosticsTelemetryEventDTO>
      * @throws DiagnosticsTelemetryStorageException When the database fails or a stored row is invalid.

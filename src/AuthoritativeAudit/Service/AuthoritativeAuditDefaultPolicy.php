@@ -24,7 +24,9 @@ class AuthoritativeAuditDefaultPolicy implements AuthoritativeAuditPolicyInterfa
     }
 
     /**
-     * Rejects a payload with `password`, `secret` or `token` in any key, at any depth. It does not inspect values.
+     * Rejects a payload with `password`, `secret` or `token` in an array key, including keys of nested arrays.
+     *
+     * It does not inspect values or the properties of objects, so the host must not pass secrets there.
      *
      * @param array<mixed> $payload
      */
@@ -34,7 +36,7 @@ class AuthoritativeAuditDefaultPolicy implements AuthoritativeAuditPolicyInterfa
     }
 
     /**
-     * Returns false as soon as a key looks like a secret.
+     * Returns false when a key of the array or of a nested array looks like a secret.
      *
      * @param array<mixed> $data
      */

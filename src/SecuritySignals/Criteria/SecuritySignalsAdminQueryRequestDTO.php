@@ -12,8 +12,11 @@ use Maatify\EventLogging\SecuritySignals\Exception\SecuritySignalsAdminQueryInva
 /**
  * Filters, page and sort order of one admin page of security signals.
  *
- * Text is trimmed, and blank text means no filter. An unsupported sort key or direction is ignored, so the default
- * order, newest first, applies.
+ * Text is trimmed, and blank text means no filter. Text that is too long or not valid UTF-8 is rejected, also in the
+ * sort fields.
+ *
+ * The sort key and direction fall back separately: an unsupported key becomes `occurred_at` and an unsupported
+ * direction becomes `DESC`. An unsupported key with `ASC` therefore returns the oldest events first.
  */
 final readonly class SecuritySignalsAdminQueryRequestDTO implements JsonSerializable
 {
@@ -35,8 +38,10 @@ final readonly class SecuritySignalsAdminQueryRequestDTO implements JsonSerializ
      * @param DateTimeImmutable|null $before Latest event time, inclusive.
      * @param int|string|null $page Page number, starting at 1. The repository normalizes it.
      * @param int|string|null $perPage Events per page. The repository normalizes it.
-     * @param string|null $sortBy Only `occurred_at` is supported.
-     * @param string|null $sortDirection `ASC` or `DESC`, in any letter case.
+     * @param string|null $sortBy Only `occurred_at` is supported; another key of up to 64 characters is replaced by
+     *     it.
+     * @param string|null $sortDirection `ASC` or `DESC`, in any letter case; another value of up to 4 characters
+     *     means `DESC`.
      * @throws SecuritySignalsAdminQueryInvalidArgumentException When text is too long or not valid UTF-8, an ID is
      *     below 1, or `$after` is later than `$before`.
      */

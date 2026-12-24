@@ -87,9 +87,10 @@ class DiagnosticsTelemetryRecorder
     /**
      * Assigns the event ID and time, applies the policy, and stores the event. Never throws.
      *
-     * Long text is cut to its column size, and values under sensitive metadata keys are redacted. Metadata that is
-     * too large or cannot be encoded is replaced with an error marker. A negative duration is reported and recorded
-     * as unknown.
+     * Long text is cut to its column size and invalid UTF-8 is replaced; the actor type and severity from the policy
+     * is stored as given. Metadata values under sensitive array keys are redacted, but objects are not inspected.
+     * Metadata that is too large or cannot be encoded is replaced with an error marker. A negative duration is
+     * reported and recorded as unknown.
      */
     public function recordCommand(RecordDiagnosticsTelemetryCommand $command): void
     {

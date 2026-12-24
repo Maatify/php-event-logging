@@ -48,7 +48,8 @@ final class BehaviorTraceAdminQueryMysqlRepository implements BehaviorTraceAdmin
     }
 
     /**
-     * Uses 20 events per page by default and allows 1 to 200. It never starts or ends a transaction.
+     * Uses 20 events per page by default and allows 1 to 200. It never starts or ends a transaction. An exception
+     * from the host policy reaches the caller unchanged.
      *
      * @throws BehaviorTraceStorageException When the database fails or a stored row is invalid.
      * @throws BehaviorTraceAdminQueryExecutionException When the pagination library rejects the query.

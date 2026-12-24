@@ -34,8 +34,13 @@ final class EventLoggingBindings
     /**
      * Returns one plain closure per service: the provider, the six recorders and the six cursor query interfaces.
      *
-     * The container must provide `PDO` and `ClockInterface`. `LoggerInterface` is optional and only the fail-open
-     * domains use it. Admin Query repositories are not included.
+     * The container must provide `PDO` and `ClockInterface`. Admin Query repositories are not included.
+     *
+     * Only the fail-open domains use `LoggerInterface`. It may be missing when the container has a `has()` method
+     * that reports this. A container without `has()` is always asked for it. An exception that the container throws
+     * for any entry reaches the host unchanged.
+     *
+     * A closure throws `LogicException` when it receives anything without a `get()` method.
      *
      * @return array<class-string, callable(mixed): object>
      */
@@ -87,7 +92,7 @@ final class EventLoggingBindings
     }
 
     /**
-     * Returns null when the container reports that it has no logger.
+     * Returns null when the container reports that it has no logger, or returns something else for it.
      *
      * A container without `has()` is asked directly, so its own error for a missing entry reaches the caller.
      */
