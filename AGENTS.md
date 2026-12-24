@@ -357,12 +357,11 @@ Do not describe a PR as correct merely because it is mergeable or because docume
 2. `EVENT_LOGGING_PACKAGE_REFERENCE.md`
 3. `docs/php-engineering-standards/STANDARDS_MANIFEST.md`, then the applicable pinned Package Building Standard recorded there
 4. `docs/architecture/ADMIN_QUERY_API_ARCHITECTURE.md`
-5. relevant domain rebuild blueprint
-6. relevant domain Owner-decision documents
-7. `docs/roadmap/ADMIN_QUERY_API_ROADMAP.md`
-8. relevant compatibility audits and documentation inventory
-9. current domain Runtime, schema, and tests
-10. maintained host usage search when integration impact is in scope
+5. applicable Owner decisions, starting from `docs/decisions/DECISIONS_INDEX.md`
+6. `docs/roadmap/ADMIN_QUERY_API_ROADMAP.md`
+7. relevant compatibility audits and documentation inventory
+8. current domain Runtime, schema, and tests
+9. maintained host usage search when integration impact is in scope
 
 ### Runtime implementation review
 
