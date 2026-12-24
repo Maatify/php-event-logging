@@ -6,7 +6,7 @@ This document defines the complete approved architecture for replacing the super
 
 > **Identity and release-state note:** All references below to `v1.0.0`, the first release, or post-v1 work refer to the inherited compatibility/runtime baseline of legacy `maatify/event-logging` `v1.0.0`. They do not claim a published Stable release for `maatify/php-event-logging`.
 >
-> **Current compatibility rule:** [EL-DEC-001](../decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md) governs. Statements below that freeze or protect the legacy `v1.0.0` surface were requirements of this completed implementation. They do not restrict later changes made under that decision. Source paths and namespaces below predate [EL-DEC-002](../decisions/EL-DEC-002-MULTI-CAPABILITY-SOURCE-TOPOLOGY.md); the Package Reference §3 has the current ones.
+> **Current compatibility rule:** [EL-DEC-001](../decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md) governs. Statements below that freeze or protect the legacy `v1.0.0` surface were requirements of this completed implementation. They do not restrict later changes made under that decision. Source paths and namespaces below predate [EL-DEC-002](../decisions/EL-DEC-002-MULTI-CAPABILITY-SOURCE-TOPOLOGY.md); the Package Reference §3 has the current ones. Paths and namespaces below are those of the completed implementation; [EL-DEC-002](../decisions/EL-DEC-002-MULTI-CAPABILITY-SOURCE-TOPOLOGY.md) and Package Reference §3 define the current ones.
 
 It records the Owner decisions made on `2026-07-14`, the post-legacy-v1 retirement rule recorded
 by `ADMIN_QUERY_SECURITY_SIGNALS_POST_V1_RETIREMENT_DECISION.md`, and final approval of the

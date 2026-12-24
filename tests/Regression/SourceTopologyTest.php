@@ -50,6 +50,18 @@ final class SourceTopologyTest extends TestCase
         $this->assertSame($allowed, $this->directoriesWithPhpFiles());
     }
 
+    public function testRetiredPaginationClassesAreAbsentFromEveryDirectory(): void
+    {
+        $retired = '/^(?:' . implode('|', self::CAPABILITIES) . ')'
+            . '(?:QueryCursorDTO|QueryPageDTO|PaginatedQueryInterface|PaginatedQueryService)\.php$/';
+        $root = (string) realpath(__DIR__ . '/../../src');
+
+        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root)) as $file) {
+            $this->assertInstanceOf(SplFileInfo::class, $file);
+            $this->assertDoesNotMatchRegularExpression($retired, $file->getFilename(), $file->getPathname());
+        }
+    }
+
     /** @return list<string> */
     private function directoriesWithPhpFiles(): array
     {

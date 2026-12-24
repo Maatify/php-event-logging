@@ -65,7 +65,7 @@ Each capability uses the same namespaces under `Maatify\EventLogging\{Capability
 | `Service\*` | The Recorder, the policy interface and the default policy |
 | `Builder\*`, `Mapper\*` | `@internal` query building and row mapping |
 
-### Package-wide classes
+### Factories and package-wide classes
 
 - `Maatify\EventLogging\Common\UrlSanitizer`
 - `Maatify\EventLogging\Common\MetadataSanitizer`
