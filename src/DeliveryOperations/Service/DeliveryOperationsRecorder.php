@@ -108,7 +108,7 @@ class DeliveryOperationsRecorder
      *
      * Long text is cut to its column size and invalid UTF-8 is replaced. Metadata values under sensitive array keys
      * are redacted, but objects are not inspected. Metadata that is too large or cannot be encoded is replaced with
-     * an error marker. A blank actor type is recorded as no actor type.
+     * an error marker. An empty actor type is recorded as no actor type.
      */
     public function recordCommand(RecordDeliveryOperationCommand $command): void
     {

@@ -184,7 +184,7 @@ Until the first versioned release, these tests describe the current contract. An
 
 ## 10. Examples Coverage Plan
 
-A complete examples plan is documented in [EXAMPLES_COVERAGE_PLAN.md](../examples/EXAMPLES_COVERAGE_PLAN.md).
+The [Usage Guide](../guides/USAGE_GUIDE.md) maps each capability to its example, and [CONTRIBUTING.md](../../CONTRIBUTING.md#examples) lists the rules for examples.
 
 ## 11. Examples Validation
 
@@ -192,7 +192,7 @@ How examples should be validated:
 - The Consumer Verification Harness runs every example and checks its result.
 - PHPStan analyses `examples` with the rest of the package.
 - README links to examples are valid.
-- Examples must not contradict integration docs.
+- Examples must not contradict the Usage Guide.
 - Examples must not introduce framework assumptions.
 - Examples must not include real DB credentials.
 

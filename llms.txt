@@ -1,0 +1,18 @@
+# maatify/php-event-logging
+
+> A framework-agnostic PHP library that records audit, access, security, behavior, diagnostics and delivery events in six separate MySQL logging domains and reads them back. It is in development, and no version has been published yet.
+
+You are reading this as a consumer of the package. Only the documented public API is supported: something that is visible in the repository is not a contract for that reason alone. Do not rely on types marked `@internal`, undocumented behavior, tests, contributor files or engineering standards. If these documents do not support a claim, do not infer it from the source code.
+
+## Documentation
+
+- [Package Reference](EVENT_LOGGING_PACKAGE_REFERENCE.md): The canonical contract, with the complete public API, behavior, limits and exceptions.
+- [Usage Guide](docs/guides/USAGE_GUIDE.md): Installation, wiring, choosing a domain, recording and reading.
+- [README](README.md): Overview, installation and quick usage.
+- [Examples](examples/): Runnable scripts that use the public API.
+- [Schema index](schema/README.md): The SQL files and tables that the host must create.
+
+## Release and support
+
+- [Changelog](CHANGELOG.md): Changes by release.
+- [Security policy](SECURITY.md): Supported versions and how to report a vulnerability.
