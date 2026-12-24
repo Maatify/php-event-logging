@@ -325,7 +325,7 @@ domain.
 
 Use this checklist to certify a module as "Blueprint Compliant".
 
-- [ ] **Directory Structure**: strict separation of `Recorder`, `DTO`, `Contract`.
+- [ ] **Directory Structure**: strict separation of `Service`, `Repository` and `DTO`, as laid out in §3.
 - [ ] **Dependency Safety**: No dependence on framework helpers (`request()`, `auth()`).
 - [ ] **DTO Boundaries**: Writer, storage, and query contracts use DTOs where their current
    domain contract requires them; documented recorder convenience methods remain allowed.
