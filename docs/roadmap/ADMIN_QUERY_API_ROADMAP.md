@@ -1,145 +1,36 @@
 # Admin Query API Roadmap
 
-**Status:** Phase 4 Complete; Phase 5 Not Started; No release/tag authorized
+This document owns the order of the Admin Query work that remains. Phases 0 to 4 are complete: all six logging domains have Admin Query. The [architecture](../architecture/ADMIN_QUERY_API_ARCHITECTURE.md) describes the result.
 
-## 1. Scope Boundary
+Nothing here authorizes an implementation, a tag or a release. The [release closure sequence](../blueprints/PRE_RC_RELEASE_CLOSURE_SEQUENCE.md) requires both phases before the first release, unless the Owner explicitly removes them from it or moves them to a later one.
 
-> **Identity and release-state note:** All references below to `v1.0.0`, the first release, or post-v1 work refer to the historical release of legacy `maatify/event-logging` `v1.0.0`. They do not claim a published Stable release for `maatify/php-event-logging`.
+## Phase 5 — Reporting and dashboard summary contracts
 
-The successor package `maatify/php-event-logging` currently has no published
-Stable or RC release, and no release or tag is authorized. The current priority
-is RC-readiness certification before any release action.
+**Status:** Not started. It needs its own approval, and it cannot start before the [pre-RC consolidation](../blueprints/PRE_RC_CONTRACT_SURFACE_CONSOLIDATION_BLUEPRINT.md) is complete.
 
-This roadmap applies only to Admin pagination, reporting, and dashboard work that started **after the legacy package's first Stable release (`maatify/event-logging` `v1.0.0`)**.
+Define and implement reporting contracts for all six domains, such as counts, trends, aggregates and dashboard summaries that fit each domain.
 
-[EL-DEC-001](../decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md) governs contract compatibility. Until the first versioned release of `maatify/php-event-logging`, its contracts may change, and legacy `maatify/event-logging` `v1.0.0` is not a compatibility target. The completed phases below were delivered under the earlier rule that kept the legacy surface unchanged; that wording is history, not a current requirement.
+The work proceeds one domain at a time, in this order:
 
-This roadmap does not schedule changes to event writing or to the primitive read path. Such changes belong to the standards review fixes authorized by EL-DEC-001 or to an approved Work Unit of the [Pre-RC Consolidation Blueprint](../blueprints/PRE_RC_CONTRACT_SURFACE_CONSOLIDATION_BLUEPRINT.md).
+1. AuditTrail
+2. BehaviorTrace
+3. SecuritySignals
+4. AuthoritativeAudit
+5. DiagnosticsTelemetry
+6. DeliveryOperations
 
-## 2. Post-Legacy-v1.0 Work Being Corrected and Completed
+Only an explicit, documented decision may change the order, and no domain may be left out. A query across domains needs a separate architecture decision. Reporting must not be mixed into changes of Admin Query pagination.
 
-After the legacy `maatify/event-logging` `v1.0.0` release, pagination work started as a separate feature track. Part of that work was implemented with the wrong architecture and then stopped before all domains were completed.
+## Phase 6 — Host integration documentation and validation
 
-The post-legacy-v1.0 pagination artifacts are the remediation scope of this roadmap.
+**Status:** Pending Phase 5.
 
-The correct target is a separate Admin Query API using `maatify/php-persistence` ^1.0 for page/per-page normalization, deterministic sorting, count execution, offset calculation, mapper invocation, and canonical pagination metadata.
+- Document how a host wires, authorizes, filters, sorts, pages and exposes Admin Query and the reporting contracts. Controllers, routes, permissions, screens, translated text and exports stay with the host.
+- Search the maintained host repositories for the [removed pagination wrapper](../architecture/ADMIN_QUERY_API_ARCHITECTURE.md#the-earlier-pagination-wrapper-stays-removed) and move any use to Admin Query. When the wrapper was removed, no host was known to have fully adopted it.
 
-The package remains responsible for domain filters, trusted SQL and parameters, selected columns, sort mappings, count/data semantic alignment, row hydration, and package-owned result contracts.
+## Rules for both phases
 
-## 3. Domain Classification and Required Order
-
-The pagination work must proceed in this exact order so that incorrectly implemented post-legacy-v1.0 work is rebuilt first, then the domains that never received that work are implemented for the first time.
-
-| Order | Domain | Classification | Required action |
-|---:|---|---|---|
-| 1 | `AuditTrail` | **REBUILD** | Replace the incorrect post-legacy-v1.0 pagination experiment with the approved `maatify/persistence`-based Admin Query API POC. |
-| 2 | `BehaviorTrace` | **REBUILD** | Rebuild the incorrect post-legacy-v1.0 pagination implementation using the approved POC architecture. |
-| 3 | `SecuritySignals` | **REBUILD** | Rebuild the incorrect post-legacy-v1.0 pagination implementation, delete its superseded wrapper in the same Runtime change set, and preserve only the security and failure semantics protected by legacy `maatify/event-logging` `v1.0.0`. |
-| 4 | `AuthoritativeAudit` | **REBUILD** | Rebuild the incorrect post-legacy-v1.0 pagination implementation last among the remediation domains because of its fail-closed behavior and outbox/materialized-log boundary. |
-| 5 | `DiagnosticsTelemetry` | **NEW** | Add the Admin Query API pagination path for the first time. No post-legacy-v1.0 wrapper remediation exists in this domain. |
-| 6 | `DeliveryOperations` | **NEW** | Add the Admin Query API pagination path for the first time after the simpler domains are proven, because of its broader state and provider-related query surface. |
-
-The six domains must not be treated as one bulk implementation. Each domain requires its own reviewed design details, Runtime changes, tests, and documentation update.
-
-## 4. Roadmap Phases
-
-### Phase 0 — Documentation and Architecture Alignment
-
-- **Goal:** Separate the legacy first-release Primitive Read/Query Runtime from the later Admin pagination and reporting track.
-- **Status:** Complete.
-
-### Phase 1 — Current Runtime and Post-Legacy-v1.0 Compatibility Inventory
-
-- **Goal:** Audit the six domains, identify which post-legacy-v1.0 pagination work must be rebuilt, identify which domains require a new implementation, and verify compatibility with `maatify/persistence v1.1.0`.
-- **Status:** Complete. ([View Audit](../audits/ADMIN_QUERY_PHASE_1_RUNTIME_COMPATIBILITY_INVENTORY.md))
-
-### Phase 2 — `AuditTrail` Pagination Rebuild POC
-**Status:** [Implemented and Merged / Complete](../architecture/ADMIN_QUERY_AUDIT_TRAIL_POC_BLUEPRINT.md)
-
-- **Classification:** Rebuild of incorrect post-legacy-v1.0 work.
-- **Goal:** Replace the existing post-legacy-v1.0 `AuditTrail` pagination experiment with the correct separate Admin Query API architecture using `maatify/persistence`.
-- **Requirements:** Approved blueprint, package-owned public contract, shared count/data filter source, mapper strategy, exception translation, sort whitelist, and complete regression coverage proving that legacy `maatify/event-logging` `v1.0.0` behavior remains unchanged.
-- **Status:** Implemented and Merged / Complete.
-
-### Phase 3 — Remaining Post-Legacy-v1.0 Pagination Rebuilds
-
-Apply the approved `AuditTrail` POC architecture in this order:
-
-1. `BehaviorTrace` — rebuild. (Runtime implemented)
-2. `SecuritySignals` — rebuild. (Runtime implemented)
-3. `AuthoritativeAudit` — rebuild last because of its higher operational and authority risk.
-
-For each rebuild domain:
-
-- Replace the incorrect post-legacy-v1.0 pagination implementation with the approved package-owned Admin Query API.
-- Treat post-legacy-v1.0 wrapper interfaces, page DTOs, cursor DTOs, service shapes, serialization, and cursor-wrapper mechanics as remediation inputs rather than protected compatibility contracts.
-- Delete the superseded post-legacy-v1.0 Runtime/test artifacts in the same Runtime rebuild change set after the replacement and its complete tests are present; do not defer deletion to a later cleanup phase.
-- Preserve every contract and Runtime behavior protected by legacy `maatify/event-logging` `v1.0.0`.
-- Search maintained host repositories and migrate any discovered post-legacy-v1 wrapper usage, without keeping the obsolete package API alive or postponing its package-level deletion.
-- Do not copy pagination mechanics owned by `maatify/php-persistence`.
-
-- **Status:**
-  - `BehaviorTrace`: [Owner Approved / Runtime Implemented / Complete](../architecture/ADMIN_QUERY_BEHAVIOR_TRACE_REBUILD_BLUEPRINT.md)
-  - `SecuritySignals`: [Owner Approved / Runtime Implemented / Complete](../architecture/ADMIN_QUERY_SECURITY_SIGNALS_REBUILD_BLUEPRINT.md); [post-legacy-v1 retirement decision recorded](../architecture/ADMIN_QUERY_SECURITY_SIGNALS_POST_V1_RETIREMENT_DECISION.md)
-  - `AuthoritativeAudit`: [Implemented / Complete](../architecture/ADMIN_QUERY_AUTHORITATIVE_AUDIT_REBUILD_BLUEPRINT.md)
-
-### Phase 4 — New Pagination Implementations for Missing Domains
-
-Implement the Admin Query API for domains that never received the incorrect post-legacy-v1.0 pagination experiment:
-
-1. `DiagnosticsTelemetry` — new implementation.
-2. `DeliveryOperations` — new implementation after `DiagnosticsTelemetry` because its query surface is more complex.
-
-These are new post-legacy-v1.0 features, not corrections to the legacy first-release Runtime.
-
-- **Status:** Phase 4 pagination implementation is complete across both new domains and all six domains overall.
-  - `DiagnosticsTelemetry`: [Owner Approved / Runtime Implemented / Complete](../architecture/ADMIN_QUERY_DIAGNOSTICS_TELEMETRY_BLUEPRINT.md)
-  - `DeliveryOperations`: [Owner Approved / Runtime Implemented / Complete](../architecture/ADMIN_QUERY_DELIVERY_OPERATIONS_BLUEPRINT.md)
-
-### Phase 5 — Reporting and Dashboard Summary Contracts
-
-After all six Admin pagination paths are complete and stable, define and implement reporting and dashboard summary contracts for **all six domains**.
-
-This work is new post-legacy-v1.0 functionality for every domain. It must proceed domain by domain and must not be mixed into the pagination remediation PRs.
-
-Default reporting order:
-
-1. `AuditTrail`.
-2. `BehaviorTrace`.
-3. `SecuritySignals`.
-4. `AuthoritativeAudit`.
-5. `DiagnosticsTelemetry`.
-6. `DeliveryOperations`.
-
-A reporting-specific audit may adjust this order only through an explicit documented decision, but no domain may be omitted.
-
-Reporting scope may include domain-appropriate aggregates, counts, trends, and dashboard summaries. It must not introduce cross-domain reporting queries unless a separate architecture decision explicitly approves them.
-
-- **Status:** Not started. Phase 5 reporting/dashboard work remains separate and is not implemented merely because Phase 4 pagination is complete.
-
-### Phase 6 — Host Integration Documentation and Validation
-
-- **Goal:** Document how host applications wire, authorize, filter, sort, paginate, and expose the completed Admin Query API and reporting contracts.
-- **Scope:** Controllers, routes, permissions, UI, localization, and exports remain host-owned.
-- **Status:** Pending completion of the separate reporting contracts.
-
-## 5. Rules for Remaining Phases
-
-Every remaining phase must prove all of the following:
-
-1. Admin Query and reporting stay separate from event writing and from the primitive read path, and do not change them as a side effect.
-2. Every contract change is intentional, tested, and listed in `CHANGELOG.md`, within the limits of [EL-DEC-001](../decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md).
+1. The work stays separate from recording and from cursor reads, and does not change them as a side effect.
+2. Every contract change is intentional, tested and listed in `CHANGELOG.md`, within the limits of [EL-DEC-001](../decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md).
 3. Schema changes need separate approval.
-4. The six domains stay isolated, AuthoritativeAudit stays fail-closed, and the other five domains stay fail-open at the Recorder boundary.
-5. The superseded post-legacy-v1 wrapper page/cursor contracts are not restored without an explicit Owner decision.
-6. Host repositories are searched and migrated as integration work. Host migration does not keep superseded package artifacts alive.
-7. No domain is skipped from the final pagination and reporting coverage.
-
-From the first versioned release onward, that release's recorded contract is protected under `AGENTS.md` §4.1.
-
-## 6. Current Gate
-
-- Phase 4 pagination implementation is complete across all six domains;
-- DeliveryOperations Runtime is implemented and present in the current Runtime ancestry (historical commit `e8c74f894baeef397fdbde0fbfe912b65bcfa2c7`);
-- Phase 5 reporting/dashboard has not started and is not implied by completion of Phase 4;
-- no release/tag authorized.
+4. The six domains stay isolated. AuthoritativeAudit stays fail-closed, and the other five stay fail-open at the recorder.

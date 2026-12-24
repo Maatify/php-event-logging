@@ -11,14 +11,6 @@ This is the canonical current-state discovery surface for durable engineering de
 
 ## Owner decisions recorded before this index
 
-Owner decisions made before this index existed remain in the architecture documents that recorded them and keep their authority under [AGENTS.md](https://github.com/Maatify/php-event-logging/blob/main/AGENTS.md) §2.5. They have no Decision IDs here. Check them during Decision Preflight for work in the matching scope:
-
-- [SecuritySignals post-legacy-v1 wrapper retirement](../architecture/ADMIN_QUERY_SECURITY_SIGNALS_POST_V1_RETIREMENT_DECISION.md)
-- [SecuritySignals Admin Query](../architecture/ADMIN_QUERY_SECURITY_SIGNALS_REBUILD_BLUEPRINT.md)
-- [AuthoritativeAudit Admin Query](../architecture/ADMIN_QUERY_AUTHORITATIVE_AUDIT_REBUILD_BLUEPRINT.md)
-- [AuditTrail Admin Query](../architecture/ADMIN_QUERY_AUDIT_TRAIL_POC_BLUEPRINT.md)
-- [BehaviorTrace Admin Query](../architecture/ADMIN_QUERY_BEHAVIOR_TRACE_REBUILD_BLUEPRINT.md)
-- [DiagnosticsTelemetry Admin Query](../architecture/ADMIN_QUERY_DIAGNOSTICS_TELEMETRY_BLUEPRINT.md)
-- [DeliveryOperations Admin Query](../architecture/ADMIN_QUERY_DELIVERY_OPERATIONS_BLUEPRINT.md)
+The Owner decisions about Admin Query were made before this index existed. The [Admin Query architecture](../architecture/ADMIN_QUERY_API_ARCHITECTURE.md#owner-decisions) records them, and they keep their authority under [AGENTS.md](https://github.com/Maatify/php-event-logging/blob/main/AGENTS.md) §2.5. They have no Decision IDs here. Check them during Decision Preflight for work on Admin Query.
 
 Registering any of them as a Decision Record requires a separate Owner-approved scope.
