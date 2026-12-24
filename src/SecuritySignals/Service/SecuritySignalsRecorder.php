@@ -12,7 +12,7 @@ use Maatify\EventLogging\SecuritySignals\Command\RecordSecuritySignalCommand;
 use Maatify\EventLogging\SecuritySignals\DTO\SecuritySignalRecordDTO;
 use Maatify\EventLogging\SecuritySignals\Enum\SecuritySignalActorTypeEnum;
 use Maatify\EventLogging\SecuritySignals\Enum\SecuritySignalSeverityEnum;
-use Maatify\EventLogging\SecuritySignals\Repository\SecuritySignalsLoggerInterface;
+use Maatify\EventLogging\SecuritySignals\Repository\SecuritySignalsWriterInterface;
 use Maatify\SharedCommon\Contracts\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Ramsey\Uuid\Uuid;
@@ -33,7 +33,7 @@ class SecuritySignalsRecorder
      * @param SecuritySignalsPolicyInterface|null $policy Null uses the default policy.
      */
     public function __construct(
-        private readonly SecuritySignalsLoggerInterface $logger,
+        private readonly SecuritySignalsWriterInterface $writer,
         private readonly ClockInterface $clock,
         ?LoggerInterface $fallbackLogger = null,
         ?SecuritySignalsPolicyInterface $policy = null,
@@ -149,7 +149,7 @@ class SecuritySignalsRecorder
                 occurredAt: $this->clock->now(),
             );
 
-            $this->logger->write($recordDTO);
+            $this->writer->write($recordDTO);
         } catch (Throwable $e) {
             $this->reporter->error('SecuritySignals logging failed', [
                 'signal_type' => TextLimiter::limit($command->signalType, 100),

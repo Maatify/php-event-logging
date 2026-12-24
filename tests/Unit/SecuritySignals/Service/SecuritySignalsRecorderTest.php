@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\Tests\Unit\SecuritySignals\Service;
 
-use Maatify\EventLogging\SecuritySignals\Repository\SecuritySignalsLoggerInterface;
+use Maatify\EventLogging\SecuritySignals\Repository\SecuritySignalsWriterInterface;
 use Maatify\EventLogging\SecuritySignals\DTO\SecuritySignalRecordDTO;
 use Maatify\EventLogging\SecuritySignals\Enum\SecuritySignalActorTypeEnum;
 use Maatify\EventLogging\SecuritySignals\Enum\SecuritySignalSeverityEnum;
@@ -20,10 +20,10 @@ final class SecuritySignalsRecorderTest extends TestCase
     public function testRecordCommandSuccessfulPath(): void
     {
         $clock = new FixedClock();
-        $logger = $this->createMock(SecuritySignalsLoggerInterface::class);
+        $writer = $this->createMock(SecuritySignalsWriterInterface::class);
         $spyLogger = new SpyLogger();
 
-        $logger->expects($this->once())
+        $writer->expects($this->once())
             ->method('write')
             ->with($this->callback(function (SecuritySignalRecordDTO $dto) use ($clock) {
                 return $dto->signalType === 'brute_force_attempt'
@@ -33,7 +33,7 @@ final class SecuritySignalsRecorderTest extends TestCase
                     && $dto->occurredAt === $clock->now();
             }));
 
-        $recorder = new SecuritySignalsRecorder($logger, $clock, $spyLogger);
+        $recorder = new SecuritySignalsRecorder($writer, $clock, $spyLogger);
 
         $command = new \Maatify\EventLogging\SecuritySignals\Command\RecordSecuritySignalCommand(
             signalType: 'brute_force_attempt',
@@ -50,10 +50,10 @@ final class SecuritySignalsRecorderTest extends TestCase
     public function testRecordSuccessfulPath(): void
     {
         $clock = new FixedClock();
-        $logger = $this->createMock(SecuritySignalsLoggerInterface::class);
+        $writer = $this->createMock(SecuritySignalsWriterInterface::class);
         $spyLogger = new SpyLogger();
 
-        $logger->expects($this->once())
+        $writer->expects($this->once())
             ->method('write')
             ->with($this->callback(function (SecuritySignalRecordDTO $dto) use ($clock) {
                 return $dto->signalType === 'brute_force_attempt'
@@ -63,7 +63,7 @@ final class SecuritySignalsRecorderTest extends TestCase
                     && $dto->occurredAt === $clock->now();
             }));
 
-        $recorder = new SecuritySignalsRecorder($logger, $clock, $spyLogger);
+        $recorder = new SecuritySignalsRecorder($writer, $clock, $spyLogger);
 
         $recorder->record(
             signalType: 'brute_force_attempt',
@@ -78,13 +78,13 @@ final class SecuritySignalsRecorderTest extends TestCase
     public function testSanitizesMetadataBeforeWriterBoundary(): void
     {
         $clock = new FixedClock();
-        $logger = $this->createMock(SecuritySignalsLoggerInterface::class);
+        $writer = $this->createMock(SecuritySignalsWriterInterface::class);
         $metadata = [
             'visible' => 'value',
             'context' => ['api_token' => 'secret123', 'attempt' => 2],
         ];
 
-        $logger->expects($this->once())
+        $writer->expects($this->once())
             ->method('write')
             ->with($this->callback(function (SecuritySignalRecordDTO $dto): bool {
                 return $dto->metadata === [
@@ -93,7 +93,7 @@ final class SecuritySignalsRecorderTest extends TestCase
                 ];
             }));
 
-        (new SecuritySignalsRecorder($logger, $clock))->record(
+        (new SecuritySignalsRecorder($writer, $clock))->record(
             signalType: 'login_failed',
             severity: SecuritySignalSeverityEnum::WARNING,
             actorType: SecuritySignalActorTypeEnum::USER,
@@ -107,12 +107,12 @@ final class SecuritySignalsRecorderTest extends TestCase
     public function testFailOpenOnStorageFailure(): void
     {
         $clock = new FixedClock();
-        $logger = $this->createMock(SecuritySignalsLoggerInterface::class);
+        $writer = $this->createMock(SecuritySignalsWriterInterface::class);
         $spyLogger = new SpyLogger();
 
-        $logger->method('write')->willThrowException(new RuntimeException('Storage failed'));
+        $writer->method('write')->willThrowException(new RuntimeException('Storage failed'));
 
-        $recorder = new SecuritySignalsRecorder($logger, $clock, $spyLogger);
+        $recorder = new SecuritySignalsRecorder($writer, $clock, $spyLogger);
 
         $recorder->record(
             signalType: 'brute_force_attempt',
@@ -129,12 +129,12 @@ final class SecuritySignalsRecorderTest extends TestCase
     public function testFallbackLoggerThrowingDoesNotLeakException(): void
     {
         $clock = new FixedClock();
-        $logger = $this->createMock(SecuritySignalsLoggerInterface::class);
+        $writer = $this->createMock(SecuritySignalsWriterInterface::class);
         $throwingLogger = new ThrowingLogger();
 
-        $logger->method('write')->willThrowException(new RuntimeException('Storage failed'));
+        $writer->method('write')->willThrowException(new RuntimeException('Storage failed'));
 
-        $recorder = new SecuritySignalsRecorder($logger, $clock, $throwingLogger);
+        $recorder = new SecuritySignalsRecorder($writer, $clock, $throwingLogger);
 
         $recorder->record(
             signalType: 'brute_force_attempt',
@@ -148,18 +148,18 @@ final class SecuritySignalsRecorderTest extends TestCase
     public function testMetadataTooLargeLogsWarning(): void
     {
         $clock = new FixedClock();
-        $logger = $this->createMock(SecuritySignalsLoggerInterface::class);
+        $writer = $this->createMock(SecuritySignalsWriterInterface::class);
         $spyLogger = new SpyLogger();
 
         $largeMetadata = ['data' => str_repeat('a', 66000)];
 
-        $logger->expects($this->once())
+        $writer->expects($this->once())
             ->method('write')
             ->with($this->callback(function (SecuritySignalRecordDTO $dto) {
                 return $dto->metadata === ['error' => 'Metadata dropped due to size limit'];
             }));
 
-        $recorder = new SecuritySignalsRecorder($logger, $clock, $spyLogger);
+        $recorder = new SecuritySignalsRecorder($writer, $clock, $spyLogger);
 
         $recorder->record(
             signalType: 'brute_force_attempt',
@@ -177,18 +177,18 @@ final class SecuritySignalsRecorderTest extends TestCase
     public function testMetadataEncodingFailureLogsWarning(): void
     {
         $clock = new FixedClock();
-        $logger = $this->createMock(SecuritySignalsLoggerInterface::class);
+        $writer = $this->createMock(SecuritySignalsWriterInterface::class);
         $spyLogger = new SpyLogger();
 
         $badMetadata = ['data' => "\xB1\x31"]; // Invalid UTF-8
 
-        $logger->expects($this->once())
+        $writer->expects($this->once())
             ->method('write')
             ->with($this->callback(function (SecuritySignalRecordDTO $dto) {
                 return $dto->metadata === ['error' => 'Metadata dropped due to encoding error'];
             }));
 
-        $recorder = new SecuritySignalsRecorder($logger, $clock, $spyLogger);
+        $recorder = new SecuritySignalsRecorder($writer, $clock, $spyLogger);
 
         $recorder->record(
             signalType: 'brute_force_attempt',

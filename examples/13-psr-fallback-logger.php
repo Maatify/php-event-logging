@@ -5,7 +5,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/00-bootstrap.php';
 
 use Maatify\EventLogging\AuditTrail\Command\RecordAuditTrailCommand;
-use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailLoggerMysqlRepository;
+use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailWriterMysqlRepository;
 use Maatify\EventLogging\AuditTrail\Service\AuditTrailRecorder;
 
 /**
@@ -26,10 +26,10 @@ class FailingMockPdo extends \PDO
 }
 $failingPdo = new FailingMockPdo();
 
-$repository = new AuditTrailLoggerMysqlRepository($failingPdo);
+$repository = new AuditTrailWriterMysqlRepository($failingPdo);
 
 $recorder = new AuditTrailRecorder(
-    logger: $repository,
+    writer: $repository,
     clock: example_clock(),
     fallbackLogger: example_logger(),
 );

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\Tests\Unit\DiagnosticsTelemetry\Service;
 
-use Maatify\EventLogging\DiagnosticsTelemetry\Repository\DiagnosticsTelemetryLoggerInterface;
+use Maatify\EventLogging\DiagnosticsTelemetry\Repository\DiagnosticsTelemetryWriterInterface;
 use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryRecordDTO;
 use Maatify\EventLogging\DiagnosticsTelemetry\Service\DiagnosticsTelemetryRecorder;
 use Maatify\EventLogging\Tests\Support\FixedClock;
@@ -18,7 +18,7 @@ final class DiagnosticsTelemetryRecorderTest extends TestCase
     public function testRecordCommandSuccessfulPath(): void
     {
         $clock = new FixedClock();
-        $writer = $this->createMock(DiagnosticsTelemetryLoggerInterface::class);
+        $writer = $this->createMock(DiagnosticsTelemetryWriterInterface::class);
         $spyLogger = new SpyLogger();
 
         $writer->expects($this->once())
@@ -48,7 +48,7 @@ final class DiagnosticsTelemetryRecorderTest extends TestCase
     public function testRecordSuccessfulPath(): void
     {
         $clock = new FixedClock();
-        $writer = $this->createMock(DiagnosticsTelemetryLoggerInterface::class);
+        $writer = $this->createMock(DiagnosticsTelemetryWriterInterface::class);
         $spyLogger = new SpyLogger();
 
         $writer->expects($this->once())
@@ -76,7 +76,7 @@ final class DiagnosticsTelemetryRecorderTest extends TestCase
     public function testSanitizesMetadataBeforeWriterBoundary(): void
     {
         $clock = new FixedClock();
-        $writer = $this->createMock(DiagnosticsTelemetryLoggerInterface::class);
+        $writer = $this->createMock(DiagnosticsTelemetryWriterInterface::class);
         $metadata = [
             'visible' => 'value',
             'request' => ['cookie' => 'session-secret', 'duration' => 120],
@@ -104,7 +104,7 @@ final class DiagnosticsTelemetryRecorderTest extends TestCase
     public function testFailOpenOnStorageFailure(): void
     {
         $clock = new FixedClock();
-        $writer = $this->createMock(DiagnosticsTelemetryLoggerInterface::class);
+        $writer = $this->createMock(DiagnosticsTelemetryWriterInterface::class);
         $spyLogger = new SpyLogger();
 
         $writer->method('write')->willThrowException(new RuntimeException('Storage failed'));
@@ -125,7 +125,7 @@ final class DiagnosticsTelemetryRecorderTest extends TestCase
     public function testFallbackLoggerThrowingDoesNotLeakException(): void
     {
         $clock = new FixedClock();
-        $writer = $this->createMock(DiagnosticsTelemetryLoggerInterface::class);
+        $writer = $this->createMock(DiagnosticsTelemetryWriterInterface::class);
         $throwingLogger = new ThrowingLogger();
 
         $writer->method('write')->willThrowException(new RuntimeException('Storage failed'));
@@ -143,7 +143,7 @@ final class DiagnosticsTelemetryRecorderTest extends TestCase
     public function testMetadataTooLargeLogsWarning(): void
     {
         $clock = new FixedClock();
-        $writer = $this->createMock(DiagnosticsTelemetryLoggerInterface::class);
+        $writer = $this->createMock(DiagnosticsTelemetryWriterInterface::class);
         $spyLogger = new SpyLogger();
 
         $largeMetadata = ['data' => str_repeat('a', 66000)];
@@ -171,7 +171,7 @@ final class DiagnosticsTelemetryRecorderTest extends TestCase
     public function testMetadataEncodingFailureLogsWarning(): void
     {
         $clock = new FixedClock();
-        $writer = $this->createMock(DiagnosticsTelemetryLoggerInterface::class);
+        $writer = $this->createMock(DiagnosticsTelemetryWriterInterface::class);
         $spyLogger = new SpyLogger();
 
         $badMetadata = ['data' => "\xB1\x31"]; // Invalid UTF-8

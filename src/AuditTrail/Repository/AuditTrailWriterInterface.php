@@ -8,7 +8,7 @@ use Maatify\EventLogging\AuditTrail\DTO\AuditTrailRecordDTO;
 use Maatify\EventLogging\AuditTrail\Exception\AuditTrailStorageException;
 
 /** Stores audit trail events. Implement it to use another storage. */
-interface AuditTrailLoggerInterface
+interface AuditTrailWriterInterface
 {
     /**
      * Stores one event. The recorder catches any failure and reports it.

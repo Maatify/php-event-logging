@@ -8,17 +8,17 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryRecordDTO;
 use Maatify\EventLogging\DiagnosticsTelemetry\Exception\DiagnosticsTelemetryStorageException;
-use Maatify\EventLogging\DiagnosticsTelemetry\Repository\Mysql\DiagnosticsTelemetryLoggerMysqlRepository;
+use Maatify\EventLogging\DiagnosticsTelemetry\Repository\Mysql\DiagnosticsTelemetryWriterMysqlRepository;
 use Maatify\EventLogging\Tests\Support\FakePdo;
 use Maatify\EventLogging\Tests\Support\ThrowingStatementPdo;
 use PHPUnit\Framework\TestCase;
 
-class DiagnosticsTelemetryLoggerMysqlRepositoryTest extends TestCase
+class DiagnosticsTelemetryWriterMysqlRepositoryTest extends TestCase
 {
     public function testWriteExecutesCorrectSqlWithParameters(): void
     {
         $pdo = new FakePdo();
-        $repository = new DiagnosticsTelemetryLoggerMysqlRepository($pdo);
+        $repository = new DiagnosticsTelemetryWriterMysqlRepository($pdo);
 
         $dto = new DiagnosticsTelemetryRecordDTO(
             eventId: 'evt_123',
@@ -60,7 +60,7 @@ class DiagnosticsTelemetryLoggerMysqlRepositoryTest extends TestCase
     public function testWriteWithEmptyMetadataSetsNull(): void
     {
         $pdo = new FakePdo();
-        $repository = new DiagnosticsTelemetryLoggerMysqlRepository($pdo);
+        $repository = new DiagnosticsTelemetryWriterMysqlRepository($pdo);
 
         $dto = new DiagnosticsTelemetryRecordDTO(
             eventId: 'evt_123',
@@ -88,7 +88,7 @@ class DiagnosticsTelemetryLoggerMysqlRepositoryTest extends TestCase
     public function testWriteThrowsStorageExceptionOnPdoFailure(): void
     {
         $pdo = new ThrowingStatementPdo();
-        $repository = new DiagnosticsTelemetryLoggerMysqlRepository($pdo);
+        $repository = new DiagnosticsTelemetryWriterMysqlRepository($pdo);
 
         $dto = new DiagnosticsTelemetryRecordDTO(
             eventId: 'evt_123',

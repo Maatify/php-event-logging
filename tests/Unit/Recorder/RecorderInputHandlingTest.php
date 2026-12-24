@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\Tests\Unit\Recorder;
 
 use DateTimeImmutable;
-use Maatify\EventLogging\AuditTrail\Repository\AuditTrailLoggerInterface;
+use Maatify\EventLogging\AuditTrail\Repository\AuditTrailWriterInterface;
 use Maatify\EventLogging\AuditTrail\Criteria\AuditTrailQueryDTO;
 use Maatify\EventLogging\AuditTrail\DTO\AuditTrailRecordDTO;
 use Maatify\EventLogging\AuditTrail\Service\AuditTrailRecorder;
@@ -19,11 +19,11 @@ use Maatify\EventLogging\BehaviorTrace\Criteria\BehaviorTraceQueryDTO;
 use Maatify\EventLogging\BehaviorTrace\Enum\BehaviorTraceActorTypeInterface;
 use Maatify\EventLogging\BehaviorTrace\Service\BehaviorTraceRecorder;
 use Maatify\EventLogging\BehaviorTrace\Service\BehaviorTraceDefaultPolicy;
-use Maatify\EventLogging\DeliveryOperations\Repository\DeliveryOperationsLoggerInterface;
+use Maatify\EventLogging\DeliveryOperations\Repository\DeliveryOperationsWriterInterface;
 use Maatify\EventLogging\DeliveryOperations\DTO\DeliveryOperationRecordDTO;
 use Maatify\EventLogging\DeliveryOperations\Criteria\DeliveryOperationsQueryDTO;
 use Maatify\EventLogging\DeliveryOperations\Service\DeliveryOperationsRecorder;
-use Maatify\EventLogging\DiagnosticsTelemetry\Repository\DiagnosticsTelemetryLoggerInterface;
+use Maatify\EventLogging\DiagnosticsTelemetry\Repository\DiagnosticsTelemetryWriterInterface;
 use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryRecordDTO;
 use Maatify\EventLogging\DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryQueryDTO;
 use Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeInterface;
@@ -31,7 +31,7 @@ use Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityI
 use Maatify\EventLogging\DiagnosticsTelemetry\Service\DiagnosticsTelemetryRecorder;
 use Maatify\EventLogging\DiagnosticsTelemetry\Service\DiagnosticsTelemetryDefaultPolicy;
 use Maatify\EventLogging\Exception\EventLoggingExceptionInterface;
-use Maatify\EventLogging\SecuritySignals\Repository\SecuritySignalsLoggerInterface;
+use Maatify\EventLogging\SecuritySignals\Repository\SecuritySignalsWriterInterface;
 use Maatify\EventLogging\SecuritySignals\DTO\SecuritySignalRecordDTO;
 use Maatify\EventLogging\SecuritySignals\Criteria\SecuritySignalsQueryDTO;
 use Maatify\EventLogging\SecuritySignals\Service\SecuritySignalsRecorder;
@@ -52,11 +52,11 @@ final class RecorderInputHandlingTest extends TestCase
         $clock = new FixedClock();
         $logger = new ThrowingLogger();
 
-        $audit = $this->createMock(AuditTrailLoggerInterface::class);
+        $audit = $this->createMock(AuditTrailWriterInterface::class);
         $audit->expects($this->once())->method('write');
         (new AuditTrailRecorder($audit, $clock, $logger))->record('view', 'USER', 1, 'doc', 1, metadata: $tooLarge);
 
-        $signals = $this->createMock(SecuritySignalsLoggerInterface::class);
+        $signals = $this->createMock(SecuritySignalsWriterInterface::class);
         $signals->expects($this->once())->method('write');
         (new SecuritySignalsRecorder($signals, $clock, $logger))->record('login', 'INFO', 'USER', 1, metadata: $tooLarge);
 
@@ -64,12 +64,12 @@ final class RecorderInputHandlingTest extends TestCase
         $behavior->expects($this->once())->method('write');
         (new BehaviorTraceRecorder($behavior, $clock, $logger))->record('update', 'USER', metadata: $tooLarge);
 
-        $telemetry = $this->createMock(DiagnosticsTelemetryLoggerInterface::class);
+        $telemetry = $this->createMock(DiagnosticsTelemetryWriterInterface::class);
         $telemetry->expects($this->once())->method('write');
         (new DiagnosticsTelemetryRecorder($telemetry, $clock, $logger))->record('boot', 'INFO', 'USER', metadata: $tooLarge);
 
-        $delivery = $this->createMock(DeliveryOperationsLoggerInterface::class);
-        $delivery->expects($this->once())->method('log');
+        $delivery = $this->createMock(DeliveryOperationsWriterInterface::class);
+        $delivery->expects($this->once())->method('write');
         (new DeliveryOperationsRecorder($delivery, $clock, $logger))->record('email', 'send', 'sent', metadata: $tooLarge);
     }
 
@@ -126,7 +126,7 @@ final class RecorderInputHandlingTest extends TestCase
             }
         };
         $logger = new SpyLogger();
-        $writer = $this->createMock(DiagnosticsTelemetryLoggerInterface::class);
+        $writer = $this->createMock(DiagnosticsTelemetryWriterInterface::class);
         $writer->expects($this->never())->method('write');
 
         (new DiagnosticsTelemetryRecorder($writer, new FixedClock(), $logger, $policy))->record('boot', 'INFO', 'USER');
@@ -148,7 +148,7 @@ final class RecorderInputHandlingTest extends TestCase
     public function testUnsupportedSignalSeverityIsReportedAndStillRecorded(): void
     {
         $logger = new SpyLogger();
-        $writer = $this->createMock(SecuritySignalsLoggerInterface::class);
+        $writer = $this->createMock(SecuritySignalsWriterInterface::class);
         $writer->expects($this->once())->method('write')
             ->with($this->callback(static fn(SecuritySignalRecordDTO $record): bool => $record->severity === 'INFO'));
 
@@ -162,7 +162,7 @@ final class RecorderInputHandlingTest extends TestCase
     public function testNegativeDurationIsRecordedAsUnknown(): void
     {
         $logger = new SpyLogger();
-        $writer = $this->createMock(DiagnosticsTelemetryLoggerInterface::class);
+        $writer = $this->createMock(DiagnosticsTelemetryWriterInterface::class);
         $writer->expects($this->once())->method('write')
             ->with($this->callback(static fn(DiagnosticsTelemetryRecordDTO $event): bool => $event->durationMs === null));
 
@@ -173,7 +173,7 @@ final class RecorderInputHandlingTest extends TestCase
 
     public function testZeroTextIsNotLost(): void
     {
-        $writer = $this->createMock(SecuritySignalsLoggerInterface::class);
+        $writer = $this->createMock(SecuritySignalsWriterInterface::class);
         $writer->expects($this->once())->method('write')
             ->with($this->callback(static fn(SecuritySignalRecordDTO $record): bool => $record->requestId === '0'));
 
@@ -182,15 +182,15 @@ final class RecorderInputHandlingTest extends TestCase
 
     public function testInvalidUtf8AndLongTextFitTheirColumns(): void
     {
-        $audit = $this->createMock(AuditTrailLoggerInterface::class);
+        $audit = $this->createMock(AuditTrailWriterInterface::class);
         $audit->expects($this->once())->method('write')->with($this->callback(
             static fn(AuditTrailRecordDTO $record): bool => $record->entityType === 'a?b'
                 && $record->eventKey === str_repeat('ع', 255),
         ));
         (new AuditTrailRecorder($audit, new FixedClock()))->record(str_repeat('ع', 300), 'USER', 1, "a\xFFb", 1);
 
-        $delivery = $this->createMock(DeliveryOperationsLoggerInterface::class);
-        $delivery->expects($this->once())->method('log')->with($this->callback(
+        $delivery = $this->createMock(DeliveryOperationsWriterInterface::class);
+        $delivery->expects($this->once())->method('write')->with($this->callback(
             static fn(DeliveryOperationRecordDTO $record): bool => strlen((string) $record->errorMessage) <= 65535
                 && mb_strlen((string) $record->actorType) === 32,
         ));

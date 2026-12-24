@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\AuditTrail\Factory;
 
 use Maatify\EventLogging\AuditTrail\Service\AuditTrailPolicyInterface;
-use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailLoggerMysqlRepository;
+use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailWriterMysqlRepository;
 use Maatify\EventLogging\AuditTrail\Service\AuditTrailRecorder;
 use Maatify\SharedCommon\Contracts\ClockInterface;
 use PDO;
@@ -25,6 +25,6 @@ final class AuditTrailFactory
         ?LoggerInterface $psrLogger = null,
         ?AuditTrailPolicyInterface $policy = null,
     ): AuditTrailRecorder {
-        return new AuditTrailRecorder(new AuditTrailLoggerMysqlRepository($pdo), $clock, $psrLogger, $policy);
+        return new AuditTrailRecorder(new AuditTrailWriterMysqlRepository($pdo), $clock, $psrLogger, $policy);
     }
 }

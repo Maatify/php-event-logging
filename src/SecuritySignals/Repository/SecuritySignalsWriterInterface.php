@@ -8,7 +8,7 @@ use Maatify\EventLogging\SecuritySignals\DTO\SecuritySignalRecordDTO;
 use Maatify\EventLogging\SecuritySignals\Exception\SecuritySignalsStorageException;
 
 /** Stores security signals. Implement it to use another storage. */
-interface SecuritySignalsLoggerInterface
+interface SecuritySignalsWriterInterface
 {
     /**
      * Stores one event. The recorder catches any failure and reports it.

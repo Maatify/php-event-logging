@@ -7,7 +7,7 @@ namespace Maatify\EventLogging\Tests\Integration\Recording;
 use Closure;
 use DateTimeImmutable;
 use Maatify\EventLogging\AuditTrail\Criteria\AuditTrailQueryDTO;
-use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailLoggerMysqlRepository;
+use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailWriterMysqlRepository;
 use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailQueryMysqlRepository;
 use Maatify\EventLogging\AuditTrail\Service\AuditTrailRecorder;
 use Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditStorageException;
@@ -21,16 +21,16 @@ use Maatify\EventLogging\BehaviorTrace\Service\BehaviorTraceRecorder;
 use Maatify\EventLogging\DeliveryOperations\Criteria\DeliveryOperationsAdminQueryRequestDTO;
 use Maatify\EventLogging\DeliveryOperations\Criteria\DeliveryOperationsQueryDTO;
 use Maatify\EventLogging\DeliveryOperations\Repository\Mysql\DeliveryOperationsAdminQueryMysqlRepository;
-use Maatify\EventLogging\DeliveryOperations\Repository\Mysql\DeliveryOperationsLoggerMysqlRepository;
+use Maatify\EventLogging\DeliveryOperations\Repository\Mysql\DeliveryOperationsWriterMysqlRepository;
 use Maatify\EventLogging\DeliveryOperations\Repository\Mysql\DeliveryOperationsQueryMysqlRepository;
 use Maatify\EventLogging\DeliveryOperations\Service\DeliveryOperationsRecorder;
 use Maatify\EventLogging\DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryCursorDTO;
 use Maatify\EventLogging\DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryQueryDTO;
-use Maatify\EventLogging\DiagnosticsTelemetry\Repository\Mysql\DiagnosticsTelemetryLoggerMysqlRepository;
+use Maatify\EventLogging\DiagnosticsTelemetry\Repository\Mysql\DiagnosticsTelemetryWriterMysqlRepository;
 use Maatify\EventLogging\DiagnosticsTelemetry\Repository\Mysql\DiagnosticsTelemetryQueryMysqlRepository;
 use Maatify\EventLogging\DiagnosticsTelemetry\Service\DiagnosticsTelemetryRecorder;
 use Maatify\EventLogging\SecuritySignals\Criteria\SecuritySignalsQueryDTO;
-use Maatify\EventLogging\SecuritySignals\Repository\Mysql\SecuritySignalsLoggerMysqlRepository;
+use Maatify\EventLogging\SecuritySignals\Repository\Mysql\SecuritySignalsWriterMysqlRepository;
 use Maatify\EventLogging\SecuritySignals\Repository\Mysql\SecuritySignalsQueryMysqlRepository;
 use Maatify\EventLogging\SecuritySignals\Service\SecuritySignalsRecorder;
 use Maatify\EventLogging\Tests\Integration\Support\MysqlIntegrationTestCase;
@@ -149,7 +149,7 @@ final class RecorderToMysqlTest extends MysqlIntegrationTestCase
     public function testDeliveryMetadataFilterAcceptsKeysThatStartWithADigit(): void
     {
         $pdo = $this->connection();
-        (new DeliveryOperationsRecorder(new DeliveryOperationsLoggerMysqlRepository($pdo), new FixedClock()))
+        (new DeliveryOperationsRecorder(new DeliveryOperationsWriterMysqlRepository($pdo), new FixedClock()))
             ->record('email', 'send', 'sent', metadata: ['2fa' => ['1st' => 'sms']]);
         $repository = new DeliveryOperationsAdminQueryMysqlRepository($pdo);
 
@@ -172,15 +172,15 @@ final class RecorderToMysqlTest extends MysqlIntegrationTestCase
     private function recordFailOpen(PDO $pdo, ?SpyLogger $logger, string $text = 'text'): void
     {
         $clock = $this->clock();
-        (new AuditTrailRecorder(new AuditTrailLoggerMysqlRepository($pdo), $clock, $logger))
+        (new AuditTrailRecorder(new AuditTrailWriterMysqlRepository($pdo), $clock, $logger))
             ->record($text, 'USER', 1, $text, 1, $text, 1, ['a' => 1], $text, $text, $text, $text, $text, $text, $text, $text);
-        (new SecuritySignalsRecorder(new SecuritySignalsLoggerMysqlRepository($pdo), $clock, $logger))
+        (new SecuritySignalsRecorder(new SecuritySignalsWriterMysqlRepository($pdo), $clock, $logger))
             ->record($text, 'WARNING', 'USER', 1, metadata: ['a' => 1], correlationId: $text, requestId: $text, routeName: $text, ipAddress: $text, userAgent: $text);
         (new BehaviorTraceRecorder(new BehaviorTraceWriterMysqlRepository($pdo), $clock, $logger))
             ->record($text, 'USER', 1, $text, 1, $text, $text, $text, $text, $text, ['a' => 1]);
-        (new DiagnosticsTelemetryRecorder(new DiagnosticsTelemetryLoggerMysqlRepository($pdo), $clock, $logger))
+        (new DiagnosticsTelemetryRecorder(new DiagnosticsTelemetryWriterMysqlRepository($pdo), $clock, $logger))
             ->record($text, 'INFO', 'USER', 1, correlationId: $text, requestId: $text, routeName: $text, ipAddress: $text, userAgent: $text);
-        (new DeliveryOperationsRecorder(new DeliveryOperationsLoggerMysqlRepository($pdo), $clock, $logger))
+        (new DeliveryOperationsRecorder(new DeliveryOperationsWriterMysqlRepository($pdo), $clock, $logger))
             ->record($text, $text, $text, actorType: $text, targetType: $text, correlationId: $text, requestId: $text, provider: $text, providerMessageId: $text, errorCode: $text, errorMessage: str_repeat($text, 20));
     }
 

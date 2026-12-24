@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\Tests\Unit\AuditTrail\Service;
 
 use Maatify\EventLogging\AuditTrail\Command\RecordAuditTrailCommand;
-use Maatify\EventLogging\AuditTrail\Repository\AuditTrailLoggerInterface;
+use Maatify\EventLogging\AuditTrail\Repository\AuditTrailWriterInterface;
 use Maatify\EventLogging\AuditTrail\DTO\AuditTrailRecordDTO;
 use Maatify\EventLogging\AuditTrail\Enum\AuditTrailActorTypeEnum;
 use Maatify\EventLogging\AuditTrail\Service\AuditTrailRecorder;
@@ -20,10 +20,10 @@ final class AuditTrailRecorderTest extends TestCase
     public function testRecordCommandSuccessfulPath(): void
     {
         $clock = new FixedClock();
-        $logger = $this->createMock(AuditTrailLoggerInterface::class);
+        $writer = $this->createMock(AuditTrailWriterInterface::class);
         $spyLogger = new SpyLogger();
 
-        $logger->expects($this->once())
+        $writer->expects($this->once())
             ->method('write')
             ->with($this->callback(function (AuditTrailRecordDTO $dto) use ($clock) {
                 return $dto->eventKey === 'test-cmd-event'
@@ -35,7 +35,7 @@ final class AuditTrailRecorderTest extends TestCase
                     && $dto->occurredAt === $clock->now();
             }));
 
-        $recorder = new AuditTrailRecorder($logger, $clock, $spyLogger);
+        $recorder = new AuditTrailRecorder($writer, $clock, $spyLogger);
 
         $command = new RecordAuditTrailCommand(
             eventKey: 'test-cmd-event',
@@ -54,10 +54,10 @@ final class AuditTrailRecorderTest extends TestCase
     public function testRecordSuccessfulPath(): void
     {
         $clock = new FixedClock();
-        $logger = $this->createMock(AuditTrailLoggerInterface::class);
+        $writer = $this->createMock(AuditTrailWriterInterface::class);
         $spyLogger = new SpyLogger();
 
-        $logger->expects($this->once())
+        $writer->expects($this->once())
             ->method('write')
             ->with($this->callback(function (AuditTrailRecordDTO $dto) use ($clock) {
                 return $dto->eventKey === 'test-event'
@@ -69,7 +69,7 @@ final class AuditTrailRecorderTest extends TestCase
                     && $dto->occurredAt === $clock->now();
             }));
 
-        $recorder = new AuditTrailRecorder($logger, $clock, $spyLogger);
+        $recorder = new AuditTrailRecorder($writer, $clock, $spyLogger);
 
         $recorder->record(
             eventKey: 'test-event',
@@ -86,15 +86,15 @@ final class AuditTrailRecorderTest extends TestCase
     public function testSanitizesReferrerPathBeforeWriterBoundary(): void
     {
         $clock = new FixedClock();
-        $logger = $this->createMock(AuditTrailLoggerInterface::class);
+        $writer = $this->createMock(AuditTrailWriterInterface::class);
 
-        $logger->expects($this->once())
+        $writer->expects($this->once())
             ->method('write')
             ->with($this->callback(function (AuditTrailRecordDTO $dto): bool {
                 return $dto->referrerPath === '/reset/token/[redacted]';
             }));
 
-        (new AuditTrailRecorder($logger, $clock))->record(
+        (new AuditTrailRecorder($writer, $clock))->record(
             eventKey: 'password.reset',
             actorType: AuditTrailActorTypeEnum::USER,
             actorId: null,
@@ -107,13 +107,13 @@ final class AuditTrailRecorderTest extends TestCase
     public function testSanitizesMetadataBeforeWriterBoundary(): void
     {
         $clock = new FixedClock();
-        $logger = $this->createMock(AuditTrailLoggerInterface::class);
+        $writer = $this->createMock(AuditTrailWriterInterface::class);
         $metadata = [
             'visible' => 'value',
             'nested' => ['password' => 'secret123', 'keep' => true],
         ];
 
-        $logger->expects($this->once())
+        $writer->expects($this->once())
             ->method('write')
             ->with($this->callback(function (AuditTrailRecordDTO $dto): bool {
                 return $dto->metadata === [
@@ -122,7 +122,7 @@ final class AuditTrailRecorderTest extends TestCase
                 ];
             }));
 
-        (new AuditTrailRecorder($logger, $clock))->record(
+        (new AuditTrailRecorder($writer, $clock))->record(
             eventKey: 'customer.view',
             actorType: AuditTrailActorTypeEnum::USER,
             actorId: 123,
@@ -137,12 +137,12 @@ final class AuditTrailRecorderTest extends TestCase
     public function testFailOpenOnStorageFailure(): void
     {
         $clock = new FixedClock();
-        $logger = $this->createMock(AuditTrailLoggerInterface::class);
+        $writer = $this->createMock(AuditTrailWriterInterface::class);
         $spyLogger = new SpyLogger();
 
-        $logger->method('write')->willThrowException(new RuntimeException('Storage failed'));
+        $writer->method('write')->willThrowException(new RuntimeException('Storage failed'));
 
-        $recorder = new AuditTrailRecorder($logger, $clock, $spyLogger);
+        $recorder = new AuditTrailRecorder($writer, $clock, $spyLogger);
 
         // This should not throw
         $recorder->record(
@@ -161,12 +161,12 @@ final class AuditTrailRecorderTest extends TestCase
     public function testFallbackLoggerThrowingDoesNotLeakException(): void
     {
         $clock = new FixedClock();
-        $logger = $this->createMock(AuditTrailLoggerInterface::class);
+        $writer = $this->createMock(AuditTrailWriterInterface::class);
         $throwingLogger = new ThrowingLogger();
 
-        $logger->method('write')->willThrowException(new RuntimeException('Storage failed'));
+        $writer->method('write')->willThrowException(new RuntimeException('Storage failed'));
 
-        $recorder = new AuditTrailRecorder($logger, $clock, $throwingLogger);
+        $recorder = new AuditTrailRecorder($writer, $clock, $throwingLogger);
 
         // This should not throw despite both storage and fallback logger failing
         $recorder->record(
@@ -182,18 +182,18 @@ final class AuditTrailRecorderTest extends TestCase
     public function testMetadataTooLargeLogsWarning(): void
     {
         $clock = new FixedClock();
-        $logger = $this->createMock(AuditTrailLoggerInterface::class);
+        $writer = $this->createMock(AuditTrailWriterInterface::class);
         $spyLogger = new SpyLogger();
 
         $largeMetadata = ['data' => str_repeat('a', 66000)]; // Exceeds typical 65k limit
 
-        $logger->expects($this->once())
+        $writer->expects($this->once())
             ->method('write')
             ->with($this->callback(function (AuditTrailRecordDTO $dto) {
                 return $dto->metadata === ['error' => 'Metadata dropped due to size limit'];
             }));
 
-        $recorder = new AuditTrailRecorder($logger, $clock, $spyLogger);
+        $recorder = new AuditTrailRecorder($writer, $clock, $spyLogger);
 
         $recorder->record(
             eventKey: 'test-event',
@@ -212,18 +212,18 @@ final class AuditTrailRecorderTest extends TestCase
     public function testMetadataEncodingFailureLogsWarning(): void
     {
         $clock = new FixedClock();
-        $logger = $this->createMock(AuditTrailLoggerInterface::class);
+        $writer = $this->createMock(AuditTrailWriterInterface::class);
         $spyLogger = new SpyLogger();
 
         $badMetadata = ['data' => "\xB1\x31"]; // Invalid UTF-8
 
-        $logger->expects($this->once())
+        $writer->expects($this->once())
             ->method('write')
             ->with($this->callback(function (AuditTrailRecordDTO $dto) {
                 return $dto->metadata === ['error' => 'Metadata dropped due to encoding error'];
             }));
 
-        $recorder = new AuditTrailRecorder($logger, $clock, $spyLogger);
+        $recorder = new AuditTrailRecorder($writer, $clock, $spyLogger);
 
         $recorder->record(
             eventKey: 'test-event',

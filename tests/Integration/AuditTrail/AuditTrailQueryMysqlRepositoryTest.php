@@ -8,7 +8,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Maatify\EventLogging\AuditTrail\Criteria\AuditTrailQueryDTO;
 use Maatify\EventLogging\AuditTrail\DTO\AuditTrailRecordDTO;
-use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailLoggerMysqlRepository;
+use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailWriterMysqlRepository;
 use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailQueryMysqlRepository;
 use Maatify\EventLogging\Tests\Integration\Support\MysqlTestDatabase;
 use PDO;
@@ -17,7 +17,7 @@ use PHPUnit\Framework\TestCase;
 final class AuditTrailQueryMysqlRepositoryTest extends TestCase
 {
     private PDO $pdo;
-    private AuditTrailLoggerMysqlRepository $logger;
+    private AuditTrailWriterMysqlRepository $writer;
     private AuditTrailQueryMysqlRepository $query;
 
     protected function setUp(): void
@@ -27,7 +27,7 @@ final class AuditTrailQueryMysqlRepositoryTest extends TestCase
         $this->pdo = MysqlTestDatabase::connect();
 
         $this->resetSchema();
-        $this->logger = new AuditTrailLoggerMysqlRepository($this->pdo);
+        $this->writer = new AuditTrailWriterMysqlRepository($this->pdo);
         $this->query = new AuditTrailQueryMysqlRepository($this->pdo);
     }
 
@@ -43,7 +43,7 @@ final class AuditTrailQueryMysqlRepositoryTest extends TestCase
     {
         $occurredAt = new DateTimeImmutable('2024-01-01 10:00:00', new DateTimeZone('UTC'));
 
-        $this->logger->write(new AuditTrailRecordDTO(
+        $this->writer->write(new AuditTrailRecordDTO(
             eventId: 'audit-event-1',
             actorType: 'user',
             actorId: 10,
@@ -87,9 +87,9 @@ final class AuditTrailQueryMysqlRepositoryTest extends TestCase
 
     public function testPrimitiveCursorOrderingAndLimitRemainUnchanged(): void
     {
-        $this->logger->write($this->record('evt-1', '2024-01-01 10:00:00'));
-        $this->logger->write($this->record('evt-2', '2024-01-01 11:00:00'));
-        $this->logger->write($this->record('evt-3', '2024-01-01 11:00:00'));
+        $this->writer->write($this->record('evt-1', '2024-01-01 10:00:00'));
+        $this->writer->write($this->record('evt-2', '2024-01-01 11:00:00'));
+        $this->writer->write($this->record('evt-3', '2024-01-01 11:00:00'));
 
         $first = $this->query->find(new AuditTrailQueryDTO(limit: 1));
         $this->assertSame('evt-3', $first[0]->eventId);
@@ -111,7 +111,7 @@ final class AuditTrailQueryMysqlRepositoryTest extends TestCase
 
     public function testPrimitiveRepositoryDoesNotOwnTransactions(): void
     {
-        $this->logger->write($this->record('evt-1', '2024-01-01 10:00:00'));
+        $this->writer->write($this->record('evt-1', '2024-01-01 10:00:00'));
 
         $this->assertFalse($this->pdo->inTransaction());
         $this->query->find(new AuditTrailQueryDTO());

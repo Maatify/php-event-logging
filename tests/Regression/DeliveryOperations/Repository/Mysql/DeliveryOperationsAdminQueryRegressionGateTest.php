@@ -9,7 +9,7 @@ use DateTimeZone;
 use Exception;
 use Maatify\EventLogging\DeliveryOperations\Command\RecordDeliveryOperationCommand;
 use Maatify\EventLogging\DeliveryOperations\Repository\DeliveryOperationsAdminQueryInterface;
-use Maatify\EventLogging\DeliveryOperations\Repository\DeliveryOperationsLoggerInterface;
+use Maatify\EventLogging\DeliveryOperations\Repository\DeliveryOperationsWriterInterface;
 use Maatify\EventLogging\DeliveryOperations\Service\DeliveryOperationsPolicyInterface;
 use Maatify\EventLogging\DeliveryOperations\Repository\DeliveryOperationsQueryInterface;
 use Maatify\EventLogging\DeliveryOperations\DTO\DeliveryOperationRecordDTO;
@@ -23,7 +23,7 @@ use Maatify\EventLogging\DeliveryOperations\Enum\DeliveryOperationTypeEnum;
 use Maatify\EventLogging\DeliveryOperations\Enum\DeliveryStatusEnum;
 use Maatify\EventLogging\DeliveryOperations\Repository\Mysql\DeliveryOperationsAdminQueryMysqlRepository;
 use Maatify\SharedCommon\Infrastructure\SystemClock;
-use Maatify\EventLogging\DeliveryOperations\Repository\Mysql\DeliveryOperationsLoggerMysqlRepository;
+use Maatify\EventLogging\DeliveryOperations\Repository\Mysql\DeliveryOperationsWriterMysqlRepository;
 use Maatify\EventLogging\DeliveryOperations\Repository\Mysql\DeliveryOperationsQueryMysqlRepository;
 use Maatify\EventLogging\DeliveryOperations\Mapper\DeliveryOperationsRowMapper;
 use Maatify\EventLogging\DeliveryOperations\Service\DeliveryOperationsDefaultPolicy;
@@ -401,14 +401,14 @@ final class DeliveryOperationsAdminQueryRegressionGateTest extends TestCase
 
     public function testRecorderSuccessCallsWriterWithDto(): void
     {
-        $writer = $this->createMock(DeliveryOperationsLoggerInterface::class);
+        $writer = $this->createMock(DeliveryOperationsWriterInterface::class);
         $clock = new SystemClock(new DateTimeZone('UTC'));
         $policy = new DeliveryOperationsDefaultPolicy();
         $recorder = new DeliveryOperationsRecorder($writer, $clock, null, $policy);
 
         $capturedDto = null;
         $writer->expects($this->once())
-            ->method('log')
+            ->method('write')
             ->willReturnCallback(function (DeliveryOperationRecordDTO $dto) use (&$capturedDto) {
                 $capturedDto = $dto;
             });
@@ -436,8 +436,8 @@ final class DeliveryOperationsAdminQueryRegressionGateTest extends TestCase
 
     public function testRecorderFailOpenBoundary(): void
     {
-        $writer = $this->createMock(DeliveryOperationsLoggerInterface::class);
-        $writer->method('log')->willThrowException(new PDOException('storage failure'));
+        $writer = $this->createMock(DeliveryOperationsWriterInterface::class);
+        $writer->method('write')->willThrowException(new PDOException('storage failure'));
 
         $clock = new SystemClock(new DateTimeZone('UTC'));
         $policy = new DeliveryOperationsDefaultPolicy();
@@ -459,8 +459,8 @@ final class DeliveryOperationsAdminQueryRegressionGateTest extends TestCase
 
     public function testRecorderFailOpenWithFallbackLoggerReceivesError(): void
     {
-        $writer = $this->createMock(DeliveryOperationsLoggerInterface::class);
-        $writer->method('log')->willThrowException(new PDOException('storage failure'));
+        $writer = $this->createMock(DeliveryOperationsWriterInterface::class);
+        $writer->method('write')->willThrowException(new PDOException('storage failure'));
 
         $fallbackLogger = $this->createMock(LoggerInterface::class);
         $fallbackLogger->expects($this->once())
@@ -491,8 +491,8 @@ final class DeliveryOperationsAdminQueryRegressionGateTest extends TestCase
 
     public function testRecorderFallbackLoggerFailureDoesNotEscape(): void
     {
-        $writer = $this->createMock(DeliveryOperationsLoggerInterface::class);
-        $writer->method('log')->willThrowException(new PDOException('storage failure'));
+        $writer = $this->createMock(DeliveryOperationsWriterInterface::class);
+        $writer->method('write')->willThrowException(new PDOException('storage failure'));
 
         $fallbackLogger = $this->createMock(LoggerInterface::class);
         $fallbackLogger->method('error')->willThrowException(new \RuntimeException('logger also broken'));
@@ -698,8 +698,8 @@ final class DeliveryOperationsAdminQueryRegressionGateTest extends TestCase
             }))
             ->willReturn(true);
 
-        $repository = new DeliveryOperationsLoggerMysqlRepository($writerPdo);
-        $repository->log(new DeliveryOperationRecordDTO(
+        $repository = new DeliveryOperationsWriterMysqlRepository($writerPdo);
+        $repository->write(new DeliveryOperationRecordDTO(
             eventId: 'test-event-id',
             channel: 'EMAIL',
             operationType: 'NOTIFICATION',
@@ -737,10 +737,10 @@ final class DeliveryOperationsAdminQueryRegressionGateTest extends TestCase
             ->method('execute')
             ->willThrowException($pdoException);
 
-        $repository = new DeliveryOperationsLoggerMysqlRepository($writerPdo);
+        $repository = new DeliveryOperationsWriterMysqlRepository($writerPdo);
 
         try {
-            $repository->log(new DeliveryOperationRecordDTO(
+            $repository->write(new DeliveryOperationRecordDTO(
                 eventId: 'fail-event',
                 channel: 'EMAIL',
                 operationType: 'NOTIFICATION',

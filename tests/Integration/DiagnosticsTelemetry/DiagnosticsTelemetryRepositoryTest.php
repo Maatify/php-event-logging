@@ -8,18 +8,18 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryRecordDTO;
 use Maatify\EventLogging\DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryQueryDTO;
-use Maatify\EventLogging\DiagnosticsTelemetry\Repository\Mysql\DiagnosticsTelemetryLoggerMysqlRepository;
+use Maatify\EventLogging\DiagnosticsTelemetry\Repository\Mysql\DiagnosticsTelemetryWriterMysqlRepository;
 use Maatify\EventLogging\DiagnosticsTelemetry\Repository\Mysql\DiagnosticsTelemetryQueryMysqlRepository;
 use Maatify\EventLogging\Tests\Integration\Support\MysqlTestDatabase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-#[CoversClass(DiagnosticsTelemetryLoggerMysqlRepository::class)]
+#[CoversClass(DiagnosticsTelemetryWriterMysqlRepository::class)]
 #[CoversClass(DiagnosticsTelemetryQueryMysqlRepository::class)]
 final class DiagnosticsTelemetryRepositoryTest extends TestCase
 {
     private \PDO $pdo;
-    private DiagnosticsTelemetryLoggerMysqlRepository $logger;
+    private DiagnosticsTelemetryWriterMysqlRepository $writer;
     private DiagnosticsTelemetryQueryMysqlRepository $query;
 
     protected function setUp(): void
@@ -29,7 +29,7 @@ final class DiagnosticsTelemetryRepositoryTest extends TestCase
         $this->pdo = MysqlTestDatabase::connect();
 
         $this->resetSchema();
-        $this->logger = new DiagnosticsTelemetryLoggerMysqlRepository($this->pdo);
+        $this->writer = new DiagnosticsTelemetryWriterMysqlRepository($this->pdo);
         $this->query = new DiagnosticsTelemetryQueryMysqlRepository($this->pdo);
     }
 
@@ -76,7 +76,7 @@ final class DiagnosticsTelemetryRepositoryTest extends TestCase
             metadata: ['status' => 200],
         );
 
-        $this->logger->write($recordDto);
+        $this->writer->write($recordDto);
 
         $queryDto = new DiagnosticsTelemetryQueryDTO(
             eventKey: 'http.request',
@@ -114,9 +114,9 @@ final class DiagnosticsTelemetryRepositoryTest extends TestCase
         $dto2 = new DiagnosticsTelemetryRecordDTO('evt-2', 'sys.act', $severity, $actorType, 1, null, null, null, null, null, null, [], $now2);
         $dto3 = new DiagnosticsTelemetryRecordDTO('evt-3', 'sys.act', $severity, $actorType, 1, null, null, null, null, null, null, [], $now2);
 
-        $this->logger->write($dto1);
-        $this->logger->write($dto2);
-        $this->logger->write($dto3);
+        $this->writer->write($dto1);
+        $this->writer->write($dto2);
+        $this->writer->write($dto3);
 
         $query1 = new DiagnosticsTelemetryQueryDTO(limit: 1);
         $res1 = $this->query->find($query1);
@@ -168,9 +168,9 @@ final class DiagnosticsTelemetryRepositoryTest extends TestCase
         $dto2 = new DiagnosticsTelemetryRecordDTO('evt-2', 'sys.act', $severity, $actorType, 1, null, null, null, null, null, null, [], $now2);
         $dto3 = new DiagnosticsTelemetryRecordDTO('evt-3', 'sys.act', $severity, $actorType, 1, null, null, null, null, null, null, [], $now2);
 
-        $this->logger->write($dto1);
-        $this->logger->write($dto2);
-        $this->logger->write($dto3);
+        $this->writer->write($dto1);
+        $this->writer->write($dto2);
+        $this->writer->write($dto3);
 
         $res1 = iterator_to_array($this->query->read(null, 1));
         $this->assertCount(1, $res1);
@@ -215,7 +215,7 @@ final class DiagnosticsTelemetryRepositoryTest extends TestCase
 
         $this->pdo->beginTransaction();
 
-        $this->logger->write($dto);
+        $this->writer->write($dto);
 
         $query = new DiagnosticsTelemetryQueryDTO(eventKey: 'sys.tx');
         $res1 = $this->query->find($query);

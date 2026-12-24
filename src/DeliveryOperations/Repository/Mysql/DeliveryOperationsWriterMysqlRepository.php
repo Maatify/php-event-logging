@@ -6,7 +6,7 @@ namespace Maatify\EventLogging\DeliveryOperations\Repository\Mysql;
 
 use Maatify\EventLogging\Common\DateTimeFormat;
 use Maatify\EventLogging\Common\Repository\Mysql\StatementExecutor;
-use Maatify\EventLogging\DeliveryOperations\Repository\DeliveryOperationsLoggerInterface;
+use Maatify\EventLogging\DeliveryOperations\Repository\DeliveryOperationsWriterInterface;
 use Maatify\EventLogging\DeliveryOperations\DTO\DeliveryOperationRecordDTO;
 use Maatify\EventLogging\DeliveryOperations\Exception\DeliveryOperationsStorageException;
 use PDO;
@@ -15,7 +15,7 @@ use JsonException;
 use DateTimeImmutable;
 
 /** Writes delivery operations to the MySQL table `maa_event_logging_delivery_operations`. */
-class DeliveryOperationsLoggerMysqlRepository implements DeliveryOperationsLoggerInterface
+class DeliveryOperationsWriterMysqlRepository implements DeliveryOperationsWriterInterface
 {
     public function __construct(private readonly PDO $pdo) {}
 
@@ -24,7 +24,7 @@ class DeliveryOperationsLoggerMysqlRepository implements DeliveryOperationsLogge
      *
      * @throws DeliveryOperationsStorageException When the row cannot be inserted or its JSON cannot be encoded.
      */
-    public function log(DeliveryOperationRecordDTO $dto): void
+    public function write(DeliveryOperationRecordDTO $dto): void
     {
         $sql = <<<SQL
             INSERT INTO maa_event_logging_delivery_operations (
