@@ -3,7 +3,7 @@
 - **Status:** Active Release-Closure Program Definition
 - **Package:** `maatify/php-event-logging`
 - **Current lifecycle:** Development / Pre-Stable
-- **Current active phase:** PR #23 — Pre-RC Contract & Surface Consolidation
+- **Current active phase:** Phase A — Pre-RC Contract & Surface Consolidation
 
 > This document defines the mandatory sequence after the current contract/documentation consolidation work. It exists so a future Lead session can continue the release-closure program without reconstructing the intended order from chat history.
 
@@ -42,7 +42,7 @@ No later phase may be treated as implicitly complete because an earlier CI run o
 
 ### Phase A — Current Pre-RC Contract & Documentation Consolidation
 
-Current phase: PR #23.
+This is the current phase. [EL-DEC-003](../decisions/EL-DEC-003-INCREMENTAL-INTEGRATION-INTO-MAIN.md) delivers it in separate pull requests to `main`, starting with PR #23.
 
 Complete the work defined by:
 
@@ -65,7 +65,7 @@ This phase does **not** itself authorize release.
 
 ### Phase B — Engineering Standards Adoption Refresh
 
-**Owner decision (2026-12-23):** this phase was brought forward ahead of the remaining Phase A work, so that Phase A is reviewed against the refreshed standards. It is complete: [PR #25](https://github.com/Maatify/php-event-logging/pull/25) adopted upstream commit `00b71f00231aaaca820703f40e429093cfebee2c`, and the Phase A branch contains the merged result. Before Phase C starts, compare the recorded Adoption Commit with the upstream state and run a further upgrade only if the applicable set has changed.
+**Owner decision (2026-12-23):** this phase was brought forward ahead of the remaining Phase A work, so that Phase A is reviewed against the refreshed standards. It is complete: [PR #25](https://github.com/Maatify/php-event-logging/pull/25) adopted upstream commit `00b71f00231aaaca820703f40e429093cfebee2c`, and PR #23 contains the merged result. Before Phase C starts, compare the recorded Adoption Commit with the upstream state and run a further upgrade only if the applicable set has changed.
 
 Refresh the repository's adopted Engineering Standards from the central source:
 
@@ -120,7 +120,7 @@ No full-library compliance verdict is issued in this phase. This phase establish
 
 ### Phase C — Fresh Full-Library Standards Review & Remediation
 
-**Owner decision (2026-12-24):** a full review ran against the refreshed standards before Phase A finished, and its findings are being fixed in stacked Work Units on the Phase A branch under [EL-DEC-001](../decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md). That review does not replace the fresh review below, which covers the final integrated state.
+**Owner decision (2026-12-24):** a full review ran against the refreshed standards before Phase A finished, and its findings are being fixed in Work Units of Phase A under [EL-DEC-001](../decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md). That review does not replace the fresh review below, which covers the final integrated state.
 
 After Phases A and B are integrated, perform a **new full review of the then-current library** against the freshly adopted exact standards set.
 
@@ -143,7 +143,7 @@ Produce an evidence-based findings matrix. Every applicable requirement must end
 - not applicable, with reason from the Standard's applicability;
 - explicit Owner-approved exception, if the governing Standard/process allows it.
 
-A report alone is insufficient. Every confirmed finding in the current-release scope must be fixed through stacked Work Units and reverified.
+A report alone is insufficient. Every confirmed finding in the current-release scope must be fixed through Work Units and reverified.
 
 #### Exit condition
 
@@ -203,7 +203,7 @@ There is no fifth implicit `leave pending` state.
 
 If an item is already implemented, prove it and retire/consolidate the completed roadmap history during documentation rationalization.
 
-If an item remains required for the current release, execute it as its own properly stacked Phase/Work Units.
+If an item remains required for the current release, execute it as its own Phase or Work Units.
 
 If an item is intentionally not part of the current release, that must be an explicit Owner decision and the active documentation must clearly place it in future scope rather than leaving ambiguous `Pending`/`Not Started` language.
 
@@ -286,11 +286,11 @@ Completion of Phase F means **release-ready**, not released. Tagging, RC publica
 
 ## 4. Git / Phase Sequencing
 
-The release-closure program must preserve the repository's stacked-phase rule.
+Work reaches `main` one reviewed Work Unit at a time, as [EL-DEC-003](../decisions/EL-DEC-003-INCREMENTAL-INTEGRATION-INTO-MAIN.md) decides.
 
 Do not put Standards Adoption Refresh, Standards Review/Remediation, remaining roadmap feature implementation, and final release certification into one giant implementation PR merely because they are consecutive gates.
 
-Each meaningful phase gets its own Draft integration boundary and its own child Work Units where needed.
+A phase gets its own collecting branch only when its Work Units cannot enter `main` separately.
 
 Recommended sequence from the live repository state at execution time:
 
@@ -303,7 +303,7 @@ Recommended sequence from the live repository state at execution time:
 7. run Final Release Readiness Certification;
 8. request Owner release authorization separately.
 
-PR #6 belongs to the current remediation/consolidation program. Its eventual merge to `main`, if and when explicitly authorized by the Owner after the current phase closes, does **not** satisfy Phases C–F and does not authorize an RC/Stable release. The later release-closure phases start from whatever exact live `main` state exists at that time and must each follow the stacked-phase rules independently.
+The merge of PR #23, or of any later Work Unit, into `main` does **not** satisfy Phases C–F and does not authorize an RC/Stable release. The later release-closure phases start from whatever exact live `main` state exists at that time.
 
 The exact parent/base for each future phase must be resolved from live GitHub state at that time. Do not reuse the SHAs recorded in earlier phases.
 

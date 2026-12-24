@@ -6,6 +6,7 @@ This is the canonical current-state discovery surface for durable engineering de
 |---|---|---|---|---|---|---|---|
 | EL-DEC-001 | Pre-release contract freedom | ACTIVE | Public contract compatibility before the first versioned release | [EL-DEC-001](EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md) | [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md) | — | — |
 | EL-DEC-002 | Multi Capability source topology | ACTIVE | Layout and namespaces of `src/` | [EL-DEC-002](EL-DEC-002-MULTI-CAPABILITY-SOURCE-TOPOLOGY.md) | [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md) §3 | — | — |
+| EL-DEC-003 | Incremental integration into `main` | ACTIVE | How the pre-RC work reaches `main` | [EL-DEC-003](EL-DEC-003-INCREMENTAL-INTEGRATION-INTO-MAIN.md) | [Consolidation Blueprint](../blueprints/PRE_RC_CONTRACT_SURFACE_CONSOLIDATION_BLUEPRINT.md) | — | — |
 
 ## Owner decisions recorded before this index
 

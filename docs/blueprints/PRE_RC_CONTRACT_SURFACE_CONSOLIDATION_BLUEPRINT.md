@@ -2,9 +2,7 @@
 
 - **Status:** Active / Standards remediation Runtime authorized by EL-DEC-001
 - **Package:** `maatify/php-event-logging`
-- **Parent Umbrella:** PR #6 — `draft/php-event-logging-standards-remediation`
-- **Phase Draft:** `draft/pre-rc-contract-surface-consolidation`
-- **Starting Parent HEAD Snapshot:** `411420083243d1b053b5f0046f4007a7590ce8e9`
+- **Delivery:** separate pull requests to `main`, as [EL-DEC-003](../decisions/EL-DEC-003-INCREMENTAL-INTEGRATION-INTO-MAIN.md) decides; see [Delivery](#delivery)
 - **Lifecycle:** Development / Pre-Stable
 
 > This document is the durable restart point for this phase. A new review session must reconstruct live GitHub state first, then continue from the ordered execution plan below. Branch names, PR numbers, and SHAs recorded here are snapshots and must never be treated as proof of current state without refetching GitHub.
@@ -27,6 +25,17 @@ This phase is **not the final release-closure program**. After it completes, the
 
 By Owner decision (2026-12-23), the Engineering Standards Adoption refresh in that sequence is brought forward and integrated before the remaining work of this phase. The rest of the sequence requires, in order, a fresh full-library standards review/remediation, closure of all remaining current-release roadmap/deferred commitments, a zero-open-commitment audit, and final exact-state release-readiness certification before any release authorization is considered.
 
+### Delivery
+
+[EL-DEC-003](../decisions/EL-DEC-003-INCREMENTAL-INTEGRATION-INTO-MAIN.md) replaced the original plan to collect the whole phase in one branch:
+
+1. **First delivery:** PR #23, `draft/pre-rc-contract-surface-consolidation`. Its scope is closed, and it targets `main`. It contains everything from PR #6, including the standards refresh, and the standards review fixes for persistence, recording and reading, package contents, source topology, CI and tests, source documentation, and consumer documentation.
+2. **Remaining work:** starts after the first delivery is in `main`. Each Work Unit has its own branch and pull request to `main`:
+   - architecture documentation: one owner for each logging rule, completed blueprints and finished roadmaps (Steps 10 and 11);
+   - contracts: the write and read roles of the BehaviorTrace and DiagnosticsTelemetry event DTOs, the future of `read()` and its cursor DTOs, a migration record, and the classification matrix for every other surface (Steps 1 to 9).
+
+The phase is complete when section 11 is satisfied, not when the first delivery is merged.
+
 ---
 
 ## 2. Governing Authority
@@ -37,7 +46,7 @@ For this phase, the working order is:
 
 1. Explicit Owner decisions recorded for this phase.
 2. `EVENT_LOGGING_PACKAGE_REFERENCE.md`.
-3. Exact current Runtime on the live Phase parent/base being reviewed.
+3. Exact current Runtime on the base being reviewed.
 4. Pinned standards under `docs/php-engineering-standards/`.
 5. Approved architecture under `docs/architecture/`.
 6. Roadmaps.
@@ -111,7 +120,7 @@ The following are fixed phase constraints unless the Owner explicitly changes th
 9. Do not treat a historical audit or old PR body as current Runtime authority.
 10. Do not start Phase 5 Reporting/Dashboard implementation until this phase is complete.
 11. Do not create an RC, Stable release, tag, or GitHub Release in this phase.
-12. Do not merge the Phase Draft or parent umbrella to `main` without explicit Owner authorization.
+12. Do not merge any pull request of this phase to `main` without explicit Owner authorization.
 13. Completion of this phase does not close the release program; `PRE_RC_RELEASE_CLOSURE_SEQUENCE.md` remains mandatory before release readiness.
 
 ---
@@ -140,9 +149,7 @@ No implementation is authorized until the classification matrix is complete enou
 
 ### Step 0 — Phase Setup and State Freeze
 
-- Create this Phase Draft from the exact current HEAD of PR #6.
-- Keep PR #6 as the parent integration boundary and block its merge to `main` while this phase is active.
-- Record current `main`, parent HEAD, Phase Draft HEAD, PR states, and current checks at the start of each review task.
+- Record current `main`, the reviewed HEAD, PR states, and current checks at the start of each review task.
 - No Runtime implementation in Step 0.
 
 ### Step 1 — Baseline Reconstruction and Contract Matrix
@@ -302,12 +309,12 @@ Likely separation, subject to the frozen Blueprint:
 
 Each Work Unit:
 
-1. starts from the current Phase Draft HEAD;
-2. has its own branch and PR targeting the Phase Draft;
+1. starts from the latest `main`;
+2. has its own branch and PR targeting `main`;
 3. changes only approved scope;
 4. includes required Unit/Regression/Integration coverage in the same atomic change;
 5. is directly reviewed by the Lead;
-6. is squash-merged into the Phase Draft only after the approved gate passes.
+6. is squash-merged into `main` only after the approved gate passes and the Owner explicitly instructs the merge.
 
 ### Step 9 — Test and Consumer Contract Consolidation
 
@@ -320,7 +327,7 @@ After Runtime Work Units are integrated:
 - prove direct repository exception behavior where relevant;
 - prove fail-open/fail-closed Recorder boundaries;
 - prove AuthoritativeAudit transaction/outbox semantics remain intact;
-- run the Consumer Verification Harness against the integrated Phase Draft.
+- run the Consumer Verification Harness against the integrated state.
 
 If maintained host usage is in scope for a removed public surface, perform evidence-based host usage search before finalizing deletion/migration impact.
 
@@ -411,7 +418,7 @@ Documentation must describe the final intended contract and current interaction 
 
 ### Step 12 — Verification Gate
 
-The integrated Phase Draft must run, as applicable:
+Every pull request to `main` must run, as applicable:
 
 - `composer validate --strict`;
 - optimized strict PSR autoload validation;
@@ -426,41 +433,30 @@ The integrated Phase Draft must run, as applicable:
 - `git diff --check` / whitespace gate;
 - repository CI Gate.
 
-Every result must be tied to the exact Phase Draft HEAD. Skipped, unavailable, not-run, or failed gates must be reported truthfully and never represented as passing.
+Every result must be tied to the exact HEAD of the pull request. Skipped, unavailable, not-run, or failed gates must be reported truthfully and never represented as passing.
 
-### Step 13 — Final Review Against Latest Parent and `main`
+### Step 13 — Final Review Against `main`
 
-The Lead performs a fresh review after all WUs and documentation are integrated:
+The Lead performs a fresh review of each pull request to `main`. For the first delivery, and again for `main` when the phase is complete, the review covers the integrated state:
 
 - fetch latest remote `main` exact SHA;
-- fetch exact PR #6 parent HEAD;
-- fetch exact Phase Draft HEAD;
+- fetch the exact HEAD under review;
 - recalculate diff and mergeability;
 - review final changed-file list and contract impact;
 - verify no scope leakage;
 - verify documentation matches Runtime;
-- verify no transitional surface remains unintentionally active;
+- verify no transitional surface remains unintentionally active, except the work that section 1 lists as remaining;
 - verify no intended semantic exception was flattened;
-- verify the surviving Markdown set contains current durable value rather than completed execution clutter;
+- when the phase is complete, verify the surviving Markdown set contains current durable value rather than completed execution clutter;
 - verify exact-head CI evidence.
 
-### Step 14 — Integrate Phase Draft Into PR #6
+### Step 14 — Merge Into `main`
 
-Only after the Phase Draft is accepted:
+Each merge needs an accepted review and an explicit Owner instruction. The first delivery uses a merge commit; later Work Units are squash-merged. After each merge, verify the merged state, the exact merge SHA and the resulting `main` tree, and update the PR records.
 
-- squash-merge the Phase Draft into `draft/php-event-logging-standards-remediation` under the applicable standing authority;
-- verify the child PR merged state and exact merge SHA;
-- fetch the new exact PR #6 HEAD;
-- rerun/re-evaluate the complete final integrated gate on the new PR #6 HEAD;
-- update stale PR #6 metadata and final status.
+### Step 15 — Continue With Release Closure
 
-### Step 15 — Owner-Controlled Current-Phase Merge
-
-PR #6 remains the outer umbrella for the current remediation/consolidation phase. Its merge to `main` is **not** authorized by completion of this child phase.
-
-Only after a fresh final PR #6 review and explicit Owner instruction may the outer umbrella be squash-merged to `main`.
-
-Even after that merge, the package is **not release-ready solely because PR #6 is complete**. The mandatory release-closure program in `docs/blueprints/PRE_RC_RELEASE_CLOSURE_SEQUENCE.md` still follows. Its Standards Adoption Refresh is brought forward and is not repeated here unless the applicable upstream set has changed:
+Completing this phase does not make the package release-ready. The mandatory release-closure program in `docs/blueprints/PRE_RC_RELEASE_CLOSURE_SEQUENCE.md` still follows. Its Standards Adoption Refresh is brought forward and is not repeated here unless the applicable upstream set has changed:
 
 1. fresh full-library standards review and remediation;
 2. roadmap/deferred-commitment closure, including all remaining current-release work;
@@ -557,15 +553,14 @@ This phase is complete only when all of the following are true:
 - transitional/compatibility-only artifacts approved for removal have no surviving Runtime, test, example, or active-doc references;
 - all retained contracts have Regression protection appropriate to their role;
 - strict real MySQL Integration passes where persistence is involved;
-- Consumer Verification Harness passes on the exact integrated Phase Draft HEAD;
+- Consumer Verification Harness passes on the exact integrated state;
 - every package-owned Markdown file has a reviewed retention disposition;
 - durable decisions/architecture/usage/future constraints from deleted docs have a surviving authoritative home;
 - completed roadmap/audit/phase history without current durable value is not retained merely as documentation history;
 - documentation matches final Runtime truth;
 - Phase 5 remains unstarted in this phase unless separately authorized;
 - `PRE_RC_RELEASE_CLOSURE_SEQUENCE.md` is present as the mandatory continuation before release readiness;
-- final review against latest parent and `main` finds no unresolved blocker;
-- the Phase Draft is accepted for squash integration into PR #6.
+- all Work Units of the phase are in `main`, and the final phase review of `main` finds no unresolved blocker.
 
 ---
 
@@ -577,8 +572,8 @@ Start exactly as follows:
 
 1. Read `AGENTS.md` completely.
 2. Fetch latest remote `main` exact SHA.
-3. Fetch PR #6 exact live state, base/head SHAs, Draft/Ready status, diff, files, mergeability, and checks.
-4. Fetch the Phase Draft PR exact live state and head SHA.
+3. Fetch every open PR of this phase: exact live state, base/head SHAs, Draft/Ready status, diff, files, mergeability, and checks.
+4. Read the Delivery part of section 1 to see whether the first delivery is in `main` and what remains.
 5. Read this Blueprint completely.
 6. Read `docs/blueprints/PRE_RC_RELEASE_CLOSURE_SEQUENCE.md` so the post-phase mandatory sequence is not lost.
 7. Read `EVENT_LOGGING_PACKAGE_REFERENCE.md`.
