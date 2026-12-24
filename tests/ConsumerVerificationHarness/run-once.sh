@@ -11,7 +11,7 @@ consumer_root="$(mktemp -d)"
 trap 'rm -rf -- "${consumer_root}"' EXIT
 
 sed "s|__PACKAGE_ROOT__|${package_root}|g" "${harness_root}/composer.json" > "${consumer_root}/composer.json"
-cp "${harness_root}"/{consumer,verify,examples}.php "${consumer_root}/"
+cp "${harness_root}"/{consumer,verify,examples,HarnessLogger,HarnessContainer}.php "${consumer_root}/"
 
 composer update --working-dir="${consumer_root}" --no-interaction --prefer-dist --no-progress
 composer check-platform-reqs --working-dir="${consumer_root}" --no-interaction

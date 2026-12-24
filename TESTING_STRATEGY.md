@@ -24,6 +24,7 @@ Run the commands from the repository root, after
 |---|---|---|
 | Composer manifest | `composer validate --strict` | Quality |
 | Platform requirements | `composer check-platform-reqs` | Every PHP job; the Harness checks its own consumer project |
+| PSR-4 autoload | `composer dump-autoload --optimize --strict-psr` | Quality |
 | PHP syntax | `find src tests examples -type f -name '*.php' -print0 \| xargs -0 -n 1 php -l` | Quality |
 | PHP style, without changing files | `composer format:check` | Quality |
 | PHPStan, level max, on `src`, `tests` and `examples` | `composer analyse` | Quality, Latest, Lowest |
