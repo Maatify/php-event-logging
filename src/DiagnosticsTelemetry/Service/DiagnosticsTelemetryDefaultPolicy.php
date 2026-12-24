@@ -34,7 +34,7 @@ class DiagnosticsTelemetryDefaultPolicy implements DiagnosticsTelemetryPolicyInt
         $value = strtoupper($value);
 
         // 2. Sanitize characters: Replace each character that is NOT in [A-Z0-9_.:-], or is invalid UTF-8, with '_'
-        $value = (string) preg_replace('/[^A-Z0-9_.:-]/u', '_', mb_scrub($value, 'UTF-8'));
+        $value = (string) preg_replace('/[^A-Z0-9_.:-]/u', '_', TextLimiter::scrub($value));
 
         // 3. Fallback for empty value
         if ($value === '') {

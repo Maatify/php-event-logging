@@ -170,6 +170,35 @@ final class RecorderToMysqlTest extends MysqlIntegrationTestCase
         }
     }
 
+    public function testMetadataAndDurationThatDoNotFitTheirColumnsDoNotLoseTheEvent(): void
+    {
+        $pdo = $this->connection();
+        $clock = $this->clock();
+        $deepest = [];
+        for ($level = 1; $level < 100; $level++) {
+            $deepest = ['a' => $deepest];
+        }
+        $logger = new SpyLogger();
+        foreach ([$deepest, ['a' => $deepest]] as $metadata) {
+            (new AuditTrailRecorder(new AuditTrailWriterMysqlRepository($pdo), $clock, $logger))->record('view', 'USER', 1, 'doc', 1, metadata: $metadata);
+            (new SecuritySignalsRecorder(new SecuritySignalsWriterMysqlRepository($pdo), $clock, $logger))->record('login', 'INFO', 'USER', 1, metadata: $metadata);
+            (new BehaviorTraceRecorder(new BehaviorTraceWriterMysqlRepository($pdo), $clock, $logger))->record('update', 'USER', metadata: $metadata);
+            (new DiagnosticsTelemetryRecorder(new DiagnosticsTelemetryWriterMysqlRepository($pdo), $clock, $logger))->record('boot', 'INFO', 'USER', metadata: $metadata, durationMs: 4_294_967_295);
+            (new DeliveryOperationsRecorder(new DeliveryOperationsWriterMysqlRepository($pdo), $clock, $logger))->record('email', 'send', 'sent', metadata: $metadata);
+        }
+
+        $this->assertSame(array_fill(0, 5, 'warning'), array_column($logger->logs, 'level'));
+        foreach (['audit_trail', 'security_signals', 'behavior_trace', 'diagnostics_telemetry', 'delivery_operations'] as $table) {
+            $statement = $pdo->query("SELECT JSON_DEPTH(metadata) FROM maa_event_logging_$table ORDER BY id");
+            $this->assertNotFalse($statement);
+            $this->assertEquals([100, 2], $statement->fetchAll(PDO::FETCH_COLUMN), $table);
+        }
+
+        (new DiagnosticsTelemetryRecorder(new DiagnosticsTelemetryWriterMysqlRepository($pdo), $clock))->record('boot', 'INFO', 'USER', durationMs: 4_294_967_296);
+        $events = (new DiagnosticsTelemetryQueryMysqlRepository($pdo))->find(new DiagnosticsTelemetryQueryDTO());
+        $this->assertSame([null, 4_294_967_295, 4_294_967_295], array_column($events, 'durationMs'));
+    }
+
     public function testMissingAndEmptyMetadataAreReturnedAsAnEmptyArray(): void
     {
         $pdo = $this->connection();

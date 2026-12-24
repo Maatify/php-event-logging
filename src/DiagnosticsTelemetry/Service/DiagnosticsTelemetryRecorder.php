@@ -26,6 +26,9 @@ use Throwable;
  */
 class DiagnosticsTelemetryRecorder
 {
+    /** Largest value of the `duration_ms` column. */
+    private const int MAX_DURATION_MS = 4_294_967_295;
+
     private readonly DiagnosticsTelemetryPolicyInterface $policy;
     private readonly FailOpenReporter $reporter;
 
@@ -89,8 +92,8 @@ class DiagnosticsTelemetryRecorder
      *
      * Long text is cut to its column size and invalid UTF-8 is replaced; the actor type and severity from the policy
      * is stored as given. Metadata values under sensitive array keys are redacted, but objects are not inspected.
-     * Metadata that is too large or cannot be encoded is replaced with an error marker. A negative duration is
-     * reported and recorded as unknown.
+     * Metadata that is too large or cannot be encoded is replaced with an error marker. A duration that is
+     * negative or does not fit its column is reported and recorded as unknown.
      */
     public function recordCommand(RecordDiagnosticsTelemetryCommand $command): void
     {
@@ -103,8 +106,8 @@ class DiagnosticsTelemetryRecorder
             $userAgent = TextLimiter::limitNullable($command->userAgent, 512);
             $durationMs = $command->durationMs;
 
-            if ($durationMs !== null && $durationMs < 0) {
-                $this->reporter->warning('Telemetry duration is negative. Recording it as unknown.', [
+            if ($durationMs !== null && ($durationMs < 0 || $durationMs > self::MAX_DURATION_MS)) {
+                $this->reporter->warning('Telemetry duration is out of range. Recording it as unknown.', [
                     'event_key' => $eventKey,
                     'duration_ms' => $durationMs,
                 ]);

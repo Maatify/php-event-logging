@@ -6,6 +6,7 @@ namespace Maatify\EventLogging\BehaviorTrace\Service;
 
 use Maatify\EventLogging\BehaviorTrace\Enum\BehaviorTraceActorTypeEnum;
 use Maatify\EventLogging\BehaviorTrace\Enum\BehaviorTraceActorTypeInterface;
+use Maatify\EventLogging\Common\TextLimiter;
 
 /** Default rules for behavior trace events. */
 class BehaviorTraceDefaultPolicy implements BehaviorTracePolicyInterface
@@ -30,7 +31,7 @@ class BehaviorTraceDefaultPolicy implements BehaviorTracePolicyInterface
         $value = strtoupper($value);
 
         // 2. Sanitize characters: Replace each character that is NOT in [A-Z0-9_.:-], or is invalid UTF-8, with '_'
-        $value = (string) preg_replace('/[^A-Z0-9_.:-]/u', '_', mb_scrub($value, 'UTF-8'));
+        $value = (string) preg_replace('/[^A-Z0-9_.:-]/u', '_', TextLimiter::scrub($value));
 
         // 3. Fallback for empty value
         if ($value === '') {

@@ -215,16 +215,28 @@ final class RecorderInputHandlingTest extends TestCase
         $this->assertSame('HIGH', $logger->logs[0]['context']['severity']);
     }
 
-    public function testNegativeDurationIsRecordedAsUnknown(): void
+    #[DataProvider('durationsOutOfRange')]
+    public function testDurationOutOfRangeIsRecordedAsUnknown(int $duration): void
     {
         $logger = new SpyLogger();
         $writer = $this->createMock(DiagnosticsTelemetryWriterInterface::class);
         $writer->expects($this->once())->method('write')
             ->with($this->callback(static fn(DiagnosticsTelemetryRecordDTO $event): bool => $event->durationMs === null));
 
-        (new DiagnosticsTelemetryRecorder($writer, new FixedClock(), $logger))->record('boot', 'INFO', 'USER', durationMs: -1);
+        (new DiagnosticsTelemetryRecorder($writer, new FixedClock(), $logger))->record('boot', 'INFO', 'USER', durationMs: $duration);
 
-        $this->assertCount(1, $logger->logs);
+        $this->assertSame([[
+            'level' => 'warning',
+            'message' => 'Telemetry duration is out of range. Recording it as unknown.',
+            'context' => ['event_key' => 'boot', 'duration_ms' => $duration],
+        ]], $logger->logs);
+    }
+
+    /** @return iterable<string, array{int}> */
+    public static function durationsOutOfRange(): iterable
+    {
+        yield 'negative' => [-1];
+        yield 'above its column' => [4_294_967_296];
     }
 
     public function testZeroTextIsNotLost(): void

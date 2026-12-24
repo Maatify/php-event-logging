@@ -225,7 +225,7 @@ Text is cut to its column size, counted in characters:
 | DeliveryOperations provider message ID | 128 |
 | DeliveryOperations error message | 16,383 |
 
-- The five fail-open recorders replace invalid UTF-8.
+- The five fail-open recorders replace invalid UTF-8 with `?`.
 - AuthoritativeAudit does not repair text. MySQL in strict SQL mode rejects invalid UTF-8 that remains after the cut, and the storage exception reaches the caller. It rejects a blank or longer actor type instead of cutting it.
 - The BehaviorTrace and DiagnosticsTelemetry recorders store the actor type and severity exactly as the policy returns them. The default policies fit them to their columns, and a custom policy must do the same.
 
@@ -244,7 +244,7 @@ Under the default policies:
 
 DeliveryOperations stores the channel, operation type and status as given. Its enums list common values and do not restrict text.
 
-A negative DiagnosticsTelemetry duration is recorded as null and reported to the fallback logger.
+A DiagnosticsTelemetry duration that is negative or above 4,294,967,295 milliseconds is recorded as null and reported to the fallback logger. A DeliveryOperations attempt number above 4,294,967,295, or a date outside the range of MySQL `DATETIME`, has no safe replacement, so the event is not stored.
 
 ### Metadata and secrets
 
@@ -253,7 +253,7 @@ The host must not pass secrets. The package recognizes them only by array key, i
 - **The five fail-open domains** replace a value with `[redacted]` when its key contains `password`, `token`, `secret`, `key`, `authorization` or `cookie`, in any letter case.
 - **AuthoritativeAudit** stores the payload as given. Its default policy rejects a payload when a key contains `password`, `secret` or `token`.
 
-The default policies accept up to 65,535 bytes of encoded metadata in AuditTrail and SecuritySignals, and 65,536 bytes in BehaviorTrace, DiagnosticsTelemetry and DeliveryOperations. Metadata that is larger or cannot be encoded is replaced with an array that has an `error` key. The event is still recorded, and the fallback logger receives a warning. This includes an object in the metadata that throws while it is encoded. Missing or empty metadata is returned as an empty array. AuthoritativeAudit has no size limit of its own.
+The default policies accept up to 65,535 bytes of encoded metadata in AuditTrail and SecuritySignals, and 65,536 bytes in BehaviorTrace, DiagnosticsTelemetry and DeliveryOperations. Metadata that is larger or cannot be encoded is replaced with an array that has an `error` key. The event is still recorded, and the fallback logger receives a warning. This includes metadata with more than 100 nested levels, which MySQL does not accept, and an object in the metadata that throws while it is encoded. Missing or empty metadata is returned as an empty array. AuthoritativeAudit has no size limit of its own.
 
 AuditTrail passes `referrerPath` through `UrlSanitizer::sanitizePath()` with the default markers.
 

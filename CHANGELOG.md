@@ -68,7 +68,8 @@ The `1.0.0` entry below is a historical record of the legacy `maatify/event-logg
 - `AuditTrail` `paginate()` reports an invalid stored row as `AuditTrailStorageException` instead of an internal exception.
 - In the five non-authoritative domains, text longer than its column or with invalid UTF-8 no longer loses the event. This includes a `DiagnosticsTelemetry` severity under the default policy.
 - `AuthoritativeAudit` cuts long text by UTF-8 characters whatever the host's default encoding is. Invalid UTF-8 that remains after the cut is still rejected by MySQL in strict SQL mode.
-- Metadata with an object that throws while it is encoded no longer loses the event.
+- Metadata with more than 100 nested levels, or with an object that throws while it is encoded, no longer loses the event. Neither does a `DiagnosticsTelemetry` duration above its column, which is recorded as null.
+- Invalid UTF-8 is replaced with `?` whatever `mb_substitute_character()` the host has set.
 - `MetadataSanitizer::sanitize()` no longer changes variables of the host that the array refers to. It and the default `AuthoritativeAudit` policy handle an array that contains itself instead of running out of memory.
 - The default policies of `BehaviorTrace` and `DiagnosticsTelemetry` replace an unsupported multibyte character in an actor type with one `_` instead of one per byte.
 - `DeliveryOperations` rejects a metadata filter path that ends with a newline.
