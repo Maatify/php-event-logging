@@ -57,6 +57,10 @@ Joins, caching, approximate counts and cursor pagination are not part of Admin Q
 
 The Owner approved the Admin Query contract of each domain before it was implemented: SecuritySignals on 2026-07-15, AuthoritativeAudit on 2026-07-16, DiagnosticsTelemetry on 2026-07-22 and DeliveryOperations on 2026-07-24. The approvals for AuditTrail and BehaviorTrace were recorded without a date. These decisions still apply:
 
+### BehaviorTrace and DiagnosticsTelemetry will read without a policy
+
+[EL-DEC-005](../decisions/EL-DEC-005-STORED-AND-RETURNED-EVENTS.md) replaces the use of the domain policy during reading. It is approved but not implemented. Until then, the rules above describe the current behavior.
+
 ### ID filters without a type filter
 
 In SecuritySignals, AuthoritativeAudit, DiagnosticsTelemetry and DeliveryOperations, an ID filter is valid without its type filter. The Owner decided this for SecuritySignals on 2026-07-14, and the later approvals adopted it.

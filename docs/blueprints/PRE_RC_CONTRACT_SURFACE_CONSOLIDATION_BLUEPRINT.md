@@ -199,7 +199,7 @@ For each artifact record:
 - rationale;
 - expected migration impact.
 
-**Deliverable:** the [Contract Classification Matrix](PRE_RC_CONTRACT_CLASSIFICATION_MATRIX.md). It also holds the results of Steps 2 to 6 and the questions for the Owner gate in Step 7.
+**Deliverable:** the [Contract Classification Matrix](PRE_RC_CONTRACT_CLASSIFICATION_MATRIX.md). It also holds the results of Steps 2 to 6 and the answers of the Owner gate in Step 7.
 
 ### Step 2 — Recording / Write Path Review
 
@@ -295,6 +295,8 @@ Before Runtime implementation:
 - freeze the implementation scope and Work Units.
 
 **No Runtime implementation before this gate is passed**, except the standards review fixes authorized on 2026-12-24 by [EL-DEC-001](../decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md). Removing or replacing any other surface still needs the matrix.
+
+**Result:** the Owner approved every recommendation of the matrix on 2026-12-24. The decisions are [EL-DEC-005](../decisions/EL-DEC-005-STORED-AND-RETURNED-EVENTS.md), [EL-DEC-006](../decisions/EL-DEC-006-STORAGE-WRITER-CONTRACT.md) and [EL-DEC-007](../decisions/EL-DEC-007-EXTENSIBLE-CLASSES.md). The scope and order of the Work Units are frozen in [How the changes are delivered](PRE_RC_CONTRACT_CLASSIFICATION_MATRIX.md#how-the-changes-are-delivered).
 
 ### Step 8 — Runtime Work Units
 
