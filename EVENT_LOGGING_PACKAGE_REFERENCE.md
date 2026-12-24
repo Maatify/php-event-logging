@@ -50,7 +50,7 @@ Capabilities:
 | `Adapter\EventLoggingBindings` | Optional container definitions |
 | `Common\MetadataSanitizer` | Redacts array values by the name of their key |
 | `Common\UrlSanitizer` | Redacts credentials and sensitive values in URLs and paths |
-| `Exception\EventLoggingExceptionInterface` | Implemented by every exception of this package |
+| `Exception\EventLoggingExceptionInterface` | Implemented by every exception class of this package |
 
 ### Domain classes
 
@@ -253,7 +253,7 @@ The host must not pass secrets. The package recognizes them only by array key, i
 - **The five fail-open domains** replace a value with `[redacted]` when its key contains `password`, `token`, `secret`, `key`, `authorization` or `cookie`, in any letter case.
 - **AuthoritativeAudit** stores the payload as given. Its default policy rejects a payload when a key contains `password`, `secret` or `token`, or when the arrays have more than 100 nested levels, as an array that contains itself always has.
 
-The default policies accept up to 65,535 bytes of encoded metadata in AuditTrail and SecuritySignals, and 65,536 bytes in BehaviorTrace, DiagnosticsTelemetry and DeliveryOperations. Whatever the policy allows, metadata may have at most 100 nested levels, which is the limit of MySQL, and 100,000 values in its arrays. What is under a redacted key does not count. Values that objects encode to count toward the nested levels and the encoded size, but not toward the 100,000 values. The package cannot protect the process from an object whose JSON does not fit in memory. Metadata that exceeds a limit, contains itself, or cannot be encoded, for example because an object in it throws, is replaced as a whole with an object that has an `error` key. The event is still recorded, and the fallback logger receives a warning. Missing or empty metadata is returned as an empty array. AuthoritativeAudit has no size limit of its own.
+The default policies accept up to 65,535 bytes of encoded metadata in AuditTrail and SecuritySignals, and 65,536 bytes in BehaviorTrace, DiagnosticsTelemetry and DeliveryOperations. Whatever the policy allows, metadata may have at most 100 nested levels, which is the limit of MySQL, and 100,000 values in its arrays. What is under a redacted key does not count. Values that objects encode to count toward the nested levels and the encoded size, but not toward the 100,000 values. The package cannot protect the process from metadata whose JSON does not fit in memory. Metadata that exceeds a limit, contains itself, or cannot be encoded, for example because an object in it throws, is replaced as a whole with an object that has an `error` key. The event is still recorded, and the fallback logger receives a warning. Missing or empty metadata is returned as an empty array. AuthoritativeAudit has no size limit of its own.
 
 AuditTrail passes `referrerPath` through `UrlSanitizer::sanitizePath()` with the default markers.
 
@@ -398,7 +398,7 @@ DTOs are immutable and implement `JsonSerializable`:
 
 All of them implement `EventLoggingExceptionInterface`. The storage and execution exceptions keep the original failure as `getPrevious()`: a `PDOException`, a `JsonException`, or an exception of the pagination library or the row mapper. When an object in an AuthoritativeAudit payload throws something other than a `JsonException`, that exception is the `getPrevious()` of the `JsonException`.
 
-`MetadataSanitizer::sanitize()` throws PHP's own `JsonException` when a host calls it directly with an array above its limits. The recorders handle it.
+Two calls throw an exception of PHP itself, which does not implement the interface: `MetadataSanitizer::sanitize()` throws `JsonException` for an array above its limits, which the recorders handle, and the definitions of `EventLoggingBindings` throw `LogicException` when the container has no `get()` method.
 
 The package does not wrap what the host's own code throws, such as a policy, clock, writer or container. An object that throws while the outbox writer encodes the payload is the exception: it leads to `AuthoritativeAuditStorageException`. Where such a throwable reaches the caller, it arrives as the same object. It implements the interface only if the host chose such a type, so code that must handle every failure cannot rely on the interface alone.
 

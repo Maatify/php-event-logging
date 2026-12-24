@@ -97,7 +97,7 @@ class UrlSanitizerTest extends TestCase
 
     public function testRedactsAUrlWhoseQueryIsTooDeepToInspect(): void
     {
-        // PHP itself drops such a query unless the host raised this limit, which only php.ini or `-d` can do.
+        // PHP itself drops such a query unless the host raised this limit, which `ini_set()` cannot do.
         $script = 'require $argv[1]; echo ' . UrlSanitizer::class . '::sanitize("https://host/path?a" . str_repeat("[b]", 150) . "=1");';
         $process = proc_open(
             [PHP_BINARY, '-d', 'max_input_nesting_level=200', '-r', $script, dirname(__DIR__, 3) . '/vendor/autoload.php'],
