@@ -1,6 +1,6 @@
 # Logging Architecture
 
-This document owns the internal design rules of the six logging domains: which part does what, and where a failure stops. The [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md) owns the public contract.
+This document owns the internal design rules of the six logging domains: which part does what, how the parts are constructed, and where a failure stops. The [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md) owns the public contract.
 
 ## Flow
 
@@ -27,7 +27,18 @@ Reading does not pass through the recorder. Each domain has its own [cursor read
 - Dependencies come through constructors. The package uses no static or globally located logger.
 - Calling a recorder does not send messages, check permissions or run business rules. Those belong to the host.
 - Named data crosses these boundaries as commands and DTOs. Only metadata and the AuthoritativeAudit payload are free arrays.
-- Every storage exception extends `SystemMaatifyException` of `maatify/exceptions` and keeps the name of its domain.
+- Every public exception belongs to one domain, carries its name and extends a base class of `maatify/exceptions`: `InvalidArgumentMaatifyException` for invalid input, and `SystemMaatifyException` for storage and pagination failures. Named constructors are used where they make the cause clearer.
+
+## Construction
+
+The [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#5-construction) lists the entry points. All of them are optional: the host can always construct a recorder from its parts. Their design follows these rules:
+
+- **Factories.** Each domain has its own factory. It receives every dependency as an argument and returns the recorder of that domain, never a common logger type that would hide the domain.
+- **Fallback logger.** Only the factories of the five fail-open domains accept a PSR-3 logger. The AuthoritativeAudit factory accepts none, because a logger must not weaken its failure behavior. Only a logger that is explicitly documented as diagnostic could be added there, and the failure would still have to reach the caller. The provider and the container definitions never pass it one.
+- **Provider.** `EventLoggingProvider` has one typed accessor for each recorder. It is a plain class that implements no framework's service provider interface. It has no method that records, routes or takes a domain name, and there must be no manager class that does. An interface for the provider may be added later if it stays independent of frameworks.
+- **Container definitions.** `EventLoggingBindings` is a convenience for the host's container and never a required step. It must not bring in a framework or a container package, and it follows the same rules as the provider factory.
+
+Outside the package, the host creates the connection, chooses the clock, reads its own configuration, sets up its container and writes any service provider or bundle that its framework needs. The package assumes nothing about the host except a `PDO` connection and the standard interfaces.
 
 ## Isolation
 

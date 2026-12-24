@@ -443,6 +443,6 @@ The package does not provide:
 - [Schema index](schema/README.md): SQL files and tables.
 - [Logging domain rules](docs/architecture/LOGGING_DOMAIN_RULES.md): how to classify an event.
 - [Authoritative audit pipeline](docs/architecture/AUTHORITATIVE_AUDIT_PIPELINE.md): the outbox and the log.
-- [Storage and schema](docs/architecture/STORAGE_AND_SCHEMA.md), [logging architecture](docs/architecture/LOGGING_ARCHITECTURE.md), [integration surface](docs/architecture/INTEGRATION_SURFACE_DESIGN.md), [cursor read design](docs/architecture/PRIMITIVE_READ_QUERY_SUPPORT_DESIGN.md) and [Admin Query architecture](docs/architecture/ADMIN_QUERY_API_ARCHITECTURE.md): design background.
+- [Storage and schema](docs/architecture/STORAGE_AND_SCHEMA.md), [logging architecture](docs/architecture/LOGGING_ARCHITECTURE.md), [cursor read design](docs/architecture/PRIMITIVE_READ_QUERY_SUPPORT_DESIGN.md) and [Admin Query architecture](docs/architecture/ADMIN_QUERY_API_ARCHITECTURE.md): design background.
 - [Admin Query roadmap](docs/roadmap/ADMIN_QUERY_API_ROADMAP.md): planned work.
 - [Testing strategy](TESTING_STRATEGY.md): quality gates.
