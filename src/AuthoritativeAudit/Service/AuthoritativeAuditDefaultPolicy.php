@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\AuthoritativeAudit\Service;
 
 use Maatify\EventLogging\AuthoritativeAudit\Enum\AuthoritativeAuditActorTypeInterface;
+use ReflectionReference;
 
 /** Default rules for authoritative audit events. */
 class AuthoritativeAuditDefaultPolicy implements AuthoritativeAuditPolicyInterface
@@ -32,15 +33,18 @@ class AuthoritativeAuditDefaultPolicy implements AuthoritativeAuditPolicyInterfa
      */
     public function validatePayload(array $payload): bool
     {
-        return $this->scanForSecrets($payload);
+        return $this->scanForSecrets($payload, []);
     }
 
     /**
      * Returns false when a key of the array or of a nested array looks like a secret.
      *
+     * An array that contains itself through a reference is scanned once.
+     *
      * @param array<mixed> $data
+     * @param array<string, true> $openReferences References to the arrays that contain this one.
      */
-    private function scanForSecrets(array $data): bool
+    private function scanForSecrets(array $data, array $openReferences): bool
     {
         foreach ($data as $key => $value) {
             if (is_string($key)) {
@@ -52,7 +56,11 @@ class AuthoritativeAuditDefaultPolicy implements AuthoritativeAuditPolicyInterfa
                 }
             }
             if (is_array($value)) {
-                if (!$this->scanForSecrets($value)) {
+                $reference = ReflectionReference::fromArrayElement($data, $key)?->getId();
+                if ($reference !== null && isset($openReferences[$reference])) {
+                    continue;
+                }
+                if (!$this->scanForSecrets($value, $reference === null ? $openReferences : [...$openReferences, $reference => true])) {
                     return false;
                 }
             }

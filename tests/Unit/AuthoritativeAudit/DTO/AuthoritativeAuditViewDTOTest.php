@@ -52,10 +52,10 @@ class AuthoritativeAuditViewDTOTest extends TestCase
         $dto = new AuthoritativeAuditViewDTO(
             1,
             'evt-1',
-            null,
+            'USER',
             null,
             'CREATE',
-            null,
+            'doc',
             null,
             null,
             null,
@@ -64,9 +64,7 @@ class AuthoritativeAuditViewDTOTest extends TestCase
             $date,
         );
 
-        $this->assertNull($dto->actorType);
         $this->assertNull($dto->actorId);
-        $this->assertNull($dto->targetType);
         $this->assertNull($dto->targetId);
         $this->assertNull($dto->ipAddress);
         $this->assertNull($dto->userAgent);

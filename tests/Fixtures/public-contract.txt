@@ -133,7 +133,7 @@ final readonly class AuthoritativeAudit\DTO\AuthoritativeAuditOutboxWriteDTO : J
     jsonSerialize(): mixed
 
 final readonly class AuthoritativeAudit\DTO\AuthoritativeAuditViewDTO : JsonSerializable
-    __construct(public int $id, public string $eventId, public ?string $actorType, public ?int $actorId, public string $action, public ?string $targetType, public ?int $targetId, public ?string $ipAddress, public ?string $userAgent, public ?string $correlationId, public ?array $changes, public DateTimeImmutable $occurredAt)
+    __construct(public int $id, public string $eventId, public string $actorType, public ?int $actorId, public string $action, public string $targetType, public ?int $targetId, public ?string $ipAddress, public ?string $userAgent, public ?string $correlationId, public ?array $changes, public DateTimeImmutable $occurredAt)
     jsonSerialize(): mixed
 
 interface AuthoritativeAudit\Enum\AuthoritativeAuditActorTypeInterface
@@ -608,7 +608,7 @@ final readonly class SecuritySignals\DTO\SecuritySignalsAdminPageResultDTO : Ite
     jsonSerialize(): array
 
 final readonly class SecuritySignals\DTO\SecuritySignalsViewDTO : JsonSerializable
-    __construct(public int $id, public string $eventId, public ?string $actorType, public ?int $actorId, public string $signalType, public string $severity, public ?string $correlationId, public ?string $requestId, public ?string $routeName, public ?string $ipAddress, public ?string $userAgent, public ?array $metadata, public DateTimeImmutable $occurredAt)
+    __construct(public int $id, public string $eventId, public string $actorType, public ?int $actorId, public string $signalType, public string $severity, public ?string $correlationId, public ?string $requestId, public ?string $routeName, public ?string $ipAddress, public ?string $userAgent, public ?array $metadata, public DateTimeImmutable $occurredAt)
     jsonSerialize(): mixed
 
 enum SecuritySignals\Enum\SecuritySignalActorTypeEnum : BackedEnum, UnitEnum

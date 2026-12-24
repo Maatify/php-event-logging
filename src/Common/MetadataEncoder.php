@@ -1,0 +1,43 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Maatify\EventLogging\Common;
+
+use JsonException;
+use Throwable;
+
+/**
+ * Encodes metadata that the host supplied.
+ *
+ * @internal
+ */
+final class MetadataEncoder
+{
+    /**
+     * An object in the metadata can throw anything from its `jsonSerialize()` method, so every failure becomes a
+     * `JsonException` that keeps the original message and exception.
+     *
+     * @param array<mixed> $metadata
+     * @throws JsonException When the metadata cannot be encoded.
+     */
+    public static function encode(array $metadata): string
+    {
+        try {
+            return self::json($metadata);
+        } catch (JsonException $e) {
+            throw $e;
+        } catch (Throwable $e) {
+            throw new JsonException($e->getMessage(), 0, $e);
+        }
+    }
+
+    /**
+     * @param array<mixed> $metadata
+     * @throws Throwable Whatever an object in the metadata throws, or a `JsonException` of PHP itself.
+     */
+    private static function json(array $metadata): string
+    {
+        return json_encode($metadata, JSON_THROW_ON_ERROR);
+    }
+}

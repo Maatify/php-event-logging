@@ -16,10 +16,10 @@ final readonly class AuthoritativeAuditViewDTO implements \JsonSerializable
     public function __construct(
         public int $id,
         public string $eventId,
-        public ?string $actorType,
+        public string $actorType,
         public ?int $actorId,
         public string $action,
-        public ?string $targetType,
+        public string $targetType,
         public ?int $targetId,
         public ?string $ipAddress,
         public ?string $userAgent,

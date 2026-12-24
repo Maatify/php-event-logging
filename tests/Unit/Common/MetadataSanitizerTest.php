@@ -83,4 +83,37 @@ class MetadataSanitizerTest extends TestCase
         $this->assertSame('secret123', $sanitized['password']);
         $this->assertSame('[redacted]', $sanitized['custom_secret']);
     }
+
+    public function testDoesNotChangeVariablesOfTheCallerThroughReferences(): void
+    {
+        $password = 'real';
+        $user = ['token' => 'real', 'name' => 'John'];
+
+        $sanitized = MetadataSanitizer::sanitize(['password' => &$password, 'user' => &$user]);
+
+        $this->assertSame(['password' => '[redacted]', 'user' => ['token' => '[redacted]', 'name' => 'John']], $sanitized);
+        $this->assertSame('real', $password);
+        $this->assertSame(['token' => 'real', 'name' => 'John'], $user);
+    }
+
+    public function testRedactsAnArrayWhereItContainsItself(): void
+    {
+        $metadata = ['name' => 'John', 'token' => 'real'];
+        $metadata['self'] = &$metadata;
+
+        $this->assertSame(
+            '{"name":"John","token":"[redacted]","self":{"name":"John","token":"[redacted]","self":"[redacted]"}}',
+            json_encode(MetadataSanitizer::sanitize($metadata), JSON_THROW_ON_ERROR),
+        );
+    }
+
+    public function testKeepsAnArrayThatIsReferencedTwiceWithoutRepeatingItself(): void
+    {
+        $shared = ['name' => 'John'];
+
+        $this->assertSame(
+            ['a' => ['name' => 'John'], 'b' => ['name' => 'John']],
+            MetadataSanitizer::sanitize(['a' => &$shared, 'b' => &$shared]),
+        );
+    }
 }

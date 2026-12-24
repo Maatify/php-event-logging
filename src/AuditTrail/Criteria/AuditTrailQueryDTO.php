@@ -11,8 +11,9 @@ use Maatify\EventLogging\AuditTrail\Exception\AuditTrailInvalidArgumentException
 /**
  * Filters and position of one page of audit trail events, newest first.
  *
- * Filters match exactly and are combined; an omitted filter matches everything. To continue after a page, pass the
- * time and ID of its last event as the cursor.
+ * Filters compare the whole value and are combined; an omitted filter matches everything. The collation of the shipped
+ * tables ignores letter case, accents and spaces at the end of text. To continue after a page, pass the time and ID of
+ * its last event as the cursor.
  */
 final readonly class AuditTrailQueryDTO implements \JsonSerializable
 {

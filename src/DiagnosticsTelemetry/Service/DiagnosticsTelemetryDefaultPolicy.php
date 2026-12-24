@@ -33,8 +33,8 @@ class DiagnosticsTelemetryDefaultPolicy implements DiagnosticsTelemetryPolicyInt
         // 1. Enforce Uppercase
         $value = strtoupper($value);
 
-        // 2. Sanitize characters: Replace anything NOT in [A-Z0-9_.:-] with '_'
-        $value = (string) preg_replace('/[^A-Z0-9_.:-]/', '_', $value);
+        // 2. Sanitize characters: Replace each character that is NOT in [A-Z0-9_.:-], or is invalid UTF-8, with '_'
+        $value = (string) preg_replace('/[^A-Z0-9_.:-]/u', '_', mb_scrub($value, 'UTF-8'));
 
         // 3. Fallback for empty value
         if ($value === '') {

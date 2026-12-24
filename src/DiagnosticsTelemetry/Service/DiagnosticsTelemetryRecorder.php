@@ -6,6 +6,7 @@ namespace Maatify\EventLogging\DiagnosticsTelemetry\Service;
 
 use JsonException;
 use Maatify\EventLogging\Common\FailOpenReporter;
+use Maatify\EventLogging\Common\MetadataEncoder;
 use Maatify\EventLogging\Common\MetadataSanitizer;
 use Maatify\EventLogging\Common\TextLimiter;
 use Maatify\EventLogging\DiagnosticsTelemetry\Command\RecordDiagnosticsTelemetryCommand;
@@ -118,7 +119,7 @@ class DiagnosticsTelemetryRecorder
 
             if ($metadata !== null) {
                 try {
-                    $json = json_encode($metadata, JSON_THROW_ON_ERROR);
+                    $json = MetadataEncoder::encode($metadata);
                     if (!$this->policy->validateMetadataSize($json)) {
                         $this->reporter->warning('Telemetry metadata exceeded limit. Dropping metadata.', [
                             'event_key' => $eventKey,

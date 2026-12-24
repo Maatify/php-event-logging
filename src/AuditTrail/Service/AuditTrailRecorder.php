@@ -10,6 +10,7 @@ use Maatify\EventLogging\AuditTrail\DTO\AuditTrailRecordDTO;
 use Maatify\EventLogging\AuditTrail\Enum\AuditTrailActorTypeEnum;
 use Maatify\EventLogging\AuditTrail\Repository\AuditTrailWriterInterface;
 use Maatify\EventLogging\Common\FailOpenReporter;
+use Maatify\EventLogging\Common\MetadataEncoder;
 use Maatify\EventLogging\Common\MetadataSanitizer;
 use Maatify\EventLogging\Common\TextLimiter;
 use Maatify\EventLogging\Common\UrlSanitizer;
@@ -114,7 +115,7 @@ class AuditTrailRecorder
 
             if ($metadata !== null) {
                 try {
-                    $json = json_encode($metadata, JSON_THROW_ON_ERROR);
+                    $json = MetadataEncoder::encode($metadata);
                     if (!$this->policy->validateMetadataSize($json)) {
                         $this->reporter->warning('AuditTrail metadata exceeded limit. Dropping metadata.', [
                             'event_key' => $command->eventKey,

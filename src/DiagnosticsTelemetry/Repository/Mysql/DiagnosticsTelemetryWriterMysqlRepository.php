@@ -63,7 +63,7 @@ final class DiagnosticsTelemetryWriterMysqlRepository implements DiagnosticsTele
         );
 
         try {
-            $metadataJson = $dto->metadata ? json_encode($dto->metadata, JSON_THROW_ON_ERROR) : null;
+            $metadataJson = $dto->metadata ? json_encode($dto->metadata, JSON_THROW_ON_ERROR) : '{}';
 
             StatementExecutor::execute($this->pdo, $sql, [
                 ':event_id' => $dto->eventId,

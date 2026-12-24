@@ -8,6 +8,7 @@ use BackedEnum;
 use DateTimeImmutable;
 use JsonException;
 use Maatify\EventLogging\Common\FailOpenReporter;
+use Maatify\EventLogging\Common\MetadataEncoder;
 use Maatify\EventLogging\Common\MetadataSanitizer;
 use Maatify\EventLogging\Common\TextLimiter;
 use Maatify\EventLogging\DeliveryOperations\Command\RecordDeliveryOperationCommand;
@@ -138,7 +139,7 @@ class DeliveryOperationsRecorder
 
             if ($metadata !== null) {
                 try {
-                    $json = json_encode($metadata, JSON_THROW_ON_ERROR);
+                    $json = MetadataEncoder::encode($metadata);
                     if (!$this->policy->validateMetadataSize($json)) {
                         $this->reporter->warning('DeliveryOperations metadata too large', ['size' => strlen($json)]);
                         $metadata = ['error' => 'Metadata dropped: too large'];

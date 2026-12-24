@@ -171,7 +171,7 @@ If you log a URL yourself, such as in metadata, pass it through `UrlSanitizer::s
 
 ### Notice lost events
 
-Pass a PSR-3 logger when you create the provider or the recorder. It receives an error for each event that was not stored, and a warning when metadata was replaced or a value was not supported. Without a logger, you cannot tell that an event was lost.
+Pass a PSR-3 logger when you create the provider or the recorder. It receives an error for each event that was not stored, and a warning when metadata was replaced, a SecuritySignals severity was not supported or a DiagnosticsTelemetry duration was negative. Without a logger, you cannot tell that an event was lost.
 
 ## Read pages
 

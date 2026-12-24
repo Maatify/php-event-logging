@@ -363,4 +363,10 @@ final class DeliveryOperationsAdminQueryRequestDTOTest extends TestCase
             '0',
         ];
     }
+
+    public function testItRejectsAMetadataPathThatEndsWithANewline(): void
+    {
+        $this->expectException(DeliveryOperationsAdminQueryInvalidArgumentException::class);
+        new DeliveryOperationsAdminQueryRequestDTO(metadataFilters: ["$.a\n" => 1]);
+    }
 }

@@ -6,6 +6,7 @@ namespace Maatify\EventLogging\SecuritySignals\Service;
 
 use JsonException;
 use Maatify\EventLogging\Common\FailOpenReporter;
+use Maatify\EventLogging\Common\MetadataEncoder;
 use Maatify\EventLogging\Common\MetadataSanitizer;
 use Maatify\EventLogging\Common\TextLimiter;
 use Maatify\EventLogging\SecuritySignals\Command\RecordSecuritySignalCommand;
@@ -115,7 +116,7 @@ class SecuritySignalsRecorder
 
             if ($metadata !== null) {
                 try {
-                    $json = json_encode($metadata, JSON_THROW_ON_ERROR);
+                    $json = MetadataEncoder::encode($metadata);
                     if (!$this->policy->validateMetadataSize($json)) {
                         $this->reporter->warning('SecuritySignals metadata exceeded limit. Dropping metadata.', [
                             'signal_type' => $safeSignalType,

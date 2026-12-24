@@ -10,6 +10,7 @@ use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceRecordDTO;
 use Maatify\EventLogging\BehaviorTrace\Enum\BehaviorTraceActorTypeInterface;
 use Maatify\EventLogging\BehaviorTrace\Repository\BehaviorTraceWriterInterface;
 use Maatify\EventLogging\Common\FailOpenReporter;
+use Maatify\EventLogging\Common\MetadataEncoder;
 use Maatify\EventLogging\Common\MetadataSanitizer;
 use Maatify\EventLogging\Common\TextLimiter;
 use Maatify\SharedCommon\Contracts\ClockInterface;
@@ -106,7 +107,7 @@ class BehaviorTraceRecorder
 
             if ($metadata !== null) {
                 try {
-                    $json = json_encode($metadata, JSON_THROW_ON_ERROR);
+                    $json = MetadataEncoder::encode($metadata);
                     if (!$this->policy->validateMetadataSize($json)) {
                         $this->reporter->warning('Behavior trace metadata exceeded limit. Dropping metadata.', [
                             'action' => $action,

@@ -50,4 +50,14 @@ class AuthoritativeAuditDefaultPolicyTest extends TestCase
         $this->assertFalse($this->policy->validatePayload(['api_token' => 'abc']));
         $this->assertFalse($this->policy->validatePayload(['nested' => ['password' => '123']]));
     }
+
+    public function testValidatePayloadHandlesAnArrayThatContainsItself(): void
+    {
+        $payload = ['role' => 'editor'];
+        $payload['self'] = &$payload;
+        $this->assertTrue($this->policy->validatePayload($payload));
+
+        $payload['nested'] = ['token' => 'real'];
+        $this->assertFalse($this->policy->validatePayload($payload));
+    }
 }

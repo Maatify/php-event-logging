@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\Tests\Unit\Recorder;
 
 use DateTimeImmutable;
+use JsonSerializable;
 use Maatify\EventLogging\AuditTrail\Repository\AuditTrailWriterInterface;
 use Maatify\EventLogging\AuditTrail\Criteria\AuditTrailQueryDTO;
 use Maatify\EventLogging\AuditTrail\DTO\AuditTrailRecordDTO;
@@ -13,9 +14,12 @@ use Maatify\EventLogging\AuthoritativeAudit\Repository\AuthoritativeAuditOutboxW
 use Maatify\EventLogging\AuthoritativeAudit\DTO\AuthoritativeAuditOutboxWriteDTO;
 use Maatify\EventLogging\AuthoritativeAudit\Criteria\AuthoritativeAuditQueryDTO;
 use Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditInvalidArgumentException;
+use Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditStorageException;
+use Maatify\EventLogging\AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditOutboxWriterMysqlRepository;
 use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditRecorder;
 use Maatify\EventLogging\BehaviorTrace\Repository\BehaviorTraceWriterInterface;
 use Maatify\EventLogging\BehaviorTrace\Criteria\BehaviorTraceQueryDTO;
+use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceRecordDTO;
 use Maatify\EventLogging\BehaviorTrace\Enum\BehaviorTraceActorTypeInterface;
 use Maatify\EventLogging\BehaviorTrace\Service\BehaviorTraceRecorder;
 use Maatify\EventLogging\BehaviorTrace\Service\BehaviorTraceDefaultPolicy;
@@ -35,6 +39,7 @@ use Maatify\EventLogging\SecuritySignals\Repository\SecuritySignalsWriterInterfa
 use Maatify\EventLogging\SecuritySignals\DTO\SecuritySignalRecordDTO;
 use Maatify\EventLogging\SecuritySignals\Criteria\SecuritySignalsQueryDTO;
 use Maatify\EventLogging\SecuritySignals\Service\SecuritySignalsRecorder;
+use Maatify\EventLogging\Tests\Support\FakePdo;
 use Maatify\EventLogging\Tests\Support\FixedClock;
 use Maatify\EventLogging\Tests\Support\SpyLogger;
 use Maatify\EventLogging\Tests\Support\ThrowingLogger;
@@ -71,6 +76,57 @@ final class RecorderInputHandlingTest extends TestCase
         $delivery = $this->createMock(DeliveryOperationsWriterInterface::class);
         $delivery->expects($this->once())->method('write');
         (new DeliveryOperationsRecorder($delivery, $clock, $logger))->record('email', 'send', 'sent', metadata: $tooLarge);
+    }
+
+    public function testMetadataThatThrowsWhileItIsEncodedDoesNotDropTheEvent(): void
+    {
+        $metadata = ['value' => new class implements JsonSerializable {
+            public function jsonSerialize(): never
+            {
+                throw new RuntimeException('Not serializable');
+            }
+        }];
+        $clock = new FixedClock();
+        $logger = new SpyLogger();
+        $stored = [];
+        $store = static function (AuditTrailRecordDTO|SecuritySignalRecordDTO|BehaviorTraceRecordDTO|DiagnosticsTelemetryRecordDTO|DeliveryOperationRecordDTO $record) use (&$stored): void {
+            $stored[] = $record->metadata;
+        };
+
+        $audit = $this->createMock(AuditTrailWriterInterface::class);
+        $audit->expects($this->once())->method('write')->willReturnCallback($store);
+        (new AuditTrailRecorder($audit, $clock, $logger))->record('view', 'USER', 1, 'doc', 1, metadata: $metadata);
+
+        $signals = $this->createMock(SecuritySignalsWriterInterface::class);
+        $signals->expects($this->once())->method('write')->willReturnCallback($store);
+        (new SecuritySignalsRecorder($signals, $clock, $logger))->record('login', 'INFO', 'USER', 1, metadata: $metadata);
+
+        $behavior = $this->createMock(BehaviorTraceWriterInterface::class);
+        $behavior->expects($this->once())->method('write')->willReturnCallback($store);
+        (new BehaviorTraceRecorder($behavior, $clock, $logger))->record('update', 'USER', metadata: $metadata);
+
+        $telemetry = $this->createMock(DiagnosticsTelemetryWriterInterface::class);
+        $telemetry->expects($this->once())->method('write')->willReturnCallback($store);
+        (new DiagnosticsTelemetryRecorder($telemetry, $clock, $logger))->record('boot', 'INFO', 'USER', metadata: $metadata);
+
+        $delivery = $this->createMock(DeliveryOperationsWriterInterface::class);
+        $delivery->expects($this->once())->method('write')->willReturnCallback($store);
+        (new DeliveryOperationsRecorder($delivery, $clock, $logger))->record('email', 'send', 'sent', metadata: $metadata);
+
+        $this->assertSame([
+            ['error' => 'Metadata dropped due to encoding error'],
+            ['error' => 'Metadata dropped due to encoding error'],
+            ['error' => 'Metadata dropped due to encoding error'],
+            ['error' => 'Metadata dropped due to encoding error'],
+            ['error' => 'Metadata dropped: encoding error'],
+        ], $stored);
+        $this->assertSame([
+            ['level' => 'warning', 'message' => 'AuditTrail metadata JSON encoding failed.', 'context' => ['event_key' => 'view', 'error' => 'Not serializable']],
+            ['level' => 'warning', 'message' => 'SecuritySignals metadata JSON encoding failed.', 'context' => ['signal_type' => 'login', 'error' => 'Not serializable']],
+            ['level' => 'warning', 'message' => 'Behavior trace metadata JSON encoding failed.', 'context' => ['action' => 'update', 'error' => 'Not serializable']],
+            ['level' => 'warning', 'message' => 'Telemetry metadata JSON encoding failed.', 'context' => ['event_key' => 'boot', 'error' => 'Not serializable']],
+            ['level' => 'warning', 'message' => 'DeliveryOperations metadata encoding failed', 'context' => ['error' => 'Not serializable']],
+        ], $logger->logs);
     }
 
     public function testAFailingBehaviorTraceActorTypeIsReportedWithoutWriting(): void
@@ -230,6 +286,37 @@ final class RecorderInputHandlingTest extends TestCase
         ));
 
         (new AuthoritativeAuditRecorder($writer, new FixedClock()))->record('update', 'doc', 1, 'high', 'host_role', 1, [], 'corr');
+    }
+
+    public function testAuthoritativeAuditPassesOnWhatAnObjectInThePayloadThrows(): void
+    {
+        $failure = new RuntimeException('Not serializable');
+        $payload = ['value' => new class ($failure) implements JsonSerializable {
+            public function __construct(private readonly RuntimeException $failure) {}
+
+            public function jsonSerialize(): never
+            {
+                throw $this->failure;
+            }
+        }];
+
+        try {
+            (new AuthoritativeAuditRecorder(new AuthoritativeAuditOutboxWriterMysqlRepository(new FakePdo()), new FixedClock()))
+                ->record('update', 'doc', 1, 'LOW', 'USER', 1, $payload, 'corr');
+            $this->fail('Expected the failure of the payload.');
+        } catch (RuntimeException $exception) {
+            $this->assertSame($failure, $exception);
+        }
+    }
+
+    public function testAuthoritativeAuditRejectsAPayloadThatContainsItself(): void
+    {
+        $payload = ['role' => 'editor'];
+        $payload['self'] = &$payload;
+
+        $this->expectException(AuthoritativeAuditStorageException::class);
+        (new AuthoritativeAuditRecorder(new AuthoritativeAuditOutboxWriterMysqlRepository(new FakePdo()), new FixedClock()))
+            ->record('update', 'doc', 1, 'LOW', 'USER', 1, $payload, 'corr');
     }
 
     /** @param class-string $queryClass */

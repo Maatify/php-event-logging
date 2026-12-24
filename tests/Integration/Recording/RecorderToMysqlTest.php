@@ -157,6 +157,43 @@ final class RecorderToMysqlTest extends MysqlIntegrationTestCase
         $this->assertSame(0, $repository->paginate(new DeliveryOperationsAdminQueryRequestDTO(metadataFilters: ['$.2fa.1st' => 'app']))->filtered);
     }
 
+    public function testDeliveryMetadataFilterValuesCompareExactly(): void
+    {
+        $pdo = $this->connection();
+        (new DeliveryOperationsRecorder(new DeliveryOperationsWriterMysqlRepository($pdo), new FixedClock()))
+            ->record('email', 'send', 'sent', metadata: ['plan' => 'Gold']);
+        $repository = new DeliveryOperationsAdminQueryMysqlRepository($pdo);
+
+        $this->assertSame(1, $repository->paginate(new DeliveryOperationsAdminQueryRequestDTO(metadataFilters: ['$.plan' => 'Gold']))->filtered);
+        foreach (['gold', 'Góld', 'Gold '] as $value) {
+            $this->assertSame(0, $repository->paginate(new DeliveryOperationsAdminQueryRequestDTO(metadataFilters: ['$.plan' => $value]))->filtered, $value);
+        }
+    }
+
+    public function testMissingAndEmptyMetadataAreReturnedAsAnEmptyArray(): void
+    {
+        $pdo = $this->connection();
+        $clock = $this->clock();
+        foreach ([null, []] as $metadata) {
+            (new AuditTrailRecorder(new AuditTrailWriterMysqlRepository($pdo), $clock))->record('view', 'USER', 1, 'doc', 1, metadata: $metadata);
+            (new SecuritySignalsRecorder(new SecuritySignalsWriterMysqlRepository($pdo), $clock))->record('login', 'INFO', 'USER', 1, metadata: $metadata);
+            (new BehaviorTraceRecorder(new BehaviorTraceWriterMysqlRepository($pdo), $clock))->record('update', 'USER', metadata: $metadata);
+            (new DiagnosticsTelemetryRecorder(new DiagnosticsTelemetryWriterMysqlRepository($pdo), $clock))->record('boot', 'INFO', 'USER', metadata: $metadata);
+            (new DeliveryOperationsRecorder(new DeliveryOperationsWriterMysqlRepository($pdo), $clock))->record('email', 'send', 'sent', metadata: $metadata);
+        }
+
+        $stored = [
+            'AuditTrail' => (new AuditTrailQueryMysqlRepository($pdo))->find(new AuditTrailQueryDTO()),
+            'SecuritySignals' => (new SecuritySignalsQueryMysqlRepository($pdo))->find(new SecuritySignalsQueryDTO()),
+            'BehaviorTrace' => (new BehaviorTraceQueryMysqlRepository($pdo))->find(new BehaviorTraceQueryDTO()),
+            'DiagnosticsTelemetry' => (new DiagnosticsTelemetryQueryMysqlRepository($pdo))->find(new DiagnosticsTelemetryQueryDTO()),
+            'DeliveryOperations' => (new DeliveryOperationsQueryMysqlRepository($pdo))->find(new DeliveryOperationsQueryDTO()),
+        ];
+        foreach ($stored as $domain => $events) {
+            $this->assertSame([[], []], array_column($events, 'metadata'), $domain);
+        }
+    }
+
     private function recordAll(PDO $pdo, ?SpyLogger $logger, string $text = 'text'): void
     {
         $this->recordAuthoritative($pdo);

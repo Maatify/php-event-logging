@@ -57,7 +57,7 @@ class DiagnosticsTelemetryWriterMysqlRepositoryTest extends TestCase
         $this->assertEquals('2024-01-01 12:00:00.000000', $params[':occurred_at']);
     }
 
-    public function testWriteWithEmptyMetadataSetsNull(): void
+    public function testWriteWithEmptyMetadataStoresAnEmptyObject(): void
     {
         $pdo = new FakePdo();
         $repository = new DiagnosticsTelemetryWriterMysqlRepository($pdo);
@@ -82,7 +82,7 @@ class DiagnosticsTelemetryWriterMysqlRepositoryTest extends TestCase
 
         $this->assertNotNull($pdo->lastStatement);
         $params = $pdo->lastStatement->executedParams;
-        $this->assertNull($params[':metadata']);
+        $this->assertSame('{}', $params[':metadata']);
     }
 
     public function testWriteThrowsStorageExceptionOnPdoFailure(): void
