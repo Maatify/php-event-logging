@@ -18,7 +18,9 @@ Log table → cursor reads and Admin Query
 ```
 
 - When the two tables differ, the outbox is right. Losing the log loses no audit evidence.
-- The package reads only the log. Without a worker, its read methods return no events.
+- Outbox rows are immutable: once written, an event is never changed.
+- Outbox rows are not deleted by default. That is a separate retention rule, which [Deferred scope](DEFERRED_SCOPE.md#retention) owns.
+- The package reads only the log. Without a running worker, new events do not appear there, and the rows that it already holds stay readable.
 
 ## Why it fails closed
 
@@ -33,6 +35,6 @@ A worker is [deferred scope](DEFERRED_SCOPE.md) for this package. Whoever writes
 - **Idempotent.** Copying the same event twice must leave one row. `event_id` is unique in both tables and links them.
 - **Bounded retries.** Retry with exponential backoff. After a configurable number of attempts, 10 by default, set the event aside for manual handling.
 - **Visible.** Raise an alert when the oldest event that is not copied exceeds a limit, for example 5 minutes, and whenever an event is set aside.
-- **Outbox unchanged.** Keep attempts and errors outside the outbox. Its rows are never updated or deleted by default.
+- **Outbox unchanged.** The worker must not update or delete outbox rows. It keeps attempts and errors elsewhere.
 
 The log may be in another database, such as an audit warehouse. The package then needs a connection to that database for reading.

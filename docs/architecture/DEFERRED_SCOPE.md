@@ -12,7 +12,7 @@ The package does not copy AuthoritativeAudit events from the outbox to the log. 
 
 ## Archiving
 
-The package does not archive or delete events, and it works correctly without either. The only model that a later version may use is a move from MySQL to MySQL:
+The package does not archive or delete events, and it works correctly without either. The only model that a later version may use is a move from MySQL to MySQL. It must be enabled explicitly, its trigger must be documented, and losing an archive must not affect the authoritative record.
 
 **Tables**
 
@@ -38,7 +38,7 @@ Archiving to MongoDB is rejected. Partitioning is not part of this design.
 
 ## Retention
 
-The host decides how long events are kept. The retention period must be adjustable without a schema change. These are starting points, not rules:
+The host decides how long events are kept, and applies that policy to the five fail-open domains. The retention period must be adjustable without a schema change. These are starting points, not rules:
 
 | Domain | Days | Reason |
 |---|---|---|
@@ -53,7 +53,12 @@ When a person asks for erasure, prefer to anonymize events in the five fail-open
 
 ## Delivery retries
 
-DeliveryOperations records attempts and does not perform them. A host that retries deliveries should set a limit, for example five attempts after 1, 5, 15, 60 and 360 minutes, and then record the final state `FAILED_PERMANENT`, so that these events can be found.
+DeliveryOperations records attempts and does not perform them. The package has no retry worker. Whoever operates retries, normally the host, must meet these requirements:
+
+- **Bounded.** Retries must have a limit. The baseline is five attempts.
+- **Exponential backoff.** The wait must grow after each attempt, for example 1 minute, 5 minutes, 15 minutes, 1 hour and 6 hours. The times are an example, but the backoff is not.
+- **A final state.** After the last attempt, a terminal failure must be recorded. The package has the status `FAILED_PERMANENT` for this.
+- **Discoverable.** Terminal failures must be findable by a query or in the host's interface.
 
 ## Separate packages
 

@@ -49,7 +49,11 @@ It is the only domain whose record is authoritative, and the only one that fails
 
 **Do not use it for:** successful changes of security settings, which belong to AuthoritativeAudit.
 
-A signal is an observation. The host must not make a decision depend on whether the signal was stored. Severity expresses risk, not authority:
+A signal is an observation. It must not block an action, and the host must not make a decision depend on whether it was stored.
+
+Signals must not be transactional. The host must record them outside the transaction of its business work, because a rollback would remove the signal as well. The package does not enforce this: the writer uses the connection it was given, together with any transaction that is open on it.
+
+Every signal has a severity. It expresses risk, not authority:
 
 | Severity | Meaning |
 |---|---|
@@ -72,7 +76,9 @@ A signal is an observation. The host must not make a decision depend on whether 
 
 **Use it for:** durations, slow queries, cache results, counters and summaries of errors.
 
-**Do not use it for:** business events, or tracking who accessed data.
+**Do not use it for:** business events, changes of security settings, or tracking who accessed data.
+
+These events must not contain personal data in names, metadata or error summaries. Where a person matters to the diagnosis, use an ID or a hash. The package does not detect personal data, so the host must keep to this rule.
 
 ### DeliveryOperations
 
@@ -81,6 +87,8 @@ A signal is an observation. The host must not make a decision depend on whether 
 **Use it for:** each state that asynchronous work reaches, with the attempt number and the provider's message ID or error code.
 
 **Do not use it for:** the business change that started the work.
+
+Provider information must be safe to store: message IDs and cleaned error codes or messages, never a raw response.
 
 ## Names
 

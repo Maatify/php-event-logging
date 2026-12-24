@@ -5,6 +5,7 @@ This document owns the design rules for storage. The [schema index](../../schema
 ## Database
 
 - MySQL is the only supported storage, in production and in tests. SQLite, MongoDB, Redis and writing to two databases at once are not supported.
+- **The minimum MySQL version is not decided.** The tests run on MySQL 8.0.46. Earlier documents named MySQL 5.7 and later, but no test proves that, and nothing shows that the support was withdrawn. This is a pending decision, to be settled before the first release in Phase D of the [release closure sequence](../blueprints/PRE_RC_RELEASE_CLOSURE_SEQUENCE.md).
 - The host creates and configures the `PDO` connection. The package never opens a connection or changes the database structure.
 
 ## Tables
