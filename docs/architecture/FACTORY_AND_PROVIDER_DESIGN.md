@@ -25,10 +25,10 @@ Each factory will typically require:
 Example Factory signature (conceptual - showing fail-open vs fail-closed):
 
 ```php
-namespace Maatify\EventLogging\Factory;
+namespace Maatify\EventLogging\{Domain}\Factory;
 
-use Maatify\EventLogging\AuthoritativeAudit\Recorder\AuthoritativeAuditRecorder;
-use Maatify\EventLogging\AuditTrail\Recorder\AuditTrailRecorder;
+use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditRecorder;
+use Maatify\EventLogging\AuditTrail\Service\AuditTrailRecorder;
 // ... imports
 
 final class AuthoritativeAuditFactory
@@ -86,9 +86,9 @@ capabilities, an `EventLoggingProvider` is provided.
 Example Provider signature (conceptual):
 
 ```php
-namespace Maatify\EventLogging\Provider;
+namespace Maatify\EventLogging\Facade;
 
-use Maatify\EventLogging\AuthoritativeAudit\Recorder\AuthoritativeAuditRecorder;
+use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditRecorder;
 // ... imports
 
 final class EventLoggingProvider
@@ -134,7 +134,7 @@ final class EventLoggingProviderFactory
 
 ### Optional DI binding helper
 
-`Maatify\EventLogging\Bootstrap\EventLoggingBindings` provides a pure-PHP `definitions()` map for hosts that want container wiring shortcuts. The helper is optional and does not require PHP-DI, Laravel, Slim, Symfony, or any host namespace. Containers that can consume callable definitions may use it; other hosts can continue wiring the factories manually.
+`Maatify\EventLogging\Adapter\EventLoggingBindings` provides a pure-PHP `definitions()` map for hosts that want container wiring shortcuts. The helper is optional and does not require PHP-DI, Laravel, Slim, Symfony, or any host namespace. Containers that can consume callable definitions may use it; other hosts can continue wiring the factories manually.
 
 The helper binds `EventLoggingProvider`, typed domain recorders, and all six primitive domain query
 interfaces using host-provided `PDO` and `ClockInterface` services. The six Admin Query

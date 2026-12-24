@@ -29,8 +29,8 @@ Wiring a domain typically involves constructing an infrastructure repository (th
 ### Example: Wiring the Audit Trail Domain
 
 ```php
-use Maatify\EventLogging\AuditTrail\Infrastructure\Mysql\AuditTrailLoggerMysqlRepository;
-use Maatify\EventLogging\AuditTrail\Recorder\AuditTrailRecorder;
+use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailLoggerMysqlRepository;
+use Maatify\EventLogging\AuditTrail\Service\AuditTrailRecorder;
 use Maatify\SharedCommon\Infrastructure\SystemClock;
 
 // 1. Host provides dependencies
@@ -55,9 +55,9 @@ $auditTrailRecorder = new AuditTrailRecorder(
 Some domains use policies to determine specific behavior, which you can customize when manually wiring. For instance, the `AuthoritativeAudit` domain uses a Policy to normalize actor types and validate payload safety. A custom implementation must preserve the complete recursive payload-safety contract; checking only one field such as `credit_card` is not sufficient.
 
 ```php
-use Maatify\EventLogging\AuthoritativeAudit\Infrastructure\Mysql\AuthoritativeAuditOutboxWriterMysqlRepository;
-use Maatify\EventLogging\AuthoritativeAudit\Recorder\AuthoritativeAuditRecorder;
-use Maatify\EventLogging\AuthoritativeAudit\Contract\AuthoritativeAuditPolicyInterface;
+use Maatify\EventLogging\AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditOutboxWriterMysqlRepository;
+use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditRecorder;
+use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditPolicyInterface;
 use Maatify\EventLogging\AuthoritativeAudit\Enum\AuthoritativeAuditActorTypeInterface;
 use Maatify\SharedCommon\Infrastructure\SystemClock;
 

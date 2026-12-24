@@ -5,8 +5,8 @@ declare(strict_types=1);
 require_once __DIR__ . '/00-bootstrap.php';
 example_requires_pdo($pdo);
 
-use Maatify\EventLogging\AuditTrail\DTO\AuditTrailAdminQueryRequestDTO;
-use Maatify\EventLogging\AuditTrail\Infrastructure\Mysql\AuditTrailAdminQueryMysqlRepository;
+use Maatify\EventLogging\AuditTrail\Criteria\AuditTrailAdminQueryRequestDTO;
+use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailAdminQueryMysqlRepository;
 
 /**
  * 09 - AuditTrail Admin Query

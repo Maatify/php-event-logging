@@ -71,14 +71,20 @@ blueprint does not require files that are not present in the package.
 
 ```text
 ModuleName/
-├── Contract/          # Domain writer, reader, and policy contracts
-├── DTO/               # Domain write, query, page, and view transfer types where applicable
-├── Database/          # Domain-owned SQL schema role
+├── Command/           # Recording input
+├── Criteria/          # Query and cursor input
+├── DTO/               # Write, view and page-result data
 ├── Enum/              # Domain enum types where applicable
-├── Exception/         # Domain-specific exception role
-├── Infrastructure/    # MySQL storage adapter role
-└── Recorder/          # Public recording entry point and policy boundary
+├── Exception/         # Domain-specific exceptions
+├── Factory/           # Domain construction helper
+├── Repository/        # Writer and reader interfaces
+│   └── Mysql/         # MySQL implementations
+└── Service/           # Recorder and policy
 ```
+
+Internal query builders and row mappers live in `Builder/` and `Mapper/`. SQL schema files live in the
+package-root `schema/` directory. [EL-DEC-002](../../decisions/EL-DEC-002-MULTI-CAPABILITY-SOURCE-TOPOLOGY.md)
+records the layout.
 
 The root Package Reference is not duplicated inside each domain module. The package uses the
 current namespace `Maatify\EventLogging\<Domain>` for its domain-owned contracts and types.
@@ -86,8 +92,8 @@ The package-level [`TESTING_STRATEGY.md`](../../../TESTING_STRATEGY.md) governs 
 domains; a per-domain testing-strategy file is not a required module role.
 
 ### Rationale
-- **Recorder/**: Isolates the "Application-Facing" logic (validation, safety) from the "Storage-Facing" logic.
-- **Infrastructure/**: Keeps external dependencies (PDO and MySQL) isolated from the Domain logic.
+- **Service/**: Isolates the "Application-Facing" logic (validation, safety) from the "Storage-Facing" logic.
+- **Repository/**: Keeps external dependencies (PDO and MySQL) isolated from the Domain logic.
 - **DTO/**: Enforces structural contracts across boundaries.
 
 ---

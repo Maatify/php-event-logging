@@ -2,7 +2,7 @@
 
 > **Identity and release-state note:** References below to the legacy `v1.0.0` baseline, first release, or post-v1 work refer to the inherited compatibility/runtime baseline of `maatify/event-logging` `v1.0.0`. They do not claim a published Stable release for `maatify/php-event-logging`.
 >
-> **Current compatibility rule:** [EL-DEC-001](../decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md) governs. Statements below that freeze or protect the legacy `v1.0.0` surface were requirements of this completed implementation. They do not restrict later changes made under that decision.
+> **Current compatibility rule:** [EL-DEC-001](../decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md) governs. Statements below that freeze or protect the legacy `v1.0.0` surface were requirements of this completed implementation. They do not restrict later changes made under that decision. Source paths and namespaces below predate [EL-DEC-002](../decisions/EL-DEC-002-MULTI-CAPABILITY-SOURCE-TOPOLOGY.md); the Package Reference §3 has the current ones.
 
 ## 1. Current Contract and Evidence
 

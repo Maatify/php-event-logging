@@ -75,9 +75,9 @@ This file should be used to initialize the database table.
 ## Usage
 
 ```php
-use Maatify\EventLogging\BehaviorTrace\Recorder\BehaviorTraceRecorder;
+use Maatify\EventLogging\BehaviorTrace\Service\BehaviorTraceRecorder;
 use Maatify\EventLogging\BehaviorTrace\Enum\BehaviorTraceActorTypeEnum;
-use Maatify\EventLogging\BehaviorTrace\Infrastructure\Mysql\BehaviorTraceWriterMysqlRepository;
+use Maatify\EventLogging\BehaviorTrace\Repository\Mysql\BehaviorTraceWriterMysqlRepository;
 use Maatify\SharedCommon\Infrastructure\SystemClock;
 
 // Dependencies (usually injected; $pdo and $psrLogger are host-provided, and the logger is optional)
@@ -121,8 +121,8 @@ The module is designed to support future archiving via the `BehaviorTraceQueryIn
 BehaviorTrace exposes a separate Admin Query API for host-owned administrative screens that need deterministic offset pagination:
 
 ```php
-use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceAdminQueryRequestDTO;
-use Maatify\EventLogging\BehaviorTrace\Infrastructure\Mysql\BehaviorTraceAdminQueryMysqlRepository;
+use Maatify\EventLogging\BehaviorTrace\Criteria\BehaviorTraceAdminQueryRequestDTO;
+use Maatify\EventLogging\BehaviorTrace\Repository\Mysql\BehaviorTraceAdminQueryMysqlRepository;
 
 // $pdo is a host-provided PDO instance.
 $query = new BehaviorTraceAdminQueryMysqlRepository($pdo);

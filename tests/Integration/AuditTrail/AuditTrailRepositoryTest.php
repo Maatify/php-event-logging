@@ -6,10 +6,10 @@ namespace Maatify\EventLogging\Tests\Integration\AuditTrail;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use Maatify\EventLogging\AuditTrail\DTO\AuditTrailQueryDTO;
+use Maatify\EventLogging\AuditTrail\Criteria\AuditTrailQueryDTO;
 use Maatify\EventLogging\AuditTrail\DTO\AuditTrailRecordDTO;
-use Maatify\EventLogging\AuditTrail\Infrastructure\Mysql\AuditTrailLoggerMysqlRepository;
-use Maatify\EventLogging\AuditTrail\Infrastructure\Mysql\AuditTrailQueryMysqlRepository;
+use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailLoggerMysqlRepository;
+use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailQueryMysqlRepository;
 use Maatify\EventLogging\Tests\Integration\Support\MysqlIntegrationTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 

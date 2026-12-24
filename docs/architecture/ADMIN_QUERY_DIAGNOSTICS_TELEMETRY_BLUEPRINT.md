@@ -3,7 +3,7 @@
 
 **Status:** Owner Approved / Runtime Implemented / Complete
 
-> **Current compatibility rule:** [EL-DEC-001](../decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md) governs. Statements below that freeze or protect the legacy `v1.0.0` surface were requirements of this completed implementation. They do not restrict later changes made under that decision.
+> **Current compatibility rule:** [EL-DEC-001](../decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md) governs. Statements below that freeze or protect the legacy `v1.0.0` surface were requirements of this completed implementation. They do not restrict later changes made under that decision. Source paths and namespaces below predate [EL-DEC-002](../decisions/EL-DEC-002-MULTI-CAPABILITY-SOURCE-TOPOLOGY.md); the Package Reference §3 has the current ones.
 
 ## Approval Record
 

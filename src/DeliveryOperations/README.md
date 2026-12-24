@@ -68,11 +68,11 @@ This file should be used to initialize the database table.
 ## Usage
 
 ```php
-use Maatify\EventLogging\DeliveryOperations\Recorder\DeliveryOperationsRecorder;
+use Maatify\EventLogging\DeliveryOperations\Service\DeliveryOperationsRecorder;
 use Maatify\EventLogging\DeliveryOperations\Enum\DeliveryChannelEnum;
 use Maatify\EventLogging\DeliveryOperations\Enum\DeliveryStatusEnum;
 use Maatify\EventLogging\DeliveryOperations\Enum\DeliveryOperationTypeEnum;
-use Maatify\EventLogging\DeliveryOperations\Infrastructure\Mysql\DeliveryOperationsLoggerMysqlRepository;
+use Maatify\EventLogging\DeliveryOperations\Repository\Mysql\DeliveryOperationsLoggerMysqlRepository;
 use Maatify\SharedCommon\Infrastructure\SystemClock;
 
 // Dependencies (usually injected; $pdo and $psrLogger are host-provided, and the logger is optional)

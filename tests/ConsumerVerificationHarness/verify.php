@@ -5,13 +5,13 @@ declare(strict_types=1);
 require __DIR__ . '/vendor/autoload.php';
 
 use Maatify\EventLogging\DeliveryOperations\Command\RecordDeliveryOperationCommand;
-use Maatify\EventLogging\DeliveryOperations\DTO\DeliveryOperationsQueryDTO;
+use Maatify\EventLogging\DeliveryOperations\Criteria\DeliveryOperationsQueryDTO;
 use Maatify\EventLogging\DeliveryOperations\DTO\DeliveryOperationsViewDTO;
 use Maatify\EventLogging\DeliveryOperations\Enum\DeliveryChannelEnum;
 use Maatify\EventLogging\DeliveryOperations\Enum\DeliveryOperationTypeEnum;
 use Maatify\EventLogging\DeliveryOperations\Enum\DeliveryStatusEnum;
-use Maatify\EventLogging\DeliveryOperations\Infrastructure\Mysql\DeliveryOperationsQueryMysqlRepository;
-use Maatify\EventLogging\Factory\DeliveryOperationsFactory;
+use Maatify\EventLogging\DeliveryOperations\Repository\Mysql\DeliveryOperationsQueryMysqlRepository;
+use Maatify\EventLogging\DeliveryOperations\Factory\DeliveryOperationsFactory;
 use Maatify\SharedCommon\Infrastructure\SystemClock;
 
 function requiredEnvironment(string $name): string

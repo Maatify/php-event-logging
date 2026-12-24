@@ -20,16 +20,16 @@
  * The optional PSR-3 LoggerInterface is used ONLY as a fallback for fail-open domains.
  * The `AuthoritativeAudit` domain is fail-closed and will never use the fallback logger.
  *
- * @see \Maatify\EventLogging\Bootstrap\EventLoggingBindings
+ * @see \Maatify\EventLogging\Adapter\EventLoggingBindings
  */
 
 declare(strict_types=1);
 
 require_once __DIR__ . '/../vendor/autoload.php';
 
-use Maatify\EventLogging\AuthoritativeAudit\Recorder\AuthoritativeAuditRecorder;
-use Maatify\EventLogging\BehaviorTrace\Recorder\BehaviorTraceRecorder;
-use Maatify\EventLogging\Bootstrap\EventLoggingBindings;
+use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditRecorder;
+use Maatify\EventLogging\BehaviorTrace\Service\BehaviorTraceRecorder;
+use Maatify\EventLogging\Adapter\EventLoggingBindings;
 use Maatify\SharedCommon\Contracts\ClockInterface;
 use Maatify\SharedCommon\Infrastructure\SystemClock;
 use Psr\Log\LoggerInterface;

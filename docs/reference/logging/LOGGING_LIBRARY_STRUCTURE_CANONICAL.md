@@ -62,59 +62,12 @@ Definitions are canonical in:
 
 ---
 
-## 3) Illustrative Module Layout (Non-Binding)
+## 3) Module Layout
 
-All domain modules live under:
-
-```
-src/
-```
-
-Illustrative future extraction structure only (not required current Runtime):
-
-```
-src/<DomainName>/
-Command/
-Contract/
-DTO/
-Enum/
-Recorder/
-Infrastructure/
-    Mysql/
-Exception/
-
-┌──────────────────────────────────────────────────────────────┐
-│                      src/                            │
-└──────────────────────────────────────────────────────────────┘
-              |
-              v
-┌──────────────────────────────────────────────────────────────┐
-│                 <DomainName> Module                          │
-└──────────────────────────────────────────────────────────────┘
-              |
-              v
-┌────────────┬────────────┬────────────┬────────────┬──────────┐
-│ Contract/  │   DTO/     │   Enum/    │ Recorder/  │ Exception│
-└────────────┴────────────┴────────────┴────────────┴──────────┘
-              |
-              v
-┌──────────────────────────────────────────────────────────────┐
-│                     Infrastructure/                          │
-└──────────────────────────────────────────────────────────────┘
-              |
-              v
-        ┌───────────────┬─────────────────────────────────────┐
-        │    Mysql/     │       Future archive adapter        │
-        │ (current)     │       (not specified/approved)      │
-        └───────────────┴─────────────────────────────────────┘
-
-        |
-        v
-┌───────────────────────────────────────────────────────────┐
-│                    Exception/                             │
-└───────────────────────────────────────────────────────────┘
-
-```
+The current layout is declared in the
+[Package Reference](../../../EVENT_LOGGING_PACKAGE_REFERENCE.md) §3 and recorded by
+[EL-DEC-002](../../decisions/EL-DEC-002-MULTI-CAPABILITY-SOURCE-TOPOLOGY.md). Every module under
+`src/` has the same responsibilities, so an extracted library could keep them unchanged.
 
 Notes:
 
@@ -122,9 +75,6 @@ Notes:
   unsupported.
 * The approved deferred archive direction is MySQL → MySQL Mode B only; it is
   not implemented.
-* The diagram does not require a future archive folder or class name.
-* `Exception/` is a conceptual role for honest contracts; exact current
-  locations follow the Runtime tree.
 
 ---
 
@@ -136,25 +86,6 @@ Notes:
 **Storage:** MySQL only (outbox + materialized audit log).
 
 ```
-src/AuthoritativeAudit/
-    Contract/
-        AuthoritativeAuditOutboxWriterInterface.php
-        AuthoritativeAuditLogReaderInterface.php
-    DTO/
-        AuthoritativeAuditOutboxWriteDTO.php
-        AuthoritativeAuditLogViewDTO.php
-    Enum/
-        AuthoritativeAuditRiskLevelEnum.php
-        AuthoritativeAuditActorTypeEnum.php
-    Recorder/
-        AuthoritativeAuditRecorder.php
-    Infrastructure/
-        Mysql/
-            AuthoritativeAuditOutboxWriterMysqlRepository.php
-            AuthoritativeAuditLogReaderMysqlRepository.php
-    Exception/
-        AuthoritativeAuditStorageException.php
-        
 ┌──────────────────────────────────────────────────────────────┐
 │        Authoritative Audit (Compliance-Grade Flow)           │
 └──────────────────────────────────────────────────────────────┘
@@ -189,28 +120,6 @@ Hard rule:
 **Domain intent:** Data exposure + navigation (views/reads/exports/downloads).
 **Storage:** Current Runtime MySQL only; any future archive remains deferred.
 
-```
-src/AuditTrail/
-    Contract/
-        AuditTrailLoggerInterface.php
-        AuditTrailQueryInterface.php
-    DTO/
-        AuditTrailRecordDTO.php
-        AuditTrailQueryDTO.php
-        AuditTrailViewDTO.php
-    Enum/
-        AuditTrailActorTypeEnum.php
-        AuditTrailEventKeyEnum.php (optional; taxonomy may be string-based if too broad)
-    Recorder/
-        AuditTrailRecorder.php
-    Infrastructure/
-        Mysql/
-            AuditTrailLoggerMysqlRepository.php
-            AuditTrailQueryMysqlRepository.php
-    Exception/
-        AuditTrailStorageException.php
-```
-
 Hard rule:
 
 * Any view/read/export belongs here, never in Operational Activity.
@@ -221,29 +130,6 @@ Hard rule:
 
 **Domain intent:** Auth/authorization anomalies, policy violations, suspicious signals.
 **Storage:** Current Runtime MySQL only; any future archive remains deferred.
-
-```
-src/SecuritySignals/
-    Contract/
-        SecuritySignalsLoggerInterface.php
-        SecuritySignalsQueryInterface.php
-    DTO/
-        SecuritySignalRecordDTO.php
-        SecuritySignalsQueryDTO.php
-        SecuritySignalViewDTO.php
-    Enum/
-        SecuritySignalTypeEnum.php
-        SecuritySignalSeverityEnum.php
-        SecuritySignalActorTypeEnum.php
-    Recorder/
-        SecuritySignalsRecorder.php
-    Infrastructure/
-        Mysql/
-            SecuritySignalsLoggerMysqlRepository.php
-            SecuritySignalsQueryMysqlRepository.php
-    Exception/
-        SecuritySignalsStorageException.php
-```
 
 Hard rule:
 
@@ -260,28 +146,6 @@ Hard rule:
 > **Domain Classification:** Operational Activity  
 > **Authoritative Source:** ../../architecture/logging/LOG_DOMAINS_OVERVIEW.md
 
-```
-src/BehaviorTrace/
-    Contract/
-        BehaviorTraceLoggerInterface.php
-        BehaviorTraceQueryInterface.php
-    DTO/
-        BehaviorTraceRecordDTO.php
-        BehaviorTraceQueryDTO.php
-        BehaviorTraceViewDTO.php
-    Enum/
-        BehaviorTraceActorTypeEnum.php
-        BehaviorTraceActionEnum.php (optional; may be string taxonomy)
-    Recorder/
-        BehaviorTraceRecorder.php
-    Infrastructure/
-        Mysql/
-            BehaviorTraceLoggerMysqlRepository.php
-            BehaviorTraceQueryMysqlRepository.php
-    Exception/
-        BehaviorTraceStorageException.php
-```
-
 Hard rule:
 
 * Reads/views/exports are forbidden here.
@@ -292,27 +156,6 @@ Hard rule:
 
 **Domain intent:** Technical observability (timings, sanitized errors, counters).
 **Storage:** Current Runtime MySQL only; any future archive remains deferred.
-
-```
-src/DiagnosticsTelemetry/
-    Contract/
-        DiagnosticsTelemetryLoggerInterface.php
-        DiagnosticsTelemetryQueryInterface.php
-    DTO/
-        DiagnosticsTelemetryRecordDTO.php
-        DiagnosticsTelemetryQueryDTO.php
-        DiagnosticsTelemetryViewDTO.php
-    Enum/
-        DiagnosticsTelemetrySeverityEnum.php
-    Recorder/
-        DiagnosticsTelemetryRecorder.php
-    Infrastructure/
-        Mysql/
-            DiagnosticsTelemetryLoggerMysqlRepository.php
-            DiagnosticsTelemetryQueryMysqlRepository.php
-    Exception/
-        DiagnosticsTelemetryStorageException.php
-```
 
 Hard rule:
 
@@ -325,30 +168,6 @@ Hard rule:
 
 **Domain intent:** Job/queue/notification/webhook lifecycle + retries + provider results.
 **Storage:** Current Runtime MySQL only; any future archive remains deferred.
-
-```
-src/DeliveryOperations/
-    Contract/
-        DeliveryOperationsLoggerInterface.php
-        DeliveryOperationsQueryInterface.php
-    DTO/
-        DeliveryOperationRecordDTO.php
-        DeliveryOperationsQueryDTO.php
-        DeliveryOperationViewDTO.php
-    Enum/
-        DeliveryChannelEnum.php
-        DeliveryStatusEnum.php
-        DeliveryOperationTypeEnum.php
-        DeliverySeverityEnum.php (optional; if needed)
-    Recorder/
-        DeliveryOperationsRecorder.php
-    Infrastructure/
-        Mysql/
-            DeliveryOperationsLoggerMysqlRepository.php
-            DeliveryOperationsQueryMysqlRepository.php
-    Exception/
-        DeliveryOperationsStorageException.php
-```
 
 Hard rule:
 

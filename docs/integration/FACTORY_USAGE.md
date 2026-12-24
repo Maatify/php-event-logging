@@ -15,7 +15,7 @@ To instantiate the provider or individual factories, the host application must c
 The simplest way to use the library is via the `EventLoggingProviderFactory`. It takes your dependencies and returns an `EventLoggingProvider` that exposes typed accessors for each domain.
 
 ```php
-use Maatify\EventLogging\Provider\EventLoggingProviderFactory;
+use Maatify\EventLogging\Factory\EventLoggingProviderFactory;
 use Maatify\SharedCommon\Infrastructure\SystemClock;
 
 // 1. Host provides a PDO instance
@@ -53,7 +53,7 @@ Each method returns the precise interface for that domain's recorder, enforcing 
 If you do not want to use the unified provider, you can use the individual domain factories located under `Maatify\EventLogging\Factory\`.
 
 ```php
-use Maatify\EventLogging\Factory\AuditTrailFactory;
+use Maatify\EventLogging\AuditTrail\Factory\AuditTrailFactory;
 
 $auditTrailRecorder = AuditTrailFactory::create($pdo, $clock, $psrLogger);
 ```
@@ -65,7 +65,7 @@ The `AuthoritativeAudit` domain acts as the governance and security posture log.
 As such, the factory for `AuthoritativeAudit` **does not receive the optional PSR-3 fallback logger**.
 
 ```php
-use Maatify\EventLogging\Factory\AuthoritativeAuditFactory;
+use Maatify\EventLogging\AuthoritativeAudit\Factory\AuthoritativeAuditFactory;
 
 // Notice there is no $psrLogger parameter here:
 $authoritativeAuditRecorder = AuthoritativeAuditFactory::create($pdo, $clock);

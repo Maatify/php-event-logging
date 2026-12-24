@@ -8,10 +8,10 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceContextDTO;
 use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceEventDTO;
-use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceQueryDTO;
+use Maatify\EventLogging\BehaviorTrace\Criteria\BehaviorTraceQueryDTO;
 use Maatify\EventLogging\BehaviorTrace\Enum\BehaviorTraceActorTypeInterface;
-use Maatify\EventLogging\BehaviorTrace\Infrastructure\Mysql\BehaviorTraceWriterMysqlRepository;
-use Maatify\EventLogging\BehaviorTrace\Infrastructure\Mysql\BehaviorTraceQueryMysqlRepository;
+use Maatify\EventLogging\BehaviorTrace\Repository\Mysql\BehaviorTraceWriterMysqlRepository;
+use Maatify\EventLogging\BehaviorTrace\Repository\Mysql\BehaviorTraceQueryMysqlRepository;
 use Maatify\EventLogging\Tests\Integration\Support\MysqlIntegrationTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 

@@ -6,10 +6,10 @@ namespace Maatify\EventLogging\Tests\Integration\SecuritySignals;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use Maatify\EventLogging\SecuritySignals\DTO\SecuritySignalsAdminQueryRequestDTO;
-use Maatify\EventLogging\SecuritySignals\DTO\SecuritySignalsQueryDTO;
-use Maatify\EventLogging\SecuritySignals\Infrastructure\Mysql\SecuritySignalsAdminQueryMysqlRepository;
-use Maatify\EventLogging\SecuritySignals\Infrastructure\Mysql\SecuritySignalsQueryMysqlRepository;
+use Maatify\EventLogging\SecuritySignals\Criteria\SecuritySignalsAdminQueryRequestDTO;
+use Maatify\EventLogging\SecuritySignals\Criteria\SecuritySignalsQueryDTO;
+use Maatify\EventLogging\SecuritySignals\Repository\Mysql\SecuritySignalsAdminQueryMysqlRepository;
+use Maatify\EventLogging\SecuritySignals\Repository\Mysql\SecuritySignalsQueryMysqlRepository;
 use PDO;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;

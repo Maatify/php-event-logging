@@ -11,10 +11,10 @@ Namespace: `Maatify\EventLogging\SecuritySignals\`
 
 ### Recording a Signal
 
-Inject `Maatify\EventLogging\SecuritySignals\Recorder\SecuritySignalsRecorder` and call `record()`.
+Inject `Maatify\EventLogging\SecuritySignals\Service\SecuritySignalsRecorder` and call `record()`.
 
 ```php
-use Maatify\EventLogging\SecuritySignals\Recorder\SecuritySignalsRecorder;
+use Maatify\EventLogging\SecuritySignals\Service\SecuritySignalsRecorder;
 use Maatify\EventLogging\SecuritySignals\Enum\SecuritySignalActorTypeEnum;
 use Maatify\EventLogging\SecuritySignals\Enum\SecuritySignalSeverityEnum;
 
@@ -57,8 +57,8 @@ Ensure `SecuritySignalsRecorder` is wired in your DI container with:
 For host-owned administrative screens that need deterministic offset pagination, use the separate Admin Query API:
 
 ```php
-use Maatify\EventLogging\SecuritySignals\DTO\SecuritySignalsAdminQueryRequestDTO;
-use Maatify\EventLogging\SecuritySignals\Infrastructure\Mysql\SecuritySignalsAdminQueryMysqlRepository;
+use Maatify\EventLogging\SecuritySignals\Criteria\SecuritySignalsAdminQueryRequestDTO;
+use Maatify\EventLogging\SecuritySignals\Repository\Mysql\SecuritySignalsAdminQueryMysqlRepository;
 
 // $pdo is a host-provided PDO instance.
 $query = new SecuritySignalsAdminQueryMysqlRepository($pdo);
