@@ -37,7 +37,7 @@ Run the commands from the repository root, after
 | Whitespace | `git diff --check <base-sha> <head-sha>` | Whitespace |
 
 `composer format` applies the style with PHP CS Fixer and the non-risky ruleset in
-[`.php-cs-fixer.dist.php`](.php-cs-fixer.dist.php).
+[`.php-cs-fixer.dist.php`](https://github.com/Maatify/php-event-logging/blob/main/.php-cs-fixer.dist.php).
 
 `composer test` runs Unit, Regression and Integration.
 
