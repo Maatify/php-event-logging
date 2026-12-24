@@ -41,11 +41,13 @@ This package provides strict domain isolation, MySQL persistence, and fail-open/
 
 * PHP `^8.4`
 * `ext-json`
+* `ext-mbstring`
 * `ext-pdo`
+* `ext-pdo_mysql` (required by `maatify/php-persistence`)
 
 **Composer/Runtime Dependencies:**
 * `maatify/exceptions`
-* `maatify/persistence`
+* `maatify/php-persistence`
 * `maatify/shared-common`
 * `psr/log`
 * `ramsey/uuid`

@@ -107,7 +107,7 @@ $recorder->record(
 
 ### Admin Query
 Host applications may build administration or deep investigation screens using `DeliveryOperationsAdminQueryInterface::paginate()`.
-This API natively calculates count, limits, offsets, and metadata mappings internally using `maatify/persistence`.
+This API natively calculates count, limits, offsets, and metadata mappings internally using `maatify/php-persistence`.
 EventLogging owns domain filters, trusted SQL, selected columns, parameter construction, mapper behavior, and exception translation.
-`maatify/persistence` owns page normalization, per-page clamping, offset calculation, ordering mechanics, count execution, `LIMIT`, `OFFSET`, and pagination metadata.
+`maatify/php-persistence` owns page normalization, per-page clamping, offset calculation, ordering mechanics, count execution, `LIMIT`, `OFFSET`, and pagination metadata.
 To support deep investigation, Admin Query Request DTO allows querying on unindexed columns like provider or error_message_like.

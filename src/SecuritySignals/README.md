@@ -75,4 +75,4 @@ $page = $query->paginate(new SecuritySignalsAdminQueryRequestDTO(
 ));
 ```
 
-Supported filters are `actorType`, `actorId`, `signalType`, `severity`, `requestId`, `correlationId`, `after`, and `before`. `actorType` and `actorId` are independent filters. Pagination mechanics are delegated to `maatify/persistence`; the public EventLogging API exposes only package-owned contracts and DTOs.
+Supported filters are `actorType`, `actorId`, `signalType`, `severity`, `requestId`, `correlationId`, `after`, and `before`. `actorType` and `actorId` are independent filters. Pagination mechanics are delegated to `maatify/php-persistence`; the public EventLogging API exposes only package-owned contracts and DTOs.

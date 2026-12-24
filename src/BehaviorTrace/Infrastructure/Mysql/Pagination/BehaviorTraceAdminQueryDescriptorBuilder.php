@@ -6,7 +6,7 @@ namespace Maatify\EventLogging\BehaviorTrace\Infrastructure\Mysql\Pagination;
 
 use DateTimeZone;
 use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceAdminQueryRequestDTO;
-use Maatify\Persistence\Pdo\Pagination\PdoPaginationQueryDescriptor;
+use Maatify\PhpPersistence\Pagination\Criteria\PdoPaginationQueryDescriptor;
 
 /** @internal */
 final class BehaviorTraceAdminQueryDescriptorBuilder

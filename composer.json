@@ -41,9 +41,10 @@
   },
   "require": {
     "ext-json": "*",
+    "ext-mbstring": "*",
     "ext-pdo": "*",
     "maatify/exceptions": "^1.1",
-    "maatify/persistence": "^1.1.0",
+    "maatify/php-persistence": "^1.0",
     "maatify/shared-common": "^1.0",
     "php": "^8.4",
     "psr/log": "^3.0",

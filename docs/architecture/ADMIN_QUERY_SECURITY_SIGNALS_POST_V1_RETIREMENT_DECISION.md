@@ -5,6 +5,8 @@
 This document records the retirement rule for the SecuritySignals pagination artifacts introduced after the legacy `maatify/event-logging` `v1.0.0` baseline.
 
 > **Identity and release-state note:** The protected release references in this decision refer to the inherited legacy `maatify/event-logging` `v1.0.0` compatibility/runtime baseline. They do not claim a published Stable release for `maatify/php-event-logging`.
+>
+> **Current compatibility rule:** [EL-DEC-001](../decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md) governs. Statements below that freeze or protect the legacy `v1.0.0` surface were requirements of this completed implementation. They do not restrict later changes made under that decision.
 
 It applies to the completed SecuritySignals Admin Query rebuild and supersedes any wording that
 delayed package-level deletion of the superseded wrapper until a later host-migration or cleanup

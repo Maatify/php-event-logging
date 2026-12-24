@@ -62,5 +62,5 @@ contracts remain governed by the approved Admin Query architecture and roadmap.
 
 *Note on Admin Query API Dependency:*
 The standardized pagination mechanics are used by the completed Admin Query implementations
-through `maatify/persistence v1.1.0`. Future work listed here remains separately governed and
+through `maatify/php-persistence ^1.0`. Future work listed here remains separately governed and
 requires explicit Owner approval; this document does not authorize that work or a Stable release.

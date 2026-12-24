@@ -8,8 +8,8 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Maatify\EventLogging\AuditTrail\DTO\AuditTrailAdminQueryRequestDTO;
 use Maatify\EventLogging\AuditTrail\Infrastructure\Mysql\Pagination\AuditTrailAdminQueryDescriptorBuilder;
-use Maatify\Persistence\Exception\InvalidPaginationQueryException;
-use Maatify\Persistence\Pdo\Pagination\PdoPaginationQueryDescriptor;
+use Maatify\PhpPersistence\Pagination\Exception\InvalidPaginationQueryException;
+use Maatify\PhpPersistence\Pagination\Criteria\PdoPaginationQueryDescriptor;
 use PHPUnit\Framework\TestCase;
 
 final class AuditTrailAdminQueryDescriptorBuilderTest extends TestCase

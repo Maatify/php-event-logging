@@ -6,7 +6,7 @@ namespace Maatify\EventLogging\SecuritySignals\Infrastructure\Mysql\Pagination;
 
 use DateTimeZone;
 use Maatify\EventLogging\SecuritySignals\DTO\SecuritySignalsAdminQueryRequestDTO;
-use Maatify\Persistence\Pdo\Pagination\PdoPaginationQueryDescriptor;
+use Maatify\PhpPersistence\Pagination\Criteria\PdoPaginationQueryDescriptor;
 
 /** @internal */
 final class SecuritySignalsAdminQueryDescriptorBuilder

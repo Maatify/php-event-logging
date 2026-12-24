@@ -1,11 +1,11 @@
 # Pre-RC Contract & Surface Consolidation Blueprint
 
-**Status:** Draft Phase Definition / Runtime Blocked Pending Contract Inventory and Owner Approval  
-**Package:** `maatify/php-event-logging`  
-**Parent Umbrella:** PR #6 — `draft/php-event-logging-standards-remediation`  
-**Phase Draft:** `draft/pre-rc-contract-surface-consolidation`  
-**Starting Parent HEAD Snapshot:** `411420083243d1b053b5f0046f4007a7590ce8e9`  
-**Lifecycle:** Development / Pre-Stable  
+- **Status:** Active / Standards remediation Runtime authorized by EL-DEC-001
+- **Package:** `maatify/php-event-logging`
+- **Parent Umbrella:** PR #6 — `draft/php-event-logging-standards-remediation`
+- **Phase Draft:** `draft/pre-rc-contract-surface-consolidation`
+- **Starting Parent HEAD Snapshot:** `411420083243d1b053b5f0046f4007a7590ce8e9`
+- **Lifecycle:** Development / Pre-Stable
 
 > This document is the durable restart point for this phase. A new review session must reconstruct live GitHub state first, then continue from the ordered execution plan below. Branch names, PR numbers, and SHAs recorded here are snapshots and must never be treated as proof of current state without refetching GitHub.
 
@@ -80,7 +80,7 @@ At phase start, the intended system model is:
 
 ## 4. Problem Statement / Gaps To Resolve
 
-The package currently carries multiple generations of public and semi-public surfaces: published legacy primitives, compatibility-preserving additions, post-v1 experiments, completed Admin Query replacements, composition helpers, and current pre-stable APIs.
+The package currently carries multiple generations of public and semi-public surfaces: primitives first published by the legacy package, compatibility-preserving additions, post-v1 experiments, completed Admin Query replacements, composition helpers, and current pre-stable APIs.
 
 Before RC, the repository must prove which surfaces are intentionally canonical and which exist only because prior work avoided breaking contracts during development.
 
@@ -132,7 +132,7 @@ Delete only when evidence proves that the artifact has no required independent u
 
 The capability remains required, but the current public shape is duplicated, polluted, inconsistent, or otherwise not the intended first-RC contract. Replacement must be atomic and fully tested.
 
-No implementation is authorized until the classification matrix is complete enough to support the affected Work Unit and the relevant Owner decisions are recorded.
+No implementation is authorized until the classification matrix is complete enough to support the affected Work Unit and the relevant Owner decisions are recorded. The only exception is the standards review fixes authorized by [EL-DEC-001](../decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md), as stated in Step 7. All other work still needs the matrix.
 
 ---
 
@@ -246,7 +246,7 @@ For each of the six domains evaluate:
 - pagination metadata;
 - result item DTO reuse;
 - duplication with primitive query behavior;
-- delegation boundaries to `maatify/persistence`.
+- delegation boundaries to `maatify/php-persistence`.
 
 The goal is one clean, intentional Admin Query architecture for the first RC, not preservation of every intermediate shape that existed during development.
 
@@ -287,7 +287,7 @@ Before Runtime implementation:
 - align contradictory active architecture documents before implementation;
 - freeze the implementation scope and Work Units.
 
-**No Runtime implementation before this gate is passed.**
+**No Runtime implementation before this gate is passed**, except the standards review fixes authorized on 2026-12-24 by [EL-DEC-001](../decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md). Removing or replacing any other surface still needs the matrix.
 
 ### Step 8 — Runtime Work Units
 
@@ -511,7 +511,7 @@ Tagging, RC publication, Stable publication, or GitHub Release creation require 
 | Primitive query retained behavior | Regression + real MySQL Integration |
 | Removed primitive compatibility path | Proof of classification + removal of obsolete tests/docs + no surviving package references |
 | Admin Query retained/replaced behavior | Unit + Regression + real MySQL Integration |
-| Pagination delegation | Tests proving `maatify/persistence` boundary and deterministic results |
+| Pagination delegation | Tests proving `maatify/php-persistence` boundary and deterministic results |
 | Factory/Provider/Bindings | Unit/Regression + Consumer Harness |
 | Schema-impacting change, if separately approved | Schema Regression + real MySQL Integration |
 | Final integrated consumer contract | Consumer Verification Harness with clean runs |

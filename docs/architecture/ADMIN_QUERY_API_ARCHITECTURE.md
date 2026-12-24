@@ -8,7 +8,7 @@
 This document defines the current architecture for the six domain-specific Admin Query APIs in
 the `maatify/php-event-logging` package and the boundary for future reporting and dashboard work.
 
-All `v1.0.0` references in this document refer to the inherited compatibility baseline from the legacy `maatify/event-logging` package. They do not indicate that `maatify/php-event-logging` has a published Stable release.
+All `v1.0.0` references in this document refer to the historical release of the legacy `maatify/event-logging` package. They do not indicate that `maatify/php-event-logging` has a published Stable release.
 
 It applies to the additive post-legacy-v1 Admin Query path and must be read together with:
 
@@ -19,34 +19,38 @@ It applies to the additive post-legacy-v1 Admin Query path and must be read toge
 
 The architecture separates three distinct layers:
 
-1. The inherited and protected legacy `maatify/event-logging` `v1.0.0` Runtime compatibility baseline.
+1. The primitive cursor-based Runtime, first shipped in legacy `maatify/event-logging` `v1.0.0`.
 2. The current package-owned, domain-specific Admin Query APIs.
 3. Future reporting and dashboard contracts, which are not implemented.
 
 No implementation is authorized by this document alone.
 
-## 2. Protected Legacy `v1.0.0` Runtime Compatibility Baseline
+## 2. Contract Freedom Before the First Release
 
-The legacy `maatify/event-logging` `v1.0.0` release remains the canonical compatibility and Runtime baseline inherited by this repository.
+`maatify/php-event-logging` has no versioned release. Under
+[EL-DEC-001](../decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md), its public contracts may change
+until that release, and `maatify/event-logging` `v1.0.0` is historical evidence, not a
+compatibility target.
 
-The following are frozen and outside the remediation scope of this architecture:
+These rules still apply to pagination and reporting work:
 
-- Event-writing and logging Runtime behavior.
-- Public domain contracts released in legacy `maatify/event-logging` `v1.0.0`.
-- Primitive read/query APIs across all six logging domains.
-- Existing query DTOs and view/event DTOs.
-- Existing repositories, schemas, row hydration behavior, and domain exceptions.
-- Existing cursor behavior that belongs to the legacy first-release Runtime.
-- Existing host integrations that depend on legacy first-release contracts.
+- Admin Query stays separate from the primitive cursor path. Admin pagination or reporting work
+  does not replace or remove the primitive path as a side effect.
+- The six domains stay isolated. AuthoritativeAudit stays fail-closed, and the other five domains
+  stay fail-open at the Recorder boundary.
+- Outside the standards review fixes authorized by EL-DEC-001, removing or replacing a surface
+  needs the classification matrix in the
+  [Pre-RC Consolidation Blueprint](../blueprints/PRE_RC_CONTRACT_SURFACE_CONSOLIDATION_BLUEPRINT.md).
+- Every contract change is intentional, tested, and listed in `CHANGELOG.md`.
+- A refactor that is not meant to change behavior proves that with regression coverage.
 
-No Admin pagination or reporting phase may redesign, replace, remove, or silently alter this baseline.
-
-Any internal refactor required by later work must prove through regression coverage that all legacy first-release behavior remains identical.
+The first versioned release sets the protected baseline, under the conditions of Public Contract
+Evolution §3.4.
 
 ## 3. Superseded Post-Legacy-v1 Pagination Experiment
 
 The post-legacy-v1 pagination wrapper family in four domains was an implementation experiment,
-not part of the protected legacy `maatify/event-logging` `v1.0.0` baseline:
+not part of the legacy `maatify/event-logging` `v1.0.0` release:
 
 - `AuditTrail`
 - `BehaviorTrace`
@@ -62,8 +66,7 @@ These artifacts included combinations of:
 The wrapper family is not current API and is not a compatibility target. It must not be
 generalized or copied to additional domains. The completed replacement implementations use the
 current Admin Query architecture, and the superseded artifacts were retired only with their
-replacement and compatibility gates. Retiring them does not affect any protected legacy
-contract or Runtime behavior.
+replacement and its test gates. Retiring them did not change the primitive path.
 
 ## 4. Current Admin Query API
 
@@ -101,11 +104,11 @@ The package owns all domain-specific behavior:
 - Row mapping into package/domain DTOs.
 - Package-owned request and response contracts.
 - Translation of persistence exceptions into the approved package exception boundary.
-- Regression protection for all Runtime behavior protected by legacy `maatify/event-logging` `v1.0.0`.
+- Regression coverage for the current documented Runtime behavior.
 
-### 5.2 Pagination Owner (`maatify/persistence v1.1.0+`)
+### 5.2 Pagination Owner (`maatify/php-persistence ^1.0`)
 
-`maatify/persistence` exclusively owns generic pagination mechanics:
+`maatify/php-persistence` exclusively owns generic pagination mechanics:
 
 - Page and per-page normalization.
 - Total and filtered count execution.
@@ -184,7 +187,7 @@ Cross-domain reporting queries remain prohibited unless a separate approved arch
 ## 9. Current Contract Precedence
 
 - [EVENT_LOGGING_PACKAGE_REFERENCE.md](../../EVENT_LOGGING_PACKAGE_REFERENCE.md) remains the canonical current Runtime and public API contract.
-- [PRIMITIVE_READ_QUERY_SUPPORT_DESIGN.md](PRIMITIVE_READ_QUERY_SUPPORT_DESIGN.md) remains authoritative for the legacy first-release primitive query path.
+- [PRIMITIVE_READ_QUERY_SUPPORT_DESIGN.md](PRIMITIVE_READ_QUERY_SUPPORT_DESIGN.md) remains authoritative for the primitive query path.
 - [ADMIN_QUERY_API_ROADMAP.md](../roadmap/ADMIN_QUERY_API_ROADMAP.md) defines the approved post-legacy-v1.0 execution order.
 - [ADMIN_QUERY_PHASE_1_RUNTIME_COMPATIBILITY_INVENTORY.md](../audits/ADMIN_QUERY_PHASE_1_RUNTIME_COMPATIBILITY_INVENTORY.md) defines the historical Phase 1 baseline and retained compatibility evidence. It is not current Runtime authority.
 - Current per-domain Runtime truth is established by the current `main` implementation and [EVENT_LOGGING_PACKAGE_REFERENCE.md](../../EVENT_LOGGING_PACKAGE_REFERENCE.md).
@@ -195,20 +198,20 @@ Cross-domain reporting queries remain prohibited unless a separate approved arch
 
 The following are prohibited:
 
-- Modifying or replacing the inherited legacy `maatify/event-logging` `v1.0.0` Runtime baseline as part of pagination remediation.
-- Treating incorrect post-legacy-v1.0 pagination artifacts as protected legacy first-release contracts.
+- Changing the primitive path as an unreviewed side effect of Admin pagination or reporting work.
+- Restoring the superseded post-legacy-v1.0 pagination artifacts.
 - Extending the old wrapper experiment to `DiagnosticsTelemetry` or `DeliveryOperations`.
 - Creating one generic repository for all domains.
 - Creating generic cross-domain queries.
 - Adding HTTP, UI, permission, localization, or export code to this package.
-- Copying pagination mechanics from `maatify/persistence`.
+- Copying pagination mechanics from `maatify/php-persistence`.
 - Starting reporting work before all six Admin pagination paths are complete.
 - Skipping any domain from the final pagination or reporting coverage.
 
 ## 11. Current State and Future Boundary
 
 - Phase 4 Admin Query pagination is complete across all six domains.
-- The primitive cursor-based path remains protected and separate.
+- The primitive cursor-based path remains separate. Its contracts follow Section 2.
 - Phase 5 reporting and dashboard summary work is future and not implemented.
 - Phase 6 host integration documentation and validation remains separate from this package's
   current Runtime contracts.

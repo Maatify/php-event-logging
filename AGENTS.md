@@ -165,6 +165,8 @@ Every rebuild must separate three categories.
 
 ### 4.1 Protected published contract
 
+`maatify/php-event-logging` has no versioned release yet. Until its first one, [EL-DEC-001](docs/decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md) allows its contracts to change, and `maatify/event-logging` `v1.0.0` is not a compatibility target. The rules below apply to this package from that first release.
+
 Protect the released contract, including every applicable:
 
 - public interface and method signature;
@@ -236,10 +238,10 @@ Maintained host repositories must be searched and any discovered usage migrated.
 
 For package-owned Admin Query work:
 
-- Keep the Admin Query API separate from protected primitive read/query interfaces.
+- Keep the Admin Query API separate from primitive read/query interfaces.
 - Public interfaces and DTOs must be package-owned.
-- Do not expose `maatify/persistence` classes through the public EventLogging API.
-- Delegate generic page normalization, per-page clamping, offset calculation, ordering mechanics, count execution, `LIMIT`, `OFFSET`, and pagination metadata to the stable `maatify/persistence` API.
+- Do not expose `maatify/php-persistence` classes through the public EventLogging API.
+- Delegate generic page normalization, per-page clamping, offset calculation, ordering mechanics, count execution, `LIMIT`, `OFFSET`, and pagination metadata to the stable `maatify/php-persistence` API.
 - Keep domain filters, trusted SQL, selected columns, parameter construction, mapper behavior, and exception translation inside the domain package boundary.
 - Use one shared source of truth for filtered-count and data filters and parameters.
 - Do not create a generic cross-domain repository or accept arbitrary column names or SQL expressions.

@@ -35,14 +35,14 @@ The package enforces a strict naming convention for all tables. The prefix `maa_
 
 The package exposes two separate, domain-specific read paths:
 
-1. **Primitive read/query path** — the protected cursor-based contracts inherited from
+1. **Primitive read/query path** — the cursor-based contracts first shipped in
    `maatify/event-logging` `v1.0.0`. These are suitable for sequential reads, export jobs,
    migration work, and other system-level consumers.
 2. **Admin Query path** — the current package-owned offset/page contracts implemented for
    `AuthoritativeAudit`, `AuditTrail`, `BehaviorTrace`, `SecuritySignals`,
    `DiagnosticsTelemetry`, and `DeliveryOperations`. Each domain owns its accepted filters,
    trusted SQL, row mapping, exception boundary, and count/data semantic alignment. Generic
-   pagination mechanics are delegated to `maatify/persistence v1.1.0`.
+   pagination mechanics are delegated to `maatify/php-persistence ^1.0`.
 
 The Admin Query path does not replace or alter the primitive path. Both paths read the
 domain-specific canonical tables listed above, and neither path creates a generic reader or

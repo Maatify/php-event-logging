@@ -143,7 +143,7 @@ final class DeliveryOperationsAdminQueryMysqlRepositoryTest extends TestCase
             $this->fail('Expected DeliveryOperationsStorageException');
         } catch (DeliveryOperationsStorageException $e) {
             $this->assertStringContainsString('Failed to query DeliveryOperations records: Pagination count query must return exactly one column.', $e->getMessage());
-            $this->assertInstanceOf(\Maatify\Persistence\Exception\PaginationExecutionException::class, $e->getPrevious());
+            $this->assertInstanceOf(\Maatify\PhpPersistence\Pagination\Exception\PaginationExecutionException::class, $e->getPrevious());
         }
     }
 
@@ -266,7 +266,7 @@ final class DeliveryOperationsAdminQueryMysqlRepositoryTest extends TestCase
             $this->repository->paginate(new DeliveryOperationsAdminQueryRequestDTO());
             $this->fail('Expected DeliveryOperationsStorageException');
         } catch (DeliveryOperationsStorageException $e) {
-            $this->assertInstanceOf(\Maatify\Persistence\Exception\PaginationExecutionException::class, $e->getPrevious());
+            $this->assertInstanceOf(\Maatify\PhpPersistence\Pagination\Exception\PaginationExecutionException::class, $e->getPrevious());
         }
     }
 

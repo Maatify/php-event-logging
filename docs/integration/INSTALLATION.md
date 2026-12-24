@@ -19,12 +19,14 @@ Stable consumer installation through `composer require maatify/php-event-logging
 - **PHP:** `^8.4`
 - **Extensions required:**
   - `ext-json` (For safe metadata and payload decoding)
+  - `ext-mbstring` (For UTF-8-safe truncation)
   - `ext-pdo` (For database integration)
+  - `ext-pdo_mysql` (Required by `maatify/php-persistence`)
 
 ## Composer runtime dependencies
 
 - `maatify/exceptions`
-- `maatify/persistence`
+- `maatify/php-persistence`
 - `maatify/shared-common`
 - `psr/log`
 - `ramsey/uuid`
