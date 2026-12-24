@@ -6,7 +6,7 @@ namespace Maatify\EventLogging\AuditTrail\Infrastructure\Mysql\Pagination;
 
 use DateTimeZone;
 use Maatify\EventLogging\AuditTrail\DTO\AuditTrailAdminQueryRequestDTO;
-use Maatify\Persistence\Pdo\Pagination\PdoPaginationQueryDescriptor;
+use Maatify\PhpPersistence\Pagination\Criteria\PdoPaginationQueryDescriptor;
 
 /** @internal */
 final class AuditTrailAdminQueryDescriptorBuilder

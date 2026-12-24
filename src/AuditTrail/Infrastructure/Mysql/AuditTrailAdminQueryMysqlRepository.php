@@ -11,14 +11,14 @@ use Maatify\EventLogging\AuditTrail\DTO\AuditTrailViewDTO;
 use Maatify\EventLogging\AuditTrail\Exception\AuditTrailAdminQueryExecutionException;
 use Maatify\EventLogging\AuditTrail\Exception\AuditTrailStorageException;
 use Maatify\EventLogging\AuditTrail\Infrastructure\Mysql\Pagination\AuditTrailAdminQueryDescriptorBuilder;
-use Maatify\Persistence\Exception\InvalidPaginationConfigurationException;
-use Maatify\Persistence\Exception\InvalidPaginationQueryException;
-use Maatify\Persistence\Exception\PaginationExecutionException;
-use Maatify\Persistence\Pdo\Pagination\PageRequest;
-use Maatify\Persistence\Pdo\Pagination\PaginationConfig;
-use Maatify\Persistence\Pdo\Pagination\PdoPaginator;
-use Maatify\Persistence\Pdo\Pagination\SortDirectionEnum;
-use Maatify\Persistence\Pdo\Pagination\SortWhitelist;
+use Maatify\PhpPersistence\Pagination\Exception\InvalidPaginationConfigurationException;
+use Maatify\PhpPersistence\Pagination\Exception\InvalidPaginationQueryException;
+use Maatify\PhpPersistence\Pagination\Exception\PaginationExecutionException;
+use Maatify\PhpPersistence\Pagination\Criteria\PageRequest;
+use Maatify\PhpPersistence\Pagination\Config\PaginationConfig;
+use Maatify\PhpPersistence\Pagination\Repository\PdoPaginator;
+use Maatify\PhpPersistence\Pagination\Enum\SortDirectionEnum;
+use Maatify\PhpPersistence\Pagination\ValueObject\SortWhitelist;
 use PDO;
 use PDOException;
 
@@ -86,9 +86,9 @@ final class AuditTrailAdminQueryMysqlRepository implements AuditTrailAdminQueryI
                 'id' => 'id',
             ]),
             defaultSortBy: 'occurred_at',
-            defaultSortDirection: SortDirectionEnum::DESC,
+            defaultSortDirection: SortDirectionEnum::Desc,
             tieBreakerSortBy: 'id',
-            tieBreakerDirection: SortDirectionEnum::DESC,
+            tieBreakerDirection: SortDirectionEnum::Desc,
             defaultPerPage: 20,
             minPerPage: 1,
             maxPerPage: 200,

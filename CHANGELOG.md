@@ -11,11 +11,13 @@ The `1.0.0` entry below is a historical record of the legacy `maatify/event-logg
 
 ### Added
 - Added Admin Query public API with package-owned request/result DTOs and MySQL repository for all six domains (DeliveryOperations, DiagnosticsTelemetry, AuthoritativeAudit, AuditTrail, BehaviorTrace, SecuritySignals).
-- Added `maatify/persistence` for deterministic offset pagination mechanics.
+- Added `maatify/php-persistence` for deterministic offset pagination mechanics.
 - Added optional pure-PHP DI binding helper for host applications that want convenience container wiring without a mandatory DI dependency.
 
 ### Changed
 - Moved `maatify/php-event-logging` to Proprietary licensing for the pre-stable successor package line (the historical `maatify/event-logging v1.0.0` record remains historical and is not rewritten).
+- Replaced the abandoned `maatify/persistence` dependency with `maatify/php-persistence` `^1.0`. The `getPrevious()` type of wrapped pagination failures changes accordingly.
+- Declared `ext-mbstring`, which the Recorders already used. `maatify/php-persistence` also requires `ext-pdo_mysql`.
 - Raised the minimum supported PHP contract from `^8.2` to `^8.4` and aligned the Composer platform baseline and CI matrix.
 - Extracted domain-specific shared internal row hydration mappers, including policy-aware mapping where required, while preserving primitive `find()` and `read()` behavior.
 - Corrected primitive `find()` cursor placeholders for native PDO prepared statements without changing cursor semantics in affected domains.

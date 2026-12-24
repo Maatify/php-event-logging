@@ -77,7 +77,7 @@ $page = $repository->paginate(new AuditTrailAdminQueryRequestDTO(
 
 Supported filters are `actorType`, `actorId`, `eventKey`, `entityType`, `entityId`, `subjectType`, `subjectId`, `requestId`, `correlationId`, `after`, and `before`. ID filters require the matching type filter; type-only filters are valid. Date boundaries are inclusive and equal boundaries are valid.
 
-The response serializes with `items`, `page`, `perPage`, `total`, `filtered`, `totalPages`, `hasNext`, `hasPrevious`, `sortBy`, and `sortDirection`. Caller-selectable sorting is limited to `occurred_at`; `id` is reserved as the internal tie-breaker. Pagination mechanics are delegated to `maatify/persistence`, but no persistence classes are exposed through the public EventLogging contract.
+The response serializes with `items`, `page`, `perPage`, `total`, `filtered`, `totalPages`, `hasNext`, `hasPrevious`, `sortBy`, and `sortDirection`. Caller-selectable sorting is limited to `occurred_at`; `id` is reserved as the internal tie-breaker. Pagination mechanics are delegated to `maatify/php-persistence`, but no persistence classes are exposed through the public EventLogging contract.
 
 Admin Query validation errors throw `AuditTrailAdminQueryInvalidArgumentException`. Pagination descriptor/configuration failures throw `AuditTrailAdminQueryExecutionException`. PDO and pagination execution failures throw `AuditTrailStorageException` using the existing audit-trail storage message pattern.
 
@@ -106,7 +106,7 @@ $page = $repository->paginate(new BehaviorTraceAdminQueryRequestDTO(
 
 Supported filters are `actorType`, `actorId`, `action`, `entityType`, `entityId`, `requestId`, `correlationId`, `after`, and `before`. ID filters require the matching type filter; type-only filters are valid. Date boundaries are inclusive and equal boundaries are valid.
 
-The response serializes with `items`, `page`, `perPage`, `total`, `filtered`, `totalPages`, `hasNext`, `hasPrevious`, `sortBy`, and `sortDirection`. Caller-selectable sorting is limited to `occurred_at`; `id` is reserved as the internal tie-breaker. Pagination mechanics are delegated to `maatify/persistence`, but no persistence classes are exposed through the public EventLogging contract.
+The response serializes with `items`, `page`, `perPage`, `total`, `filtered`, `totalPages`, `hasNext`, `hasPrevious`, `sortBy`, and `sortDirection`. Caller-selectable sorting is limited to `occurred_at`; `id` is reserved as the internal tie-breaker. Pagination mechanics are delegated to `maatify/php-persistence`, but no persistence classes are exposed through the public EventLogging contract.
 
 Admin Query validation errors throw `BehaviorTraceAdminQueryInvalidArgumentException`. Pagination descriptor/configuration failures throw `BehaviorTraceAdminQueryExecutionException`. PDO and pagination execution failures throw `BehaviorTraceStorageException` using the existing `Failed to query BehaviorTrace records: ...` message pattern.
 
@@ -134,7 +134,7 @@ $page = $repository->paginate(new SecuritySignalsAdminQueryRequestDTO(
 
 Supported filters are `actorType`, `actorId`, `signalType`, `severity`, `requestId`, `correlationId`, `after`, and `before`. SecuritySignals actor filters are independent: `actorType` only, `actorId` only, both together, and neither are all valid. Date boundaries are inclusive and equal boundaries are valid.
 
-The response serializes with `items`, `page`, `perPage`, `total`, `filtered`, `totalPages`, `hasNext`, `hasPrevious`, `sortBy`, and `sortDirection`. Caller-selectable sorting is limited to `occurred_at`; `id` is reserved as the internal tie-breaker. Pagination mechanics are delegated to `maatify/persistence`, but no persistence classes are exposed through the public EventLogging contract.
+The response serializes with `items`, `page`, `perPage`, `total`, `filtered`, `totalPages`, `hasNext`, `hasPrevious`, `sortBy`, and `sortDirection`. Caller-selectable sorting is limited to `occurred_at`; `id` is reserved as the internal tie-breaker. Pagination mechanics are delegated to `maatify/php-persistence`, but no persistence classes are exposed through the public EventLogging contract.
 
 Admin Query validation errors throw `SecuritySignalsAdminQueryInvalidArgumentException`. Pagination descriptor/configuration failures throw `SecuritySignalsAdminQueryExecutionException`. PDO and pagination execution failures throw `SecuritySignalsStorageException` using the existing `Failed to query SecuritySignals records: ...` message pattern.
 
@@ -161,7 +161,7 @@ $page = $repository->paginate(new AuthoritativeAuditAdminQueryRequestDTO(
 
 Supported filters are `eventId`, `actorType`, `actorId`, `targetType`, `targetId`, `action`, `correlationId`, `after`, and `before`. Date boundaries are inclusive and equal boundaries are valid. Independent actor/target filters are supported.
 
-The response serializes with `items`, `page`, `perPage`, `total`, `filtered`, `totalPages`, `hasNext`, `hasPrevious`, `sortBy`, and `sortDirection`. Caller-selectable sorting is limited to `occurred_at`; `id` is reserved as the internal tie-breaker. Pagination mechanics are delegated to `maatify/persistence`, but no persistence classes are exposed through the public EventLogging contract.
+The response serializes with `items`, `page`, `perPage`, `total`, `filtered`, `totalPages`, `hasNext`, `hasPrevious`, `sortBy`, and `sortDirection`. Caller-selectable sorting is limited to `occurred_at`; `id` is reserved as the internal tie-breaker. Pagination mechanics are delegated to `maatify/php-persistence`, but no persistence classes are exposed through the public EventLogging contract.
 
 Admin Query validation errors throw `AuthoritativeAuditAdminQueryInvalidArgumentException`. Pagination descriptor/configuration failures throw `AuthoritativeAuditAdminQueryExecutionException`. PDO and pagination execution failures throw `AuthoritativeAuditStorageException` using the existing `Failed to query AuthoritativeAudit records: ...` message pattern.
 
@@ -188,7 +188,7 @@ $page = $repository->paginate(new DeliveryOperationsAdminQueryRequestDTO(
 
 Supported filters include `id`, `eventId`, `channel`, `operationType`, `actorType`, `actorId`, `targetType`, `targetId`, `status`, `attemptNoMin`, `attemptNoMax`, `correlationId`, `requestId`, `provider`, `providerMessageId`, `errorCode`, `errorMessageLike`, `metadataFilters`, `scheduledAfter`, `scheduledBefore`, `completedAfter`, `completedBefore`, `after`, `before`, and `nullStateFilters`.
 
-The response serializes with `items`, `page`, `perPage`, `total`, `filtered`, `totalPages`, `hasNext`, `hasPrevious`, `sortBy`, and `sortDirection`. Caller-selectable sorting is limited to `occurred_at`; `id` is reserved as the internal tie-breaker. Pagination mechanics are delegated to `maatify/persistence`, but no persistence classes are exposed through the public EventLogging contract.
+The response serializes with `items`, `page`, `perPage`, `total`, `filtered`, `totalPages`, `hasNext`, `hasPrevious`, `sortBy`, and `sortDirection`. Caller-selectable sorting is limited to `occurred_at`; `id` is reserved as the internal tie-breaker. Pagination mechanics are delegated to `maatify/php-persistence`, but no persistence classes are exposed through the public EventLogging contract.
 
 Admin Query validation errors throw `DeliveryOperationsAdminQueryInvalidArgumentException`. Pagination descriptor/configuration failures throw `DeliveryOperationsAdminQueryExecutionException`. PDO and pagination execution failures throw `DeliveryOperationsStorageException`.
 
@@ -216,7 +216,7 @@ $page = $repository->paginate(new DiagnosticsTelemetryAdminQueryRequestDTO(
 
 Supported filters are `actorType`, `actorId`, `eventKey`, `severity`, `requestId`, `correlationId`, `after`, and `before`. DiagnosticsTelemetry actor filters are independent: `actorType` only, `actorId` only, both together, and neither are all valid. Date boundaries are inclusive and equal boundaries are valid.
 
-The response serializes with `items`, `page`, `perPage`, `total`, `filtered`, `totalPages`, `hasNext`, `hasPrevious`, `sortBy`, and `sortDirection`. Caller-selectable sorting is limited to `occurred_at`; `id` is reserved as the internal tie-breaker. Pagination mechanics are delegated to `maatify/persistence`, but no persistence classes are exposed through the public EventLogging contract.
+The response serializes with `items`, `page`, `perPage`, `total`, `filtered`, `totalPages`, `hasNext`, `hasPrevious`, `sortBy`, and `sortDirection`. Caller-selectable sorting is limited to `occurred_at`; `id` is reserved as the internal tie-breaker. Pagination mechanics are delegated to `maatify/php-persistence`, but no persistence classes are exposed through the public EventLogging contract.
 
 Admin Query validation errors throw `DiagnosticsTelemetryAdminQueryInvalidArgumentException`. Pagination descriptor/configuration failures throw `DiagnosticsTelemetryAdminQueryExecutionException`. PDO and pagination execution failures throw `DiagnosticsTelemetryStorageException` using the existing `Failed to query DiagnosticsTelemetry records: ...` message pattern.
 

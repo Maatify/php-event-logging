@@ -147,7 +147,7 @@ The module is designed to support future archiving via the `DiagnosticsTelemetry
 
 ## Admin Query API
 
-The DiagnosticsTelemetry Admin Query API provides paginated admin read access using `maatify/persistence`.
+The DiagnosticsTelemetry Admin Query API provides paginated admin read access using `maatify/php-persistence`.
 
 ### Supported Filters
 - `actorType` (independent)

@@ -2,7 +2,7 @@
 
 `maatify/php-event-logging` is the canonical successor framework-agnostic Composer package for Maatify event logging. This document is the single root package-reference source of truth for the package contract, public runtime API, infrastructure adapters, schema ownership, and package-specific standards decisions.
 
-The package is currently in **Development / Pre-Stable**. The legacy `maatify/event-logging` `v1.0.0` release remains historical evidence from before this successor package identity was adopted. `maatify/php-event-logging` is registered on [Packagist](https://packagist.org/packages/maatify/php-event-logging), but registration alone is not a published exact SemVer version. This repository does not claim a Stable or RC release under the successor identity; stable consumer installation remains tied to a future Owner-approved exact SemVer release.
+The package is currently in **Development / Pre-Stable**. The legacy `maatify/event-logging` `v1.0.0` release remains historical evidence from before this successor package identity was adopted. `maatify/php-event-logging` is registered on [Packagist](https://packagist.org/packages/maatify/php-event-logging), but registration alone is not a published exact SemVer version. This repository does not claim a Stable or RC release under the successor identity; stable consumer installation remains tied to a future Owner-approved exact SemVer release. Until that first release, contracts may change under [EL-DEC-001](docs/decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md).
 
 ## 1. Package identity and stable contract
 
@@ -21,9 +21,9 @@ The final repository has exactly one canonical root Package Reference: this file
 The package intentionally uses explicit runtime dependencies rather than hiding host or framework assumptions:
 
 - PHP `^8.4`.
-- PHP extensions: `ext-json`, `ext-pdo`.
+- PHP extensions: `ext-json`, `ext-mbstring`, `ext-pdo`, and `ext-pdo_mysql` (required by `maatify/php-persistence`).
 - `maatify/exceptions`.
-- `maatify/persistence` for AuditTrail, BehaviorTrace, SecuritySignals, AuthoritativeAudit, DiagnosticsTelemetry, and DeliveryOperations Admin Query offset pagination mechanics.
+- `maatify/php-persistence` for AuditTrail, BehaviorTrace, SecuritySignals, AuthoritativeAudit, DiagnosticsTelemetry, and DeliveryOperations Admin Query offset pagination mechanics.
 - `maatify/shared-common` for shared contracts such as `ClockInterface`.
 - `psr/log` for optional fail-open fallback logging.
 - `ramsey/uuid` for UUID generation; the package does not provide an internal UUID fallback generator.
@@ -219,9 +219,9 @@ items, page, perPage, total, filtered, totalPages, hasNext, hasPrevious, sortBy,
 
 Each item is a `DeliveryOperationsViewDTO` with fields: `id`, `eventId`, `channel`, `operationType`, `actorType`, `actorId`, `targetType`, `targetId`, `status`, `attemptNo`, `scheduledAt`, `completedAt`, `correlationId`, `requestId`, `provider`, `providerMessageId`, `errorCode`, `errorMessage`, `metadata`, `occurredAt`.
 
-Caller-selectable sorting is limited to `occurred_at`; `id` is used only as the internal deterministic tie-breaker. Pagination normalization, clamping, offset calculation, count execution, and ordering mechanics are delegated to `maatify/persistence`. The public EventLogging API does not expose persistence package classes.
+Caller-selectable sorting is limited to `occurred_at`; `id` is used only as the internal deterministic tie-breaker. Pagination normalization, clamping, offset calculation, count execution, and ordering mechanics are delegated to `maatify/php-persistence`. The public EventLogging API does not expose persistence package classes.
 
-EventLogging is responsible for domain filters, trusted SQL construction, selected columns, parameter binding, mapper behavior, and exception translation. The `maatify/persistence` package owns generic page normalization, per-page clamping, offset calculation, ordering mechanics, count execution, `LIMIT`, `OFFSET`, and pagination metadata.
+EventLogging is responsible for domain filters, trusted SQL construction, selected columns, parameter binding, mapper behavior, and exception translation. The `maatify/php-persistence` package owns generic page normalization, per-page clamping, offset calculation, ordering mechanics, count execution, `LIMIT`, `OFFSET`, and pagination metadata.
 
 Invalid-argument boundaries:
 
@@ -290,7 +290,7 @@ The result DTO serializes as:
 items, page, perPage, total, filtered, totalPages, hasNext, hasPrevious, sortBy, sortDirection
 ```
 
-Caller-selectable sorting is limited to `occurred_at`; `id` is used only as the internal deterministic tie-breaker. Pagination normalization, clamping, offset calculation, count execution, and ordering mechanics are delegated to `maatify/persistence`. The public EventLogging API does not expose persistence package classes.
+Caller-selectable sorting is limited to `occurred_at`; `id` is used only as the internal deterministic tie-breaker. Pagination normalization, clamping, offset calculation, count execution, and ordering mechanics are delegated to `maatify/php-persistence`. The public EventLogging API does not expose persistence package classes.
 
 Admin Query exception boundaries:
 
@@ -330,7 +330,7 @@ The result DTO serializes as:
 items, page, perPage, total, filtered, totalPages, hasNext, hasPrevious, sortBy, sortDirection
 ```
 
-Caller-selectable sorting is limited to `occurred_at`; `id` is used only as the internal deterministic tie-breaker. Pagination normalization, clamping, offset calculation, count execution, and ordering mechanics are delegated to `maatify/persistence`. The public EventLogging API does not expose persistence package classes.
+Caller-selectable sorting is limited to `occurred_at`; `id` is used only as the internal deterministic tie-breaker. Pagination normalization, clamping, offset calculation, count execution, and ordering mechanics are delegated to `maatify/php-persistence`. The public EventLogging API does not expose persistence package classes.
 
 BehaviorTrace Admin Query exception boundaries:
 
@@ -369,7 +369,7 @@ The result DTO serializes as:
 items, page, perPage, total, filtered, totalPages, hasNext, hasPrevious, sortBy, sortDirection
 ```
 
-Caller-selectable sorting is limited to `occurred_at`; `id` is used only as the internal deterministic tie-breaker. Pagination normalization, clamping, offset calculation, count execution, and ordering mechanics are delegated to `maatify/persistence`. The public EventLogging API does not expose persistence package classes.
+Caller-selectable sorting is limited to `occurred_at`; `id` is used only as the internal deterministic tie-breaker. Pagination normalization, clamping, offset calculation, count execution, and ordering mechanics are delegated to `maatify/php-persistence`. The public EventLogging API does not expose persistence package classes.
 
 SecuritySignals Admin Query exception boundaries:
 
@@ -410,7 +410,7 @@ The result DTO serializes as:
 items, page, perPage, total, filtered, totalPages, hasNext, hasPrevious, sortBy, sortDirection
 ```
 
-Caller-selectable sorting is limited to `occurred_at`; `id` is used only as the internal deterministic tie-breaker. Pagination normalization, clamping, offset calculation, count execution, and ordering mechanics are delegated to `maatify/persistence`. The public EventLogging API does not expose persistence package classes.
+Caller-selectable sorting is limited to `occurred_at`; `id` is used only as the internal deterministic tie-breaker. Pagination normalization, clamping, offset calculation, count execution, and ordering mechanics are delegated to `maatify/php-persistence`. The public EventLogging API does not expose persistence package classes.
 
 DiagnosticsTelemetry Admin Query exception boundaries:
 

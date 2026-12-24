@@ -6,7 +6,7 @@ namespace Maatify\EventLogging\DiagnosticsTelemetry\Infrastructure\Mysql\Paginat
 
 use DateTimeZone;
 use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryAdminQueryRequestDTO;
-use Maatify\Persistence\Pdo\Pagination\PdoPaginationQueryDescriptor;
+use Maatify\PhpPersistence\Pagination\Criteria\PdoPaginationQueryDescriptor;
 
 /** @internal */
 final class DiagnosticsTelemetryAdminQueryDescriptorBuilder

@@ -7,10 +7,10 @@ namespace Maatify\EventLogging\Tests\Unit\DiagnosticsTelemetry\Infrastructure\My
 use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryAdminQueryRequestDTO;
 use Maatify\EventLogging\DiagnosticsTelemetry\Exception\DiagnosticsTelemetryStorageException;
 use Maatify\EventLogging\DiagnosticsTelemetry\Infrastructure\Mysql\DiagnosticsTelemetryAdminQueryMysqlRepository;
-use Maatify\Persistence\Exception\PaginationExecutionException;
-use Maatify\Persistence\Pdo\Pagination\PaginationConfig;
-use Maatify\Persistence\Pdo\Pagination\SortDirectionEnum;
-use Maatify\Persistence\Pdo\Pagination\SortWhitelist;
+use Maatify\PhpPersistence\Pagination\Exception\PaginationExecutionException;
+use Maatify\PhpPersistence\Pagination\Config\PaginationConfig;
+use Maatify\PhpPersistence\Pagination\Enum\SortDirectionEnum;
+use Maatify\PhpPersistence\Pagination\ValueObject\SortWhitelist;
 use PDO;
 use PDOException;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -31,9 +31,9 @@ final class DiagnosticsTelemetryAdminQueryMysqlRepositoryTest extends TestCase
         $config = $method->invoke($repository);
 
         $this->assertSame('occurred_at', $config->defaultSortBy);
-        $this->assertSame(SortDirectionEnum::DESC, $config->defaultSortDirection);
+        $this->assertSame(SortDirectionEnum::Desc, $config->defaultSortDirection);
         $this->assertSame('id', $config->tieBreakerSortBy);
-        $this->assertSame(SortDirectionEnum::DESC, $config->tieBreakerDirection);
+        $this->assertSame(SortDirectionEnum::Desc, $config->tieBreakerDirection);
         $this->assertSame(20, $config->defaultPerPage);
         $this->assertSame(1, $config->minPerPage);
         $this->assertSame(200, $config->maxPerPage);

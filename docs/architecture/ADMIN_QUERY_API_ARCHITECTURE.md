@@ -103,9 +103,9 @@ The package owns all domain-specific behavior:
 - Translation of persistence exceptions into the approved package exception boundary.
 - Regression protection for all Runtime behavior protected by legacy `maatify/event-logging` `v1.0.0`.
 
-### 5.2 Pagination Owner (`maatify/persistence v1.1.0+`)
+### 5.2 Pagination Owner (`maatify/php-persistence ^1.0`)
 
-`maatify/persistence` exclusively owns generic pagination mechanics:
+`maatify/php-persistence` exclusively owns generic pagination mechanics:
 
 - Page and per-page normalization.
 - Total and filtered count execution.
@@ -201,7 +201,7 @@ The following are prohibited:
 - Creating one generic repository for all domains.
 - Creating generic cross-domain queries.
 - Adding HTTP, UI, permission, localization, or export code to this package.
-- Copying pagination mechanics from `maatify/persistence`.
+- Copying pagination mechanics from `maatify/php-persistence`.
 - Starting reporting work before all six Admin pagination paths are complete.
 - Skipping any domain from the final pagination or reporting coverage.
 

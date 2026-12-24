@@ -10,10 +10,10 @@ use Maatify\EventLogging\SecuritySignals\Exception\SecuritySignalsAdminQueryExec
 use Maatify\EventLogging\SecuritySignals\Exception\SecuritySignalsStorageException;
 use Maatify\EventLogging\SecuritySignals\Infrastructure\Mysql\SecuritySignalsAdminQueryMysqlRepository;
 use Maatify\EventLogging\SecuritySignals\Infrastructure\Mysql\SecuritySignalsRowMapper;
-use Maatify\Persistence\Exception\InvalidPaginationConfigurationException;
-use Maatify\Persistence\Exception\InvalidPaginationQueryException;
-use Maatify\Persistence\Exception\PaginationExecutionException;
-use Maatify\Persistence\Pdo\Pagination\PdoPaginationQueryDescriptor;
+use Maatify\PhpPersistence\Pagination\Exception\InvalidPaginationConfigurationException;
+use Maatify\PhpPersistence\Pagination\Exception\InvalidPaginationQueryException;
+use Maatify\PhpPersistence\Pagination\Exception\PaginationExecutionException;
+use Maatify\PhpPersistence\Pagination\Criteria\PdoPaginationQueryDescriptor;
 use PDO;
 use PDOException;
 use PDOStatement;

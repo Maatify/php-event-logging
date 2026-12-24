@@ -29,7 +29,7 @@ After the legacy `maatify/event-logging` `v1.0.0` release, pagination work start
 
 The post-legacy-v1.0 pagination artifacts are not treated as contracts protected by legacy `maatify/event-logging` `v1.0.0`. They are the remediation scope of this roadmap.
 
-The correct target is a separate Admin Query API using `maatify/persistence v1.1.0` for page/per-page normalization, deterministic sorting, count execution, offset calculation, mapper invocation, and canonical pagination metadata.
+The correct target is a separate Admin Query API using `maatify/php-persistence` ^1.0 for page/per-page normalization, deterministic sorting, count execution, offset calculation, mapper invocation, and canonical pagination metadata.
 
 The package remains responsible for domain filters, trusted SQL and parameters, selected columns, sort mappings, count/data semantic alignment, row hydration, and package-owned result contracts.
 
@@ -83,7 +83,7 @@ For each rebuild domain:
 - Delete the superseded post-legacy-v1.0 Runtime/test artifacts in the same Runtime rebuild change set after the replacement and its complete tests are present; do not defer deletion to a later cleanup phase.
 - Preserve every contract and Runtime behavior protected by legacy `maatify/event-logging` `v1.0.0`.
 - Search maintained host repositories and migrate any discovered post-legacy-v1 wrapper usage, without keeping the obsolete package API alive or postponing its package-level deletion.
-- Do not copy pagination mechanics owned by `maatify/persistence`.
+- Do not copy pagination mechanics owned by `maatify/php-persistence`.
 
 - **Status:**
   - `BehaviorTrace`: [Owner Approved / Runtime Implemented / Complete](../architecture/ADMIN_QUERY_BEHAVIOR_TRACE_REBUILD_BLUEPRINT.md)

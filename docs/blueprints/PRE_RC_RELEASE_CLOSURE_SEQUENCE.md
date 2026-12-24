@@ -1,9 +1,9 @@
 # Pre-RC Release Closure Sequence
 
-**Status:** Active Release-Closure Program Definition  
-**Package:** `maatify/php-event-logging`  
-**Current lifecycle:** Development / Pre-Stable  
-**Current active phase:** PR #23 — Pre-RC Contract & Surface Consolidation  
+- **Status:** Active Release-Closure Program Definition
+- **Package:** `maatify/php-event-logging`
+- **Current lifecycle:** Development / Pre-Stable
+- **Current active phase:** PR #23 — Pre-RC Contract & Surface Consolidation
 
 > This document defines the mandatory sequence after the current contract/documentation consolidation work. It exists so a future Lead session can continue the release-closure program without reconstructing the intended order from chat history.
 
@@ -119,6 +119,8 @@ No full-library compliance verdict is issued in this phase. This phase establish
 ---
 
 ### Phase C — Fresh Full-Library Standards Review & Remediation
+
+**Owner decision (2026-12-24):** a full review ran against the refreshed standards before Phase A finished, and its findings are being fixed in stacked Work Units on the Phase A branch under [EL-DEC-001](../decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md). That review does not replace the fresh review below, which covers the final integrated state.
 
 After Phases A and B are integrated, perform a **new full review of the then-current library** against the freshly adopted exact standards set.
 

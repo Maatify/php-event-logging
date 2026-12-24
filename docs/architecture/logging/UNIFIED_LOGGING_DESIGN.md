@@ -203,7 +203,7 @@ The current Runtime has two separate package-owned read paths:
 * Domain-specific Admin Query offset/page reads for all six domains.
 
 Admin Query implementations own domain filters, trusted SQL, mapping, and query exception
-boundaries, while `maatify/persistence` owns generic pagination mechanics. Neither path provides
+boundaries, while `maatify/php-persistence` owns generic pagination mechanics. Neither path provides
 a generic cross-domain reader, arbitrary SQL, controllers, permissions, UI, or reporting.
 Reporting and dashboard summaries remain future Phase 5 work under `DEFERRED_SCOPE.md`.
 

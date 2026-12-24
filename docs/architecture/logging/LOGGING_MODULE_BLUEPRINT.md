@@ -245,7 +245,7 @@ offset/page result contract for each domain. It does not replace the primitive c
 ### Package Responsibilities
 - Validate each domain's request DTO.
 - Build domain-owned filters, trusted SQL, and matching parameters.
-- Delegate generic pagination mechanics to `maatify/persistence`.
+- Delegate generic pagination mechanics to `maatify/php-persistence`.
 - Return package-owned page and view DTOs with domain-specific exceptions.
 
 ### Host Responsibilities

@@ -8,11 +8,11 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Maatify\EventLogging\SecuritySignals\DTO\SecuritySignalsAdminQueryRequestDTO;
 use Maatify\EventLogging\SecuritySignals\Infrastructure\Mysql\Pagination\SecuritySignalsAdminQueryDescriptorBuilder;
-use Maatify\Persistence\Exception\InvalidPaginationQueryException;
-use Maatify\Persistence\Pdo\Pagination\PaginationConfig;
-use Maatify\Persistence\Pdo\Pagination\PdoPaginationQueryDescriptor;
-use Maatify\Persistence\Pdo\Pagination\SortDirectionEnum;
-use Maatify\Persistence\Pdo\Pagination\SortWhitelist;
+use Maatify\PhpPersistence\Pagination\Exception\InvalidPaginationQueryException;
+use Maatify\PhpPersistence\Pagination\Config\PaginationConfig;
+use Maatify\PhpPersistence\Pagination\Criteria\PdoPaginationQueryDescriptor;
+use Maatify\PhpPersistence\Pagination\Enum\SortDirectionEnum;
+use Maatify\PhpPersistence\Pagination\ValueObject\SortWhitelist;
 use PHPUnit\Framework\TestCase;
 
 final class SecuritySignalsAdminQueryDescriptorBuilderTest extends TestCase
@@ -128,9 +128,9 @@ final class SecuritySignalsAdminQueryDescriptorBuilderTest extends TestCase
                 'id' => 'id',
             ]),
             defaultSortBy: 'occurred_at',
-            defaultSortDirection: SortDirectionEnum::DESC,
+            defaultSortDirection: SortDirectionEnum::Desc,
             tieBreakerSortBy: 'id',
-            tieBreakerDirection: SortDirectionEnum::DESC,
+            tieBreakerDirection: SortDirectionEnum::Desc,
             defaultPerPage: 20,
             minPerPage: 1,
             maxPerPage: 200,
@@ -139,9 +139,9 @@ final class SecuritySignalsAdminQueryDescriptorBuilderTest extends TestCase
         $this->assertSame('`occurred_at`', $config->sortWhitelist->quotedIdentifierFor('occurred_at'));
         $this->assertSame('`id`', $config->sortWhitelist->quotedIdentifierFor('id'));
         $this->assertSame('occurred_at', $config->defaultSortBy);
-        $this->assertSame(SortDirectionEnum::DESC, $config->defaultSortDirection);
+        $this->assertSame(SortDirectionEnum::Desc, $config->defaultSortDirection);
         $this->assertSame('id', $config->tieBreakerSortBy);
-        $this->assertSame(SortDirectionEnum::DESC, $config->tieBreakerDirection);
+        $this->assertSame(SortDirectionEnum::Desc, $config->tieBreakerDirection);
         $this->assertSame(20, $config->defaultPerPage);
         $this->assertSame(1, $config->minPerPage);
         $this->assertSame(200, $config->maxPerPage);

@@ -7,10 +7,10 @@ namespace Maatify\EventLogging\Tests\Unit\BehaviorTrace\Infrastructure\Mysql;
 use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceAdminQueryRequestDTO;
 use Maatify\EventLogging\BehaviorTrace\Exception\BehaviorTraceStorageException;
 use Maatify\EventLogging\BehaviorTrace\Infrastructure\Mysql\BehaviorTraceAdminQueryMysqlRepository;
-use Maatify\Persistence\Exception\PaginationExecutionException;
-use Maatify\Persistence\Pdo\Pagination\PaginationConfig;
-use Maatify\Persistence\Pdo\Pagination\SortDirectionEnum;
-use Maatify\Persistence\Pdo\Pagination\SortWhitelist;
+use Maatify\PhpPersistence\Pagination\Exception\PaginationExecutionException;
+use Maatify\PhpPersistence\Pagination\Config\PaginationConfig;
+use Maatify\PhpPersistence\Pagination\Enum\SortDirectionEnum;
+use Maatify\PhpPersistence\Pagination\ValueObject\SortWhitelist;
 use PDO;
 use PDOException;
 use PHPUnit\Framework\TestCase;
@@ -25,9 +25,9 @@ final class BehaviorTraceAdminQueryMysqlRepositoryTest extends TestCase
                 'id' => 'id',
             ]),
             defaultSortBy: 'occurred_at',
-            defaultSortDirection: SortDirectionEnum::DESC,
+            defaultSortDirection: SortDirectionEnum::Desc,
             tieBreakerSortBy: 'id',
-            tieBreakerDirection: SortDirectionEnum::DESC,
+            tieBreakerDirection: SortDirectionEnum::Desc,
             defaultPerPage: 20,
             minPerPage: 1,
             maxPerPage: 200,

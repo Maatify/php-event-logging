@@ -6,7 +6,7 @@ namespace Maatify\EventLogging\DeliveryOperations\Infrastructure\Mysql\Paginatio
 
 use DateTimeZone;
 use Maatify\EventLogging\DeliveryOperations\DTO\DeliveryOperationsAdminQueryRequestDTO;
-use Maatify\Persistence\Pdo\Pagination\PdoPaginationQueryDescriptor;
+use Maatify\PhpPersistence\Pagination\Criteria\PdoPaginationQueryDescriptor;
 
 /** @internal */
 final class DeliveryOperationsAdminQueryDescriptorBuilder
