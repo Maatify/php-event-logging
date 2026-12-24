@@ -10,7 +10,9 @@ use DateTimeZone;
 use Maatify\EventLogging\AuditTrail\Factory\AuditTrailFactory;
 use Maatify\EventLogging\AuditTrail\Service\AuditTrailPolicyInterface;
 use Maatify\EventLogging\AuthoritativeAudit\Factory\AuthoritativeAuditFactory;
+use Maatify\EventLogging\AuthoritativeAudit\Repository\AuthoritativeAuditOutboxWriterInterface;
 use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditPolicyInterface;
+use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditRecorder;
 use Maatify\EventLogging\BehaviorTrace\Factory\BehaviorTraceFactory;
 use Maatify\EventLogging\BehaviorTrace\Service\BehaviorTracePolicyInterface;
 use Maatify\EventLogging\DeliveryOperations\Factory\DeliveryOperationsFactory;
@@ -112,24 +114,45 @@ final class RecorderFailureBoundaryTest extends TestCase
         }
     }
 
-    public function testAuthoritativeAuditPassesHostFailuresToTheCallerUnchanged(): void
+    /** @param Closure(self, RuntimeException, FakePdo): AuthoritativeAuditRecorder $build */
+    #[DataProvider('failingHostParts')]
+    public function testAuthoritativeAuditPassesHostFailuresToTheCallerUnchanged(Closure $build): void
     {
         $pdo = new FakePdo();
-        $policy = $this->failing(AuthoritativeAuditPolicyInterface::class);
-        $recorders = [
-            'No time' => AuthoritativeAuditFactory::create($pdo, $this->failingClock()),
-            'No policy' => AuthoritativeAuditFactory::create($pdo, new FixedClock(), $policy),
-        ];
+        $original = new RuntimeException('Host failure');
+        $caught = null;
 
-        foreach ($recorders as $reason => $recorder) {
-            try {
-                $recorder->record('update', 'doc', 1, 'HIGH', 'ADMIN', 1, [], 'corr');
-                $this->fail('AuthoritativeAudit must fail closed.');
-            } catch (RuntimeException $exception) {
-                $this->assertSame([RuntimeException::class, $reason], [$exception::class, $exception->getMessage()]);
-            }
+        try {
+            $build($this, $original, $pdo)->record('update', 'doc', 1, 'HIGH', 'ADMIN', 1, [], 'corr');
+        } catch (RuntimeException $exception) {
+            $caught = $exception;
         }
+
+        $this->assertSame($original, $caught);
         $this->assertSame([], $pdo->statements);
+    }
+
+    /** @return iterable<string, array{Closure(self, RuntimeException, FakePdo): AuthoritativeAuditRecorder}> */
+    public static function failingHostParts(): iterable
+    {
+        yield 'clock' => [
+            static fn(self $test, RuntimeException $failure, FakePdo $pdo) => AuthoritativeAuditFactory::create($pdo, $test->failingClock($failure)),
+        ];
+        yield 'payload policy' => [
+            static fn(self $test, RuntimeException $failure, FakePdo $pdo) => AuthoritativeAuditFactory::create($pdo, new FixedClock(), $test->failing(AuthoritativeAuditPolicyInterface::class, $failure)),
+        ];
+        yield 'actor type policy' => [
+            static function (self $test, RuntimeException $failure, FakePdo $pdo): AuthoritativeAuditRecorder {
+                $policy = $test->createStub(AuthoritativeAuditPolicyInterface::class);
+                $policy->method('validatePayload')->willReturn(true);
+                $policy->method('normalizeActorType')->willThrowException($failure);
+
+                return AuthoritativeAuditFactory::create($pdo, new FixedClock(), $policy);
+            },
+        ];
+        yield 'writer' => [
+            static fn(self $test, RuntimeException $failure) => new AuthoritativeAuditRecorder($test->failing(AuthoritativeAuditOutboxWriterInterface::class, $failure), new FixedClock()),
+        ];
     }
 
     private function assertReported(string $message, string $reason, SpyLogger $logger): void
@@ -139,12 +162,14 @@ final class RecorderFailureBoundaryTest extends TestCase
         $this->assertSame($reason, $logger->logs[0]['context']['exception'] ?? null, $message);
     }
 
-    private function failingClock(): ClockInterface
+    private function failingClock(RuntimeException $failure = new RuntimeException('No time')): ClockInterface
     {
-        return new class implements ClockInterface {
+        return new class ($failure) implements ClockInterface {
+            public function __construct(private readonly RuntimeException $failure) {}
+
             public function now(): DateTimeImmutable
             {
-                throw new RuntimeException('No time');
+                throw $this->failure;
             }
 
             public function getTimezone(): DateTimeZone
@@ -159,10 +184,10 @@ final class RecorderFailureBoundaryTest extends TestCase
      * @param class-string<T> $interface
      * @return T
      */
-    private function failing(string $interface): object
+    private function failing(string $interface, RuntimeException $failure = new RuntimeException('No policy')): object
     {
         $stub = $this->createStub($interface);
-        $stub->method($this->anything())->willThrowException(new RuntimeException('No policy'));
+        $stub->method($this->anything())->willThrowException($failure);
 
         return $stub;
     }

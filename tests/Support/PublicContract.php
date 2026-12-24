@@ -13,11 +13,17 @@ use ReflectionEnumBackedCase;
 use ReflectionMethod;
 use ReflectionParameter;
 use ReflectionProperty;
+use ReflectionType;
 use RuntimeException;
 use SplFileInfo;
 use UnitEnum;
 
-/** Describes every public type of the package as text: its kind, constants, properties and method signatures. */
+/**
+ * Describes every public type of the package as text: its modifiers, parents, constants, properties and signatures, as
+ * PHP declares them.
+ *
+ * Protected members are part of the description only where the host can extend the class.
+ */
 final class PublicContract
 {
     private const string ROOT = 'Maatify\\EventLogging\\';
@@ -62,26 +68,46 @@ final class PublicContract
                     . ($case instanceof ReflectionEnumBackedCase ? ' = ' . self::value($case->getBackingValue()) : '');
             }
         }
-        foreach ($type->getReflectionConstants(ReflectionClassConstant::IS_PUBLIC) as $constant) {
-            if (! $constant->isEnumCase() && $constant->getDeclaringClass()->getName() === $name) {
-                $lines[] = 'const ' . $constant->getName() . ' = ' . self::value($constant->getValue());
+        foreach ($type->getReflectionConstants() as $constant) {
+            if (! $constant->isEnumCase() && self::isContract($constant, $type)) {
+                $lines[] = self::flags(['final' => $constant->isFinal(), 'protected' => $constant->isProtected()])
+                    . 'const ' . self::native($constant->getType(), $name) . $constant->getName()
+                    . ' = ' . self::value($constant->getValue());
             }
         }
-        foreach ($type->getProperties(ReflectionProperty::IS_PUBLIC) as $property) {
-            if (! $property->isPromoted() && ! $type->isEnum() && $property->getDeclaringClass()->getName() === $name) {
-                $lines[] = 'public ' . $property->getType() . ' $' . $property->getName();
+        foreach ($type->getProperties() as $property) {
+            if (! $property->isPromoted() && ! $type->isEnum() && self::isContract($property, $type)) {
+                $lines[] = self::property($property) . self::native($property->getType(), $name) . '$' . $property->getName();
             }
         }
-        foreach ($type->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
-            if ($method->isUserDefined() && $method->getDeclaringClass()->getName() === $name) {
+        foreach ($type->getMethods() as $method) {
+            if ($method->isUserDefined() && (self::isContract($method, $type) || self::isOwnConstructor($method, $type))) {
                 $lines[] = self::method($method);
             }
         }
 
-        // PHP 8.4 reports the type `self` by that word and PHP 8.5 by the name of the class.
-        $text = (string) preg_replace('/\bself\b/', addcslashes($name, '\\'), implode("\n    ", $lines));
+        return implode("\n    ", $lines) . "\n";
+    }
 
-        return str_replace(self::ROOT, '', $text) . "\n";
+    /**
+     * True for a member that the type itself declares and that a caller or a subclass can use.
+     *
+     * @param ReflectionClass<object> $type
+     */
+    private static function isContract(ReflectionClassConstant|ReflectionProperty|ReflectionMethod $member, ReflectionClass $type): bool
+    {
+        return $member->getDeclaringClass()->getName() === $type->getName()
+            && ($member->isPublic() || ($member->isProtected() && ! $type->isFinal()));
+    }
+
+    /**
+     * A constructor that is not public decides whether the host can create the object, so it is always described.
+     *
+     * @param ReflectionClass<object> $type
+     */
+    private static function isOwnConstructor(ReflectionMethod $method, ReflectionClass $type): bool
+    {
+        return $method->isConstructor() && $method->getDeclaringClass()->getName() === $type->getName();
     }
 
     /** @param ReflectionClass<object> $type */
@@ -93,31 +119,83 @@ final class PublicContract
         $kind = match (true) {
             $type->isInterface() => 'interface',
             $type->isEnum() => 'enum',
-            default => ($type->isFinal() ? 'final ' : '') . ($type->isReadOnly() ? 'readonly ' : '') . 'class',
+            default => self::flags([
+                'abstract' => $type->isAbstract(),
+                'final' => $type->isFinal(),
+                'readonly' => $type->isReadOnly(),
+            ]) . 'class',
         };
 
-        return $kind . ' ' . $type->getName()
-            . ($parent === false ? '' : ' extends ' . $parent->getName())
-            . ($interfaces === [] ? '' : ' : ' . implode(', ', $interfaces));
+        return $kind . ' ' . self::shorten($type->getName())
+            . ($parent === false ? '' : ' extends ' . self::shorten($parent->getName()))
+            . ($interfaces === [] ? '' : ' : ' . implode(', ', array_map(self::shorten(...), $interfaces)));
+    }
+
+    /** Returns the modifiers of a property. A readonly class already says that its properties are readonly. */
+    private static function property(ReflectionProperty $property): string
+    {
+        return self::flags([
+            'abstract' => $property->isAbstract(),
+            'final' => $property->isFinal(),
+            'public' => $property->isPublic(),
+            'protected' => $property->isProtected(),
+            'private(set)' => $property->isPrivateSet(),
+            'protected(set)' => $property->isProtectedSet() && ! $property->isReadOnly(),
+            'static' => $property->isStatic(),
+            'readonly' => $property->isReadOnly() && ! $property->getDeclaringClass()->isReadOnly(),
+        ]);
     }
 
     private static function method(ReflectionMethod $method): string
     {
-        $parameters = array_map(static function (ReflectionParameter $parameter) use ($method): string {
-            $promoted = $parameter->isPromoted()
-                && $method->getDeclaringClass()->getProperty($parameter->getName())->isPublic();
+        $type = $method->getDeclaringClass();
+        $parameters = array_map(static function (ReflectionParameter $parameter) use ($type): string {
+            $property = $parameter->isPromoted() ? $type->getProperty($parameter->getName()) : null;
 
-            return ($promoted ? 'public ' : '') . $parameter->getType() . ' '
-                . ($parameter->isVariadic() ? '...' : '') . '$' . $parameter->getName()
+            return ($property !== null && self::isContract($property, $type) ? self::property($property) : '')
+                . self::native($parameter->getType(), $type->getName())
+                . ($parameter->isPassedByReference() ? '&' : '')
+                . ($parameter->isVariadic() ? '...' : '')
+                . '$' . $parameter->getName()
                 . ($parameter->isDefaultValueAvailable() ? ' = ' . self::value($parameter->getDefaultValue()) : '');
         }, $method->getParameters());
 
-        return ($method->isStatic() ? 'static ' : '') . $method->getName() . '(' . implode(', ', $parameters) . ')'
-            . ($method->hasReturnType() ? ': ' . $method->getReturnType() : '');
+        return self::flags([
+            'abstract' => $method->isAbstract() && ! $type->isInterface(),
+            'final' => $method->isFinal(),
+            'protected' => $method->isProtected(),
+            'private' => $method->isPrivate(),
+            'static' => $method->isStatic(),
+        ])
+            . ($method->returnsReference() ? '&' : '') . $method->getName() . '(' . implode(', ', $parameters) . ')'
+            . ($method->hasReturnType() ? ': ' . rtrim(self::native($method->getReturnType(), $type->getName())) : '');
+    }
+
+    /** @param array<string, bool> $flags */
+    private static function flags(array $flags): string
+    {
+        return implode('', array_map(static fn(string $flag): string => "$flag ", array_keys(array_filter($flags))));
+    }
+
+    /** Writes a type followed by a space. PHP 8.4 reports `self` by that word and PHP 8.5 by the name of the class. */
+    private static function native(?ReflectionType $type, string $self): string
+    {
+        return $type === null
+            ? ''
+            : self::shorten((string) preg_replace('/\bself\b/', addcslashes($self, '\\'), (string) $type)) . ' ';
+    }
+
+    private static function shorten(string $name): string
+    {
+        return str_replace(self::ROOT, '', $name);
     }
 
     private static function value(mixed $value): string
     {
-        return json_encode($value, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        if ($value instanceof UnitEnum) {
+            return self::shorten($value::class) . '::' . $value->name;
+        }
+
+        return json_encode($value, JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     }
 }
