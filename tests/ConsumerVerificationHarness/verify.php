@@ -51,9 +51,7 @@ final class HarnessContainer
     private array $instances = [];
 
     /** @param array<string, callable(mixed): object> $definitions */
-    public function __construct(private readonly array $definitions)
-    {
-    }
+    public function __construct(private readonly array $definitions) {}
 
     /**
      * @template T of object
@@ -100,7 +98,7 @@ function harnessVerifyDeliveryOperations(PDO $pdo, ClockInterface $clock, string
         targetType: 'consumer',
         requestId: $requestId,
         provider: 'consumer-harness',
-        metadata: ['consumer' => 'verification-harness', 'run' => $run]
+        metadata: ['consumer' => 'verification-harness', 'run' => $run],
     ));
 
     $results = (new DeliveryOperationsQueryMysqlRepository($pdo))->find(new DeliveryOperationsQueryDTO(requestId: $requestId));
@@ -199,9 +197,9 @@ try {
     $logger = new HarnessLogger();
     $clock = new SystemClock(new DateTimeZone('UTC'));
     $container = new HarnessContainer([
-        PDO::class => static fn (): PDO => $pdo,
-        ClockInterface::class => static fn (): ClockInterface => $clock,
-        LoggerInterface::class => static fn (): LoggerInterface => $logger,
+        PDO::class => static fn(): PDO => $pdo,
+        ClockInterface::class => static fn(): ClockInterface => $clock,
+        LoggerInterface::class => static fn(): LoggerInterface => $logger,
         ...EventLoggingBindings::definitions(),
     ]);
 
@@ -218,24 +216,24 @@ try {
 
         $found = [
             'AuditTrail' => array_map(
-                static fn ($row): array => [$row->eventKey, $row->metadata],
-                $container->get(AuditTrailQueryInterface::class)->find(new AuditTrailQueryDTO(requestId: $requestId))
+                static fn($row): array => [$row->eventKey, $row->metadata],
+                $container->get(AuditTrailQueryInterface::class)->find(new AuditTrailQueryDTO(requestId: $requestId)),
             ),
             'SecuritySignals' => array_map(
-                static fn ($row): array => [$row->signalType, $row->metadata],
-                $container->get(SecuritySignalsQueryInterface::class)->find(new SecuritySignalsQueryDTO(requestId: $requestId))
+                static fn($row): array => [$row->signalType, $row->metadata],
+                $container->get(SecuritySignalsQueryInterface::class)->find(new SecuritySignalsQueryDTO(requestId: $requestId)),
             ),
             'BehaviorTrace' => array_map(
-                static fn ($row): array => [$row->action, $row->metadata],
-                $container->get(BehaviorTraceQueryInterface::class)->find(new BehaviorTraceQueryDTO(requestId: $requestId))
+                static fn($row): array => [$row->action, $row->metadata],
+                $container->get(BehaviorTraceQueryInterface::class)->find(new BehaviorTraceQueryDTO(requestId: $requestId)),
             ),
             'DiagnosticsTelemetry' => array_map(
-                static fn ($row): array => [$row->eventKey, $row->metadata],
-                $container->get(DiagnosticsTelemetryQueryInterface::class)->find(new DiagnosticsTelemetryQueryDTO(requestId: $requestId))
+                static fn($row): array => [$row->eventKey, $row->metadata],
+                $container->get(DiagnosticsTelemetryQueryInterface::class)->find(new DiagnosticsTelemetryQueryDTO(requestId: $requestId)),
             ),
             'DeliveryOperations' => array_map(
-                static fn ($row): array => [$row->operationType, $row->metadata],
-                $container->get(DeliveryOperationsQueryInterface::class)->find(new DeliveryOperationsQueryDTO(requestId: $requestId))
+                static fn($row): array => [$row->operationType, $row->metadata],
+                $container->get(DeliveryOperationsQueryInterface::class)->find(new DeliveryOperationsQueryDTO(requestId: $requestId)),
             ),
         ];
         $metadata = ['run' => $requestId];

@@ -29,9 +29,8 @@ final readonly class DeliveryOperationsViewDTO implements \JsonSerializable
         public ?string $errorCode,
         public ?string $errorMessage,
         public ?array $metadata,
-        public \DateTimeImmutable $occurredAt
-    ) {
-    }
+        public \DateTimeImmutable $occurredAt,
+    ) {}
 
     /** @return array<string, mixed> */
     public function jsonSerialize(): mixed

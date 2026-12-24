@@ -22,7 +22,7 @@ final readonly class DeliveryOperationsAdminPageResultDTO implements \JsonSerial
         public bool $hasNext,
         public bool $hasPrevious,
         public string $sortBy,
-        public string $sortDirection
+        public string $sortDirection,
     ) {}
 
     /**

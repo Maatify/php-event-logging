@@ -18,7 +18,7 @@ $repository = new AuditTrailQueryMysqlRepository(example_pdo());
 $queryDTO = new AuditTrailQueryDTO(
     cursorOccurredAt: new \DateTimeImmutable(),
     cursorId: 100,
-    limit: 10
+    limit: 10,
 );
 
 echo "Attempting to query audit trail with cursor pagination...\n";

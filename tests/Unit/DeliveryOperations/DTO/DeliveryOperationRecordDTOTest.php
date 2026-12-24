@@ -35,7 +35,7 @@ class DeliveryOperationRecordDTOTest extends TestCase
             'err',
             'msg_err',
             ['foo' => 'bar'],
-            $occ
+            $occ,
         );
 
         $expected = [
@@ -86,7 +86,7 @@ class DeliveryOperationRecordDTOTest extends TestCase
             null,
             null,
             null,
-            $occ
+            $occ,
         );
 
         $this->assertNull($dto->actorType);

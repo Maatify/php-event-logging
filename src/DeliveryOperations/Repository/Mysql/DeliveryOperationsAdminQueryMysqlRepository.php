@@ -56,7 +56,7 @@ final class DeliveryOperationsAdminQueryMysqlRepository implements DeliveryOpera
                 page: $request->page,
                 perPage: $request->perPage,
                 sortBy: $request->sortBy,
-                sortDirection: $request->sortDirection
+                sortDirection: $request->sortDirection,
             );
 
             $descriptor = $this->descriptorBuilder->build($request);
@@ -66,7 +66,7 @@ final class DeliveryOperationsAdminQueryMysqlRepository implements DeliveryOpera
                 $descriptor,
                 $pageRequest,
                 $config,
-                fn(array $row) => $this->mapRow($row)
+                fn(array $row) => $this->mapRow($row),
             );
 
             return new DeliveryOperationsAdminPageResultDTO(
@@ -79,7 +79,7 @@ final class DeliveryOperationsAdminQueryMysqlRepository implements DeliveryOpera
                 $pageResult->hasNext,
                 $pageResult->hasPrevious,
                 $pageResult->sortBy,
-                $pageResult->sortDirection->value
+                $pageResult->sortDirection->value,
             );
         } catch (InvalidPaginationConfigurationException|InvalidPaginationQueryException $e) {
             throw DeliveryOperationsAdminQueryExecutionException::executionFailed($e);

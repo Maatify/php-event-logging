@@ -15,8 +15,7 @@ final class DiagnosticsTelemetryRowMapper
 {
     public function __construct(
         private readonly DiagnosticsTelemetryPolicyInterface $policy,
-    ) {
-    }
+    ) {}
 
     /**
      * @param array<string, mixed> $row

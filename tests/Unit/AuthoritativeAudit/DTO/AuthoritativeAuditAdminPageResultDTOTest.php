@@ -27,7 +27,7 @@ final class AuthoritativeAuditAdminPageResultDTOTest extends TestCase
             userAgent: 'test-agent',
             correlationId: 'req-1',
             changes: ['foo' => 'bar'],
-            occurredAt: new DateTimeImmutable('2023-01-01T12:00:00Z')
+            occurredAt: new DateTimeImmutable('2023-01-01T12:00:00Z'),
         );
 
         $item2 = new AuthoritativeAuditViewDTO(
@@ -42,7 +42,7 @@ final class AuthoritativeAuditAdminPageResultDTOTest extends TestCase
             userAgent: 'system-agent',
             correlationId: 'req-2',
             changes: null,
-            occurredAt: new DateTimeImmutable('2023-01-01T13:00:00Z')
+            occurredAt: new DateTimeImmutable('2023-01-01T13:00:00Z'),
         );
 
         $items = [$item1, $item2];
@@ -57,7 +57,7 @@ final class AuthoritativeAuditAdminPageResultDTOTest extends TestCase
             hasNext: false,
             hasPrevious: true,
             sortBy: 'occurred_at',
-            sortDirection: 'DESC'
+            sortDirection: 'DESC',
         );
 
         $this->assertSame($items, $dto->items);

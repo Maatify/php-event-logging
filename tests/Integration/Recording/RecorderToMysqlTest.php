@@ -188,11 +188,11 @@ final class RecorderToMysqlTest extends MysqlIntegrationTestCase
     private function finders(PDO $pdo): array
     {
         return [
-            'AuditTrail' => static fn (?DateTimeImmutable $at, ?DateTimeImmutable $cursorAt, ?int $id): int => count((new AuditTrailQueryMysqlRepository($pdo))->find(new AuditTrailQueryDTO(after: $at, before: $at, cursorOccurredAt: $cursorAt, cursorId: $id, limit: -5))),
-            'BehaviorTrace' => static fn (?DateTimeImmutable $at, ?DateTimeImmutable $cursorAt, ?int $id): int => count((new BehaviorTraceQueryMysqlRepository($pdo))->find(new BehaviorTraceQueryDTO(after: $at, before: $at, cursorOccurredAt: $cursorAt, cursorId: $id, limit: -5))),
-            'DeliveryOperations' => static fn (?DateTimeImmutable $at, ?DateTimeImmutable $cursorAt, ?int $id): int => count((new DeliveryOperationsQueryMysqlRepository($pdo))->find(new DeliveryOperationsQueryDTO(after: $at, before: $at, cursorOccurredAt: $cursorAt, cursorId: $id, limit: -5))),
-            'DiagnosticsTelemetry' => static fn (?DateTimeImmutable $at, ?DateTimeImmutable $cursorAt, ?int $id): int => count((new DiagnosticsTelemetryQueryMysqlRepository($pdo))->find(new DiagnosticsTelemetryQueryDTO(after: $at, before: $at, cursorOccurredAt: $cursorAt, cursorId: $id, limit: -5))),
-            'SecuritySignals' => static fn (?DateTimeImmutable $at, ?DateTimeImmutable $cursorAt, ?int $id): int => count((new SecuritySignalsQueryMysqlRepository($pdo))->find(new SecuritySignalsQueryDTO(after: $at, before: $at, cursorOccurredAt: $cursorAt, cursorId: $id, limit: -5))),
+            'AuditTrail' => static fn(?DateTimeImmutable $at, ?DateTimeImmutable $cursorAt, ?int $id): int => count((new AuditTrailQueryMysqlRepository($pdo))->find(new AuditTrailQueryDTO(after: $at, before: $at, cursorOccurredAt: $cursorAt, cursorId: $id, limit: -5))),
+            'BehaviorTrace' => static fn(?DateTimeImmutable $at, ?DateTimeImmutable $cursorAt, ?int $id): int => count((new BehaviorTraceQueryMysqlRepository($pdo))->find(new BehaviorTraceQueryDTO(after: $at, before: $at, cursorOccurredAt: $cursorAt, cursorId: $id, limit: -5))),
+            'DeliveryOperations' => static fn(?DateTimeImmutable $at, ?DateTimeImmutable $cursorAt, ?int $id): int => count((new DeliveryOperationsQueryMysqlRepository($pdo))->find(new DeliveryOperationsQueryDTO(after: $at, before: $at, cursorOccurredAt: $cursorAt, cursorId: $id, limit: -5))),
+            'DiagnosticsTelemetry' => static fn(?DateTimeImmutable $at, ?DateTimeImmutable $cursorAt, ?int $id): int => count((new DiagnosticsTelemetryQueryMysqlRepository($pdo))->find(new DiagnosticsTelemetryQueryDTO(after: $at, before: $at, cursorOccurredAt: $cursorAt, cursorId: $id, limit: -5))),
+            'SecuritySignals' => static fn(?DateTimeImmutable $at, ?DateTimeImmutable $cursorAt, ?int $id): int => count((new SecuritySignalsQueryMysqlRepository($pdo))->find(new SecuritySignalsQueryDTO(after: $at, before: $at, cursorOccurredAt: $cursorAt, cursorId: $id, limit: -5))),
         ];
     }
 

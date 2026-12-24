@@ -27,7 +27,7 @@ class DiagnosticsTelemetryDefaultPolicy implements DiagnosticsTelemetryPolicyInt
         $value = strtoupper($value);
 
         // 2. Sanitize characters: Replace anything NOT in [A-Z0-9_.:-] with '_'
-        $value = (string)preg_replace('/[^A-Z0-9_.:-]/', '_', $value);
+        $value = (string) preg_replace('/[^A-Z0-9_.:-]/', '_', $value);
 
         // 3. Fallback for empty value
         if ($value === '') {
@@ -46,9 +46,12 @@ class DiagnosticsTelemetryDefaultPolicy implements DiagnosticsTelemetryPolicyInt
         }
 
         // 6. Return Ad-hoc Implementation
-        return new class($value) implements DiagnosticsTelemetryActorTypeInterface {
+        return new class ($value) implements DiagnosticsTelemetryActorTypeInterface {
             public function __construct(private readonly string $val) {}
-            public function value(): string { return $this->val; }
+            public function value(): string
+            {
+                return $this->val;
+            }
         };
     }
 
@@ -69,9 +72,12 @@ class DiagnosticsTelemetryDefaultPolicy implements DiagnosticsTelemetryPolicyInt
         }
 
         // Ad-hoc severity for unknown values from DB or input
-        return new class($value) implements DiagnosticsTelemetrySeverityInterface {
+        return new class ($value) implements DiagnosticsTelemetrySeverityInterface {
             public function __construct(private readonly string $val) {}
-            public function value(): string { return $this->val; }
+            public function value(): string
+            {
+                return $this->val;
+            }
         };
     }
 

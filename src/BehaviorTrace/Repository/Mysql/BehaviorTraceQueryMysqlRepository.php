@@ -26,7 +26,7 @@ class BehaviorTraceQueryMysqlRepository implements BehaviorTraceQueryInterface
 
     public function __construct(
         private readonly PDO $pdo,
-        ?BehaviorTracePolicyInterface $policy = null
+        ?BehaviorTracePolicyInterface $policy = null,
     ) {
         $this->mapper = new BehaviorTraceRowMapper(
             $policy ?? new BehaviorTraceDefaultPolicy(),
@@ -114,7 +114,7 @@ class BehaviorTraceQueryMysqlRepository implements BehaviorTraceQueryInterface
     {
         $sql = sprintf(
             'SELECT * FROM %s WHERE 1=1',
-            self::TABLE_NAME
+            self::TABLE_NAME,
         );
 
         $params = [];

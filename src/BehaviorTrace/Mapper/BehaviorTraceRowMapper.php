@@ -15,8 +15,7 @@ final class BehaviorTraceRowMapper
 {
     public function __construct(
         private readonly BehaviorTracePolicyInterface $policy,
-    ) {
-    }
+    ) {}
 
     /**
      * @param array<string, mixed> $row

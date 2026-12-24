@@ -25,15 +25,15 @@ final class AuditTrailAdminQueryExceptionTest extends TestCase
 
         $this->assertSame(
             'Invalid AuditTrail Admin Query length: eventKey',
-            AuditTrailAdminQueryInvalidArgumentException::invalidLength('eventKey')->getMessage()
+            AuditTrailAdminQueryInvalidArgumentException::invalidLength('eventKey')->getMessage(),
         );
         $this->assertSame(
             'Invalid AuditTrail Admin Query UTF-8 encoding: actorType',
-            AuditTrailAdminQueryInvalidArgumentException::invalidEncoding('actorType')->getMessage()
+            AuditTrailAdminQueryInvalidArgumentException::invalidEncoding('actorType')->getMessage(),
         );
         $this->assertSame(
             'Invalid AuditTrail Admin Query date range: after must be before or equal to before',
-            AuditTrailAdminQueryInvalidArgumentException::invalidDateRange()->getMessage()
+            AuditTrailAdminQueryInvalidArgumentException::invalidDateRange()->getMessage(),
         );
     }
 

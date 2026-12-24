@@ -16,7 +16,7 @@ final class DeliveryOperationsAdminQueryExecutionException extends SystemMaatify
     {
         return new self(
             message: "DeliveryOperations Admin Query execution failed: " . $previous->getMessage(),
-            previous: $previous
+            previous: $previous,
         );
     }
 

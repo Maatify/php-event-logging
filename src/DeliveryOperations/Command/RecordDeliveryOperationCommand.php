@@ -33,7 +33,7 @@ final readonly class RecordDeliveryOperationCommand
         public ?string $providerMessageId = null,
         public ?string $errorCode = null,
         public ?string $errorMessage = null,
-        public ?array $metadata = null
+        public ?array $metadata = null,
     ) {
         if (is_string($this->channel) && trim($this->channel) === '') {
             throw new DeliveryOperationsInvalidArgumentException('Delivery operation channel must not be empty.');

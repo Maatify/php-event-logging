@@ -18,7 +18,7 @@ final class DiagnosticsTelemetryFactory
         PDO $pdo,
         ClockInterface $clock,
         ?LoggerInterface $psrLogger = null,
-        ?DiagnosticsTelemetryPolicyInterface $policy = null
+        ?DiagnosticsTelemetryPolicyInterface $policy = null,
     ): DiagnosticsTelemetryRecorder {
         return new DiagnosticsTelemetryRecorder(self::createLogger($pdo), $clock, $psrLogger, $policy);
     }

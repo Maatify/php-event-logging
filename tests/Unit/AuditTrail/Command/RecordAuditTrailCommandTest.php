@@ -29,7 +29,7 @@ class RecordAuditTrailCommandTest extends TestCase
             'req-1',
             'user_create',
             '127.0.0.1',
-            'Mozilla'
+            'Mozilla',
         );
 
         $this->assertSame('USER_CREATED', $command->eventKey);
@@ -57,7 +57,7 @@ class RecordAuditTrailCommandTest extends TestCase
             AuditTrailActorTypeEnum::ADMIN,
             123,
             'USER',
-            456
+            456,
         );
 
         $this->assertSame(AuditTrailActorTypeEnum::ADMIN, $command->actorType);
@@ -70,7 +70,7 @@ class RecordAuditTrailCommandTest extends TestCase
             'SYSTEM',
             null,
             'APP',
-            null
+            null,
         );
 
         $this->assertNull($command->actorId);
@@ -89,7 +89,7 @@ class RecordAuditTrailCommandTest extends TestCase
             'ADMIN',
             1,
             'USER',
-            1
+            1,
         );
     }
 
@@ -103,7 +103,7 @@ class RecordAuditTrailCommandTest extends TestCase
             'ADMIN',
             1,
             '  ',
-            1
+            1,
         );
     }
 
@@ -117,7 +117,7 @@ class RecordAuditTrailCommandTest extends TestCase
             'ADMIN',
             0,
             'USER',
-            1
+            1,
         );
     }
 
@@ -131,7 +131,7 @@ class RecordAuditTrailCommandTest extends TestCase
             'ADMIN',
             1,
             'USER',
-            -1
+            -1,
         );
     }
 }

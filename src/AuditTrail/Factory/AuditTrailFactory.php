@@ -18,7 +18,7 @@ final class AuditTrailFactory
         PDO $pdo,
         ClockInterface $clock,
         ?LoggerInterface $psrLogger = null,
-        ?AuditTrailPolicyInterface $policy = null
+        ?AuditTrailPolicyInterface $policy = null,
     ): AuditTrailRecorder {
         return new AuditTrailRecorder(self::createLogger($pdo), $clock, $psrLogger, $policy);
     }

@@ -37,7 +37,7 @@ final class DiagnosticsTelemetryRecorderTest extends TestCase
             eventKey: 'app.start',
             severity: 'info',
             actorType: 'system',
-            durationMs: 120
+            durationMs: 120,
         );
 
         $recorder->recordCommand($command);
@@ -67,7 +67,7 @@ final class DiagnosticsTelemetryRecorderTest extends TestCase
             eventKey: 'app.start',
             severity: 'info',
             actorType: 'system',
-            durationMs: 120
+            durationMs: 120,
         );
 
         $this->assertEmpty($spyLogger->logs);
@@ -95,7 +95,7 @@ final class DiagnosticsTelemetryRecorderTest extends TestCase
             eventKey: 'http.request',
             severity: 'info',
             actorType: 'system',
-            metadata: $metadata
+            metadata: $metadata,
         );
 
         $this->assertSame('session-secret', $metadata['request']['cookie']);
@@ -114,7 +114,7 @@ final class DiagnosticsTelemetryRecorderTest extends TestCase
         $recorder->record(
             eventKey: 'app.start',
             severity: 'info',
-            actorType: 'system'
+            actorType: 'system',
         );
 
         $this->assertCount(1, $spyLogger->logs);
@@ -135,7 +135,7 @@ final class DiagnosticsTelemetryRecorderTest extends TestCase
         $recorder->record(
             eventKey: 'app.start',
             severity: 'info',
-            actorType: 'system'
+            actorType: 'system',
         );
         $this->expectNotToPerformAssertions();
     }
@@ -160,7 +160,7 @@ final class DiagnosticsTelemetryRecorderTest extends TestCase
             eventKey: 'app.start',
             severity: 'info',
             actorType: 'system',
-            metadata: $largeMetadata
+            metadata: $largeMetadata,
         );
 
         $this->assertCount(1, $spyLogger->logs);
@@ -188,7 +188,7 @@ final class DiagnosticsTelemetryRecorderTest extends TestCase
             eventKey: 'app.start',
             severity: 'info',
             actorType: 'system',
-            metadata: $badMetadata
+            metadata: $badMetadata,
         );
 
         $this->assertCount(1, $spyLogger->logs);

@@ -24,7 +24,7 @@ class DiagnosticsTelemetryDefaultPolicyTest extends TestCase
     {
         $this->assertSame(
             DiagnosticsTelemetryActorTypeEnum::SYSTEM,
-            $this->policy->normalizeActorType(DiagnosticsTelemetryActorTypeEnum::SYSTEM)
+            $this->policy->normalizeActorType(DiagnosticsTelemetryActorTypeEnum::SYSTEM),
         );
     }
 
@@ -32,7 +32,7 @@ class DiagnosticsTelemetryDefaultPolicyTest extends TestCase
     {
         $this->assertSame(
             DiagnosticsTelemetryActorTypeEnum::SYSTEM,
-            $this->policy->normalizeActorType('system')
+            $this->policy->normalizeActorType('system'),
         );
     }
 
@@ -48,7 +48,7 @@ class DiagnosticsTelemetryDefaultPolicyTest extends TestCase
     {
         $this->assertSame(
             DiagnosticsTelemetryActorTypeEnum::ANONYMOUS,
-            $this->policy->normalizeActorType('')
+            $this->policy->normalizeActorType(''),
         );
     }
 
@@ -56,7 +56,7 @@ class DiagnosticsTelemetryDefaultPolicyTest extends TestCase
     {
         $this->assertSame(
             DiagnosticsTelemetrySeverityEnum::ERROR,
-            $this->policy->normalizeSeverity(DiagnosticsTelemetrySeverityEnum::ERROR)
+            $this->policy->normalizeSeverity(DiagnosticsTelemetrySeverityEnum::ERROR),
         );
     }
 
@@ -64,7 +64,7 @@ class DiagnosticsTelemetryDefaultPolicyTest extends TestCase
     {
         $this->assertSame(
             DiagnosticsTelemetrySeverityEnum::WARNING,
-            $this->policy->normalizeSeverity('warning')
+            $this->policy->normalizeSeverity('warning'),
         );
     }
 
@@ -113,9 +113,7 @@ class DiagnosticsTelemetryDefaultPolicyTest extends TestCase
     private function severity(string $value): DiagnosticsTelemetrySeverityInterface
     {
         return new class ($value) implements DiagnosticsTelemetrySeverityInterface {
-            public function __construct(private readonly string $value)
-            {
-            }
+            public function __construct(private readonly string $value) {}
 
             public function value(): string
             {

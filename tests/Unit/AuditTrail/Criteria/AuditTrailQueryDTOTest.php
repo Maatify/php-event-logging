@@ -51,7 +51,7 @@ class AuditTrailQueryDTOTest extends TestCase
             requestId: 'req-1',
             correlationId: 'corr-1',
             after: $after,
-            limit: 100
+            limit: 100,
         );
 
         $expected = [

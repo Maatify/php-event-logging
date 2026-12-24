@@ -27,7 +27,7 @@ class DiagnosticsTelemetryQueryMysqlRepositoryTest extends TestCase
         $this->assertNotNull($pdo->lastStatement);
         $this->assertEquals(
             'SELECT * FROM maa_event_logging_diagnostics_telemetry  ORDER BY occurred_at DESC, id DESC LIMIT 50',
-            $pdo->lastStatement->queryString
+            $pdo->lastStatement->queryString,
         );
         $this->assertEmpty($pdo->lastStatement->executedParams);
     }
@@ -46,7 +46,7 @@ class DiagnosticsTelemetryQueryMysqlRepositoryTest extends TestCase
             correlationId: 'corr_1',
             after: new DateTimeImmutable('2024-01-01 00:00:00', new DateTimeZone('UTC')),
             before: new DateTimeImmutable('2024-01-02 00:00:00', new DateTimeZone('UTC')),
-            limit: 10
+            limit: 10,
         );
 
         $repository->find($query);
@@ -71,7 +71,7 @@ class DiagnosticsTelemetryQueryMysqlRepositoryTest extends TestCase
         $query = new DiagnosticsTelemetryQueryDTO(
             cursorOccurredAt: new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('UTC')),
             cursorId: 999,
-            limit: 10
+            limit: 10,
         );
 
         $repository->find($query);
@@ -101,7 +101,7 @@ class DiagnosticsTelemetryQueryMysqlRepositoryTest extends TestCase
                 'duration_ms' => 150,
                 'metadata' => '{"foo":"bar"}',
                 'occurred_at' => '2024-01-01 12:00:00.000000',
-            ]
+            ],
         ]);
 
         $mockPdo = $this->createMock(\PDO::class);
@@ -136,7 +136,7 @@ class DiagnosticsTelemetryQueryMysqlRepositoryTest extends TestCase
                 'severity' => 'INFO',
                 'metadata' => '{corrupt_json',
                 'occurred_at' => '2024-01-01 12:00:00.000000',
-            ]
+            ],
         ]);
 
         $mockPdo = $this->createMock(\PDO::class);
@@ -174,7 +174,7 @@ class DiagnosticsTelemetryQueryMysqlRepositoryTest extends TestCase
                 'metadata' => '{}',
                 'occurred_at' => '2024-01-01 12:00:01.000000',
             ],
-            false
+            false,
         );
 
         $mockPdo = $this->createMock(\PDO::class);

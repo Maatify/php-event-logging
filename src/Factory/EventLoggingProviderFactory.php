@@ -20,7 +20,7 @@ final class EventLoggingProviderFactory
     public static function createDefault(
         PDO $pdo,
         ClockInterface $clock,
-        ?LoggerInterface $psrLogger = null
+        ?LoggerInterface $psrLogger = null,
     ): EventLoggingProvider {
         return new EventLoggingProvider(
             AuthoritativeAuditFactory::create($pdo, $clock),
@@ -28,7 +28,7 @@ final class EventLoggingProviderFactory
             SecuritySignalsFactory::create($pdo, $clock, $psrLogger),
             BehaviorTraceFactory::create($pdo, $clock, $psrLogger),
             DiagnosticsTelemetryFactory::create($pdo, $clock, $psrLogger),
-            DeliveryOperationsFactory::create($pdo, $clock, $psrLogger)
+            DeliveryOperationsFactory::create($pdo, $clock, $psrLogger),
         );
     }
 }

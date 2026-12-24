@@ -26,9 +26,8 @@ final readonly class AuthoritativeAuditAdminPageResultDTO implements IteratorAgg
         public bool $hasNext,
         public bool $hasPrevious,
         public string $sortBy,
-        public string $sortDirection
-    ) {
-    }
+        public string $sortDirection,
+    ) {}
 
     /** @return ArrayIterator<int, AuthoritativeAuditViewDTO> */
     public function getIterator(): ArrayIterator

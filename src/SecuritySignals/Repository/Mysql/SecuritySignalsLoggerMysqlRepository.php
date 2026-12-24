@@ -16,9 +16,8 @@ use JsonException;
 class SecuritySignalsLoggerMysqlRepository implements SecuritySignalsLoggerInterface
 {
     public function __construct(
-        private readonly PDO $pdo
-    ) {
-    }
+        private readonly PDO $pdo,
+    ) {}
 
     public function write(SecuritySignalRecordDTO $record): void
     {
@@ -67,10 +66,10 @@ SQL;
                 'metadata' => json_encode($record->metadata, JSON_THROW_ON_ERROR),
                 'occurred_at' => DateTimeFormat::toUtcStorage($record->occurredAt),
             ]);
-        } catch (PDOException | JsonException $e) {
+        } catch (PDOException|JsonException $e) {
             throw new SecuritySignalsStorageException(
                 message: "Failed to persist security signal record: " . $e->getMessage(),
-                previous: $e
+                previous: $e,
             );
         }
     }

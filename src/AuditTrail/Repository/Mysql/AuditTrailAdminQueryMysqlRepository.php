@@ -43,7 +43,7 @@ final class AuditTrailAdminQueryMysqlRepository implements AuditTrailAdminQueryI
             page: $request->page,
             perPage: $request->perPage,
             sortBy: $request->sortBy,
-            sortDirection: $request->sortDirection
+            sortDirection: $request->sortDirection,
         );
 
         try {
@@ -55,14 +55,14 @@ final class AuditTrailAdminQueryMysqlRepository implements AuditTrailAdminQueryI
                 $descriptor,
                 $pageRequest,
                 $paginationConfig,
-                fn (array $row): AuditTrailViewDTO => $this->mapRow($row),
+                fn(array $row): AuditTrailViewDTO => $this->mapRow($row),
             );
-        } catch (PaginationExecutionException | PDOException $e) {
+        } catch (PaginationExecutionException|PDOException $e) {
             throw new AuditTrailStorageException(
                 message: 'Failed to query audit trail: ' . $e->getMessage(),
-                previous: $e
+                previous: $e,
             );
-        } catch (InvalidPaginationConfigurationException | InvalidPaginationQueryException $e) {
+        } catch (InvalidPaginationConfigurationException|InvalidPaginationQueryException $e) {
             throw AuditTrailAdminQueryExecutionException::executionFailed($e);
         }
 
@@ -76,7 +76,7 @@ final class AuditTrailAdminQueryMysqlRepository implements AuditTrailAdminQueryI
             hasNext: $result->hasNext,
             hasPrevious: $result->hasPrevious,
             sortBy: $result->sortBy,
-            sortDirection: $result->sortDirection->value
+            sortDirection: $result->sortDirection->value,
         );
     }
 
@@ -92,7 +92,7 @@ final class AuditTrailAdminQueryMysqlRepository implements AuditTrailAdminQueryI
         } catch (RowHydrationException $e) {
             throw new AuditTrailStorageException(
                 message: 'Failed to map audit trail row: ' . $e->getMessage(),
-                previous: $e
+                previous: $e,
             );
         }
     }

@@ -61,7 +61,7 @@ final class AuditTrailQueryMysqlRepositoryTest extends TestCase
             ipAddress: '127.0.0.1',
             userAgent: 'curl',
             metadata: ['version' => '1.0'],
-            occurredAt: $occurredAt
+            occurredAt: $occurredAt,
         ));
 
         $results = $this->query->find(new AuditTrailQueryDTO(
@@ -75,7 +75,7 @@ final class AuditTrailQueryMysqlRepositoryTest extends TestCase
             requestId: 'req-id',
             correlationId: '00000000-0000-0000-0000-000000000011',
             after: $occurredAt,
-            before: $occurredAt
+            before: $occurredAt,
         ));
 
         $this->assertCount(1, $results);
@@ -97,14 +97,14 @@ final class AuditTrailQueryMysqlRepositoryTest extends TestCase
         $second = $this->query->find(new AuditTrailQueryDTO(
             cursorOccurredAt: $first[0]->occurredAt,
             cursorId: $first[0]->id,
-            limit: 1
+            limit: 1,
         ));
         $this->assertSame('evt-2', $second[0]->eventId);
 
         $third = $this->query->find(new AuditTrailQueryDTO(
             cursorOccurredAt: $second[0]->occurredAt,
             cursorId: $second[0]->id,
-            limit: 1
+            limit: 1,
         ));
         $this->assertSame('evt-1', $third[0]->eventId);
     }
@@ -143,7 +143,7 @@ final class AuditTrailQueryMysqlRepositoryTest extends TestCase
             ipAddress: null,
             userAgent: null,
             metadata: [],
-            occurredAt: new DateTimeImmutable($occurredAt, new DateTimeZone('UTC'))
+            occurredAt: new DateTimeImmutable($occurredAt, new DateTimeZone('UTC')),
         );
     }
 

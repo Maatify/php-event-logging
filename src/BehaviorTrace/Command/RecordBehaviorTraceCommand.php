@@ -23,7 +23,7 @@ final readonly class RecordBehaviorTraceCommand
         public ?string $routeName = null,
         public ?string $ipAddress = null,
         public ?string $userAgent = null,
-        public ?array $metadata = null
+        public ?array $metadata = null,
     ) {
         if (trim($this->action) === '') {
             throw new BehaviorTraceInvalidArgumentException('Behavior trace action must not be empty.');

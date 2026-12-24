@@ -39,7 +39,7 @@ final class SecuritySignalsRecorderTest extends TestCase
             signalType: 'brute_force_attempt',
             severity: SecuritySignalSeverityEnum::CRITICAL,
             actorType: SecuritySignalActorTypeEnum::USER,
-            actorId: 42
+            actorId: 42,
         );
 
         $recorder->recordCommand($command);
@@ -69,7 +69,7 @@ final class SecuritySignalsRecorderTest extends TestCase
             signalType: 'brute_force_attempt',
             severity: SecuritySignalSeverityEnum::CRITICAL,
             actorType: SecuritySignalActorTypeEnum::USER,
-            actorId: 42
+            actorId: 42,
         );
 
         $this->assertEmpty($spyLogger->logs);
@@ -98,7 +98,7 @@ final class SecuritySignalsRecorderTest extends TestCase
             severity: SecuritySignalSeverityEnum::WARNING,
             actorType: SecuritySignalActorTypeEnum::USER,
             actorId: 42,
-            metadata: $metadata
+            metadata: $metadata,
         );
 
         $this->assertSame('secret123', $metadata['context']['api_token']);
@@ -118,7 +118,7 @@ final class SecuritySignalsRecorderTest extends TestCase
             signalType: 'brute_force_attempt',
             severity: SecuritySignalSeverityEnum::CRITICAL,
             actorType: SecuritySignalActorTypeEnum::USER,
-            actorId: 42
+            actorId: 42,
         );
 
         $this->assertCount(1, $spyLogger->logs);
@@ -140,7 +140,7 @@ final class SecuritySignalsRecorderTest extends TestCase
             signalType: 'brute_force_attempt',
             severity: SecuritySignalSeverityEnum::CRITICAL,
             actorType: SecuritySignalActorTypeEnum::USER,
-            actorId: 42
+            actorId: 42,
         );
         $this->expectNotToPerformAssertions();
     }
@@ -166,7 +166,7 @@ final class SecuritySignalsRecorderTest extends TestCase
             severity: SecuritySignalSeverityEnum::CRITICAL,
             actorType: SecuritySignalActorTypeEnum::USER,
             actorId: 42,
-            metadata: $largeMetadata
+            metadata: $largeMetadata,
         );
 
         $this->assertCount(1, $spyLogger->logs);
@@ -195,7 +195,7 @@ final class SecuritySignalsRecorderTest extends TestCase
             severity: SecuritySignalSeverityEnum::CRITICAL,
             actorType: SecuritySignalActorTypeEnum::USER,
             actorId: 42,
-            metadata: $badMetadata
+            metadata: $badMetadata,
         );
 
         $this->assertCount(1, $spyLogger->logs);

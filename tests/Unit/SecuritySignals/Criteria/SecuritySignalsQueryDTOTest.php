@@ -45,7 +45,7 @@ class SecuritySignalsQueryDTOTest extends TestCase
             severity: 'HIGH',
             requestId: 'req',
             correlationId: 'corr',
-            limit: 100
+            limit: 100,
         );
 
         $expected = [

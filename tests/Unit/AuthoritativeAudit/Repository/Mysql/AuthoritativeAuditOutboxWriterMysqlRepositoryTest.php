@@ -30,7 +30,7 @@ class AuthoritativeAuditOutboxWriterMysqlRepositoryTest extends TestCase
             riskLevel: 'high',
             payload: ['key' => 'value'],
             correlationId: 'req_123',
-            createdAt: new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('UTC'))
+            createdAt: new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('UTC')),
         );
 
         $repository->write($dto);
@@ -66,7 +66,7 @@ class AuthoritativeAuditOutboxWriterMysqlRepositoryTest extends TestCase
             riskLevel: 'high',
             payload: ['key' => 'value'],
             correlationId: 'req_123',
-            createdAt: new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('UTC'))
+            createdAt: new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('UTC')),
         );
 
         $this->expectException(AuthoritativeAuditStorageException::class);
@@ -90,7 +90,7 @@ class AuthoritativeAuditOutboxWriterMysqlRepositoryTest extends TestCase
             riskLevel: 'high',
             payload: [],
             correlationId: 'req_123',
-            createdAt: new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('UTC'))
+            createdAt: new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('UTC')),
         );
 
         $repository->write($dto);

@@ -19,9 +19,8 @@ final class EventLoggingProvider
         private readonly SecuritySignalsRecorder $securitySignals,
         private readonly BehaviorTraceRecorder $behaviorTrace,
         private readonly DiagnosticsTelemetryRecorder $diagnosticsTelemetry,
-        private readonly DeliveryOperationsRecorder $deliveryOperations
-    ) {
-    }
+        private readonly DeliveryOperationsRecorder $deliveryOperations,
+    ) {}
 
     public function authoritativeAudit(): AuthoritativeAuditRecorder
     {

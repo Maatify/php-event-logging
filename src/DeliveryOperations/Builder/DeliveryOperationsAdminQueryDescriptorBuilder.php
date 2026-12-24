@@ -30,7 +30,7 @@ final class DeliveryOperationsAdminQueryDescriptorBuilder
             filteredCountSql: $filteredCountSql,
             filteredCountParams: $typedParams,
             dataSql: $dataSql,
-            dataParams: $typedParams
+            dataParams: $typedParams,
         );
     }
 
@@ -168,7 +168,7 @@ final class DeliveryOperationsAdminQueryDescriptorBuilder
                 'provider' => 'provider',
                 'providerMessageId' => 'provider_message_id',
                 'errorCode' => 'error_code',
-                'errorMessage' => 'error_message'
+                'errorMessage' => 'error_message',
             ];
 
             foreach ($request->nullStateFilters as $key => $isNull) {
@@ -187,7 +187,7 @@ final class DeliveryOperationsAdminQueryDescriptorBuilder
 
         return [
             'whereSql' => $whereSql,
-            'params' => $params
+            'params' => $params,
         ];
     }
 

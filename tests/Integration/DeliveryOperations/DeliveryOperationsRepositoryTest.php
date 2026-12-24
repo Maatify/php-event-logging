@@ -68,7 +68,7 @@ final class DeliveryOperationsRepositoryTest extends MysqlIntegrationTestCase
             errorCode: null,
             errorMessage: null,
             metadata: ['template' => 'welcome_v1'],
-            occurredAt: $now
+            occurredAt: $now,
         );
 
         $this->logger->log($recordDto);
@@ -76,7 +76,7 @@ final class DeliveryOperationsRepositoryTest extends MysqlIntegrationTestCase
         $queryDto = new DeliveryOperationsQueryDTO(
             channel: 'email',
             operationType: 'send_welcome',
-            status: 'sent'
+            status: 'sent',
         );
 
         $results = $this->query->find($queryDto);
@@ -120,7 +120,7 @@ final class DeliveryOperationsRepositoryTest extends MysqlIntegrationTestCase
         $query2 = new DeliveryOperationsQueryDTO(
             cursorOccurredAt: $res1[0]->occurredAt,
             cursorId: $res1[0]->id,
-            limit: 1
+            limit: 1,
         );
         $res2 = $this->query->find($query2);
         $this->assertCount(1, $res2);
@@ -129,7 +129,7 @@ final class DeliveryOperationsRepositoryTest extends MysqlIntegrationTestCase
         $query3 = new DeliveryOperationsQueryDTO(
             cursorOccurredAt: $res2[0]->occurredAt,
             cursorId: $res2[0]->id,
-            limit: 1
+            limit: 1,
         );
         $res3 = $this->query->find($query3);
         $this->assertCount(1, $res3);
@@ -145,12 +145,46 @@ final class DeliveryOperationsRepositoryTest extends MysqlIntegrationTestCase
 
         $occurredAt = new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('UTC'));
         $first = new DeliveryOperationRecordDTO(
-            'native-cursor-1', 'email', 'op', null, null, null, null, 'queued', 0,
-            null, null, null, null, null, null, null, null, [], $occurredAt
+            'native-cursor-1',
+            'email',
+            'op',
+            null,
+            null,
+            null,
+            null,
+            'queued',
+            0,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            [],
+            $occurredAt,
         );
         $second = new DeliveryOperationRecordDTO(
-            'native-cursor-2', 'email', 'op', null, null, null, null, 'queued', 0,
-            null, null, null, null, null, null, null, null, [], $occurredAt
+            'native-cursor-2',
+            'email',
+            'op',
+            null,
+            null,
+            null,
+            null,
+            'queued',
+            0,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            [],
+            $occurredAt,
         );
 
         $this->logger->log($first);
@@ -162,7 +196,7 @@ final class DeliveryOperationsRepositoryTest extends MysqlIntegrationTestCase
         $nextPage = $this->query->find(new DeliveryOperationsQueryDTO(
             cursorOccurredAt: $firstPage[0]->occurredAt,
             cursorId: $firstPage[0]->id,
-            limit: 1
+            limit: 1,
         ));
 
         self::assertCount(1, $nextPage);

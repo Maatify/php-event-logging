@@ -27,8 +27,7 @@ final readonly class BehaviorTraceAdminPageResultDTO implements IteratorAggregat
         public bool $hasPrevious,
         public string $sortBy,
         public string $sortDirection,
-    ) {
-    }
+    ) {}
 
     /**
      * @return ArrayIterator<int, BehaviorTraceEventDTO>

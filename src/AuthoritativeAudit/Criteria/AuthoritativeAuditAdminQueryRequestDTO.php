@@ -38,7 +38,7 @@ final readonly class AuthoritativeAuditAdminQueryRequestDTO implements JsonSeria
         int|string|null $page = null,
         int|string|null $perPage = null,
         ?string $sortBy = null,
-        ?string $sortDirection = null
+        ?string $sortDirection = null,
     ) {
         $this->eventId = self::normalizeString($eventId, 36, 'eventId');
         $this->actorType = self::normalizeString($actorType, 32, 'actorType');

@@ -88,7 +88,7 @@ final class AuthoritativeAuditQueryMysqlRepositoryRegressionTest extends TestCas
             'correlationId' => ['string', true, true, null],
             'cursorOccurredAt' => ['DateTimeImmutable', true, true, null],
             'cursorId' => ['int', true, true, null],
-            'limit' => ['int', false, true, 50]
+            'limit' => ['int', false, true, 50],
         ];
 
         $actualParams = [];
@@ -100,7 +100,7 @@ final class AuthoritativeAuditQueryMysqlRepositoryRegressionTest extends TestCas
                 $t->getName(),
                 $p->allowsNull(),
                 $p->isDefaultValueAvailable(),
-                $p->isDefaultValueAvailable() ? $p->getDefaultValue() : null
+                $p->isDefaultValueAvailable() ? $p->getDefaultValue() : null,
             ];
         }
         $this->assertSame(array_keys($expectedParams), array_keys($actualParams));
@@ -134,7 +134,7 @@ final class AuthoritativeAuditQueryMysqlRepositoryRegressionTest extends TestCas
             before: $date,
             cursorOccurredAt: $date,
             cursorId: 99,
-            limit: 10
+            limit: 10,
         );
 
         $expectedFullSerialized = [
@@ -170,7 +170,7 @@ final class AuthoritativeAuditQueryMysqlRepositoryRegressionTest extends TestCas
             'userAgent' => ['string', true, false],
             'correlationId' => ['string', true, false],
             'changes' => ['array', true, false],
-            'occurredAt' => ['DateTimeImmutable', false, false]
+            'occurredAt' => ['DateTimeImmutable', false, false],
         ];
 
         $actualViewParams = [];
@@ -181,7 +181,7 @@ final class AuthoritativeAuditQueryMysqlRepositoryRegressionTest extends TestCas
             $actualViewParams[$p->getName()] = [
                 $t->getName(),
                 $p->allowsNull(),
-                $p->isDefaultValueAvailable()
+                $p->isDefaultValueAvailable(),
             ];
         }
         $this->assertSame(array_keys($expectedViewParams), array_keys($actualViewParams));
@@ -199,7 +199,7 @@ final class AuthoritativeAuditQueryMysqlRepositoryRegressionTest extends TestCas
             userAgent: 'agent',
             correlationId: 'corr-1',
             changes: ['foo' => 'bar'],
-            occurredAt: $date
+            occurredAt: $date,
         );
 
         $expectedViewSerialized = [
@@ -229,7 +229,7 @@ final class AuthoritativeAuditQueryMysqlRepositoryRegressionTest extends TestCas
         $query = new AuthoritativeAuditQueryDTO(
             cursorOccurredAt: $cursorTime,
             cursorId: 42,
-            limit: 10
+            limit: 10,
         );
 
         $repository->find($query);
@@ -303,7 +303,7 @@ final class AuthoritativeAuditQueryMysqlRepositoryRegressionTest extends TestCas
                 targetType: $field === 'targetType' ? $value : null,
                 targetId: $field === 'targetId' ? $value : null,
                 action: $field === 'action' ? $value : null,
-                correlationId: $field === 'correlationId' ? $value : null
+                correlationId: $field === 'correlationId' ? $value : null,
             );
             $repository->find($query);
 
@@ -346,7 +346,7 @@ final class AuthoritativeAuditQueryMysqlRepositoryRegressionTest extends TestCas
             action: 'delete',
             correlationId: 'corr-1',
             after: $after,
-            before: $before
+            before: $before,
         );
 
         $repository->find($query);
@@ -424,7 +424,8 @@ final class AuthoritativeAuditQueryMysqlRepositoryRegressionTest extends TestCas
         $pdo = new class extends FakePdo {
             /** @var array<int, array<string, mixed>> */
             public array $results = [];
-            public function prepare(string $query, array $options = []): \PDOStatement {
+            public function prepare(string $query, array $options = []): \PDOStatement
+            {
                 /** @var \Maatify\EventLogging\Tests\Support\FakeStatement $stmt */
                 $stmt = parent::prepare($query, $options);
                 $stmt->fetchResults = $this->results;
@@ -433,7 +434,7 @@ final class AuthoritativeAuditQueryMysqlRepositoryRegressionTest extends TestCas
         };
 
         $pdo->results = [
-            ['id' => 1, 'event_id' => 'evt', 'actor_type' => 'USER', 'action' => 'update', 'target_type' => 'doc', 'occurred_at' => 'invalid-date']
+            ['id' => 1, 'event_id' => 'evt', 'actor_type' => 'USER', 'action' => 'update', 'target_type' => 'doc', 'occurred_at' => 'invalid-date'],
         ];
 
         $repository = new AuthoritativeAuditQueryMysqlRepository($pdo);

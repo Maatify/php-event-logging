@@ -18,9 +18,8 @@ final readonly class DiagnosticsTelemetryContextDTO implements \JsonSerializable
         public ?string $routeName,
         public ?string $ipAddress,
         public ?string $userAgent,
-        public DateTimeImmutable $occurredAt
-    ) {
-    }
+        public DateTimeImmutable $occurredAt,
+    ) {}
     /**
      * @return array<string, mixed>
      */

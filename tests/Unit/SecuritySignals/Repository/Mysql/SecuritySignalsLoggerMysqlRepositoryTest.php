@@ -32,7 +32,7 @@ class SecuritySignalsLoggerMysqlRepositoryTest extends TestCase
             ipAddress: '127.0.0.1',
             userAgent: 'Browser',
             metadata: ['reason' => 'bad_password'],
-            occurredAt: new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('UTC'))
+            occurredAt: new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('UTC')),
         );
 
         $repository->write($dto);
@@ -72,7 +72,7 @@ class SecuritySignalsLoggerMysqlRepositoryTest extends TestCase
             ipAddress: null,
             userAgent: null,
             metadata: [],
-            occurredAt: new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('UTC'))
+            occurredAt: new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('UTC')),
         );
 
         $this->expectException(SecuritySignalsStorageException::class);

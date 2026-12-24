@@ -15,9 +15,7 @@ use JsonException;
 
 class AuthoritativeAuditOutboxWriterMysqlRepository implements AuthoritativeAuditOutboxWriterInterface
 {
-    public function __construct(private readonly PDO $pdo)
-    {
-    }
+    public function __construct(private readonly PDO $pdo) {}
 
     public function write(AuthoritativeAuditOutboxWriteDTO $dto): void
     {

@@ -22,9 +22,8 @@ final readonly class BehaviorTraceEventDTO implements \JsonSerializable
         public ?string $entityType,
         public ?int $entityId,
         public BehaviorTraceContextDTO $context,
-        public ?array $metadata
-    ) {
-    }
+        public ?array $metadata,
+    ) {}
     /**
      * @return array<string, mixed>
      */

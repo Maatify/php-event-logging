@@ -26,7 +26,7 @@ class DiagnosticsTelemetryQueryMysqlRepository implements DiagnosticsTelemetryQu
 
     public function __construct(
         private readonly PDO $pdo,
-        ?DiagnosticsTelemetryPolicyInterface $policy = null
+        ?DiagnosticsTelemetryPolicyInterface $policy = null,
     ) {
         $effectivePolicy = $policy ?? new DiagnosticsTelemetryDefaultPolicy();
         $this->mapper = new DiagnosticsTelemetryRowMapper($effectivePolicy);
@@ -107,7 +107,7 @@ class DiagnosticsTelemetryQueryMysqlRepository implements DiagnosticsTelemetryQu
     {
         $sql = sprintf(
             'SELECT * FROM %s WHERE 1=1',
-            self::TABLE_NAME
+            self::TABLE_NAME,
         );
 
         $params = [];

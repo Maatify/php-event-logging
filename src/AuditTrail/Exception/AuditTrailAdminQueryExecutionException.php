@@ -16,7 +16,7 @@ class AuditTrailAdminQueryExecutionException extends SystemMaatifyException impl
     {
         return new self(
             message: 'AuditTrail Admin Query execution failed: ' . $previous->getMessage(),
-            previous: $previous
+            previous: $previous,
         );
     }
 

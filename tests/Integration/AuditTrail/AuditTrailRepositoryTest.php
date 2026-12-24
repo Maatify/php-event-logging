@@ -66,7 +66,7 @@ final class AuditTrailRepositoryTest extends MysqlIntegrationTestCase
             ipAddress: '127.0.0.1',
             userAgent: 'curl',
             metadata: ['version' => '1.0'],
-            occurredAt: $now
+            occurredAt: $now,
         );
 
         $this->logger->write($recordDto);
@@ -74,7 +74,7 @@ final class AuditTrailRepositoryTest extends MysqlIntegrationTestCase
         $queryDto = new AuditTrailQueryDTO(
             actorType: 'user',
             actorId: 10,
-            eventKey: 'document.view'
+            eventKey: 'document.view',
         );
 
         $results = $this->query->find($queryDto);
@@ -115,7 +115,7 @@ final class AuditTrailRepositoryTest extends MysqlIntegrationTestCase
         $query2 = new AuditTrailQueryDTO(
             cursorOccurredAt: $res1[0]->occurredAt,
             cursorId: $res1[0]->id,
-            limit: 1
+            limit: 1,
         );
         $res2 = $this->query->find($query2);
         $this->assertCount(1, $res2);
@@ -124,7 +124,7 @@ final class AuditTrailRepositoryTest extends MysqlIntegrationTestCase
         $query3 = new AuditTrailQueryDTO(
             cursorOccurredAt: $res2[0]->occurredAt,
             cursorId: $res2[0]->id,
-            limit: 1
+            limit: 1,
         );
         $res3 = $this->query->find($query3);
         $this->assertCount(1, $res3);

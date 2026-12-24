@@ -11,9 +11,8 @@ final readonly class DiagnosticsTelemetryCursorDTO implements \JsonSerializable
 {
     public function __construct(
         public DateTimeImmutable $lastOccurredAt,
-        public int $lastId
-    ) {
-    }
+        public int $lastId,
+    ) {}
     /**
      * @return array<string, mixed>
      */

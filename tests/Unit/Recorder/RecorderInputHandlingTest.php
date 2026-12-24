@@ -72,7 +72,7 @@ final class RecorderInputHandlingTest extends TestCase
         $logger = new SpyLogger();
         $writer = $this->createMock(SecuritySignalsLoggerInterface::class);
         $writer->expects($this->once())->method('write')
-            ->with($this->callback(static fn (SecuritySignalRecordDTO $record): bool => $record->severity === 'INFO'));
+            ->with($this->callback(static fn(SecuritySignalRecordDTO $record): bool => $record->severity === 'INFO'));
 
         (new SecuritySignalsRecorder($writer, new FixedClock(), $logger))->record('login', 'HIGH', 'USER', 1);
 
@@ -86,7 +86,7 @@ final class RecorderInputHandlingTest extends TestCase
         $logger = new SpyLogger();
         $writer = $this->createMock(DiagnosticsTelemetryLoggerInterface::class);
         $writer->expects($this->once())->method('write')
-            ->with($this->callback(static fn (DiagnosticsTelemetryEventDTO $event): bool => $event->durationMs === null));
+            ->with($this->callback(static fn(DiagnosticsTelemetryEventDTO $event): bool => $event->durationMs === null));
 
         (new DiagnosticsTelemetryRecorder($writer, new FixedClock(), $logger))->record('boot', 'INFO', 'USER', durationMs: -1);
 
@@ -97,7 +97,7 @@ final class RecorderInputHandlingTest extends TestCase
     {
         $writer = $this->createMock(SecuritySignalsLoggerInterface::class);
         $writer->expects($this->once())->method('write')
-            ->with($this->callback(static fn (SecuritySignalRecordDTO $record): bool => $record->requestId === '0'));
+            ->with($this->callback(static fn(SecuritySignalRecordDTO $record): bool => $record->requestId === '0'));
 
         (new SecuritySignalsRecorder($writer, new FixedClock()))->record('login', 'INFO', 'USER', 1, requestId: '0');
     }
@@ -106,15 +106,15 @@ final class RecorderInputHandlingTest extends TestCase
     {
         $audit = $this->createMock(AuditTrailLoggerInterface::class);
         $audit->expects($this->once())->method('write')->with($this->callback(
-            static fn (AuditTrailRecordDTO $record): bool => $record->entityType === 'a?b'
-                && $record->eventKey === str_repeat('ع', 255)
+            static fn(AuditTrailRecordDTO $record): bool => $record->entityType === 'a?b'
+                && $record->eventKey === str_repeat('ع', 255),
         ));
         (new AuditTrailRecorder($audit, new FixedClock()))->record(str_repeat('ع', 300), 'USER', 1, "a\xFFb", 1);
 
         $delivery = $this->createMock(DeliveryOperationsLoggerInterface::class);
         $delivery->expects($this->once())->method('log')->with($this->callback(
-            static fn (DeliveryOperationRecordDTO $record): bool => strlen((string) $record->errorMessage) <= 65535
-                && mb_strlen((string) $record->actorType) === 32
+            static fn(DeliveryOperationRecordDTO $record): bool => strlen((string) $record->errorMessage) <= 65535
+                && mb_strlen((string) $record->actorType) === 32,
         ));
         (new DeliveryOperationsRecorder($delivery, new FixedClock()))->record(
             'email',
@@ -148,7 +148,7 @@ final class RecorderInputHandlingTest extends TestCase
     {
         $writer = $this->createMock(AuthoritativeAuditOutboxWriterInterface::class);
         $writer->expects($this->once())->method('write')->with($this->callback(
-            static fn (AuthoritativeAuditOutboxWriteDTO $record): bool => $record->riskLevel === 'HIGH' && $record->actorType === 'HOST_ROLE'
+            static fn(AuthoritativeAuditOutboxWriteDTO $record): bool => $record->riskLevel === 'HIGH' && $record->actorType === 'HOST_ROLE',
         ));
 
         (new AuthoritativeAuditRecorder($writer, new FixedClock()))->record('update', 'doc', 1, 'high', 'host_role', 1, [], 'corr');

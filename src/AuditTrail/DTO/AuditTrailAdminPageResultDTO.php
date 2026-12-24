@@ -26,9 +26,8 @@ final readonly class AuditTrailAdminPageResultDTO implements IteratorAggregate, 
         public bool $hasNext,
         public bool $hasPrevious,
         public string $sortBy,
-        public string $sortDirection
-    ) {
-    }
+        public string $sortDirection,
+    ) {}
 
     /**
      * @return ArrayIterator<int, AuditTrailViewDTO>

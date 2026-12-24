@@ -16,12 +16,12 @@ final class AuthoritativeAuditFactory
     public static function create(
         PDO $pdo,
         ClockInterface $clock,
-        ?AuthoritativeAuditPolicyInterface $policy = null
+        ?AuthoritativeAuditPolicyInterface $policy = null,
     ): AuthoritativeAuditRecorder {
         return new AuthoritativeAuditRecorder(
             self::createWriter($pdo),
             $clock,
-            $policy
+            $policy,
         );
     }
 

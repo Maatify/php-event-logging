@@ -43,7 +43,7 @@ final class AuthoritativeAuditAdminQueryMysqlRepository implements Authoritative
             page: $request->page,
             perPage: $request->perPage,
             sortBy: $request->sortBy,
-            sortDirection: $request->sortDirection
+            sortDirection: $request->sortDirection,
         );
 
         try {
@@ -52,7 +52,7 @@ final class AuthoritativeAuditAdminQueryMysqlRepository implements Authoritative
                 $this->descriptorBuilder->build($request),
                 $pageRequest,
                 $this->createPaginationConfig(),
-                fn (array $row): AuthoritativeAuditViewDTO => $this->mapRow($row)
+                fn(array $row): AuthoritativeAuditViewDTO => $this->mapRow($row),
             );
 
             return new AuthoritativeAuditAdminPageResultDTO(
@@ -65,11 +65,11 @@ final class AuthoritativeAuditAdminQueryMysqlRepository implements Authoritative
                 hasNext: $result->hasNext,
                 hasPrevious: $result->hasPrevious,
                 sortBy: $result->sortBy,
-                sortDirection: $result->sortDirection->value
+                sortDirection: $result->sortDirection->value,
             );
-        } catch (InvalidPaginationConfigurationException | InvalidPaginationQueryException $exception) {
+        } catch (InvalidPaginationConfigurationException|InvalidPaginationQueryException $exception) {
             throw AuthoritativeAuditAdminQueryExecutionException::executionFailed($exception);
-        } catch (PaginationExecutionException | PDOException $exception) {
+        } catch (PaginationExecutionException|PDOException $exception) {
             throw new AuthoritativeAuditStorageException('Failed to query AuthoritativeAudit records: ' . $exception->getMessage(), 0, $exception);
         }
     }

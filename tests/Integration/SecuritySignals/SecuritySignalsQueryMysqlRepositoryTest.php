@@ -53,7 +53,7 @@ final class SecuritySignalsQueryMysqlRepositoryTest extends TestCase
 
         $this->assertFalse((bool) $this->pdo->getAttribute(PDO::ATTR_EMULATE_PREPARES));
         $this->assertSame(['evt-3', 'evt-2'], array_map(
-            static fn ($item): string => $item->eventId,
+            static fn($item): string => $item->eventId,
             $this->query->find(new SecuritySignalsQueryDTO(actorId: 20)),
         ));
 

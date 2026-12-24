@@ -26,7 +26,7 @@ class SecuritySignalsQueryMysqlRepositoryTest extends TestCase
         $this->assertNotNull($pdo->lastStatement);
         $this->assertEquals(
             'SELECT * FROM maa_event_logging_security_signals  ORDER BY occurred_at DESC, id DESC LIMIT 50',
-            $pdo->lastStatement->queryString
+            $pdo->lastStatement->queryString,
         );
         $this->assertEmpty($pdo->lastStatement->executedParams);
     }
@@ -45,7 +45,7 @@ class SecuritySignalsQueryMysqlRepositoryTest extends TestCase
             correlationId: 'corr_1',
             after: new DateTimeImmutable('2024-01-01 00:00:00', new DateTimeZone('UTC')),
             before: new DateTimeImmutable('2024-01-02 00:00:00', new DateTimeZone('UTC')),
-            limit: 10
+            limit: 10,
         );
 
         $repository->find($query);
@@ -70,7 +70,7 @@ class SecuritySignalsQueryMysqlRepositoryTest extends TestCase
         $query = new SecuritySignalsQueryDTO(
             cursorOccurredAt: new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('UTC')),
             cursorId: 999,
-            limit: 10
+            limit: 10,
         );
 
         $repository->find($query);
@@ -101,7 +101,7 @@ class SecuritySignalsQueryMysqlRepositoryTest extends TestCase
                 'user_agent' => 'Browser',
                 'metadata' => '{"foo":"bar"}',
                 'occurred_at' => '2024-01-01 12:00:00.000000',
-            ]
+            ],
         ]);
 
         $mockPdo = $this->createMock(\PDO::class);
@@ -134,7 +134,7 @@ class SecuritySignalsQueryMysqlRepositoryTest extends TestCase
                 'severity' => 'INFO',
                 'metadata' => '{corrupt_json',
                 'occurred_at' => '2024-01-01 12:00:00.000000',
-            ]
+            ],
         ]);
 
         $mockPdo = $this->createMock(\PDO::class);

@@ -24,7 +24,7 @@ final readonly class RecordDiagnosticsTelemetryCommand
         public ?string $ipAddress = null,
         public ?string $userAgent = null,
         public ?int $durationMs = null,
-        public ?array $metadata = null
+        public ?array $metadata = null,
     ) {
         if (trim($this->eventKey) === '') {
             throw new DiagnosticsTelemetryInvalidArgumentException('Diagnostics telemetry event key must not be empty.');

@@ -34,7 +34,7 @@ final class DiagnosticsTelemetryAdminQueryMysqlRepository implements Diagnostics
 
     public function __construct(
         private readonly PDO $pdo,
-        ?DiagnosticsTelemetryPolicyInterface $policy = null
+        ?DiagnosticsTelemetryPolicyInterface $policy = null,
     ) {
         $effectivePolicy = $policy ?? new DiagnosticsTelemetryDefaultPolicy();
         $this->mapper = new DiagnosticsTelemetryRowMapper($effectivePolicy);
@@ -48,7 +48,7 @@ final class DiagnosticsTelemetryAdminQueryMysqlRepository implements Diagnostics
             page: $request->page,
             perPage: $request->perPage,
             sortBy: $request->sortBy,
-            sortDirection: $request->sortDirection
+            sortDirection: $request->sortDirection,
         );
 
         try {
@@ -58,11 +58,11 @@ final class DiagnosticsTelemetryAdminQueryMysqlRepository implements Diagnostics
                 $this->descriptorBuilder->build($request),
                 $pageRequest,
                 $this->createPaginationConfig(),
-                static fn (array $row): array => $row
+                static fn(array $row): array => $row,
             );
-        } catch (InvalidPaginationConfigurationException | InvalidPaginationQueryException $exception) {
+        } catch (InvalidPaginationConfigurationException|InvalidPaginationQueryException $exception) {
             throw DiagnosticsTelemetryAdminQueryExecutionException::executionFailed($exception);
-        } catch (PaginationExecutionException | PDOException $exception) {
+        } catch (PaginationExecutionException|PDOException $exception) {
             throw new DiagnosticsTelemetryStorageException('Failed to query DiagnosticsTelemetry records: ' . $exception->getMessage(), 0, $exception);
         }
 
@@ -76,7 +76,7 @@ final class DiagnosticsTelemetryAdminQueryMysqlRepository implements Diagnostics
             hasNext: $result->hasNext,
             hasPrevious: $result->hasPrevious,
             sortBy: $result->sortBy,
-            sortDirection: $result->sortDirection->value
+            sortDirection: $result->sortDirection->value,
         );
     }
 

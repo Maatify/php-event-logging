@@ -18,7 +18,7 @@ final class DeliveryOperationsFactory
         PDO $pdo,
         ClockInterface $clock,
         ?LoggerInterface $psrLogger = null,
-        ?DeliveryOperationsPolicyInterface $policy = null
+        ?DeliveryOperationsPolicyInterface $policy = null,
     ): DeliveryOperationsRecorder {
         return new DeliveryOperationsRecorder(self::createLogger($pdo), $clock, $psrLogger, $policy);
     }

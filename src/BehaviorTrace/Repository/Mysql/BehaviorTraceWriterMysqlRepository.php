@@ -18,9 +18,8 @@ class BehaviorTraceWriterMysqlRepository implements BehaviorTraceWriterInterface
     private const TABLE_NAME = 'maa_event_logging_behavior_trace';
 
     public function __construct(
-        private readonly PDO $pdo
-    ) {
-    }
+        private readonly PDO $pdo,
+    ) {}
 
     public function write(BehaviorTraceEventDTO $dto): void
     {
@@ -54,7 +53,7 @@ class BehaviorTraceWriterMysqlRepository implements BehaviorTraceWriterInterface
                 :metadata,
                 :occurred_at
             )',
-            self::TABLE_NAME
+            self::TABLE_NAME,
         );
 
         try {
@@ -78,7 +77,7 @@ class BehaviorTraceWriterMysqlRepository implements BehaviorTraceWriterInterface
         } catch (PDOException $e) {
             throw new BehaviorTraceStorageException('Failed to write behavior trace: ' . $e->getMessage(), 0, $e);
         } catch (JsonException $e) {
-             throw new BehaviorTraceStorageException('Failed to encode metadata: ' . $e->getMessage(), 0, $e);
+            throw new BehaviorTraceStorageException('Failed to encode metadata: ' . $e->getMessage(), 0, $e);
         }
     }
 }

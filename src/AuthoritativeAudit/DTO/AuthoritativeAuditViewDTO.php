@@ -21,9 +21,8 @@ final readonly class AuthoritativeAuditViewDTO implements \JsonSerializable
         public ?string $userAgent,
         public ?string $correlationId,
         public ?array $changes,
-        public \DateTimeImmutable $occurredAt
-    ) {
-    }
+        public \DateTimeImmutable $occurredAt,
+    ) {}
 
     /** @return array<string, mixed> */
     public function jsonSerialize(): mixed

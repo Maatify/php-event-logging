@@ -51,7 +51,7 @@ class DeliveryOperationsQueryDTOTest extends TestCase
             status: 'FAILED',
             requestId: 'req',
             correlationId: 'corr',
-            limit: 100
+            limit: 100,
         );
 
         $expected = [

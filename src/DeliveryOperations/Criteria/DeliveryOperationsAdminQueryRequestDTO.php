@@ -74,13 +74,15 @@ final readonly class DeliveryOperationsAdminQueryRequestDTO implements \JsonSeri
         ?\DateTimeImmutable $completedBefore = null,
         ?\DateTimeImmutable $after = null,
         ?\DateTimeImmutable $before = null,
-        ?array $nullStateFilters = null
+        ?array $nullStateFilters = null,
     ) {
         $this->page = $page;
         $this->perPage = $perPage;
 
         $normSortBy = is_string($sortBy) ? trim($sortBy) : null;
-        if ($normSortBy === '') $normSortBy = null;
+        if ($normSortBy === '') {
+            $normSortBy = null;
+        }
         if ($normSortBy !== null && !preg_match('/./us', $normSortBy)) {
             throw DeliveryOperationsAdminQueryInvalidArgumentException::invalidEncoding('sortBy');
         }
@@ -90,7 +92,9 @@ final readonly class DeliveryOperationsAdminQueryRequestDTO implements \JsonSeri
         $this->sortBy = $normSortBy === 'occurred_at' ? 'occurred_at' : null;
 
         $normSortDir = is_string($sortDirection) ? trim($sortDirection) : null;
-        if ($normSortDir === '') $normSortDir = null;
+        if ($normSortDir === '') {
+            $normSortDir = null;
+        }
         if ($normSortDir !== null && !preg_match('/./us', $normSortDir)) {
             throw DeliveryOperationsAdminQueryInvalidArgumentException::invalidEncoding('sortDirection');
         }
@@ -156,7 +160,7 @@ final readonly class DeliveryOperationsAdminQueryRequestDTO implements \JsonSeri
                 if (!is_string($path)) {
                     throw DeliveryOperationsAdminQueryInvalidArgumentException::invalidMetadataPath();
                 }
-                $pathStr = (string)$path;
+                $pathStr = (string) $path;
                 if (strlen($pathStr) > 64 || !preg_match('/^\$\.[A-Za-z0-9_]+(\.[A-Za-z0-9_]+){0,4}$/', $pathStr)) {
                     throw DeliveryOperationsAdminQueryInvalidArgumentException::invalidMetadataPath();
                 }
@@ -195,7 +199,7 @@ final readonly class DeliveryOperationsAdminQueryRequestDTO implements \JsonSeri
             $allowed = [
                 'actorType', 'actorId', 'targetType', 'targetId',
                 'scheduledAt', 'completedAt', 'correlationId', 'requestId',
-                'provider', 'providerMessageId', 'errorCode', 'errorMessage'
+                'provider', 'providerMessageId', 'errorCode', 'errorMessage',
             ];
             /** @var mixed $val */
             foreach ($nullStateFilters as $key => $val) {
@@ -205,7 +209,7 @@ final readonly class DeliveryOperationsAdminQueryRequestDTO implements \JsonSeri
                     $keyString = is_scalar($key) ? (string) $key : 'unknown';
                     throw DeliveryOperationsAdminQueryInvalidArgumentException::invalidNullState($keyString);
                 }
-                $keyStr = (string)$key;
+                $keyStr = (string) $key;
                 $isBoolVal = is_bool($val);
                 if (!in_array($keyStr, $allowed, true) || !$isBoolVal) {
                     throw DeliveryOperationsAdminQueryInvalidArgumentException::invalidNullState($keyStr);
@@ -218,7 +222,9 @@ final readonly class DeliveryOperationsAdminQueryRequestDTO implements \JsonSeri
     private static function normalizeString(?string $value, string $field, int $maxLength): ?string
     {
         $val = is_string($value) ? trim($value) : null;
-        if ($val === '') return null;
+        if ($val === '') {
+            return null;
+        }
         if ($val !== null && !preg_match('/./us', $val)) {
             throw DeliveryOperationsAdminQueryInvalidArgumentException::invalidEncoding($field);
         }

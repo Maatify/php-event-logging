@@ -19,7 +19,7 @@ class AuditTrailQueryMysqlRepository implements AuditTrailQueryInterface
     private AuditTrailRowMapper $mapper;
 
     public function __construct(
-        private readonly PDO $pdo
+        private readonly PDO $pdo,
     ) {
         $this->mapper = new AuditTrailRowMapper();
     }
@@ -117,12 +117,12 @@ SQL;
         } catch (PDOException $e) {
             throw new AuditTrailStorageException(
                 message: "Failed to query audit trail: " . $e->getMessage(),
-                previous: $e
+                previous: $e,
             );
         } catch (RowHydrationException $e) {
             throw new AuditTrailStorageException(
                 message: "Failed to map audit trail row: " . $e->getMessage(),
-                previous: $e
+                previous: $e,
             );
         }
     }

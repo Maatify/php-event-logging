@@ -38,9 +38,9 @@ class AuthoritativeAuditDefaultPolicy implements AuthoritativeAuditPolicyInterfa
         foreach ($data as $key => $value) {
             if (is_string($key)) {
                 $lowerKey = strtolower($key);
-                if (str_contains($lowerKey, 'password') ||
-                    str_contains($lowerKey, 'secret') ||
-                    str_contains($lowerKey, 'token')) {
+                if (str_contains($lowerKey, 'password')
+                    || str_contains($lowerKey, 'secret')
+                    || str_contains($lowerKey, 'token')) {
                     return false;
                 }
             }

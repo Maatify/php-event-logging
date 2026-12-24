@@ -71,7 +71,9 @@ abstract class MysqlIntegrationTestCase extends TestCase
         $current = '';
         $lines = explode("\n", $sql);
         foreach ($lines as $line) {
-            if (str_starts_with(trim($line), '--')) continue; // Skip full line comments
+            if (str_starts_with(trim($line), '--')) {
+                continue;
+            } // Skip full line comments
             $current .= $line . "\n";
             if (str_ends_with(trim($line), ';')) {
                 $statements[] = trim($current);

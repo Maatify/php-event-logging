@@ -27,7 +27,7 @@ final class AuthoritativeAuditAdminQueryDescriptorBuilder
             filteredCountSql: $filteredCountSql,
             filteredCountParams: $params,
             dataSql: $dataSql,
-            dataParams: $params
+            dataParams: $params,
         );
     }
 
@@ -80,7 +80,7 @@ final class AuthoritativeAuditAdminQueryDescriptorBuilder
 
         return [
             'whereSql' => $whereSql,
-            'params' => $params
+            'params' => $params,
         ];
     }
 }

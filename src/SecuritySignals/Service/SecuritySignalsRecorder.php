@@ -27,7 +27,7 @@ class SecuritySignalsRecorder
         private readonly SecuritySignalsLoggerInterface $logger,
         private readonly ClockInterface $clock,
         ?LoggerInterface $fallbackLogger = null,
-        ?SecuritySignalsPolicyInterface $policy = null
+        ?SecuritySignalsPolicyInterface $policy = null,
     ) {
         $this->policy = $policy ?? new SecuritySignalsDefaultPolicy();
         $this->reporter = new FailOpenReporter($fallbackLogger);
@@ -46,22 +46,22 @@ class SecuritySignalsRecorder
         ?string $requestId = null,
         ?string $routeName = null,
         ?string $ipAddress = null,
-        ?string $userAgent = null
+        ?string $userAgent = null,
     ): void {
         try {
-                $this->recordCommand(new RecordSecuritySignalCommand(
-                    signalType: $signalType,
-                    severity: $severity,
-                    actorType: $actorType,
-                    actorId: $actorId,
-                    metadata: $metadata,
-                    correlationId: $correlationId,
-                    requestId: $requestId,
-                    routeName: $routeName,
-                    ipAddress: $ipAddress,
-                    userAgent: $userAgent
-                ));
-            } catch (Throwable $e) {
+            $this->recordCommand(new RecordSecuritySignalCommand(
+                signalType: $signalType,
+                severity: $severity,
+                actorType: $actorType,
+                actorId: $actorId,
+                metadata: $metadata,
+                correlationId: $correlationId,
+                requestId: $requestId,
+                routeName: $routeName,
+                ipAddress: $ipAddress,
+                userAgent: $userAgent,
+            ));
+        } catch (Throwable $e) {
             $this->reporter->error('SecuritySignals logging failed', [
                 'exception' => $e->getMessage(),
             ]);
@@ -98,16 +98,16 @@ class SecuritySignalsRecorder
                     $json = json_encode($metadata, JSON_THROW_ON_ERROR);
                     if (!$this->policy->validateMetadataSize($json)) {
                         $this->reporter->warning('SecuritySignals metadata exceeded limit. Dropping metadata.', [
-                                'signal_type' => $safeSignalType,
-                                'size' => strlen($json),
-                            ]);
+                            'signal_type' => $safeSignalType,
+                            'size' => strlen($json),
+                        ]);
                         $metadata = ['error' => 'Metadata dropped due to size limit'];
                     }
                 } catch (JsonException $e) {
                     $this->reporter->warning('SecuritySignals metadata JSON encoding failed.', [
-                            'signal_type' => $safeSignalType,
-                            'error' => $e->getMessage(),
-                        ]);
+                        'signal_type' => $safeSignalType,
+                        'error' => $e->getMessage(),
+                    ]);
                     $metadata = ['error' => 'Metadata dropped due to encoding error'];
                 }
             } else {
@@ -126,7 +126,7 @@ class SecuritySignalsRecorder
                 ipAddress: $safeIpAddress,
                 userAgent: $safeUserAgent,
                 metadata: $metadata,
-                occurredAt: $this->clock->now()
+                occurredAt: $this->clock->now(),
             );
 
             $this->logger->write($recordDTO);

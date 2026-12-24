@@ -24,9 +24,8 @@ final readonly class SecuritySignalRecordDTO implements \JsonSerializable
         public ?string $ipAddress,
         public ?string $userAgent,
         public array $metadata,
-        public DateTimeImmutable $occurredAt
-    ) {
-    }
+        public DateTimeImmutable $occurredAt,
+    ) {}
     /**
      * @return array<string, mixed>
      */

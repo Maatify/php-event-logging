@@ -27,7 +27,7 @@ final class DiagnosticsTelemetryAdminQueryDescriptorBuilder
             filteredCountSql: $filteredCountSql,
             filteredCountParams: $params,
             dataSql: $dataSql,
-            dataParams: $params
+            dataParams: $params,
         );
     }
 
@@ -76,7 +76,7 @@ final class DiagnosticsTelemetryAdminQueryDescriptorBuilder
 
         return [
             'whereSql' => $whereSql,
-            'params' => $params
+            'params' => $params,
         ];
     }
 }

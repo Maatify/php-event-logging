@@ -39,7 +39,7 @@ final class BehaviorTraceRecorderTest extends TestCase
             actorType: 'user',
             actorId: 34,
             entityType: 'button',
-            entityId: 12
+            entityId: 12,
         );
 
         $recorder->recordCommand($command);
@@ -71,7 +71,7 @@ final class BehaviorTraceRecorderTest extends TestCase
             actorType: 'user',
             actorId: 34,
             entityType: 'button',
-            entityId: 12
+            entityId: 12,
         );
 
         $this->assertEmpty($spyLogger->logs);
@@ -98,7 +98,7 @@ final class BehaviorTraceRecorderTest extends TestCase
         (new BehaviorTraceRecorder($writer, $clock))->record(
             action: 'customer.view',
             actorType: 'user',
-            metadata: $metadata
+            metadata: $metadata,
         );
 
         $this->assertSame('Bearer secret123', $metadata['request']['authorization']);
@@ -116,7 +116,7 @@ final class BehaviorTraceRecorderTest extends TestCase
 
         $recorder->record(
             action: 'click',
-            actorType: 'user'
+            actorType: 'user',
         );
 
         $this->assertCount(1, $spyLogger->logs);
@@ -136,7 +136,7 @@ final class BehaviorTraceRecorderTest extends TestCase
 
         $recorder->record(
             action: 'click',
-            actorType: 'user'
+            actorType: 'user',
         );
         $this->expectNotToPerformAssertions();
     }
@@ -160,7 +160,7 @@ final class BehaviorTraceRecorderTest extends TestCase
         $recorder->record(
             action: 'click',
             actorType: 'user',
-            metadata: $largeMetadata
+            metadata: $largeMetadata,
         );
 
         $this->assertCount(1, $spyLogger->logs);
@@ -187,7 +187,7 @@ final class BehaviorTraceRecorderTest extends TestCase
         $recorder->record(
             action: 'click',
             actorType: 'user',
-            metadata: $badMetadata
+            metadata: $badMetadata,
         );
 
         $this->assertCount(1, $spyLogger->logs);

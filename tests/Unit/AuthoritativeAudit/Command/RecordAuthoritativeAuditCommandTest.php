@@ -20,7 +20,7 @@ class RecordAuthoritativeAuditCommandTest extends TestCase
             'ADMIN',
             456,
             ['foo' => 'bar'],
-            'corr-123'
+            'corr-123',
         );
 
         $this->assertSame('CREATE', $command->action);
@@ -43,7 +43,7 @@ class RecordAuthoritativeAuditCommandTest extends TestCase
             'ANONYMOUS',
             null,
             [],
-            'corr-456'
+            'corr-456',
         );
 
         $this->assertNull($command->targetId);
@@ -63,7 +63,7 @@ class RecordAuthoritativeAuditCommandTest extends TestCase
             'ADMIN',
             1,
             [],
-            'corr-123'
+            'corr-123',
         );
     }
 
@@ -80,7 +80,7 @@ class RecordAuthoritativeAuditCommandTest extends TestCase
             'ADMIN',
             1,
             [],
-            'corr-123'
+            'corr-123',
         );
     }
 
@@ -97,7 +97,7 @@ class RecordAuthoritativeAuditCommandTest extends TestCase
             'ADMIN',
             1,
             [],
-            '  '
+            '  ',
         );
     }
 
@@ -114,7 +114,7 @@ class RecordAuthoritativeAuditCommandTest extends TestCase
             'ADMIN',
             1,
             [],
-            'corr'
+            'corr',
         );
     }
 
@@ -131,7 +131,7 @@ class RecordAuthoritativeAuditCommandTest extends TestCase
             'ADMIN',
             -1,
             [],
-            'corr'
+            'corr',
         );
     }
 }

@@ -63,7 +63,7 @@ final class AuthoritativeAuditAdminQueryDescriptorBuilderTest extends TestCase
             action: 'delete',
             correlationId: 'corr-1',
             after: $after,
-            before: $before
+            before: $before,
         );
 
         $descriptor = $this->builder->build($request);
@@ -133,7 +133,7 @@ final class AuthoritativeAuditAdminQueryDescriptorBuilderTest extends TestCase
                 targetType: $field === 'targetType' ? $value : null,
                 targetId: $field === 'targetId' ? $value : null,
                 action: $field === 'action' ? $value : null,
-                correlationId: $field === 'correlationId' ? $value : null
+                correlationId: $field === 'correlationId' ? $value : null,
             );
 
             $descriptor = $this->builder->build($request);

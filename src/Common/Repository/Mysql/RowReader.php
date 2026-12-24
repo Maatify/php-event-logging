@@ -19,9 +19,7 @@ final readonly class RowReader
     private const string STORED_DATE = '/\A\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d{1,6})?\z/';
 
     /** @param array<string, mixed> $row */
-    public function __construct(private array $row)
-    {
-    }
+    public function __construct(private array $row) {}
 
     /** @throws RowHydrationException When the column is absent, null or not a string. */
     public function requiredString(string $column): string

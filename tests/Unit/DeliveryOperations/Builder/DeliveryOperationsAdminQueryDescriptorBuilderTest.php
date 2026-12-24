@@ -60,7 +60,7 @@ final class DeliveryOperationsAdminQueryDescriptorBuilderTest extends TestCase
             completedBefore: new DateTimeImmutable('2023-01-04'),
             after: new DateTimeImmutable('2023-01-05'),
             before: new DateTimeImmutable('2023-01-06'),
-            nullStateFilters: ['actorId' => true, 'targetId' => false]
+            nullStateFilters: ['actorId' => true, 'targetId' => false],
         );
 
         $descriptor = $this->builder->build($request);
@@ -99,7 +99,7 @@ final class DeliveryOperationsAdminQueryDescriptorBuilderTest extends TestCase
             'meta_value_2' => '123',
             'meta_path_exists_3' => '$."nullval"',
             'meta_path_value_3' => '$."nullval"',
-            'meta_value_3' => 'null'
+            'meta_value_3' => 'null',
         ];
 
         $this->assertEquals('SELECT COUNT(*) FROM maa_event_logging_delivery_operations' . $expectedWhere, $descriptor->filteredCountSql);

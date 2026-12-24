@@ -18,7 +18,10 @@ use PHPUnit\Framework\TestCase;
 class DummyActorType implements BehaviorTraceActorTypeInterface
 {
     public function __construct(private string $value) {}
-    public function value(): string { return $this->value; }
+    public function value(): string
+    {
+        return $this->value;
+    }
 }
 
 class BehaviorTraceWriterMysqlRepositoryTest extends TestCase
@@ -36,7 +39,7 @@ class BehaviorTraceWriterMysqlRepositoryTest extends TestCase
             routeName: 'home',
             ipAddress: '127.0.0.1',
             userAgent: 'Browser',
-            occurredAt: new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('UTC'))
+            occurredAt: new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('UTC')),
         );
 
         $dto = new BehaviorTraceEventDTO(
@@ -46,7 +49,7 @@ class BehaviorTraceWriterMysqlRepositoryTest extends TestCase
             entityType: 'button',
             entityId: 789,
             metadata: ['x' => 10, 'y' => 20],
-            context: $context
+            context: $context,
         );
 
         $repository->write($dto);
@@ -83,7 +86,7 @@ class BehaviorTraceWriterMysqlRepositoryTest extends TestCase
             routeName: null,
             ipAddress: null,
             userAgent: null,
-            occurredAt: new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('UTC'))
+            occurredAt: new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('UTC')),
         );
 
         $dto = new BehaviorTraceEventDTO(
@@ -93,7 +96,7 @@ class BehaviorTraceWriterMysqlRepositoryTest extends TestCase
             entityType: null,
             entityId: null,
             metadata: [],
-            context: $context
+            context: $context,
         );
 
         $this->expectException(BehaviorTraceStorageException::class);

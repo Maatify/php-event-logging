@@ -16,9 +16,7 @@ use DateTimeImmutable;
 
 class DeliveryOperationsLoggerMysqlRepository implements DeliveryOperationsLoggerInterface
 {
-    public function __construct(private readonly PDO $pdo)
-    {
-    }
+    public function __construct(private readonly PDO $pdo) {}
 
     public function log(DeliveryOperationRecordDTO $dto): void
     {

@@ -43,7 +43,7 @@ final class AuditTrailRecorderTest extends TestCase
             actorId: 123,
             entityType: 'document',
             entityId: 456,
-            referrerPath: '/cmd-test?query=string'
+            referrerPath: '/cmd-test?query=string',
         );
 
         $recorder->recordCommand($command);
@@ -77,7 +77,7 @@ final class AuditTrailRecorderTest extends TestCase
             actorId: 123,
             entityType: 'document',
             entityId: 456,
-            referrerPath: '/test?query=string' // should be sanitized to /test
+            referrerPath: '/test?query=string', // should be sanitized to /test
         );
 
         $this->assertEmpty($spyLogger->logs);
@@ -100,7 +100,7 @@ final class AuditTrailRecorderTest extends TestCase
             actorId: null,
             entityType: 'account',
             entityId: null,
-            referrerPath: 'https://example.test/reset/token/abc123?next=/dashboard#fragment'
+            referrerPath: 'https://example.test/reset/token/abc123?next=/dashboard#fragment',
         );
     }
 
@@ -128,7 +128,7 @@ final class AuditTrailRecorderTest extends TestCase
             actorId: 123,
             entityType: 'customer',
             entityId: 456,
-            metadata: $metadata
+            metadata: $metadata,
         );
 
         $this->assertSame('secret123', $metadata['nested']['password']);
@@ -150,7 +150,7 @@ final class AuditTrailRecorderTest extends TestCase
             actorType: AuditTrailActorTypeEnum::USER,
             actorId: 123,
             entityType: 'document',
-            entityId: 456
+            entityId: 456,
         );
 
         $this->assertCount(1, $spyLogger->logs);
@@ -174,7 +174,7 @@ final class AuditTrailRecorderTest extends TestCase
             actorType: AuditTrailActorTypeEnum::USER,
             actorId: 123,
             entityType: 'document',
-            entityId: 456
+            entityId: 456,
         );
         $this->expectNotToPerformAssertions(); // Reached end successfully
     }
@@ -201,7 +201,7 @@ final class AuditTrailRecorderTest extends TestCase
             actorId: 123,
             entityType: 'document',
             entityId: 456,
-            metadata: $largeMetadata
+            metadata: $largeMetadata,
         );
 
         $this->assertCount(1, $spyLogger->logs);
@@ -231,7 +231,7 @@ final class AuditTrailRecorderTest extends TestCase
             actorId: 123,
             entityType: 'document',
             entityId: 456,
-            metadata: $badMetadata
+            metadata: $badMetadata,
         );
 
         $this->assertCount(1, $spyLogger->logs);

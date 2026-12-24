@@ -94,7 +94,7 @@ final class SecuritySignalsAdminQueryMysqlRepositoryTest extends TestCase
         $this->assertSame(0, $zero->totalPages);
 
         $first = $this->repository->paginate(new SecuritySignalsAdminQueryRequestDTO(page: 1, perPage: 2, sortDirection: 'ASC'));
-        $this->assertSame(['evt-1', 'evt-2'], array_map(static fn ($item): string => $item->eventId, $first->items));
+        $this->assertSame(['evt-1', 'evt-2'], array_map(static fn($item): string => $item->eventId, $first->items));
 
         $clamped = $this->repository->paginate(new SecuritySignalsAdminQueryRequestDTO(perPage: 999, sortBy: 'id', sortDirection: 'bad'));
         $this->assertSame(200, $clamped->perPage);
@@ -122,7 +122,7 @@ final class SecuritySignalsAdminQueryMysqlRepositoryTest extends TestCase
             before: new DateTimeImmutable('2024-01-01 11:00:00', new DateTimeZone('UTC')),
             sortDirection: 'ASC',
         ));
-        $this->assertSame(['evt-1', 'evt-2'], array_map(static fn ($item): string => $item->eventId, $before->items));
+        $this->assertSame(['evt-1', 'evt-2'], array_map(static fn($item): string => $item->eventId, $before->items));
 
         $pageTwo = $this->repository->paginate(new SecuritySignalsAdminQueryRequestDTO(
             page: 2,
@@ -130,7 +130,7 @@ final class SecuritySignalsAdminQueryMysqlRepositoryTest extends TestCase
             sortDirection: 'ASC',
         ));
         $this->assertSame(2, $pageTwo->page);
-        $this->assertSame(['evt-3', 'evt-5'], array_map(static fn ($item): string => $item->eventId, $pageTwo->items));
+        $this->assertSame(['evt-3', 'evt-5'], array_map(static fn($item): string => $item->eventId, $pageTwo->items));
         $this->assertTrue($pageTwo->hasNext);
         $this->assertTrue($pageTwo->hasPrevious);
     }
@@ -150,7 +150,7 @@ final class SecuritySignalsAdminQueryMysqlRepositoryTest extends TestCase
         ));
         $primitive = new SecuritySignalsQueryMysqlRepository($this->pdo);
         $primitiveIds = array_map(
-            static fn ($item): string => $item->eventId,
+            static fn($item): string => $item->eventId,
             $primitive->find(new SecuritySignalsQueryDTO(
                 actorType: 'user',
                 signalType: 'login_failed',
@@ -165,7 +165,7 @@ final class SecuritySignalsAdminQueryMysqlRepositoryTest extends TestCase
     private function eventIds(SecuritySignalsAdminQueryRequestDTO $request): array
     {
         return array_map(
-            static fn ($item): string => $item->eventId,
+            static fn($item): string => $item->eventId,
             $this->repository->paginate($request)->items,
         );
     }

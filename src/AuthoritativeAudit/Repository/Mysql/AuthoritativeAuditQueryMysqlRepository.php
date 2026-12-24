@@ -62,8 +62,14 @@ final class AuthoritativeAuditQueryMysqlRepository implements AuthoritativeAudit
             $params['correlation_id'] = $query->correlationId;
         }
 
-        if ($query->after !== null) { $conditions[] = 'occurred_at >= :after'; $params['after'] = DateTimeFormat::toUtcStorage($query->after); }
-        if ($query->before !== null) { $conditions[] = 'occurred_at <= :before'; $params['before'] = DateTimeFormat::toUtcStorage($query->before); }
+        if ($query->after !== null) {
+            $conditions[] = 'occurred_at >= :after';
+            $params['after'] = DateTimeFormat::toUtcStorage($query->after);
+        }
+        if ($query->before !== null) {
+            $conditions[] = 'occurred_at <= :before';
+            $params['before'] = DateTimeFormat::toUtcStorage($query->before);
+        }
         if ($query->cursorOccurredAt !== null && $query->cursorId !== null) {
             $conditions[] = '(occurred_at < :cursor_at_before OR (occurred_at = :cursor_at_equal AND id < :cursor_id))';
             $formattedCursorDate = DateTimeFormat::toUtcStorage($query->cursorOccurredAt);

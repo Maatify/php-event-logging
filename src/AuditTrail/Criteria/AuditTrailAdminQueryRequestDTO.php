@@ -42,7 +42,7 @@ final readonly class AuditTrailAdminQueryRequestDTO implements JsonSerializable
         int|string|null $page = null,
         int|string|null $perPage = null,
         ?string $sortBy = null,
-        ?string $sortDirection = null
+        ?string $sortDirection = null,
     ) {
         $this->actorType = self::normalizeNullableString($actorType, 'actorType', 32);
         $this->actorId = self::validatePositiveNullableId($actorId, 'actorId');
@@ -81,7 +81,7 @@ final readonly class AuditTrailAdminQueryRequestDTO implements JsonSerializable
         $normalizedSortDirection = self::normalizeNullableString(
             $sortDirection,
             'sortDirection',
-            4
+            4,
         );
         $this->sortDirection = $normalizedSortDirection !== null
             && in_array(strtoupper($normalizedSortDirection), ['ASC', 'DESC'], true)
@@ -127,7 +127,7 @@ final readonly class AuditTrailAdminQueryRequestDTO implements JsonSerializable
     private static function normalizeNullableString(
         ?string $value,
         string $field,
-        int $maxLength
+        int $maxLength,
     ): ?string {
         if ($value === null) {
             return null;

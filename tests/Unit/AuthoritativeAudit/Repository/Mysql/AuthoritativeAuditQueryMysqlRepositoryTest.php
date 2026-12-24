@@ -26,7 +26,7 @@ class AuthoritativeAuditQueryMysqlRepositoryTest extends TestCase
         $this->assertNotNull($pdo->lastStatement);
         $this->assertEquals(
             'SELECT * FROM maa_event_logging_authoritative_audit_log  ORDER BY occurred_at DESC, id DESC LIMIT 50',
-            $pdo->lastStatement->queryString
+            $pdo->lastStatement->queryString,
         );
         $this->assertEmpty($pdo->lastStatement->executedParams);
     }
@@ -45,7 +45,7 @@ class AuthoritativeAuditQueryMysqlRepositoryTest extends TestCase
             correlationId: 'req_123',
             after: new DateTimeImmutable('2024-01-01 00:00:00', new DateTimeZone('UTC')),
             before: new DateTimeImmutable('2024-01-02 00:00:00', new DateTimeZone('UTC')),
-            limit: 10
+            limit: 10,
         );
 
         $repository->find($query);
@@ -72,7 +72,7 @@ class AuthoritativeAuditQueryMysqlRepositoryTest extends TestCase
         $query = new AuthoritativeAuditQueryDTO(
             cursorOccurredAt: new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('UTC')),
             cursorId: 999,
-            limit: 10
+            limit: 10,
         );
 
         $repository->find($query);
@@ -112,7 +112,7 @@ class AuthoritativeAuditQueryMysqlRepositoryTest extends TestCase
                 'correlation_id' => 'req_1',
                 'changes' => '{"foo":"bar"}',
                 'occurred_at' => '2024-01-01 12:00:00.000000',
-            ]
+            ],
         ]);
 
         $mockPdo = $this->createMock(\PDO::class);
@@ -167,7 +167,7 @@ class AuthoritativeAuditQueryMysqlRepositoryTest extends TestCase
                 'target_type' => 'doc',
                 'changes' => '{corrupt_json',
                 'occurred_at' => '2024-01-01 12:00:00.000000',
-            ]
+            ],
         ]);
 
         $mockPdo = $this->createMock(\PDO::class);

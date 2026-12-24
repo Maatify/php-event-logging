@@ -70,7 +70,7 @@ final class AuthoritativeAuditRepositoryTest extends TestCase
             riskLevel: 'HIGH',
             payload: ['old_name' => 'John', 'new_name' => 'Jane'],
             correlationId: 'corr-xyz',
-            createdAt: $now
+            createdAt: $now,
         );
 
         $this->writer->write($writeDto);
@@ -81,7 +81,7 @@ final class AuthoritativeAuditRepositoryTest extends TestCase
         $queryDto = new AuthoritativeAuditQueryDTO(
             actorType: 'admin',
             actorId: 42,
-            action: 'update_user'
+            action: 'update_user',
         );
 
         $results = $this->query->find($queryDto);
@@ -120,11 +120,11 @@ final class AuthoritativeAuditRepositoryTest extends TestCase
             'target',
             2,
             'corr-1',
-            $now->format('Y-m-d H:i:s.u')
+            $now->format('Y-m-d H:i:s.u'),
         ]);
 
         $queryDto = new AuthoritativeAuditQueryDTO(
-            action: 'test_action'
+            action: 'test_action',
         );
 
         $results = $this->query->find($queryDto);
@@ -158,7 +158,7 @@ final class AuthoritativeAuditRepositoryTest extends TestCase
         $query2 = new AuthoritativeAuditQueryDTO(
             cursorOccurredAt: $res1[0]->occurredAt,
             cursorId: $res1[0]->id,
-            limit: 1
+            limit: 1,
         );
         $res2 = $this->query->find($query2);
         $this->assertCount(1, $res2);
@@ -168,7 +168,7 @@ final class AuthoritativeAuditRepositoryTest extends TestCase
         $query3 = new AuthoritativeAuditQueryDTO(
             cursorOccurredAt: $res2[0]->occurredAt,
             cursorId: $res2[0]->id,
-            limit: 1
+            limit: 1,
         );
         $res3 = $this->query->find($query3);
         $this->assertCount(1, $res3);
@@ -206,7 +206,7 @@ final class AuthoritativeAuditRepositoryTest extends TestCase
             $dto->targetId,
             json_encode($dto->payload),
             $dto->correlationId,
-            $dto->createdAt->format('Y-m-d H:i:s.u')
+            $dto->createdAt->format('Y-m-d H:i:s.u'),
         ]);
     }
 }

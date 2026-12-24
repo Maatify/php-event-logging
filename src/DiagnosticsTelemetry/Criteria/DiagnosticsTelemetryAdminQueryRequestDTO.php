@@ -36,7 +36,7 @@ final readonly class DiagnosticsTelemetryAdminQueryRequestDTO implements JsonSer
         int|string|null $page = null,
         int|string|null $perPage = null,
         ?string $sortBy = null,
-        ?string $sortDirection = null
+        ?string $sortDirection = null,
     ) {
         $this->actorType = self::normalizeString($actorType, 32, 'actorType');
         $this->eventKey = self::normalizeString($eventKey, 255, 'eventKey');

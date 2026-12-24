@@ -70,7 +70,7 @@ final class AuthoritativeAuditAdminQueryRequestDTOTest extends TestCase
             page: '2',
             perPage: 50,
             sortBy: ' occurred_at ',
-            sortDirection: ' desc '
+            sortDirection: ' desc ',
         );
 
         $this->assertSame('uuid-1234', $dto->eventId);
@@ -97,7 +97,7 @@ final class AuthoritativeAuditAdminQueryRequestDTOTest extends TestCase
             action: ' ',
             correlationId: '',
             sortBy: '   ',
-            sortDirection: ''
+            sortDirection: '',
         );
 
         $this->assertNull($dto->eventId);
@@ -182,7 +182,7 @@ final class AuthoritativeAuditAdminQueryRequestDTOTest extends TestCase
             action: $field === 'action' ? $value : null,
             correlationId: $field === 'correlationId' ? $value : null,
             sortBy: $field === 'sortBy' ? ($shouldThrow ? $value : null) : null, // sortBy max is 64 but valid value is only occurred_at
-            sortDirection: $field === 'sortDirection' ? ($shouldThrow ? $value : null) : null // sortDirection max is 4
+            sortDirection: $field === 'sortDirection' ? ($shouldThrow ? $value : null) : null, // sortDirection max is 4
         );
 
         if (!$shouldThrow) {
@@ -221,7 +221,7 @@ final class AuthoritativeAuditAdminQueryRequestDTOTest extends TestCase
         new AuthoritativeAuditAdminQueryRequestDTO(
             eventId: $field === 'eventId' ? $invalidUtf8 : null,
             sortBy: $field === 'sortBy' ? $invalidUtf8 : null,
-            sortDirection: $field === 'sortDirection' ? $invalidUtf8 : null
+            sortDirection: $field === 'sortDirection' ? $invalidUtf8 : null,
         );
     }
 
@@ -270,7 +270,7 @@ final class AuthoritativeAuditAdminQueryRequestDTOTest extends TestCase
             page: 1,
             perPage: 25,
             sortBy: 'occurred_at',
-            sortDirection: 'ASC'
+            sortDirection: 'ASC',
         );
 
         $serialized = $dto->jsonSerialize();

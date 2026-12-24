@@ -53,16 +53,16 @@ final class SecuritySignalsAdminQueryMysqlRepository implements SecuritySignalsA
                 $this->descriptorBuilder->build($request),
                 $pageRequest,
                 $this->createPaginationConfig(),
-                fn (array $row): SecuritySignalsViewDTO => $this->mapRow($row),
+                fn(array $row): SecuritySignalsViewDTO => $this->mapRow($row),
             );
-        } catch (PaginationExecutionException | PDOException $exception) {
+        } catch (PaginationExecutionException|PDOException $exception) {
             throw new SecuritySignalsStorageException(
                 message: 'Failed to query SecuritySignals records: ' . $exception->getMessage(),
                 previous: $exception,
             );
         } catch (
             InvalidPaginationConfigurationException
-            | InvalidPaginationQueryException $exception
+            |InvalidPaginationQueryException $exception
         ) {
             throw SecuritySignalsAdminQueryExecutionException::executionFailed($exception);
         }

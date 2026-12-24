@@ -28,7 +28,7 @@ final readonly class RecordAuditTrailCommand
         public ?string $requestId = null,
         public ?string $routeName = null,
         public ?string $ipAddress = null,
-        public ?string $userAgent = null
+        public ?string $userAgent = null,
     ) {
         if (trim($this->eventKey) === '') {
             throw new AuditTrailInvalidArgumentException('Audit trail event key must not be empty.');

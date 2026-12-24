@@ -35,7 +35,7 @@ class DeliveryOperationsRecorder
         private readonly DeliveryOperationsLoggerInterface $writer,
         private readonly ClockInterface $clock,
         ?LoggerInterface $fallbackLogger = null,
-        ?DeliveryOperationsPolicyInterface $policy = null
+        ?DeliveryOperationsPolicyInterface $policy = null,
     ) {
         $this->policy = $policy ?? new DeliveryOperationsDefaultPolicy();
         $this->reporter = new FailOpenReporter($fallbackLogger);
@@ -61,29 +61,29 @@ class DeliveryOperationsRecorder
         ?string $providerMessageId = null,
         ?string $errorCode = null,
         ?string $errorMessage = null,
-        ?array $metadata = null
+        ?array $metadata = null,
     ): void {
         try {
-                $this->recordCommand(new RecordDeliveryOperationCommand(
-                    channel: $channel,
-                    operationType: $operationType,
-                    status: $status,
-                    attemptNo: $attemptNo,
-                    actorType: $actorType,
-                    actorId: $actorId,
-                    targetType: $targetType,
-                    targetId: $targetId,
-                    scheduledAt: $scheduledAt,
-                    completedAt: $completedAt,
-                    correlationId: $correlationId,
-                    requestId: $requestId,
-                    provider: $provider,
-                    providerMessageId: $providerMessageId,
-                    errorCode: $errorCode,
-                    errorMessage: $errorMessage,
-                    metadata: $metadata
-                ));
-            } catch (Throwable $e) {
+            $this->recordCommand(new RecordDeliveryOperationCommand(
+                channel: $channel,
+                operationType: $operationType,
+                status: $status,
+                attemptNo: $attemptNo,
+                actorType: $actorType,
+                actorId: $actorId,
+                targetType: $targetType,
+                targetId: $targetId,
+                scheduledAt: $scheduledAt,
+                completedAt: $completedAt,
+                correlationId: $correlationId,
+                requestId: $requestId,
+                provider: $provider,
+                providerMessageId: $providerMessageId,
+                errorCode: $errorCode,
+                errorMessage: $errorMessage,
+                metadata: $metadata,
+            ));
+        } catch (Throwable $e) {
             $this->reporter->error('DeliveryOperations logging failed', [
                 'exception' => $e->getMessage(),
             ]);
@@ -150,14 +150,14 @@ class DeliveryOperationsRecorder
                 errorCode: $errorCode,
                 errorMessage: TextLimiter::limitNullable($command->errorMessage, self::MAX_ERROR_MESSAGE_LENGTH),
                 metadata: $metadata,
-                occurredAt: $this->clock->now()
+                occurredAt: $this->clock->now(),
             );
 
             $this->writer->log($dto);
         } catch (Throwable $e) {
             $this->reporter->error('DeliveryOperations logging failed', [
                 'exception' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ]);
         }
     }

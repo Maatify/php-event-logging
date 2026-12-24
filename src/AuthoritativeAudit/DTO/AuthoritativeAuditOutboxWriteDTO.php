@@ -31,9 +31,8 @@ final readonly class AuthoritativeAuditOutboxWriteDTO implements \JsonSerializab
         public string $riskLevel,
         public array $payload,
         public string $correlationId,
-        public DateTimeImmutable $createdAt
-    ) {
-    }
+        public DateTimeImmutable $createdAt,
+    ) {}
     /**
      * @return array<string, mixed>
      */

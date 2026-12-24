@@ -27,8 +27,7 @@ final readonly class SecuritySignalsAdminPageResultDTO implements IteratorAggreg
         public bool $hasPrevious,
         public string $sortBy,
         public string $sortDirection,
-    ) {
-    }
+    ) {}
 
     /**
      * @return ArrayIterator<int, SecuritySignalsViewDTO>

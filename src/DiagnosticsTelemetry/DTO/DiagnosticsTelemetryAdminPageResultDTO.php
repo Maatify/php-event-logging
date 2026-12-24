@@ -26,9 +26,8 @@ final readonly class DiagnosticsTelemetryAdminPageResultDTO implements IteratorA
         public bool $hasNext,
         public bool $hasPrevious,
         public string $sortBy,
-        public string $sortDirection
-    ) {
-    }
+        public string $sortDirection,
+    ) {}
 
     /** @return ArrayIterator<int, DiagnosticsTelemetryEventDTO> */
     public function getIterator(): ArrayIterator

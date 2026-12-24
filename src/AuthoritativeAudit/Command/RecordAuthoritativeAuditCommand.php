@@ -21,7 +21,7 @@ final readonly class RecordAuthoritativeAuditCommand
         public AuthoritativeAuditActorTypeInterface|string $actorType,
         public ?int $actorId,
         public array $payload,
-        public string $correlationId
+        public string $correlationId,
     ) {
         if (trim($this->action) === '') {
             throw new AuthoritativeAuditInvalidArgumentException('Authoritative audit action must not be empty.');

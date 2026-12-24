@@ -29,7 +29,7 @@ final readonly class AuditTrailQueryDTO implements \JsonSerializable
         public ?DateTimeImmutable $before = null,
         public ?DateTimeImmutable $cursorOccurredAt = null,
         public ?int $cursorId = null,
-        public int $limit = 50
+        public int $limit = 50,
     ) {
         if (($this->cursorOccurredAt === null) !== ($this->cursorId === null)) {
             throw AuditTrailInvalidArgumentException::incompleteCursor();

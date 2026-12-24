@@ -25,7 +25,7 @@ $command = new RecordDeliveryOperationCommand(
     actorType: 'system',
     actorId: null,
     targetType: 'user',
-    targetId: 42
+    targetId: 42,
 );
 
 $deliveryOperations->recordCommand($command);

@@ -23,7 +23,7 @@ final readonly class RecordSecuritySignalCommand
         public ?string $requestId = null,
         public ?string $routeName = null,
         public ?string $ipAddress = null,
-        public ?string $userAgent = null
+        public ?string $userAgent = null,
     ) {
         if (trim($this->signalType) === '') {
             throw new SecuritySignalsInvalidArgumentException('Security signal type must not be empty.');

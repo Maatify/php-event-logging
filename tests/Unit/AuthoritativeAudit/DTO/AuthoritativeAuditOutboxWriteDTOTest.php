@@ -23,7 +23,7 @@ class AuthoritativeAuditOutboxWriteDTOTest extends TestCase
             'HIGH',
             ['key' => 'value'],
             'corr-1',
-            $date
+            $date,
         );
 
         $expected = [
@@ -55,7 +55,7 @@ class AuthoritativeAuditOutboxWriteDTOTest extends TestCase
             'LOW',
             [],
             'corr-1',
-            $date
+            $date,
         );
 
         $this->assertNull($dto->actorId);

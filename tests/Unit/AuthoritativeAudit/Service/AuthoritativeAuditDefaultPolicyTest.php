@@ -36,8 +36,8 @@ class AuthoritativeAuditDefaultPolicyTest extends TestCase
         $payload = [
             'key1' => 'value1',
             'nested' => [
-                'key2' => 'value2'
-            ]
+                'key2' => 'value2',
+            ],
         ];
 
         $this->assertTrue($this->policy->validatePayload($payload));

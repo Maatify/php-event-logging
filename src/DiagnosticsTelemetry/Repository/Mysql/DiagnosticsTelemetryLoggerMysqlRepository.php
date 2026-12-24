@@ -18,9 +18,8 @@ class DiagnosticsTelemetryLoggerMysqlRepository implements DiagnosticsTelemetryL
     private const TABLE_NAME = 'maa_event_logging_diagnostics_telemetry';
 
     public function __construct(
-        private readonly PDO $pdo
-    ) {
-    }
+        private readonly PDO $pdo,
+    ) {}
 
     public function write(DiagnosticsTelemetryEventDTO $dto): void
     {
@@ -54,7 +53,7 @@ class DiagnosticsTelemetryLoggerMysqlRepository implements DiagnosticsTelemetryL
                 :metadata,
                 :occurred_at
             )',
-            self::TABLE_NAME
+            self::TABLE_NAME,
         );
 
         try {
@@ -78,7 +77,7 @@ class DiagnosticsTelemetryLoggerMysqlRepository implements DiagnosticsTelemetryL
         } catch (PDOException $e) {
             throw new DiagnosticsTelemetryStorageException('Failed to write telemetry log: ' . $e->getMessage(), 0, $e);
         } catch (JsonException $e) {
-             throw new DiagnosticsTelemetryStorageException('Failed to encode metadata: ' . $e->getMessage(), 0, $e);
+            throw new DiagnosticsTelemetryStorageException('Failed to encode metadata: ' . $e->getMessage(), 0, $e);
         }
     }
 }

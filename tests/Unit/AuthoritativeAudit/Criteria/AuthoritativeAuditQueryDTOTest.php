@@ -60,7 +60,7 @@ class AuthoritativeAuditQueryDTOTest extends TestCase
             correlationId: 'corr-1',
             cursorOccurredAt: $cursorOccurredAt,
             cursorId: 99,
-            limit: 100
+            limit: 100,
         );
 
         $expected = [

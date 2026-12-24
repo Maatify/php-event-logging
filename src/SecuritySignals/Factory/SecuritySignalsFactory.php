@@ -18,7 +18,7 @@ final class SecuritySignalsFactory
         PDO $pdo,
         ClockInterface $clock,
         ?LoggerInterface $psrLogger = null,
-        ?SecuritySignalsPolicyInterface $policy = null
+        ?SecuritySignalsPolicyInterface $policy = null,
     ): SecuritySignalsRecorder {
         return new SecuritySignalsRecorder(self::createLogger($pdo), $clock, $psrLogger, $policy);
     }

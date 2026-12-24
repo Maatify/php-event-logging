@@ -65,9 +65,9 @@ final class BehaviorTraceAdminQueryMysqlRepository implements BehaviorTraceAdmin
                 $descriptor,
                 $pageRequest,
                 $paginationConfig,
-                static fn (array $row): array => $row,
+                static fn(array $row): array => $row,
             );
-        } catch (PaginationExecutionException | PDOException $exception) {
+        } catch (PaginationExecutionException|PDOException $exception) {
             throw new BehaviorTraceStorageException(
                 message: 'Failed to query BehaviorTrace records: '
                     . $exception->getMessage(),
@@ -75,7 +75,7 @@ final class BehaviorTraceAdminQueryMysqlRepository implements BehaviorTraceAdmin
             );
         } catch (
             InvalidPaginationConfigurationException
-            | InvalidPaginationQueryException $exception
+            |InvalidPaginationQueryException $exception
         ) {
             throw BehaviorTraceAdminQueryExecutionException::executionFailed(
                 $exception,

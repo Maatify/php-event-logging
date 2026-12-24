@@ -42,23 +42,23 @@ final class EventLoggingBindings
     public static function definitions(): array
     {
         return [
-            EventLoggingProvider::class => static fn ($container): EventLoggingProvider => EventLoggingProviderFactory::createDefault(
+            EventLoggingProvider::class => static fn($container): EventLoggingProvider => EventLoggingProviderFactory::createDefault(
                 self::pdo($container),
                 self::clock($container),
-                self::optionalLogger($container)
+                self::optionalLogger($container),
             ),
-            AuthoritativeAuditRecorder::class => static fn ($container): AuthoritativeAuditRecorder => self::provider($container)->authoritativeAudit(),
-            AuditTrailRecorder::class => static fn ($container): AuditTrailRecorder => self::provider($container)->auditTrail(),
-            SecuritySignalsRecorder::class => static fn ($container): SecuritySignalsRecorder => self::provider($container)->securitySignals(),
-            BehaviorTraceRecorder::class => static fn ($container): BehaviorTraceRecorder => self::provider($container)->behaviorTrace(),
-            DiagnosticsTelemetryRecorder::class => static fn ($container): DiagnosticsTelemetryRecorder => self::provider($container)->diagnosticsTelemetry(),
-            DeliveryOperationsRecorder::class => static fn ($container): DeliveryOperationsRecorder => self::provider($container)->deliveryOperations(),
-            AuthoritativeAuditQueryInterface::class => static fn ($container): AuthoritativeAuditQueryInterface => new AuthoritativeAuditQueryMysqlRepository(self::pdo($container)),
-            AuditTrailQueryInterface::class => static fn ($container): AuditTrailQueryInterface => new AuditTrailQueryMysqlRepository(self::pdo($container)),
-            SecuritySignalsQueryInterface::class => static fn ($container): SecuritySignalsQueryInterface => new SecuritySignalsQueryMysqlRepository(self::pdo($container)),
-            BehaviorTraceQueryInterface::class => static fn ($container): BehaviorTraceQueryInterface => new BehaviorTraceQueryMysqlRepository(self::pdo($container)),
-            DiagnosticsTelemetryQueryInterface::class => static fn ($container): DiagnosticsTelemetryQueryInterface => new DiagnosticsTelemetryQueryMysqlRepository(self::pdo($container)),
-            DeliveryOperationsQueryInterface::class => static fn ($container): DeliveryOperationsQueryInterface => new DeliveryOperationsQueryMysqlRepository(self::pdo($container)),
+            AuthoritativeAuditRecorder::class => static fn($container): AuthoritativeAuditRecorder => self::provider($container)->authoritativeAudit(),
+            AuditTrailRecorder::class => static fn($container): AuditTrailRecorder => self::provider($container)->auditTrail(),
+            SecuritySignalsRecorder::class => static fn($container): SecuritySignalsRecorder => self::provider($container)->securitySignals(),
+            BehaviorTraceRecorder::class => static fn($container): BehaviorTraceRecorder => self::provider($container)->behaviorTrace(),
+            DiagnosticsTelemetryRecorder::class => static fn($container): DiagnosticsTelemetryRecorder => self::provider($container)->diagnosticsTelemetry(),
+            DeliveryOperationsRecorder::class => static fn($container): DeliveryOperationsRecorder => self::provider($container)->deliveryOperations(),
+            AuthoritativeAuditQueryInterface::class => static fn($container): AuthoritativeAuditQueryInterface => new AuthoritativeAuditQueryMysqlRepository(self::pdo($container)),
+            AuditTrailQueryInterface::class => static fn($container): AuditTrailQueryInterface => new AuditTrailQueryMysqlRepository(self::pdo($container)),
+            SecuritySignalsQueryInterface::class => static fn($container): SecuritySignalsQueryInterface => new SecuritySignalsQueryMysqlRepository(self::pdo($container)),
+            BehaviorTraceQueryInterface::class => static fn($container): BehaviorTraceQueryInterface => new BehaviorTraceQueryMysqlRepository(self::pdo($container)),
+            DiagnosticsTelemetryQueryInterface::class => static fn($container): DiagnosticsTelemetryQueryInterface => new DiagnosticsTelemetryQueryMysqlRepository(self::pdo($container)),
+            DeliveryOperationsQueryInterface::class => static fn($container): DeliveryOperationsQueryInterface => new DeliveryOperationsQueryMysqlRepository(self::pdo($container)),
         ];
     }
 

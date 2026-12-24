@@ -32,7 +32,7 @@ final class AuditTrailAdminPageResultDTOTest extends TestCase
             ipAddress: null,
             userAgent: null,
             metadata: null,
-            occurredAt: new DateTimeImmutable('2024-01-01T00:00:00+00:00')
+            occurredAt: new DateTimeImmutable('2024-01-01T00:00:00+00:00'),
         );
 
         $result = new AuditTrailAdminPageResultDTO(
@@ -45,7 +45,7 @@ final class AuditTrailAdminPageResultDTOTest extends TestCase
             hasNext: false,
             hasPrevious: false,
             sortBy: 'occurred_at',
-            sortDirection: 'DESC'
+            sortDirection: 'DESC',
         );
 
         $this->assertSame([$item], iterator_to_array($result));

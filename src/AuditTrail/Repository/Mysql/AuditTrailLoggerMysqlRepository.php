@@ -16,9 +16,8 @@ use JsonException;
 class AuditTrailLoggerMysqlRepository implements AuditTrailLoggerInterface
 {
     public function __construct(
-        private readonly PDO $pdo
-    ) {
-    }
+        private readonly PDO $pdo,
+    ) {}
 
     public function write(AuditTrailRecordDTO $record): void
     {
@@ -85,10 +84,10 @@ SQL;
                 'metadata' => json_encode($record->metadata, JSON_THROW_ON_ERROR),
                 'occurred_at' => DateTimeFormat::toUtcStorage($record->occurredAt),
             ]);
-        } catch (PDOException | JsonException $e) {
+        } catch (PDOException|JsonException $e) {
             throw new AuditTrailStorageException(
                 message: "Failed to persist audit trail record: " . $e->getMessage(),
-                previous: $e
+                previous: $e,
             );
         }
     }

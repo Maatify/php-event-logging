@@ -13,9 +13,7 @@ class FakePdo extends PDO
     public array $statements = [];
     public ?FakeStatement $lastStatement = null;
 
-    public function __construct()
-    {
-    }
+    public function __construct() {}
 
     /** @param array<int, mixed> $options */
     public function prepare(string $query, array $options = []): PDOStatement|false

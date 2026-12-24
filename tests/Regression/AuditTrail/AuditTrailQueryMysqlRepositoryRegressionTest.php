@@ -44,7 +44,7 @@ final class AuditTrailQueryMysqlRepositoryRegressionTest extends TestCase
             'cursorOccurredAt',
             'cursorId',
             'limit',
-        ], array_map(static fn (\ReflectionParameter $parameter): string => $parameter->getName(), $constructor->getParameters()));
+        ], array_map(static fn(\ReflectionParameter $parameter): string => $parameter->getName(), $constructor->getParameters()));
 
         $query = new AuditTrailQueryDTO();
         $this->assertNull($query->cursorOccurredAt);

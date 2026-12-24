@@ -24,9 +24,8 @@ final readonly class DiagnosticsTelemetryEventDTO implements \JsonSerializable
         public DiagnosticsTelemetrySeverityInterface $severity,
         public DiagnosticsTelemetryContextDTO $context,
         public ?int $durationMs,
-        public ?array $metadata
-    ) {
-    }
+        public ?array $metadata,
+    ) {}
     /**
      * @return array<string, mixed>
      */

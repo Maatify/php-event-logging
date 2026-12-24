@@ -23,7 +23,7 @@ class BehaviorTraceDefaultPolicy implements BehaviorTracePolicyInterface
         $value = strtoupper($value);
 
         // 2. Sanitize characters: Replace anything NOT in [A-Z0-9_.:-] with '_'
-        $value = (string)preg_replace('/[^A-Z0-9_.:-]/', '_', $value);
+        $value = (string) preg_replace('/[^A-Z0-9_.:-]/', '_', $value);
 
         // 3. Fallback for empty value
         if ($value === '') {
@@ -42,9 +42,12 @@ class BehaviorTraceDefaultPolicy implements BehaviorTracePolicyInterface
         }
 
         // 6. Return Ad-hoc Implementation
-        return new class($value) implements BehaviorTraceActorTypeInterface {
+        return new class ($value) implements BehaviorTraceActorTypeInterface {
             public function __construct(private readonly string $val) {}
-            public function value(): string { return $this->val; }
+            public function value(): string
+            {
+                return $this->val;
+            }
         };
     }
 

@@ -18,7 +18,7 @@ final class BehaviorTraceFactory
         PDO $pdo,
         ClockInterface $clock,
         ?LoggerInterface $psrLogger = null,
-        ?BehaviorTracePolicyInterface $policy = null
+        ?BehaviorTracePolicyInterface $policy = null,
     ): BehaviorTraceRecorder {
         return new BehaviorTraceRecorder(self::createWriter($pdo), $clock, $psrLogger, $policy);
     }

@@ -19,8 +19,8 @@ final class AuditTrailAdminQueryDescriptorBuilder
 
         $totalSql = 'SELECT COUNT(*) FROM maa_event_logging_audit_trail';
         $filteredCountSql = 'SELECT COUNT(*) FROM maa_event_logging_audit_trail' . $whereSql;
-        $dataSql =
-            'SELECT id, event_id, actor_type, actor_id, event_key, entity_type, entity_id, '
+        $dataSql
+            = 'SELECT id, event_id, actor_type, actor_id, event_key, entity_type, entity_id, '
             . 'subject_type, subject_id, referrer_route_name, referrer_path, referrer_host, '
             . 'correlation_id, request_id, route_name, ip_address, user_agent, metadata, occurred_at '
             . 'FROM maa_event_logging_audit_trail'

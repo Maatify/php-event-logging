@@ -24,7 +24,7 @@ $command = new RecordSecuritySignalCommand(
     severity: 'WARNING',
     actorType: 'user',
     actorId: 42,
-    metadata: ['ip_blacklisted' => true]
+    metadata: ['ip_blacklisted' => true],
 );
 
 $securitySignals->recordCommand($command);

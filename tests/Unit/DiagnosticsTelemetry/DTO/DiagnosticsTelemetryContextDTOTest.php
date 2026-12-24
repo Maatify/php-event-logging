@@ -22,7 +22,7 @@ class DiagnosticsTelemetryContextDTOTest extends TestCase
             'route',
             '127.0.0.1',
             'Mozilla',
-            $date
+            $date,
         );
 
         $expected = [
@@ -50,7 +50,7 @@ class DiagnosticsTelemetryContextDTOTest extends TestCase
             null,
             null,
             null,
-            $date
+            $date,
         );
 
         $this->assertNull($dto->actorId);

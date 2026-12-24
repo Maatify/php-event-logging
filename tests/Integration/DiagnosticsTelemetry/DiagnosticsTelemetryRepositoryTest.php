@@ -60,7 +60,10 @@ final class DiagnosticsTelemetryRepositoryTest extends TestCase
         $now = new DateTimeImmutable('2024-01-01 10:00:00', new DateTimeZone('UTC'));
 
         $actorType = new class implements DiagnosticsTelemetryActorTypeInterface {
-            public function value(): string { return 'SYSTEM'; }
+            public function value(): string
+            {
+                return 'SYSTEM';
+            }
         };
 
         $context = new DiagnosticsTelemetryContextDTO(
@@ -71,11 +74,14 @@ final class DiagnosticsTelemetryRepositoryTest extends TestCase
             routeName: 'api_status',
             ipAddress: '10.0.0.1',
             userAgent: 'Curl',
-            occurredAt: $now
+            occurredAt: $now,
         );
 
         $severity = new class implements DiagnosticsTelemetrySeverityInterface {
-            public function value(): string { return 'INFO'; }
+            public function value(): string
+            {
+                return 'INFO';
+            }
         };
 
         $recordDto = new DiagnosticsTelemetryEventDTO(
@@ -85,7 +91,7 @@ final class DiagnosticsTelemetryRepositoryTest extends TestCase
             severity: $severity,
             context: $context,
             durationMs: 150,
-            metadata: ['status' => 200]
+            metadata: ['status' => 200],
         );
 
         $this->logger->write($recordDto);
@@ -93,7 +99,7 @@ final class DiagnosticsTelemetryRepositoryTest extends TestCase
         $queryDto = new DiagnosticsTelemetryQueryDTO(
             eventKey: 'http.request',
             actorType: 'SYSTEM',
-            severity: 'INFO'
+            severity: 'INFO',
         );
 
         $results = $this->query->find($queryDto);
@@ -118,11 +124,17 @@ final class DiagnosticsTelemetryRepositoryTest extends TestCase
         $now2 = new DateTimeImmutable('2024-01-01 11:00:00', new DateTimeZone('UTC'));
 
         $actorType = new class implements DiagnosticsTelemetryActorTypeInterface {
-            public function value(): string { return 'SYSTEM'; }
+            public function value(): string
+            {
+                return 'SYSTEM';
+            }
         };
 
         $severity = new class implements DiagnosticsTelemetrySeverityInterface {
-            public function value(): string { return 'INFO'; }
+            public function value(): string
+            {
+                return 'INFO';
+            }
         };
 
         $c1 = new DiagnosticsTelemetryContextDTO($actorType, 1, null, null, null, null, null, $now1);
@@ -145,12 +157,12 @@ final class DiagnosticsTelemetryRepositoryTest extends TestCase
         if ($stmt === false) {
             $this->fail('Failed to execute PDO query.');
         }
-        $evt3Id = (int)$stmt->fetchColumn();
+        $evt3Id = (int) $stmt->fetchColumn();
 
         $query2 = new DiagnosticsTelemetryQueryDTO(
             cursorOccurredAt: $res1[0]->context->occurredAt,
             cursorId: $evt3Id,
-            limit: 1
+            limit: 1,
         );
         $res2 = $this->query->find($query2);
         $this->assertCount(1, $res2);
@@ -160,12 +172,12 @@ final class DiagnosticsTelemetryRepositoryTest extends TestCase
         if ($stmt === false) {
             $this->fail('Failed to execute PDO query.');
         }
-        $evt2Id = (int)$stmt->fetchColumn();
+        $evt2Id = (int) $stmt->fetchColumn();
 
         $query3 = new DiagnosticsTelemetryQueryDTO(
             cursorOccurredAt: $res2[0]->context->occurredAt,
             cursorId: $evt2Id,
-            limit: 1
+            limit: 1,
         );
         $res3 = $this->query->find($query3);
         $this->assertCount(1, $res3);
@@ -178,11 +190,17 @@ final class DiagnosticsTelemetryRepositoryTest extends TestCase
         $now2 = new DateTimeImmutable('2024-01-01 11:00:00', new DateTimeZone('UTC'));
 
         $actorType = new class implements DiagnosticsTelemetryActorTypeInterface {
-            public function value(): string { return 'SYSTEM'; }
+            public function value(): string
+            {
+                return 'SYSTEM';
+            }
         };
 
         $severity = new class implements DiagnosticsTelemetrySeverityInterface {
-            public function value(): string { return 'INFO'; }
+            public function value(): string
+            {
+                return 'INFO';
+            }
         };
 
         $c1 = new DiagnosticsTelemetryContextDTO($actorType, 1, null, null, null, null, null, $now1);
@@ -204,11 +222,11 @@ final class DiagnosticsTelemetryRepositoryTest extends TestCase
         if ($stmt === false) {
             $this->fail('Failed to execute PDO query.');
         }
-        $evt1Id = (int)$stmt->fetchColumn();
+        $evt1Id = (int) $stmt->fetchColumn();
 
         $cursor1 = new \Maatify\EventLogging\DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryCursorDTO(
             lastOccurredAt: $res1[0]->context->occurredAt,
-            lastId: $evt1Id
+            lastId: $evt1Id,
         );
         $res2 = iterator_to_array($this->query->read($cursor1, 1));
         $this->assertCount(1, $res2);
@@ -218,11 +236,11 @@ final class DiagnosticsTelemetryRepositoryTest extends TestCase
         if ($stmt2 === false) {
             $this->fail('Failed to execute PDO query.');
         }
-        $evt2Id = (int)$stmt2->fetchColumn();
+        $evt2Id = (int) $stmt2->fetchColumn();
 
         $cursor2 = new \Maatify\EventLogging\DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryCursorDTO(
             lastOccurredAt: $res2[0]->context->occurredAt,
-            lastId: $evt2Id
+            lastId: $evt2Id,
         );
         $res3 = iterator_to_array($this->query->read($cursor2, 1));
         $this->assertCount(1, $res3);
@@ -233,10 +251,16 @@ final class DiagnosticsTelemetryRepositoryTest extends TestCase
     {
         $now = new DateTimeImmutable('2024-01-01 10:00:00', new DateTimeZone('UTC'));
         $actorType = new class implements DiagnosticsTelemetryActorTypeInterface {
-            public function value(): string { return 'SYSTEM'; }
+            public function value(): string
+            {
+                return 'SYSTEM';
+            }
         };
         $severity = new class implements DiagnosticsTelemetrySeverityInterface {
-            public function value(): string { return 'INFO'; }
+            public function value(): string
+            {
+                return 'INFO';
+            }
         };
 
         $context = new DiagnosticsTelemetryContextDTO($actorType, 1, null, null, null, null, null, $now);
@@ -263,14 +287,20 @@ final class DiagnosticsTelemetryRepositoryTest extends TestCase
             public function normalizeSeverity(string|\Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface $severity): \Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface
             {
                 return new class implements \Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface {
-                    public function value(): string { return 'CUSTOM_SEVERITY'; }
+                    public function value(): string
+                    {
+                        return 'CUSTOM_SEVERITY';
+                    }
                 };
             }
 
             public function normalizeActorType(string|\Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeInterface $actorType): \Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeInterface
             {
                 return new class implements \Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeInterface {
-                    public function value(): string { return 'CUSTOM_ACTOR'; }
+                    public function value(): string
+                    {
+                        return 'CUSTOM_ACTOR';
+                    }
                 };
             }
 
@@ -284,10 +314,16 @@ final class DiagnosticsTelemetryRepositoryTest extends TestCase
 
         $now = new DateTimeImmutable('2024-01-01 10:00:00', new DateTimeZone('UTC'));
         $actorType = new class implements DiagnosticsTelemetryActorTypeInterface {
-            public function value(): string { return 'SYSTEM'; }
+            public function value(): string
+            {
+                return 'SYSTEM';
+            }
         };
         $severity = new class implements DiagnosticsTelemetrySeverityInterface {
-            public function value(): string { return 'INFO'; }
+            public function value(): string
+            {
+                return 'INFO';
+            }
         };
 
         $context = new DiagnosticsTelemetryContextDTO($actorType, 1, null, null, null, null, null, $now);

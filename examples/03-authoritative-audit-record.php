@@ -28,7 +28,7 @@ $command = new RecordAuthoritativeAuditCommand(
     actorType: 'admin',
     actorId: 1,
     payload: ['role' => 'superuser'],
-    correlationId: 'abc-123'
+    correlationId: 'abc-123',
 );
 
 echo "Attempting to record authoritative audit...\n";

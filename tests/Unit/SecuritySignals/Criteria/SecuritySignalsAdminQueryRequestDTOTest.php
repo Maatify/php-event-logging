@@ -31,7 +31,7 @@ final class SecuritySignalsAdminQueryRequestDTOTest extends TestCase
             'perPage',
             'sortBy',
             'sortDirection',
-        ], array_map(static fn (ReflectionParameter $parameter): string => $parameter->getName(), $constructor->getParameters()));
+        ], array_map(static fn(ReflectionParameter $parameter): string => $parameter->getName(), $constructor->getParameters()));
 
         $dto = new SecuritySignalsAdminQueryRequestDTO();
 
@@ -161,20 +161,20 @@ final class SecuritySignalsAdminQueryRequestDTOTest extends TestCase
 
     public function testEveryOverLimitStringIsRejectedIndependently(): void
     {
-        $this->assertInvalidLength('actorType', static fn (): SecuritySignalsAdminQueryRequestDTO => new SecuritySignalsAdminQueryRequestDTO(actorType: str_repeat('a', 33)));
-        $this->assertInvalidLength('signalType', static fn (): SecuritySignalsAdminQueryRequestDTO => new SecuritySignalsAdminQueryRequestDTO(signalType: str_repeat('b', 101)));
-        $this->assertInvalidLength('severity', static fn (): SecuritySignalsAdminQueryRequestDTO => new SecuritySignalsAdminQueryRequestDTO(severity: str_repeat('c', 17)));
-        $this->assertInvalidLength('requestId', static fn (): SecuritySignalsAdminQueryRequestDTO => new SecuritySignalsAdminQueryRequestDTO(requestId: str_repeat('d', 65)));
-        $this->assertInvalidLength('correlationId', static fn (): SecuritySignalsAdminQueryRequestDTO => new SecuritySignalsAdminQueryRequestDTO(correlationId: str_repeat('e', 37)));
-        $this->assertInvalidLength('sortBy', static fn (): SecuritySignalsAdminQueryRequestDTO => new SecuritySignalsAdminQueryRequestDTO(sortBy: str_repeat('f', 65)));
-        $this->assertInvalidLength('sortDirection', static fn (): SecuritySignalsAdminQueryRequestDTO => new SecuritySignalsAdminQueryRequestDTO(sortDirection: 'right'));
+        $this->assertInvalidLength('actorType', static fn(): SecuritySignalsAdminQueryRequestDTO => new SecuritySignalsAdminQueryRequestDTO(actorType: str_repeat('a', 33)));
+        $this->assertInvalidLength('signalType', static fn(): SecuritySignalsAdminQueryRequestDTO => new SecuritySignalsAdminQueryRequestDTO(signalType: str_repeat('b', 101)));
+        $this->assertInvalidLength('severity', static fn(): SecuritySignalsAdminQueryRequestDTO => new SecuritySignalsAdminQueryRequestDTO(severity: str_repeat('c', 17)));
+        $this->assertInvalidLength('requestId', static fn(): SecuritySignalsAdminQueryRequestDTO => new SecuritySignalsAdminQueryRequestDTO(requestId: str_repeat('d', 65)));
+        $this->assertInvalidLength('correlationId', static fn(): SecuritySignalsAdminQueryRequestDTO => new SecuritySignalsAdminQueryRequestDTO(correlationId: str_repeat('e', 37)));
+        $this->assertInvalidLength('sortBy', static fn(): SecuritySignalsAdminQueryRequestDTO => new SecuritySignalsAdminQueryRequestDTO(sortBy: str_repeat('f', 65)));
+        $this->assertInvalidLength('sortDirection', static fn(): SecuritySignalsAdminQueryRequestDTO => new SecuritySignalsAdminQueryRequestDTO(sortDirection: 'right'));
     }
 
     public function testInvalidUtf8IsRejectedWithoutMbstringIncludingSortFields(): void
     {
-        $this->assertInvalidEncoding('actorType', static fn (): SecuritySignalsAdminQueryRequestDTO => new SecuritySignalsAdminQueryRequestDTO(actorType: "\xB1\x31"));
-        $this->assertInvalidEncoding('sortBy', static fn (): SecuritySignalsAdminQueryRequestDTO => new SecuritySignalsAdminQueryRequestDTO(sortBy: "\xB1\x31"));
-        $this->assertInvalidEncoding('sortDirection', static fn (): SecuritySignalsAdminQueryRequestDTO => new SecuritySignalsAdminQueryRequestDTO(sortDirection: "\xB1\x31"));
+        $this->assertInvalidEncoding('actorType', static fn(): SecuritySignalsAdminQueryRequestDTO => new SecuritySignalsAdminQueryRequestDTO(actorType: "\xB1\x31"));
+        $this->assertInvalidEncoding('sortBy', static fn(): SecuritySignalsAdminQueryRequestDTO => new SecuritySignalsAdminQueryRequestDTO(sortBy: "\xB1\x31"));
+        $this->assertInvalidEncoding('sortDirection', static fn(): SecuritySignalsAdminQueryRequestDTO => new SecuritySignalsAdminQueryRequestDTO(sortDirection: "\xB1\x31"));
     }
 
     /** @param callable(): SecuritySignalsAdminQueryRequestDTO $factory */

@@ -23,7 +23,7 @@ class AuthoritativeAuditRecorder
     public function __construct(
         private readonly AuthoritativeAuditOutboxWriterInterface $writer,
         private readonly ClockInterface $clock,
-        ?AuthoritativeAuditPolicyInterface $policy = null
+        ?AuthoritativeAuditPolicyInterface $policy = null,
     ) {
         $this->policy = $policy ?? new AuthoritativeAuditDefaultPolicy();
     }
@@ -41,7 +41,7 @@ class AuthoritativeAuditRecorder
         AuthoritativeAuditActorTypeInterface|string $actorType,
         ?int $actorId,
         array $payload,
-        string $correlationId
+        string $correlationId,
     ): void {
         $this->recordCommand(new RecordAuthoritativeAuditCommand(
             action: $action,
@@ -51,7 +51,7 @@ class AuthoritativeAuditRecorder
             actorType: $actorType,
             actorId: $actorId,
             payload: $payload,
-            correlationId: $correlationId
+            correlationId: $correlationId,
         ));
     }
 
@@ -78,7 +78,7 @@ class AuthoritativeAuditRecorder
             riskLevel: $riskLevelStr,
             payload: $command->payload,
             correlationId: $this->truncateString($command->correlationId, 36),
-            createdAt: $this->clock->now()
+            createdAt: $this->clock->now(),
         );
 
         $this->writer->write($dto);

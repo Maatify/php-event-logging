@@ -25,7 +25,7 @@ class SecuritySignalRecordDTOTest extends TestCase
             '127.0.0.1',
             'Mozilla',
             ['foo' => 'bar'],
-            $date
+            $date,
         );
 
         $expected = [
@@ -61,7 +61,7 @@ class SecuritySignalRecordDTOTest extends TestCase
             null,
             null,
             [],
-            $date
+            $date,
         );
 
         $this->assertNull($dto->actorId);

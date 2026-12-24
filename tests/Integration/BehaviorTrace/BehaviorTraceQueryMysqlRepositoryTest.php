@@ -48,7 +48,7 @@ final class BehaviorTraceQueryMysqlRepositoryTest extends TestCase
         ));
 
         $this->assertFalse((bool) $this->pdo->getAttribute(PDO::ATTR_EMULATE_PREPARES));
-        $this->assertSame(['evt-3', 'evt-2', 'evt-1'], array_map(static fn ($item): string => $item->eventId, $result));
+        $this->assertSame(['evt-3', 'evt-2', 'evt-1'], array_map(static fn($item): string => $item->eventId, $result));
     }
 
     public function testReadAscendingStreamBehaviorWithNativePreparedStatements(): void
@@ -58,7 +58,7 @@ final class BehaviorTraceQueryMysqlRepositoryTest extends TestCase
             lastId: 2,
         ), 10));
 
-        $this->assertSame(['evt-3', 'evt-4', 'evt-5'], array_map(static fn ($item): string => $item->eventId, $items));
+        $this->assertSame(['evt-3', 'evt-4', 'evt-5'], array_map(static fn($item): string => $item->eventId, $items));
     }
 
     private function seedRows(): void
