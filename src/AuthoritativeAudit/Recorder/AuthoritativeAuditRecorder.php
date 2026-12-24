@@ -107,7 +107,10 @@ class AuthoritativeAuditRecorder
         return $normalized;
     }
 
-    /** Cuts by characters. Invalid UTF-8 is left for storage to reject, so an audit value is never altered silently. */
+    /**
+     * Cuts by characters. Invalid UTF-8 past the limit is cut off with the rest; what remains is not repaired, and
+     * MySQL in strict SQL mode rejects it.
+     */
     private function truncateString(string $value, int $limit): string
     {
         return mb_strlen($value, 'UTF-8') > $limit ? mb_substr($value, 0, $limit, 'UTF-8') : $value;
