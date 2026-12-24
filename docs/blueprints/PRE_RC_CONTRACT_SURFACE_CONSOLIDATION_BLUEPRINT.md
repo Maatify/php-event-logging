@@ -333,6 +333,8 @@ After Runtime Work Units are integrated:
 
 If maintained host usage is in scope for a removed public surface, perform evidence-based host usage search before finalizing deletion/migration impact.
 
+**Result:** the [testing strategy](../../TESTING_STRATEGY.md#what-the-tests-must-prove) owns the rules. A stored description of every public signature protects the `KEEP` and `REPLACE` contracts, and the tests of removed types are gone. Host repositories were not searched, because [EL-DEC-001](../decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md) applies.
+
 ### Step 10 — Repository-wide Markdown Documentation Rationalization Review
 
 Before the final Documentation Consolidation Sweep, review **every package-owned Markdown file by content**, not by filename or directory alone.

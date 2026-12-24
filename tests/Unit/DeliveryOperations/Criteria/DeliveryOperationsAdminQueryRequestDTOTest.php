@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Maatify\EventLogging\DeliveryOperations\Criteria\DeliveryOperationsAdminQueryRequestDTO;
 use Maatify\EventLogging\DeliveryOperations\Exception\DeliveryOperationsAdminQueryInvalidArgumentException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 
@@ -310,5 +311,36 @@ final class DeliveryOperationsAdminQueryRequestDTOTest extends TestCase
 
         $dto2 = new DeliveryOperationsAdminQueryRequestDTO(sortDirection: 'foo');
         $this->assertNull($dto2->sortDirection);
+    }
+
+    public function testBlankTextMeansNoFilterAndNoSort(): void
+    {
+        $request = new DeliveryOperationsAdminQueryRequestDTO(sortBy: ' ', sortDirection: ' ', channel: ' ');
+
+        $this->assertNull($request->sortBy);
+        $this->assertNull($request->sortDirection);
+        $this->assertNull($request->channel);
+    }
+
+    /** @param array<string, mixed> $arguments */
+    #[DataProvider('unusableValues')]
+    public function testUnusableValuesAreRejected(array $arguments, string $message): void
+    {
+        $this->expectException(DeliveryOperationsAdminQueryInvalidArgumentException::class);
+        $this->expectExceptionMessage($message);
+
+        /** @phpstan-ignore argument.type */
+        new DeliveryOperationsAdminQueryRequestDTO(...$arguments);
+    }
+
+    /** @return iterable<string, array{array<string, mixed>, string}> */
+    public static function unusableValues(): iterable
+    {
+        yield 'sort key that is not UTF-8' => [['sortBy' => "\xB1"], 'sortBy'];
+        yield 'sort direction that is not UTF-8' => [['sortDirection' => "\xB1"], 'sortDirection'];
+        yield 'metadata filters without paths' => [['metadataFilters' => ['value']], 'path'];
+        yield 'metadata value that is not UTF-8' => [['metadataFilters' => ['$.a' => "\xB1"]], 'value'];
+        yield 'metadata value without a JSON form' => [['metadataFilters' => ['$.a' => INF]], 'value'];
+        yield 'null states without field names' => [['nullStateFilters' => [true]], '0'];
     }
 }

@@ -60,7 +60,7 @@ These rules apply to every change. A new domain, filter, exception or extension 
 | Repositories, on real MySQL | The shipped `schema/*.sql` files, writing and reading in all six domains, every kind of filter, date boundaries, cursor order when events share a time, limits, corrupt JSON, the caller's transaction and storage failures |
 | Admin Query | [Agreement between counts, filters and events](docs/architecture/ADMIN_QUERY_API_ARCHITECTURE.md#design-rules) in every domain |
 | Architecture | No generic logger, recorder, DTO, reader, repository or table, no host or framework code, no routes or user interface, typed provider accessors only, and isolated domains |
-| Public contract | Signatures, factory and accessor names, exception classes and the root namespace change only on purpose. `read()` in BehaviorTrace and DiagnosticsTelemetry stays covered while it exists |
+| Public contract | Signatures, factory and accessor names, exception classes and the root namespace change only on purpose. `read()` in BehaviorTrace and DiagnosticsTelemetry stays covered while it exists. [`public-contract.txt`](tests/Fixtures/public-contract.txt) holds every public signature, and a change of the contract updates it in the same pull request |
 
 - A mocked connection is enough for SQL, parameters and exception translation. It cannot replace real MySQL for the schema, JSON functions, native prepared statements or indexes.
 - Recorders, factories, the provider and repositories are the critical path and must always be covered.

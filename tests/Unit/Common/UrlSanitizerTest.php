@@ -89,4 +89,9 @@ class UrlSanitizerTest extends TestCase
     {
         $this->assertSame('[redacted]', UrlSanitizer::sanitize('http:///path?token=abc'));
     }
+
+    public function testABlankCustomKeyMatchesNothing(): void
+    {
+        $this->assertSame('/reset/token-abc', UrlSanitizer::sanitizePath('/reset/token-abc', ['', ' ']));
+    }
 }
