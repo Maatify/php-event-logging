@@ -257,7 +257,8 @@ final class RecorderToMysqlTest extends MysqlIntegrationTestCase
         $recorder->record('email', 'send', 'sent', attemptNo: 4_294_967_296);
         $recorder->record('email', 'send', 'sent', scheduledAt: new DateTimeImmutable('-0001-01-01T00:00:00+00:00'));
         $recorder->record('email', 'send', 'sent', scheduledAt: new DateTimeImmutable('9999-12-31T23:59:59-01:00'));
-        $this->assertSame(['error', 'error', 'error'], array_column($logger->logs, 'level'));
+        $recorder->record('email', 'send', 'sent', scheduledAt: new DateTimeImmutable('0000-02-29T00:00:00+00:00'));
+        $this->assertSame(['error', 'error', 'error', 'error'], array_column($logger->logs, 'level'));
         $this->assertCount(3, (new DeliveryOperationsQueryMysqlRepository($this->connection()))->find(new DeliveryOperationsQueryDTO()));
     }
 
@@ -320,6 +321,27 @@ final class RecorderToMysqlTest extends MysqlIntegrationTestCase
         $this->assertEquals([50_000, 1], $statement->fetchAll(PDO::FETCH_COLUMN));
     }
 
+    public function testLimitsDoNotCountValuesInObjectsOrUnderASensitiveKey(): void
+    {
+        $pdo = $this->connection();
+        $logger = new SpyLogger();
+        $policy = new class extends DeliveryOperationsDefaultPolicy {
+            public function validateMetadataSize(string $json): bool
+            {
+                return true;
+            }
+        };
+        $recorder = new DeliveryOperationsRecorder(new DeliveryOperationsWriterMysqlRepository($pdo), $this->clock(), $logger, $policy);
+
+        $recorder->record('email', 'send', 'sent', metadata: ['value' => (object) ['list' => range(1, 100_001)]]);
+        $recorder->record('email', 'send', 'sent', metadata: ['token' => CyclicArrays::tree()]);
+
+        $this->assertSame([], $logger->logs);
+        $statement = $pdo->query("SELECT COALESCE(JSON_LENGTH(metadata, '$.value.list'), metadata) FROM maa_event_logging_delivery_operations ORDER BY id");
+        $this->assertNotFalse($statement);
+        $this->assertSame(['100001', '{"token": "[redacted]"}'], $statement->fetchAll(PDO::FETCH_COLUMN));
+    }
+
     public function testAWriterStoresTheJsonTextItReceivesAndReportsInvalidText(): void
     {
         $pdo = $this->connection();
@@ -350,12 +372,14 @@ final class RecorderToMysqlTest extends MysqlIntegrationTestCase
     {
         $pdo = $this->connection();
         (new DeliveryOperationsRecorder(new DeliveryOperationsWriterMysqlRepository($pdo), $this->clock()))
-            ->record('email', 'send', 'failed', errorMessage: 'Café Straße x😀');
+            ->record('email', 'send', 'failed', provider: 'مُحمد', errorMessage: 'Café Straße x😀 مُحمد');
         $repository = new DeliveryOperationsAdminQueryMysqlRepository($pdo);
 
-        foreach (['CAFE' => 1, 'ｃａｆｅ' => 1, 'x😀' => 1, 'x😁' => 0, 'Strasse' => 0, "Ca\u{200B}f" => 0] as $text => $found) {
+        $searches = ['CAFE' => 1, 'ｃａｆｅ' => 1, 'x😀' => 1, 'x😁' => 0, 'Strasse' => 0, "Ca\u{200B}f" => 0, "Cafe\u{0301}" => 0, 'مُحمد' => 1, 'محمد' => 0];
+        foreach ($searches as $text => $found) {
             $this->assertSame($found, $repository->paginate(new DeliveryOperationsAdminQueryRequestDTO(errorMessageLike: $text))->filtered, $text);
         }
+        $this->assertSame(1, $repository->paginate(new DeliveryOperationsAdminQueryRequestDTO(provider: 'محمد'))->filtered);
     }
 
     public function testATelemetryRowWithoutMetadataIsReturnedAsNull(): void

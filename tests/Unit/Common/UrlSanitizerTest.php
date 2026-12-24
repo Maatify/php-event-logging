@@ -94,4 +94,20 @@ class UrlSanitizerTest extends TestCase
     {
         $this->assertSame('/reset/token-abc', UrlSanitizer::sanitizePath('/reset/token-abc', ['', ' ']));
     }
+
+    public function testRedactsAUrlWhoseQueryIsTooDeepToInspect(): void
+    {
+        // PHP itself drops such a query unless the host raised this limit, which only php.ini or `-d` can do.
+        $script = 'require $argv[1]; echo ' . UrlSanitizer::class . '::sanitize("https://host/path?a" . str_repeat("[b]", 150) . "=1");';
+        $process = proc_open(
+            [PHP_BINARY, '-d', 'max_input_nesting_level=200', '-r', $script, dirname(__DIR__, 3) . '/vendor/autoload.php'],
+            [1 => ['pipe', 'w']],
+            $pipes,
+        );
+        $this->assertIsResource($process);
+        $output = stream_get_contents($pipes[1]);
+
+        $this->assertSame(0, proc_close($process));
+        $this->assertSame('[redacted]', $output);
+    }
 }
