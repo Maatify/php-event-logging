@@ -119,9 +119,9 @@ Historical audits, archive indexes, compatibility findings, and review snapshots
 
 They are evidence sources, not independent design authorities. Their dates and audited SHAs must be checked before use. Git and PR history remain the source for implementation history and past review evidence. Retained preservation documents are evidence only, not independent design authorities, and must never silently redefine the current contract.
 
-### 2.8 Integration guides, domain READMEs, and examples
+### 2.8 Usage Guide, README, and examples
 
-Integration guides, domain READMEs, and examples explain usage. They must follow the canonical contract and active architecture.
+The Usage Guide, the README, and the examples explain usage. They must follow the canonical contract and active architecture.
 
 They do not create a stable API by themselves.
 

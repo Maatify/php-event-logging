@@ -76,7 +76,7 @@ Each domain could become a Composer package of its own. No such package exists o
 
 These always belong to the host:
 
-- controllers, routes, middleware and user interfaces;
-- permissions for viewing events;
+- controllers, routes, middleware and user interfaces, including every dashboard and report screen;
+- permissions for viewing events, and finding out who the actor is;
 - exports, translated text, and the names behind actor IDs;
-- analysis across systems.
+- orchestration that is specific to one host, and analysis across systems.
