@@ -50,7 +50,7 @@ Each method returns the precise interface for that domain's recorder, enforcing 
 
 ## Domain-Specific Factories
 
-If you do not want to use the unified provider, you can use the individual domain factories located under `Maatify\EventLogging\Factory\`.
+If you do not want to use the unified provider, you can use the individual domain factories. Each one is in its own domain's namespace, `Maatify\EventLogging\{Domain}\Factory\`.
 
 ```php
 use Maatify\EventLogging\AuditTrail\Factory\AuditTrailFactory;
