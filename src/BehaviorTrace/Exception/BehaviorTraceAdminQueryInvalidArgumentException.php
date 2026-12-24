@@ -8,7 +8,7 @@ use Maatify\EventLogging\Exception\EventLoggingExceptionInterface;
 use Maatify\Exceptions\Exception\Validation\InvalidArgumentMaatifyException;
 
 /** Rejects an invalid filter of an admin page of behavior trace events. */
-class BehaviorTraceAdminQueryInvalidArgumentException extends InvalidArgumentMaatifyException implements EventLoggingExceptionInterface
+final class BehaviorTraceAdminQueryInvalidArgumentException extends InvalidArgumentMaatifyException implements EventLoggingExceptionInterface
 {
     public static function invalidId(string $field): self
     {

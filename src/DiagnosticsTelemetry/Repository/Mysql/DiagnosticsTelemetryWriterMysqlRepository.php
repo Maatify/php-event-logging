@@ -14,7 +14,7 @@ use PDOException;
 use JsonException;
 
 /** Writes diagnostics telemetry events to the MySQL table `maa_event_logging_diagnostics_telemetry`. */
-class DiagnosticsTelemetryWriterMysqlRepository implements DiagnosticsTelemetryWriterInterface
+final class DiagnosticsTelemetryWriterMysqlRepository implements DiagnosticsTelemetryWriterInterface
 {
     private const TABLE_NAME = 'maa_event_logging_diagnostics_telemetry';
 

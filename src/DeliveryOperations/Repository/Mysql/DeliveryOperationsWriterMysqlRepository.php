@@ -15,7 +15,7 @@ use JsonException;
 use DateTimeImmutable;
 
 /** Writes delivery operations to the MySQL table `maa_event_logging_delivery_operations`. */
-class DeliveryOperationsWriterMysqlRepository implements DeliveryOperationsWriterInterface
+final class DeliveryOperationsWriterMysqlRepository implements DeliveryOperationsWriterInterface
 {
     public function __construct(private readonly PDO $pdo) {}
 

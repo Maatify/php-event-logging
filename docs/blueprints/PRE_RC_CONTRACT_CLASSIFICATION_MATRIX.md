@@ -263,6 +263,6 @@ Each decision is one pull request that leaves no mixed state in `main`. The part
 | 1 | C4 | Implemented | Six factories and their test, Package Reference §5 |
 | 2 | C1 | Implemented | In both domains: DTOs, writer, recorder, row mapper, both query repositories, page result and policy documentation. Their Unit, Regression and Integration tests. The tests of a policy that is called while reading are replaced by tests that the text from the policy is stored and returned unchanged. Example 11, Usage Guide, Package Reference §3, §7, §8, §10 and §11, Admin Query architecture, cursor read design |
 | 3 | C3 | Implemented | Interface, MySQL class, recorder constructor and factory of four domains, with their tests. Examples 12 and 13, Package Reference §3 and §7 |
-| 4 | C5 | Open | 21 classes, Package Reference §13 |
+| 4 | C5 | Implemented | 21 classes, Package Reference §13 |
 
 C4 goes before C3, so that methods which are about to be removed are not renamed first. C5 goes last, because C1 and C3 replace some of the same classes. C2 needs no change of its own.
