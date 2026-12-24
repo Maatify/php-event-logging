@@ -199,7 +199,7 @@ For each artifact record:
 - rationale;
 - expected migration impact.
 
-**Deliverable:** complete Contract Classification Matrix inside this Blueprint or a directly linked Blueprint companion document.
+**Deliverable:** the [Contract Classification Matrix](PRE_RC_CONTRACT_CLASSIFICATION_MATRIX.md). It also holds the results of Steps 2 to 6 and the questions for the Owner gate in Step 7.
 
 ### Step 2 — Recording / Write Path Review
 
