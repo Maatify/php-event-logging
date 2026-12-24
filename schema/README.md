@@ -1,6 +1,6 @@
 # Event Logging Schema Layout
 
-For the canonical storage guarantees, deferred archiving plans, and query semantics, please see the [Storage & Schema Guarantees](../docs/architecture/STORAGE_AND_SCHEMA.md) documentation.
+[Storage and Schema](../docs/architecture/STORAGE_AND_SCHEMA.md) explains the design rules, and [Deferred Scope](../docs/architecture/DEFERRED_SCOPE.md) covers archiving and retention.
 
 This directory holds one SQL file per logging domain. Each file's header records the policies of its tables.
 

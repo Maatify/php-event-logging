@@ -42,7 +42,7 @@ No later phase may be treated as implicitly complete because an earlier CI run o
 
 ### Phase A — Current Pre-RC Contract & Documentation Consolidation
 
-This is the current phase. [EL-DEC-003](../decisions/EL-DEC-003-INCREMENTAL-INTEGRATION-INTO-MAIN.md) delivers it in separate pull requests to `main`, starting with PR #23.
+This is the current phase. [EL-DEC-004](../decisions/EL-DEC-004-SQUASH-DELIVERY-TO-MAIN.md) delivers it in separate pull requests to `main`. PR #23 was the first.
 
 Complete the work defined by:
 
@@ -286,7 +286,7 @@ Completion of Phase F means **release-ready**, not released. Tagging, RC publica
 
 ## 4. Git / Phase Sequencing
 
-Work reaches `main` one reviewed Work Unit at a time, as [EL-DEC-003](../decisions/EL-DEC-003-INCREMENTAL-INTEGRATION-INTO-MAIN.md) decides.
+Work reaches `main` one reviewed Work Unit at a time, as [EL-DEC-004](../decisions/EL-DEC-004-SQUASH-DELIVERY-TO-MAIN.md) decides.
 
 Do not put Standards Adoption Refresh, Standards Review/Remediation, remaining roadmap feature implementation, and final release certification into one giant implementation PR merely because they are consecutive gates.
 

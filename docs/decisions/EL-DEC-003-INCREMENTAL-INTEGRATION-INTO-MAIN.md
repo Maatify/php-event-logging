@@ -1,7 +1,8 @@
 # EL-DEC-003: Incremental integration into `main`
 
 - **Decision ID:** EL-DEC-003
-- **Status:** ACTIVE
+- **Status:** SUPERSEDED
+- **Superseded By:** [EL-DEC-004](EL-DEC-004-SQUASH-DELIVERY-TO-MAIN.md)
 - **Date:** 2026-12-24
 - **Decision Authority:** Project Owner
 - **Scope / Concern:** How the pre-RC work reaches `main`

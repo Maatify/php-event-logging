@@ -2,7 +2,7 @@
 
 - **Status:** Active / Standards remediation Runtime authorized by EL-DEC-001
 - **Package:** `maatify/php-event-logging`
-- **Delivery:** separate pull requests to `main`, as [EL-DEC-003](../decisions/EL-DEC-003-INCREMENTAL-INTEGRATION-INTO-MAIN.md) decides; see [Delivery](#delivery)
+- **Delivery:** separate pull requests to `main`, as [EL-DEC-004](../decisions/EL-DEC-004-SQUASH-DELIVERY-TO-MAIN.md) decides; see [Delivery](#delivery)
 - **Lifecycle:** Development / Pre-Stable
 
 > This document is the durable restart point for this phase. A new review session must reconstruct live GitHub state first, then continue from the ordered execution plan below. Branch names, PR numbers, and SHAs recorded here are snapshots and must never be treated as proof of current state without refetching GitHub.
@@ -27,10 +27,10 @@ By Owner decision (2026-12-23), the Engineering Standards Adoption refresh in th
 
 ### Delivery
 
-[EL-DEC-003](../decisions/EL-DEC-003-INCREMENTAL-INTEGRATION-INTO-MAIN.md) replaced the original plan to collect the whole phase in one branch:
+[EL-DEC-004](../decisions/EL-DEC-004-SQUASH-DELIVERY-TO-MAIN.md) owns how this phase reaches `main`:
 
-1. **First delivery:** PR #23, `draft/pre-rc-contract-surface-consolidation`. Its scope is closed, and it targets `main`. It contains everything from PR #6, including the standards refresh, and the standards review fixes for persistence, recording and reading, package contents, source topology, CI and tests, source documentation, and consumer documentation.
-2. **Remaining work:** starts after the first delivery is in `main`. Each Work Unit has its own branch and pull request to `main`:
+1. **First delivery:** PR #23, merged into `main`. It contains everything from PR #6, including the standards refresh, and the standards review fixes for persistence, recording and reading, package contents, source topology, CI and tests, source documentation, and consumer documentation.
+2. **Remaining work:** each Work Unit has its own branch and pull request to `main`:
    - architecture documentation: one owner for each logging rule, completed blueprints and finished roadmaps (Steps 10 and 11);
    - contracts: the write and read roles of the BehaviorTrace and DiagnosticsTelemetry event DTOs, the future of `read()` and its cursor DTOs, a migration record, and the classification matrix for every other surface (Steps 1 to 9).
 
@@ -437,7 +437,7 @@ Every result must be tied to the exact HEAD of the pull request. Skipped, unavai
 
 ### Step 13 — Final Review Against `main`
 
-The Lead performs a fresh review of each pull request to `main`. For the first delivery, and again for `main` when the phase is complete, the review covers the integrated state:
+The Lead performs a fresh review of each pull request to `main`. When the phase is complete, a final review of `main` covers the integrated state. The Lead must:
 
 - fetch latest remote `main` exact SHA;
 - fetch the exact HEAD under review;
@@ -452,7 +452,7 @@ The Lead performs a fresh review of each pull request to `main`. For the first d
 
 ### Step 14 — Merge Into `main`
 
-Each merge needs an accepted review and an explicit Owner instruction. The first delivery uses a merge commit; later Work Units are squash-merged. After each merge, verify the merged state, the exact merge SHA and the resulting `main` tree, and update the PR records.
+Each merge needs an accepted review and an explicit Owner instruction. Every merge is a squash merge. After each merge, verify the merged state, the exact merge SHA and the resulting `main` tree, and update the PR records.
 
 ### Step 15 — Continue With Release Closure
 
@@ -573,7 +573,7 @@ Start exactly as follows:
 1. Read `AGENTS.md` completely.
 2. Fetch latest remote `main` exact SHA.
 3. Fetch every open PR of this phase: exact live state, base/head SHAs, Draft/Ready status, diff, files, mergeability, and checks.
-4. Read the Delivery part of section 1 to see whether the first delivery is in `main` and what remains.
+4. Read the Delivery part of section 1 to see what remains.
 5. Read this Blueprint completely.
 6. Read `docs/blueprints/PRE_RC_RELEASE_CLOSURE_SEQUENCE.md` so the post-phase mandatory sequence is not lost.
 7. Read `EVENT_LOGGING_PACKAGE_REFERENCE.md`.

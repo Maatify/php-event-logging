@@ -1,45 +1,52 @@
-# Unified Logging Architecture
+# Logging Architecture
 
-**Status:** CANONICAL
-**Scope:** Defines the unified logging architecture, layering, authority boundaries, storage semantics, and forbidden patterns for the `maatify/php-event-logging` package.
-**Audience:** Architects, Backend Developers, Reviewers
+This document owns the internal design rules of the six logging domains: which part does what, and where a failure stops. The [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md) owns the public contract.
 
-## 1. System Purpose
+## Flow
 
-This document describes the current event-logging architecture provided by the
-`maatify/php-event-logging` package. The root `EVENT_LOGGING_PACKAGE_REFERENCE.md` remains the
-canonical public Runtime contract; this document governs architecture boundaries and domain
-semantics.
+```text
+Host code
+  → Recorder      coordinates one event
+      → Policy    normalizes and checks values
+  → Writer        stores one prepared DTO
+  → MySQL         the tables of that domain
+```
 
-The architecture strictly enforces:
-- Domain isolation (no generic loggers)
-- Schema separation (no generic tables)
-- Safe fail-open boundaries (except for authoritative auditing)
-- Extractable, framework-agnostic execution
+Reading does not pass through the recorder. Each domain has its own [cursor reads](PRIMITIVE_READ_QUERY_SUPPORT_DESIGN.md) and its own [Admin Query](ADMIN_QUERY_API_ARCHITECTURE.md).
 
-## 2. Core Package Scope
+## Responsibilities
 
-### 2.1 In Scope (Current Baseline)
-- **Framework-Agnostic Library**: Designed as a standalone Composer package.
-- **MySQL-Only Runtime Persistence**: Uses a host-provided PDO connection.
-- **Strict Domain Contracts**: Dedicated DTOs, Recorders, and Repositories per domain.
-- **Primitive Query APIs**: Cursor-based, domain-specific reads for system consumers.
-- **Admin Query APIs**: Current domain-specific offset/page query contracts for all six domains,
-  with package-owned filters, trusted SQL, mapping, and exception boundaries.
-- **One-Domain Rule**: An event is logged into one and only one domain based on its primary intent.
+| Part | Does | Must not |
+|---|---|---|
+| Recorder | Accept the event, assign its ID and time, apply the policy, build the DTO, call the writer and decide what a failure means | Contain SQL |
+| Policy | Normalize and check the values that its domain's interface names | Access storage, have side effects or decide what a failure means |
+| Writer and query repository | Run SQL, map rows and throw the domain's exceptions | Apply write policy, hide a failure or log anything |
+| Host | Choose the domain, supply the connection, clock and identifiers, own the transaction and present the results | Query the package's tables instead of using its read contracts, except in an [outbox worker](AUTHORITATIVE_AUDIT_PIPELINE.md#requirements-for-a-worker) |
 
-### 2.2 Explicitly Unsupported (Out of Scope)
-- ❌ **Generic Loggers / Tables**: No `GenericLogDTO`, `GenericRecorder`, or single `logs` table.
-- ❌ **Non-MySQL Storage**: MongoDB, Redis, SQLite, or other backend persistence modes are not supported and are explicitly out of scope for the runtime library.
-- ❌ **Dual-Write Strategies**: Real-time dual writes (e.g., MySQL + Mongo) are excluded.
-- ❌ **Generic or Cross-Domain Querying**: No generic search, arbitrary SQL, cross-domain joins,
-  or generic reporting within the package. The current Admin Query APIs are domain-specific;
-  reporting and dashboard summaries remain deferred Phase 5 work.
-- ❌ **Framework/Host Bindings**: No routes, controllers, middleware, or permissions are shipped within the package.
-- ❌ **Required Archive Tables**: Archive tables are not required for baseline correctness.
+- Time comes only from the injected `ClockInterface`.
+- Dependencies come through constructors. The package uses no static or globally located logger.
+- Calling a recorder does not send messages, check permissions or run business rules. Those belong to the host.
+- Named data crosses these boundaries as commands and DTOs. Only metadata and the AuthoritativeAudit payload are free arrays.
 
-## 3. The Golden Rule: The One-Domain Rule
+## Isolation
 
-Every recorded event belongs to **one domain only**, based on its **primary intent**.
+- A domain never writes to another domain's tables and never calls another domain's recorder or writer.
+- Shared code in `Common/` holds only mechanics that have the same meaning everywhere, such as cutting text. A rule of one domain does not belong there.
+- There is no generic logger, recorder, DTO, repository, table or query, and no method that selects a domain by name. A shared entry point would hide the differences in failure behavior.
+- Each domain could later become a package of its own without a redesign. This is a design constraint, not a plan; see [Deferred scope](DEFERRED_SCOPE.md#separate-packages).
 
-If an action has multiple intents, do not duplicate the same payload. Instead, log separate distinct events with separate metadata into the respective domains.
+## Where a failure stops
+
+Storage code always throws, in every domain. Only the recorder decides what the failure means:
+
+- **AuthoritativeAudit** lets it reach the caller, because an audited change must not happen without its record.
+- **The other five recorders** catch every `Throwable` and return normally, because a logging problem must not interrupt the host.
+
+Two rules protect the fail-open recorders:
+
+- Reporting a failure never calls a recorder or a writer, so one failure cannot cause an endless loop.
+- Only the optional PSR-3 logger receives the report. There is no hidden second channel.
+
+The report must be safe to log. The current recorders do not fully meet this rule, because they pass on the message of the exception. [Issue #24](https://github.com/Maatify/php-event-logging/issues/24) tracks the pending decision about its content, which must be settled before the first release.
+
+Reading has no fail-open mode. The one tolerated defect is corrupt JSON in a stored metadata field: the field becomes null and the event is still returned. The Package Reference lists the [exact rules](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#10-stored-events).
