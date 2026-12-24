@@ -1,6 +1,6 @@
 # Repository Decision Index
 
-This is the canonical current-state discovery surface for durable engineering decisions in `Maatify/php-event-logging`, as required by the pinned [Decision Governance Standard](../php-engineering-standards/standards/governance/DECISION_GOVERNANCE_STANDARD_AR.md).
+This is the canonical current-state discovery surface for durable engineering decisions in `Maatify/php-event-logging`, as required by the pinned [Decision Governance Standard](https://github.com/Maatify/php-event-logging/blob/main/docs/php-engineering-standards/standards/governance/DECISION_GOVERNANCE_STANDARD_AR.md).
 
 | Decision ID | Title | Status | Scope / Concern | Decision Record | Canonical Contract / Current Owner | Supersedes | Superseded By |
 |---|---|---|---|---|---|---|---|
@@ -8,7 +8,7 @@ This is the canonical current-state discovery surface for durable engineering de
 
 ## Owner decisions recorded before this index
 
-Owner decisions made before this index existed remain in the architecture documents that recorded them and keep their authority under [AGENTS.md](../../AGENTS.md) §2.5. They have no Decision IDs here. Check them during Decision Preflight for work in the matching scope:
+Owner decisions made before this index existed remain in the architecture documents that recorded them and keep their authority under [AGENTS.md](https://github.com/Maatify/php-event-logging/blob/main/AGENTS.md) §2.5. They have no Decision IDs here. Check them during Decision Preflight for work in the matching scope:
 
 - [SecuritySignals post-legacy-v1 wrapper retirement](../architecture/ADMIN_QUERY_SECURITY_SIGNALS_POST_V1_RETIREMENT_DECISION.md)
 - [SecuritySignals Admin Query](../architecture/ADMIN_QUERY_SECURITY_SIGNALS_REBUILD_BLUEPRINT.md)

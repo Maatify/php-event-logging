@@ -1,3 +1,40 @@
+-- ==========================================================================
+-- AuthoritativeAudit schema
+-- Package: maatify/php-event-logging
+-- ==========================================================================
+--
+-- Purpose:
+--   - Governance and security-posture changes. Fail-closed: the caller's change must fail
+--     when the outbox write fails.
+--
+-- Tables:
+--   - maa_event_logging_authoritative_audit_outbox
+--   - maa_event_logging_authoritative_audit_log
+--
+-- Rows and ownership:
+--   - The Recorder inserts into the outbox only, inside the caller's transaction.
+--   - The log table is the read model. Only an outbox consumer may write it, and this
+--     package does not implement that consumer.
+--   - The package never updates or deletes rows in either table.
+--   - Retention, archiving and cleanup belong to the host.
+--
+-- Uniqueness:
+--   - event_id is unique in each table. The same event_id links an outbox row to its log row.
+--
+-- Foreign keys:
+--   - None. Actor, target, entity and subject identifiers are supplied by the host.
+--
+-- Soft delete:
+--   - None. There is no deleted_at column.
+--
+-- Display order:
+--   - None. Reads order by the event time and then by id.
+--
+-- Date and time:
+--   - The application writes every timestamp in UTC. The database assigns no default.
+--
+-- ==========================================================================
+
 CREATE TABLE maa_event_logging_authoritative_audit_outbox (
                                             id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT 'Database-generated outbox row identifier.',
 

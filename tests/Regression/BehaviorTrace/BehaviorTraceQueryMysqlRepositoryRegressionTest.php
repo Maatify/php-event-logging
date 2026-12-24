@@ -213,7 +213,7 @@ final class BehaviorTraceQueryMysqlRepositoryRegressionTest extends TestCase
         $this->assertTrue(interface_exists('Maatify\EventLogging\BehaviorTrace\Contract\BehaviorTraceAdminQueryInterface'));
         $this->assertTrue(class_exists('Maatify\EventLogging\BehaviorTrace\Infrastructure\Mysql\BehaviorTraceAdminQueryMysqlRepository'));
 
-        $schemaPath = __DIR__ . '/../../../src/BehaviorTrace/Database/schema.maa_event_logging_behavior_trace.sql';
+        $schemaPath = __DIR__ . '/../../../schema/schema.maa_event_logging_behavior_trace.sql';
         $this->assertFileExists($schemaPath);
         $this->assertStringContainsString(
             'CREATE TABLE maa_event_logging_behavior_trace',

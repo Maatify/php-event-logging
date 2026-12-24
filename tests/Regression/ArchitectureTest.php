@@ -47,8 +47,7 @@ class ArchitectureTest extends TestCase
         $files = [];
         foreach ($regex as $file) {
             if (is_array($file) && isset($file[0]) && is_string($file[0])) {
-                // Only care about schema directory or src/.../Database directory
-                if (str_contains($file[0], '/schema/') || str_contains($file[0], '/Database/')) {
+                if (str_contains($file[0], '/schema/')) {
                     $files[] = $file[0];
                 }
             }

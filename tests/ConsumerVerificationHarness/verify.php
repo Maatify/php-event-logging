@@ -46,7 +46,7 @@ $pdo = new PDO($dsn, $user, $password, [
 ]);
 
 $tableName = 'maa_event_logging_delivery_operations';
-$schemaPath = __DIR__ . '/vendor/maatify/php-event-logging/src/DeliveryOperations/Database/schema.maa_event_logging_delivery_operations.sql';
+$schemaPath = __DIR__ . '/vendor/maatify/php-event-logging/schema/schema.maa_event_logging_delivery_operations.sql';
 $schema = file_get_contents($schemaPath);
 if (!is_string($schema)) {
     throw new RuntimeException('Consumer harness could not load the installed package schema asset.');

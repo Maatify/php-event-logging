@@ -1,9 +1,35 @@
--- ==========================================================
--- 3) Security Signals (NON-AUTH / BEST-EFFORT)
--- ----------------------------------------------------------
--- Answers: "What security-relevant signals happened?"
--- MUST NOT affect control-flow. MUST tolerate failure.
--- ==========================================================
+-- ==========================================================================
+-- SecuritySignals schema
+-- Package: maatify/php-event-logging
+-- ==========================================================================
+--
+-- Purpose:
+--   - Security-relevant signals for detection and alerting. Fail-open at the Recorder
+--     boundary; must not affect control flow.
+--
+-- Tables:
+--   - maa_event_logging_security_signals
+--
+-- Rows and ownership:
+--   - Append-only for the package: it inserts and reads, and never updates or deletes rows.
+--   - Retention, archiving and cleanup belong to the host.
+--
+-- Uniqueness:
+--   - event_id is unique. No other column or combination is unique.
+--
+-- Foreign keys:
+--   - None. Actor, target, entity and subject identifiers are supplied by the host.
+--
+-- Soft delete:
+--   - None. There is no deleted_at column.
+--
+-- Display order:
+--   - None. Reads order by the event time and then by id.
+--
+-- Date and time:
+--   - The application writes every timestamp in UTC. The database assigns no default.
+--
+-- ==========================================================================
 
 CREATE TABLE maa_event_logging_security_signals (
                                   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT 'Database-generated security-signal row identifier.',

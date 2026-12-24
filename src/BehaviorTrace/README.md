@@ -68,7 +68,7 @@ The module is designed to be isolated.
 
 The module requires the `maa_event_logging_behavior_trace` table. A canonical schema definition is provided within the module:
 
-`src/BehaviorTrace/Database/schema.maa_event_logging_behavior_trace.sql`
+`schema/schema.maa_event_logging_behavior_trace.sql`
 
 This file should be used to initialize the database table.
 

@@ -39,7 +39,7 @@ final class SecuritySignalsQueryMysqlRepositoryTest extends TestCase
                 PDO::ATTR_EMULATE_PREPARES => false,
             ],
         );
-        $schema = (string) file_get_contents(__DIR__ . '/../../../src/SecuritySignals/Database/schema.maa_event_logging_security_signals.sql');
+        $schema = (string) file_get_contents(__DIR__ . '/../../../schema/schema.maa_event_logging_security_signals.sql');
         $this->pdo->exec('DROP TABLE IF EXISTS maa_event_logging_security_signals');
         $this->pdo->exec($schema);
         $this->pdo->exec('TRUNCATE TABLE maa_event_logging_security_signals');

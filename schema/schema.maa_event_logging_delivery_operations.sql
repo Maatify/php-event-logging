@@ -1,3 +1,36 @@
+-- ==========================================================================
+-- DeliveryOperations schema
+-- Package: maatify/php-event-logging
+-- ==========================================================================
+--
+-- Purpose:
+--   - Notification, queue, job and webhook operations. Fail-open at the Recorder boundary.
+--
+-- Tables:
+--   - maa_event_logging_delivery_operations
+--
+-- Rows and ownership:
+--   - Each recorded step is a new row. The package never updates or deletes rows, so a
+--     status change is another row with its own event_id.
+--   - Retention, archiving and cleanup belong to the host.
+--
+-- Uniqueness:
+--   - event_id is unique. No other column or combination is unique.
+--
+-- Foreign keys:
+--   - None. Actor, target, entity and subject identifiers are supplied by the host.
+--
+-- Soft delete:
+--   - None. There is no deleted_at column.
+--
+-- Display order:
+--   - None. Reads order by the event time and then by id.
+--
+-- Date and time:
+--   - The application writes every timestamp in UTC. The database assigns no default.
+--
+-- ==========================================================================
+
 CREATE TABLE maa_event_logging_delivery_operations (
                                      id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT 'Database-generated delivery-operation row identifier.',
 

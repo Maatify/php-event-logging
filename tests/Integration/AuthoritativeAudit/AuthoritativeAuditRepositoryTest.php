@@ -51,7 +51,7 @@ final class AuthoritativeAuditRepositoryTest extends TestCase
 
     private function resetSchema(): void
     {
-        $schema = file_get_contents(__DIR__ . '/../../../src/AuthoritativeAudit/Database/schema.maa_event_logging_authoritative_audit.sql');
+        $schema = file_get_contents(__DIR__ . '/../../../schema/schema.maa_event_logging_authoritative_audit.sql');
         if (! is_string($schema) || $schema === '') {
             throw new RuntimeException('Failed to read AuthoritativeAudit schema.');
         }

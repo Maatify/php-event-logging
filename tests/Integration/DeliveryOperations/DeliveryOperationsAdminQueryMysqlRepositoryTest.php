@@ -42,7 +42,7 @@ final class DeliveryOperationsAdminQueryMysqlRepositoryTest extends TestCase
 
     private function recreateTable(): void
     {
-        $schema = file_get_contents(__DIR__ . '/../../../src/DeliveryOperations/Database/schema.maa_event_logging_delivery_operations.sql');
+        $schema = file_get_contents(__DIR__ . '/../../../schema/schema.maa_event_logging_delivery_operations.sql');
         if (!is_string($schema)) {
             throw new RuntimeException('Failed to load schema.');
         }

@@ -58,12 +58,12 @@ final class RecorderToMysqlTest extends MysqlIntegrationTestCase
     protected function getDomainSchemaFiles(): array
     {
         return [
-            'src/AuditTrail/Database/schema.maa_event_logging_audit_trail.sql',
-            'src/AuthoritativeAudit/Database/schema.maa_event_logging_authoritative_audit.sql',
-            'src/BehaviorTrace/Database/schema.maa_event_logging_behavior_trace.sql',
-            'src/DeliveryOperations/Database/schema.maa_event_logging_delivery_operations.sql',
-            'src/DiagnosticsTelemetry/Database/schema.maa_event_logging_diagnostics_telemetry.sql',
-            'src/SecuritySignals/Database/schema.maa_event_logging_security_signals.sql',
+            'schema/schema.maa_event_logging_audit_trail.sql',
+            'schema/schema.maa_event_logging_authoritative_audit.sql',
+            'schema/schema.maa_event_logging_behavior_trace.sql',
+            'schema/schema.maa_event_logging_delivery_operations.sql',
+            'schema/schema.maa_event_logging_diagnostics_telemetry.sql',
+            'schema/schema.maa_event_logging_security_signals.sql',
         ];
     }
 

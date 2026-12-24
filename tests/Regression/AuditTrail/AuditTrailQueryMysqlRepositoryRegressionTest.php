@@ -77,9 +77,9 @@ final class AuditTrailQueryMysqlRepositoryRegressionTest extends TestCase
     {
         $this->assertFalse(interface_exists('Maatify\EventLogging\Contract\AdminQueryInterface'));
         $this->assertFalse(class_exists('Maatify\EventLogging\Http\AuditTrailAdminQueryController'));
-        $this->assertFileExists(__DIR__ . '/../../../src/AuditTrail/Database/schema.maa_event_logging_audit_trail.sql');
+        $this->assertFileExists(__DIR__ . '/../../../schema/schema.maa_event_logging_audit_trail.sql');
 
-        $schema = (string) file_get_contents(__DIR__ . '/../../../src/AuditTrail/Database/schema.maa_event_logging_audit_trail.sql');
+        $schema = (string) file_get_contents(__DIR__ . '/../../../schema/schema.maa_event_logging_audit_trail.sql');
         $this->assertStringContainsString('CREATE TABLE maa_event_logging_audit_trail', $schema);
     }
 }

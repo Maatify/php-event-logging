@@ -185,7 +185,7 @@ final class BehaviorTraceAdminQueryMysqlRepositoryTest extends TestCase
 
     private function resetSchema(): void
     {
-        $schema = (string) file_get_contents(__DIR__ . '/../../../src/BehaviorTrace/Database/schema.maa_event_logging_behavior_trace.sql');
+        $schema = (string) file_get_contents(__DIR__ . '/../../../schema/schema.maa_event_logging_behavior_trace.sql');
         $this->pdo->exec('DROP TABLE IF EXISTS maa_event_logging_behavior_trace');
         $this->pdo->exec($schema);
         $this->pdo->exec('TRUNCATE TABLE maa_event_logging_behavior_trace');

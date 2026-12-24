@@ -70,7 +70,7 @@ The module is designed to be isolated.
 
 The module requires the `maa_event_logging_diagnostics_telemetry` table. A canonical schema definition is provided within the module:
 
-`src/DiagnosticsTelemetry/Database/schema.maa_event_logging_diagnostics_telemetry.sql`
+`schema/schema.maa_event_logging_diagnostics_telemetry.sql`
 
 This file should be used to initialize the database table.
 

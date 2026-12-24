@@ -617,7 +617,7 @@ final class DeliveryOperationsAdminQueryRegressionGateTest extends TestCase
 
     public function testSchemaContractExistsWithColumnsAndIndexes(): void
     {
-        $schemaPath = __DIR__ . '/../../../../../src/DeliveryOperations/Database/schema.maa_event_logging_delivery_operations.sql';
+        $schemaPath = __DIR__ . '/../../../../../schema/schema.maa_event_logging_delivery_operations.sql';
         $this->assertFileExists($schemaPath);
         $schema = file_get_contents($schemaPath);
         $this->assertIsString($schema);

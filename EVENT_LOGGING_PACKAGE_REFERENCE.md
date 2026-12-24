@@ -504,16 +504,16 @@ No current package DTO is intentionally excluded from `JsonSerializable`. If a f
 
 ## 16. Schema ownership and canonical table inventory
 
-The authoritative SQL files are owned by each logging domain:
+Each logging domain owns one authoritative SQL file under the package-root `schema/` directory:
 
-- `src/AuthoritativeAudit/Database/schema.maa_event_logging_authoritative_audit.sql`
-- `src/AuditTrail/Database/schema.maa_event_logging_audit_trail.sql`
-- `src/SecuritySignals/Database/schema.maa_event_logging_security_signals.sql`
-- `src/BehaviorTrace/Database/schema.maa_event_logging_behavior_trace.sql`
-- `src/DiagnosticsTelemetry/Database/schema.maa_event_logging_diagnostics_telemetry.sql`
-- `src/DeliveryOperations/Database/schema.maa_event_logging_delivery_operations.sql`
+- `schema/schema.maa_event_logging_authoritative_audit.sql`
+- `schema/schema.maa_event_logging_audit_trail.sql`
+- `schema/schema.maa_event_logging_security_signals.sql`
+- `schema/schema.maa_event_logging_behavior_trace.sql`
+- `schema/schema.maa_event_logging_diagnostics_telemetry.sql`
+- `schema/schema.maa_event_logging_delivery_operations.sql`
 
-The package-level `schema/README.md` indexes these locations instead of duplicating SQL files.
+Each file's header records its purpose, row ownership, uniqueness, foreign-key, soft-delete, display-order and timestamp policies. `schema/README.md` indexes the files.
 
 Canonical table inventory:
 
@@ -572,7 +572,7 @@ These non-goals preserve independent failure semantics, retention policies, sche
 - **Canonical root reference:** `EVENT_LOGGING_PACKAGE_REFERENCE.md` is the only root Package Reference.
 - **Admin/Customer split:** Not applicable; logging domains are the correct public boundary.
 - **Bootstrap bindings:** Present and optional as framework-agnostic callable definitions; not mandatory runtime wiring.
-- **Package-level SQL files:** The root `schema/README.md` indexes domain-owned SQL files; authoritative schema remains domain-local.
+- **Package-level SQL files:** The root `schema/` directory holds one authoritative SQL file per domain. No SQL file lives under `src/`.
 - **Single module exception hierarchy:** Domain-specific storage exceptions are retained to preserve independent failure semantics.
 - **MySQL adapter status:** MySQL classes are public composition adapters, not preferred business APIs.
 - **Read-side scope:** Primitive cursor-based domain reads only; advanced querying belongs outside the package.
@@ -595,4 +595,4 @@ These non-goals preserve independent failure semantics, retention policies, sche
 - [Admin read usage](docs/integration/ADMIN_READ_USAGE.md) — admin read usage.
 - [Admin query API roadmap](docs/roadmap/ADMIN_QUERY_API_ROADMAP.md) — admin query roadmap.
 - [Admin query API architecture](docs/architecture/ADMIN_QUERY_API_ARCHITECTURE.md) — admin query architecture.
-- [Package building standard](docs/php-engineering-standards/standards/packages/PACKAGE_BUILDING_STANDARD.md) — generic package-reference standard using `{PACKAGE_NAME}_PACKAGE_REFERENCE.md`.
+- [Package building standard](https://github.com/Maatify/php-event-logging/blob/main/docs/php-engineering-standards/standards/packages/PACKAGE_BUILDING_STANDARD.md) — generic package-reference standard using `{PACKAGE_NAME}_PACKAGE_REFERENCE.md`.

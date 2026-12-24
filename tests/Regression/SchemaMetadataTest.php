@@ -11,12 +11,12 @@ final class SchemaMetadataTest extends TestCase
     public function testEveryColumnInTheSixDomainSchemasHasMeaningfulSqlComment(): void
     {
         $schemaFiles = [
-            __DIR__ . '/../../src/AuditTrail/Database/schema.maa_event_logging_audit_trail.sql',
-            __DIR__ . '/../../src/AuthoritativeAudit/Database/schema.maa_event_logging_authoritative_audit.sql',
-            __DIR__ . '/../../src/BehaviorTrace/Database/schema.maa_event_logging_behavior_trace.sql',
-            __DIR__ . '/../../src/DeliveryOperations/Database/schema.maa_event_logging_delivery_operations.sql',
-            __DIR__ . '/../../src/DiagnosticsTelemetry/Database/schema.maa_event_logging_diagnostics_telemetry.sql',
-            __DIR__ . '/../../src/SecuritySignals/Database/schema.maa_event_logging_security_signals.sql',
+            __DIR__ . '/../../schema/schema.maa_event_logging_audit_trail.sql',
+            __DIR__ . '/../../schema/schema.maa_event_logging_authoritative_audit.sql',
+            __DIR__ . '/../../schema/schema.maa_event_logging_behavior_trace.sql',
+            __DIR__ . '/../../schema/schema.maa_event_logging_delivery_operations.sql',
+            __DIR__ . '/../../schema/schema.maa_event_logging_diagnostics_telemetry.sql',
+            __DIR__ . '/../../schema/schema.maa_event_logging_security_signals.sql',
         ];
 
         $this->assertCount(6, $schemaFiles);
@@ -48,6 +48,44 @@ final class SchemaMetadataTest extends TestCase
         }
 
         $this->assertGreaterThan(0, $columnCount);
+    }
+
+    public function testEverySchemaHeaderDocumentsItsPolicies(): void
+    {
+        $files = glob(__DIR__ . '/../../schema/*.sql');
+        $this->assertIsArray($files);
+        $this->assertCount(6, $files);
+
+        foreach ($files as $file) {
+            $sql = (string) file_get_contents($file);
+            $header = (string) strstr($sql, 'CREATE TABLE', true);
+            $sections = [
+                'Purpose', 'Tables', 'Rows and ownership', 'Uniqueness', 'Foreign keys', 'Soft delete', 'Display order',
+                'Date and time',
+            ];
+            foreach ($sections as $section) {
+                $this->assertStringContainsString("-- {$section}:", $header, basename($file));
+            }
+
+            $tableCount = preg_match_all('/^CREATE TABLE (\w+)/m', $sql, $matches);
+            foreach ($matches[1] as $table) {
+                $this->assertStringContainsString("--   - {$table}\n", $header, basename($file));
+            }
+
+            $this->assertSame($tableCount, preg_match_all('/UNIQUE KEY \w+ \(event_id\)/', $sql), basename($file));
+            $this->assertSame($tableCount, substr_count($sql, 'UNIQUE KEY'), basename($file));
+            $this->assertStringNotContainsString('FOREIGN KEY', $sql, basename($file));
+        }
+    }
+
+    public function testNoSqlFileLivesUnderSource(): void
+    {
+        $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(__DIR__ . '/../../src'));
+
+        foreach ($files as $file) {
+            $this->assertInstanceOf(\SplFileInfo::class, $file);
+            $this->assertNotSame('sql', $file->getExtension(), $file->getPathname());
+        }
     }
 
     /**

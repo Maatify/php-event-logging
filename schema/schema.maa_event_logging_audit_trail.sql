@@ -1,10 +1,35 @@
-
--- ==========================================================
--- 2) Audit Trail (DATA ACCESS / VIEWS / NAVIGATION / EXPORTS)
--- ----------------------------------------------------------
--- Answers: "Who accessed what sensitive thing, when?"
--- This is NOT authoritative state change.
--- ==========================================================
+-- ==========================================================================
+-- AuditTrail schema
+-- Package: maatify/php-event-logging
+-- ==========================================================================
+--
+-- Purpose:
+--   - Who accessed, viewed, navigated or exported what. Not an authoritative state change.
+--     Fail-open at the Recorder boundary.
+--
+-- Tables:
+--   - maa_event_logging_audit_trail
+--
+-- Rows and ownership:
+--   - Append-only for the package: it inserts and reads, and never updates or deletes rows.
+--   - Retention, archiving and cleanup belong to the host.
+--
+-- Uniqueness:
+--   - event_id is unique. No other column or combination is unique.
+--
+-- Foreign keys:
+--   - None. Actor, target, entity and subject identifiers are supplied by the host.
+--
+-- Soft delete:
+--   - None. There is no deleted_at column.
+--
+-- Display order:
+--   - None. Reads order by the event time and then by id.
+--
+-- Date and time:
+--   - The application writes every timestamp in UTC. The database assigns no default.
+--
+-- ==========================================================================
 
 CREATE TABLE maa_event_logging_audit_trail (
                              id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT 'Database-generated audit trail row identifier.',
