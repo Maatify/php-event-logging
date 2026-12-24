@@ -6,12 +6,9 @@ namespace Maatify\EventLogging\Tests\Regression\BehaviorTrace;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use Exception;
-use Maatify\EventLogging\BehaviorTrace\Service\BehaviorTracePolicyInterface;
 use Maatify\EventLogging\BehaviorTrace\Repository\BehaviorTraceQueryInterface;
 use Maatify\EventLogging\BehaviorTrace\Criteria\BehaviorTraceCursorDTO;
 use Maatify\EventLogging\BehaviorTrace\Criteria\BehaviorTraceQueryDTO;
-use Maatify\EventLogging\BehaviorTrace\Enum\BehaviorTraceActorTypeInterface;
 use Maatify\EventLogging\BehaviorTrace\Exception\BehaviorTraceStorageException;
 use Maatify\EventLogging\BehaviorTrace\Repository\Mysql\BehaviorTraceQueryMysqlRepository;
 use Maatify\EventLogging\Tests\Support\FakePdo;
@@ -26,7 +23,7 @@ use ReflectionParameter;
 
 final class BehaviorTraceQueryMysqlRepositoryRegressionTest extends TestCase
 {
-    public function testPrimitiveInterfaceAndRepositoryConstructorRemainUnchanged(): void
+    public function testPrimitiveInterfaceAndRepositoryConstructor(): void
     {
         $find = new ReflectionMethod(BehaviorTraceQueryInterface::class, 'find');
         $this->assertSame('find', $find->getName());
@@ -43,11 +40,8 @@ final class BehaviorTraceQueryMysqlRepositoryRegressionTest extends TestCase
         $this->assertSame(100, $read->getParameters()[1]->getDefaultValue());
 
         $constructor = new ReflectionMethod(BehaviorTraceQueryMysqlRepository::class, '__construct');
-        $this->assertSame(['pdo', 'policy'], array_map(static fn(ReflectionParameter $parameter): string => $parameter->getName(), $constructor->getParameters()));
+        $this->assertSame(['pdo'], array_map(static fn(ReflectionParameter $parameter): string => $parameter->getName(), $constructor->getParameters()));
         $this->assertSame('PDO', (string) $constructor->getParameters()[0]->getType());
-        $this->assertTrue($constructor->getParameters()[1]->allowsNull());
-        $this->assertTrue($constructor->getParameters()[1]->isDefaultValueAvailable());
-        $this->assertNull($constructor->getParameters()[1]->getDefaultValue());
     }
 
     public function testPrimitiveQueryDtoConstructorAndCursorFieldsRemainUnchanged(): void
@@ -116,19 +110,16 @@ final class BehaviorTraceQueryMysqlRepositoryRegressionTest extends TestCase
         $this->assertFalse(class_exists('Maatify\EventLogging\BehaviorTrace\Service\BehaviorTracePaginatedQueryService'));
     }
 
-    public function testPrimitiveRepositoryStillPassesCustomPolicyToFindHydration(): void
+    public function testFindReturnsTheStoredTextUnchanged(): void
     {
         $statement = $this->statementWithRows([
             $this->row(['actor_type' => 'host-defined']),
         ]);
-        $repository = new BehaviorTraceQueryMysqlRepository(
-            $this->pdoReturning($statement),
-            $this->customPolicy('CUSTOM_POLICY'),
-        );
+        $repository = new BehaviorTraceQueryMysqlRepository($this->pdoReturning($statement));
 
         $items = $repository->find(new BehaviorTraceQueryDTO(limit: 1));
 
-        $this->assertSame('CUSTOM_POLICY', $items[0]->context->actorType->value());
+        $this->assertSame('host-defined', $items[0]->actorType);
     }
 
     public function testPrimitiveRepositoryHydratesMetadataAndTimestampsThroughFind(): void
@@ -149,8 +140,8 @@ final class BehaviorTraceQueryMysqlRepositoryRegressionTest extends TestCase
         $items = $repository->find(new BehaviorTraceQueryDTO(limit: 2));
 
         $this->assertSame(['ok' => true, 'count' => 2], $items[0]->metadata);
-        $this->assertSame('2024-01-01 12:34:56.123456', $items[0]->context->occurredAt->format('Y-m-d H:i:s.u'));
-        $this->assertSame('UTC', $items[0]->context->occurredAt->getTimezone()->getName());
+        $this->assertSame('2024-01-01 12:34:56.123456', $items[0]->occurredAt->format('Y-m-d H:i:s.u'));
+        $this->assertSame('UTC', $items[0]->occurredAt->getTimezone()->getName());
         $this->assertNull($items[1]->metadata);
     }
 
@@ -166,18 +157,6 @@ final class BehaviorTraceQueryMysqlRepositoryRegressionTest extends TestCase
             );
             $this->assertInstanceOf(\PDOException::class, $exception->getPrevious());
         }
-
-        $repository = new BehaviorTraceQueryMysqlRepository(
-            $this->pdoReturning($this->statementWithRows([$this->row()])),
-            $this->throwingPolicy(),
-        );
-
-        try {
-            $repository->find(new BehaviorTraceQueryDTO());
-            $this->fail('Expected the policy exception.');
-        } catch (Exception $exception) {
-            $this->assertSame('policy failed', $exception->getMessage());
-        }
     }
 
     public function testPrimitiveReadExceptionMessagesAndPreviousThrowablesRemainStable(): void
@@ -191,18 +170,6 @@ final class BehaviorTraceQueryMysqlRepositoryRegressionTest extends TestCase
                 $exception->getMessage(),
             );
             $this->assertInstanceOf(\PDOException::class, $exception->getPrevious());
-        }
-
-        $repository = new BehaviorTraceQueryMysqlRepository(
-            $this->pdoReturning($this->statementWithRows([$this->row()])),
-            $this->throwingPolicy(),
-        );
-
-        try {
-            iterator_to_array($repository->read(null));
-            $this->fail('Expected the policy exception.');
-        } catch (Exception $exception) {
-            $this->assertSame('policy failed', $exception->getMessage());
         }
     }
 
@@ -269,45 +236,6 @@ final class BehaviorTraceQueryMysqlRepositoryRegressionTest extends TestCase
             {
                 $this->statement->queryString = $query;
                 return $this->statement;
-            }
-        };
-    }
-
-    private function customPolicy(string $actorType): BehaviorTracePolicyInterface
-    {
-        return new class ($actorType) implements BehaviorTracePolicyInterface {
-            public function __construct(private string $actorType) {}
-
-            public function normalizeActorType(string|BehaviorTraceActorTypeInterface $actorType): BehaviorTraceActorTypeInterface
-            {
-                return new class ($this->actorType) implements BehaviorTraceActorTypeInterface {
-                    public function __construct(private string $actorType) {}
-
-                    public function value(): string
-                    {
-                        return $this->actorType;
-                    }
-                };
-            }
-
-            public function validateMetadataSize(string $json): bool
-            {
-                return true;
-            }
-        };
-    }
-
-    private function throwingPolicy(): BehaviorTracePolicyInterface
-    {
-        return new class implements BehaviorTracePolicyInterface {
-            public function normalizeActorType(string|BehaviorTraceActorTypeInterface $actorType): BehaviorTraceActorTypeInterface
-            {
-                throw new Exception('policy failed');
-            }
-
-            public function validateMetadataSize(string $json): bool
-            {
-                return true;
             }
         };
     }

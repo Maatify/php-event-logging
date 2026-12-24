@@ -115,9 +115,9 @@ class DiagnosticsTelemetryQueryMysqlRepositoryTest extends TestCase
         $this->assertEquals(1, $dto->id);
         $this->assertEquals('evt_1', $dto->eventId);
         $this->assertEquals('db_query', $dto->eventKey);
-        $this->assertEquals('WARNING', $dto->severity->value());
-        $this->assertEquals('SYSTEM', $dto->context->actorType->value());
-        $this->assertEquals(123, $dto->context->actorId);
+        $this->assertEquals('WARNING', $dto->severity);
+        $this->assertEquals('SYSTEM', $dto->actorType);
+        $this->assertEquals(123, $dto->actorId);
         $this->assertEquals(150, $dto->durationMs);
         $this->assertEquals(['foo' => 'bar'], $dto->metadata);
     }

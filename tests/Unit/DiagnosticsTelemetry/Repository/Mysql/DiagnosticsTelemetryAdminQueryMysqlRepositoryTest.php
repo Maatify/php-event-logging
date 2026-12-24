@@ -10,7 +10,6 @@ use Maatify\EventLogging\DiagnosticsTelemetry\Repository\Mysql\DiagnosticsTeleme
 use Maatify\PhpPersistence\Pagination\Exception\PaginationExecutionException;
 use Maatify\PhpPersistence\Pagination\Config\PaginationConfig;
 use Maatify\PhpPersistence\Pagination\Enum\SortDirectionEnum;
-use Maatify\PhpPersistence\Pagination\ValueObject\SortWhitelist;
 use PDO;
 use PDOException;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -74,37 +73,6 @@ final class DiagnosticsTelemetryAdminQueryMysqlRepositoryTest extends TestCase
                 $exception->getMessage(),
             );
             self::assertInstanceOf(PaginationExecutionException::class, $exception->getPrevious());
-        }
-    }
-
-    public function testHostPolicyFailurePropagatesUnchanged(): void
-    {
-        $pdo = $this->createMock(PDO::class);
-        $policy = new class implements \Maatify\EventLogging\DiagnosticsTelemetry\Service\DiagnosticsTelemetryPolicyInterface {
-            public function normalizeSeverity(string|\Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface $severity): \Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface
-            {
-                throw new \Exception('Simulated policy failure');
-            }
-            public function normalizeActorType(string|\Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeInterface $actorType): \Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeInterface
-            {
-                throw new \Exception('Simulated policy failure');
-            }
-            public function validateMetadataSize(string $json): bool
-            {
-                return true;
-            }
-        };
-
-        $repository = new DiagnosticsTelemetryAdminQueryMysqlRepository($pdo, $policy);
-
-        $reflector = new \ReflectionClass($repository);
-        $method = $reflector->getMethod('mapRow');
-
-        try {
-            $method->invoke($repository, ['id' => 1, 'event_id' => 'evt', 'event_key' => 'boot', 'severity' => 'INFO']);
-            $this->fail('Expected the policy exception.');
-        } catch (\Exception $exception) {
-            $this->assertSame('Simulated policy failure', $exception->getMessage());
         }
     }
 }

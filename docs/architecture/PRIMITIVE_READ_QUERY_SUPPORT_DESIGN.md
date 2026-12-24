@@ -18,6 +18,6 @@ Cursor reads first shipped in the legacy package `maatify/event-logging` `v1.0.0
 
 - A database failure or an invalid stored row must become the storage exception of the domain and keep the original as its previous exception. A repository must not hide either one.
 - An invalid query throws the domain's invalid argument exception.
-- What the host's own code throws, such as a custom policy, reaches the caller as the same object. After [EL-DEC-005](../decisions/EL-DEC-005-STORED-AND-RETURNED-EVENTS.md) is implemented, reading calls no policy.
+- Reading must not call the policy. An event is returned as it was stored, as [EL-DEC-005](../decisions/EL-DEC-005-STORED-AND-RETURNED-EVENTS.md) decides.
 
 **Corrupt JSON does not hide an event.** A metadata field with corrupt JSON, or the `changes` field in AuthoritativeAudit, must become null, and the rest of the event must still be returned.

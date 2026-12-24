@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\Tests\Unit\BehaviorTrace\Service;
 
 use Maatify\EventLogging\BehaviorTrace\Repository\BehaviorTraceWriterInterface;
-use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceEventDTO;
+use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceRecordDTO;
 use Maatify\EventLogging\BehaviorTrace\Service\BehaviorTraceRecorder;
 use Maatify\EventLogging\Tests\Support\FixedClock;
 use Maatify\EventLogging\Tests\Support\SpyLogger;
@@ -23,13 +23,13 @@ final class BehaviorTraceRecorderTest extends TestCase
 
         $writer->expects($this->once())
             ->method('write')
-            ->with($this->callback(function (BehaviorTraceEventDTO $dto) use ($clock) {
+            ->with($this->callback(function (BehaviorTraceRecordDTO $dto) use ($clock) {
                 return $dto->action === 'cmd-click'
                     && $dto->entityType === 'button'
                     && $dto->entityId === 12
-                    && $dto->context->actorType->value() === 'USER'
-                    && $dto->context->actorId === 34
-                    && $dto->context->occurredAt === $clock->now();
+                    && $dto->actorType === 'USER'
+                    && $dto->actorId === 34
+                    && $dto->occurredAt === $clock->now();
             }));
 
         $recorder = new BehaviorTraceRecorder($writer, $clock, $spyLogger);
@@ -55,13 +55,13 @@ final class BehaviorTraceRecorderTest extends TestCase
 
         $writer->expects($this->once())
             ->method('write')
-            ->with($this->callback(function (BehaviorTraceEventDTO $dto) use ($clock) {
+            ->with($this->callback(function (BehaviorTraceRecordDTO $dto) use ($clock) {
                 return $dto->action === 'click'
                     && $dto->entityType === 'button'
                     && $dto->entityId === 12
-                    && $dto->context->actorType->value() === 'USER'
-                    && $dto->context->actorId === 34
-                    && $dto->context->occurredAt === $clock->now();
+                    && $dto->actorType === 'USER'
+                    && $dto->actorId === 34
+                    && $dto->occurredAt === $clock->now();
             }));
 
         $recorder = new BehaviorTraceRecorder($writer, $clock, $spyLogger);
@@ -88,7 +88,7 @@ final class BehaviorTraceRecorderTest extends TestCase
 
         $writer->expects($this->once())
             ->method('write')
-            ->with($this->callback(function (BehaviorTraceEventDTO $dto): bool {
+            ->with($this->callback(function (BehaviorTraceRecordDTO $dto): bool {
                 return $dto->metadata === [
                     'visible' => 'value',
                     'request' => ['authorization' => '[redacted]', 'attempt' => 2],
@@ -151,7 +151,7 @@ final class BehaviorTraceRecorderTest extends TestCase
 
         $writer->expects($this->once())
             ->method('write')
-            ->with($this->callback(function (BehaviorTraceEventDTO $dto) {
+            ->with($this->callback(function (BehaviorTraceRecordDTO $dto) {
                 return $dto->metadata === ['error' => 'Metadata dropped due to size limit'];
             }));
 
@@ -178,7 +178,7 @@ final class BehaviorTraceRecorderTest extends TestCase
 
         $writer->expects($this->once())
             ->method('write')
-            ->with($this->callback(function (BehaviorTraceEventDTO $dto) {
+            ->with($this->callback(function (BehaviorTraceRecordDTO $dto) {
                 return $dto->metadata === ['error' => 'Metadata dropped due to encoding error'];
             }));
 

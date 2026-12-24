@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\DiagnosticsTelemetry\Repository;
 
 use Maatify\EventLogging\DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryCursorDTO;
-use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryEventDTO;
+use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryViewDTO;
 use Maatify\EventLogging\DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryQueryDTO;
 use Maatify\EventLogging\DiagnosticsTelemetry\Exception\DiagnosticsTelemetryStorageException;
 
@@ -13,10 +13,9 @@ use Maatify\EventLogging\DiagnosticsTelemetry\Exception\DiagnosticsTelemetryStor
 interface DiagnosticsTelemetryQueryInterface
 {
     /**
-     * Returns the matching events, newest first, up to the limit of the query. An exception from the host policy
-     * reaches the caller unchanged.
+     * Returns the matching events, newest first, up to the limit of the query.
      *
-     * @return array<DiagnosticsTelemetryEventDTO>
+     * @return array<DiagnosticsTelemetryViewDTO>
      * @throws DiagnosticsTelemetryStorageException When the database fails or a stored row is invalid.
      */
     public function find(DiagnosticsTelemetryQueryDTO $query): array;
@@ -24,10 +23,9 @@ interface DiagnosticsTelemetryQueryInterface
     /**
      * Reads events oldest first, starting after the cursor. Null starts at the oldest event.
      *
-     * The query runs while the result is iterated, so a failure also appears there. An exception from the host policy
-     * reaches the caller unchanged.
+     * The query runs while the result is iterated, so a failure also appears there.
      *
-     * @return iterable<DiagnosticsTelemetryEventDTO>
+     * @return iterable<DiagnosticsTelemetryViewDTO>
      * @throws DiagnosticsTelemetryStorageException When the database fails or a stored row is invalid.
      */
     public function read(?DiagnosticsTelemetryCursorDTO $cursor, int $limit = 100): iterable;

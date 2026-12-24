@@ -22,7 +22,7 @@ use Maatify\EventLogging\DeliveryOperations\DTO\DeliveryOperationRecordDTO;
 use Maatify\EventLogging\DeliveryOperations\Criteria\DeliveryOperationsQueryDTO;
 use Maatify\EventLogging\DeliveryOperations\Service\DeliveryOperationsRecorder;
 use Maatify\EventLogging\DiagnosticsTelemetry\Repository\DiagnosticsTelemetryLoggerInterface;
-use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryEventDTO;
+use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryRecordDTO;
 use Maatify\EventLogging\DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryQueryDTO;
 use Maatify\EventLogging\DiagnosticsTelemetry\Service\DiagnosticsTelemetryRecorder;
 use Maatify\EventLogging\Exception\EventLoggingExceptionInterface;
@@ -86,7 +86,7 @@ final class RecorderInputHandlingTest extends TestCase
         $logger = new SpyLogger();
         $writer = $this->createMock(DiagnosticsTelemetryLoggerInterface::class);
         $writer->expects($this->once())->method('write')
-            ->with($this->callback(static fn(DiagnosticsTelemetryEventDTO $event): bool => $event->durationMs === null));
+            ->with($this->callback(static fn(DiagnosticsTelemetryRecordDTO $event): bool => $event->durationMs === null));
 
         (new DiagnosticsTelemetryRecorder($writer, new FixedClock(), $logger))->record('boot', 'INFO', 'USER', durationMs: -1);
 

@@ -21,8 +21,7 @@ interface DiagnosticsTelemetryAdminQueryInterface
      *
      * Counts and events are separate reads, so concurrent writes can make them disagree. When they must agree, the
      * host must call this in a transaction whose isolation level gives all reads one snapshot, such as `REPEATABLE
-     * READ` in MySQL. An open transaction alone does not guarantee that. An exception from the host policy reaches
-     * the caller unchanged.
+     * READ` in MySQL. An open transaction alone does not guarantee that.
      *
      * @throws DiagnosticsTelemetryStorageException When the database fails or a stored row is invalid.
      * @throws DiagnosticsTelemetryAdminQueryExecutionException When the pagination library rejects the query.

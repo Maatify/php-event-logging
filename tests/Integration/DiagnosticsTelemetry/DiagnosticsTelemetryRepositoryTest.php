@@ -6,11 +6,8 @@ namespace Maatify\EventLogging\Tests\Integration\DiagnosticsTelemetry;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryContextDTO;
-use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryEventDTO;
+use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryRecordDTO;
 use Maatify\EventLogging\DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryQueryDTO;
-use Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeInterface;
-use Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface;
 use Maatify\EventLogging\DiagnosticsTelemetry\Repository\Mysql\DiagnosticsTelemetryLoggerMysqlRepository;
 use Maatify\EventLogging\DiagnosticsTelemetry\Repository\Mysql\DiagnosticsTelemetryQueryMysqlRepository;
 use Maatify\EventLogging\Tests\Integration\Support\MysqlTestDatabase;
@@ -59,14 +56,14 @@ final class DiagnosticsTelemetryRepositoryTest extends TestCase
     {
         $now = new DateTimeImmutable('2024-01-01 10:00:00', new DateTimeZone('UTC'));
 
-        $actorType = new class implements DiagnosticsTelemetryActorTypeInterface {
-            public function value(): string
-            {
-                return 'SYSTEM';
-            }
-        };
+        $actorType = 'SYSTEM';
 
-        $context = new DiagnosticsTelemetryContextDTO(
+        $severity = 'INFO';
+
+        $recordDto = new DiagnosticsTelemetryRecordDTO(
+            eventId: 'diag-event-1',
+            eventKey: 'http.request',
+            severity: $severity,
             actorType: $actorType,
             actorId: 2,
             correlationId: 'corr-diag',
@@ -75,21 +72,6 @@ final class DiagnosticsTelemetryRepositoryTest extends TestCase
             ipAddress: '10.0.0.1',
             userAgent: 'Curl',
             occurredAt: $now,
-        );
-
-        $severity = new class implements DiagnosticsTelemetrySeverityInterface {
-            public function value(): string
-            {
-                return 'INFO';
-            }
-        };
-
-        $recordDto = new DiagnosticsTelemetryEventDTO(
-            id: 0,
-            eventId: 'diag-event-1',
-            eventKey: 'http.request',
-            severity: $severity,
-            context: $context,
             durationMs: 150,
             metadata: ['status' => 200],
         );
@@ -109,13 +91,13 @@ final class DiagnosticsTelemetryRepositoryTest extends TestCase
         $this->assertGreaterThan(0, $viewDto->id);
         $this->assertSame('diag-event-1', $viewDto->eventId);
         $this->assertSame('http.request', $viewDto->eventKey);
-        $this->assertSame('INFO', $viewDto->severity->value());
-        $this->assertSame('SYSTEM', $viewDto->context->actorType->value());
-        $this->assertSame(2, $viewDto->context->actorId);
-        $this->assertSame('corr-diag', $viewDto->context->correlationId);
+        $this->assertSame('INFO', $viewDto->severity);
+        $this->assertSame('SYSTEM', $viewDto->actorType);
+        $this->assertSame(2, $viewDto->actorId);
+        $this->assertSame('corr-diag', $viewDto->correlationId);
         $this->assertSame(150, $viewDto->durationMs);
         $this->assertSame(['status' => 200], $viewDto->metadata);
-        $this->assertEquals($now, $viewDto->context->occurredAt);
+        $this->assertEquals($now, $viewDto->occurredAt);
     }
 
     public function testCursorPagination(): void
@@ -123,26 +105,14 @@ final class DiagnosticsTelemetryRepositoryTest extends TestCase
         $now1 = new DateTimeImmutable('2024-01-01 10:00:00', new DateTimeZone('UTC'));
         $now2 = new DateTimeImmutable('2024-01-01 11:00:00', new DateTimeZone('UTC'));
 
-        $actorType = new class implements DiagnosticsTelemetryActorTypeInterface {
-            public function value(): string
-            {
-                return 'SYSTEM';
-            }
-        };
+        $actorType = 'SYSTEM';
 
-        $severity = new class implements DiagnosticsTelemetrySeverityInterface {
-            public function value(): string
-            {
-                return 'INFO';
-            }
-        };
+        $severity = 'INFO';
 
-        $c1 = new DiagnosticsTelemetryContextDTO($actorType, 1, null, null, null, null, null, $now1);
-        $c2 = new DiagnosticsTelemetryContextDTO($actorType, 1, null, null, null, null, null, $now2);
 
-        $dto1 = new DiagnosticsTelemetryEventDTO(0, 'evt-1', 'sys.act', $severity, $c1, null, []);
-        $dto2 = new DiagnosticsTelemetryEventDTO(0, 'evt-2', 'sys.act', $severity, $c2, null, []);
-        $dto3 = new DiagnosticsTelemetryEventDTO(0, 'evt-3', 'sys.act', $severity, $c2, null, []);
+        $dto1 = new DiagnosticsTelemetryRecordDTO('evt-1', 'sys.act', $severity, $actorType, 1, null, null, null, null, null, null, [], $now1);
+        $dto2 = new DiagnosticsTelemetryRecordDTO('evt-2', 'sys.act', $severity, $actorType, 1, null, null, null, null, null, null, [], $now2);
+        $dto3 = new DiagnosticsTelemetryRecordDTO('evt-3', 'sys.act', $severity, $actorType, 1, null, null, null, null, null, null, [], $now2);
 
         $this->logger->write($dto1);
         $this->logger->write($dto2);
@@ -160,7 +130,7 @@ final class DiagnosticsTelemetryRepositoryTest extends TestCase
         $evt3Id = (int) $stmt->fetchColumn();
 
         $query2 = new DiagnosticsTelemetryQueryDTO(
-            cursorOccurredAt: $res1[0]->context->occurredAt,
+            cursorOccurredAt: $res1[0]->occurredAt,
             cursorId: $evt3Id,
             limit: 1,
         );
@@ -175,7 +145,7 @@ final class DiagnosticsTelemetryRepositoryTest extends TestCase
         $evt2Id = (int) $stmt->fetchColumn();
 
         $query3 = new DiagnosticsTelemetryQueryDTO(
-            cursorOccurredAt: $res2[0]->context->occurredAt,
+            cursorOccurredAt: $res2[0]->occurredAt,
             cursorId: $evt2Id,
             limit: 1,
         );
@@ -189,26 +159,14 @@ final class DiagnosticsTelemetryRepositoryTest extends TestCase
         $now1 = new DateTimeImmutable('2024-01-01 10:00:00', new DateTimeZone('UTC'));
         $now2 = new DateTimeImmutable('2024-01-01 11:00:00', new DateTimeZone('UTC'));
 
-        $actorType = new class implements DiagnosticsTelemetryActorTypeInterface {
-            public function value(): string
-            {
-                return 'SYSTEM';
-            }
-        };
+        $actorType = 'SYSTEM';
 
-        $severity = new class implements DiagnosticsTelemetrySeverityInterface {
-            public function value(): string
-            {
-                return 'INFO';
-            }
-        };
+        $severity = 'INFO';
 
-        $c1 = new DiagnosticsTelemetryContextDTO($actorType, 1, null, null, null, null, null, $now1);
-        $c2 = new DiagnosticsTelemetryContextDTO($actorType, 1, null, null, null, null, null, $now2);
 
-        $dto1 = new DiagnosticsTelemetryEventDTO(0, 'evt-1', 'sys.act', $severity, $c1, null, []);
-        $dto2 = new DiagnosticsTelemetryEventDTO(0, 'evt-2', 'sys.act', $severity, $c2, null, []);
-        $dto3 = new DiagnosticsTelemetryEventDTO(0, 'evt-3', 'sys.act', $severity, $c2, null, []);
+        $dto1 = new DiagnosticsTelemetryRecordDTO('evt-1', 'sys.act', $severity, $actorType, 1, null, null, null, null, null, null, [], $now1);
+        $dto2 = new DiagnosticsTelemetryRecordDTO('evt-2', 'sys.act', $severity, $actorType, 1, null, null, null, null, null, null, [], $now2);
+        $dto3 = new DiagnosticsTelemetryRecordDTO('evt-3', 'sys.act', $severity, $actorType, 1, null, null, null, null, null, null, [], $now2);
 
         $this->logger->write($dto1);
         $this->logger->write($dto2);
@@ -225,7 +183,7 @@ final class DiagnosticsTelemetryRepositoryTest extends TestCase
         $evt1Id = (int) $stmt->fetchColumn();
 
         $cursor1 = new \Maatify\EventLogging\DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryCursorDTO(
-            lastOccurredAt: $res1[0]->context->occurredAt,
+            lastOccurredAt: $res1[0]->occurredAt,
             lastId: $evt1Id,
         );
         $res2 = iterator_to_array($this->query->read($cursor1, 1));
@@ -239,7 +197,7 @@ final class DiagnosticsTelemetryRepositoryTest extends TestCase
         $evt2Id = (int) $stmt2->fetchColumn();
 
         $cursor2 = new \Maatify\EventLogging\DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryCursorDTO(
-            lastOccurredAt: $res2[0]->context->occurredAt,
+            lastOccurredAt: $res2[0]->occurredAt,
             lastId: $evt2Id,
         );
         $res3 = iterator_to_array($this->query->read($cursor2, 1));
@@ -250,21 +208,10 @@ final class DiagnosticsTelemetryRepositoryTest extends TestCase
     public function testItPreservesCallerOwnedTransaction(): void
     {
         $now = new DateTimeImmutable('2024-01-01 10:00:00', new DateTimeZone('UTC'));
-        $actorType = new class implements DiagnosticsTelemetryActorTypeInterface {
-            public function value(): string
-            {
-                return 'SYSTEM';
-            }
-        };
-        $severity = new class implements DiagnosticsTelemetrySeverityInterface {
-            public function value(): string
-            {
-                return 'INFO';
-            }
-        };
+        $actorType = 'SYSTEM';
+        $severity = 'INFO';
 
-        $context = new DiagnosticsTelemetryContextDTO($actorType, 1, null, null, null, null, null, $now);
-        $dto = new DiagnosticsTelemetryEventDTO(0, 'tx-evt', 'sys.tx', $severity, $context, null, []);
+        $dto = new DiagnosticsTelemetryRecordDTO('tx-evt', 'sys.tx', $severity, $actorType, 1, null, null, null, null, null, null, [], $now);
 
         $this->pdo->beginTransaction();
 
@@ -279,66 +226,5 @@ final class DiagnosticsTelemetryRepositoryTest extends TestCase
 
         $res2 = $this->query->find($query);
         $this->assertCount(0, $res2);
-    }
-
-    public function testItHydratesViaCustomPolicy(): void
-    {
-        $customPolicy = new class implements \Maatify\EventLogging\DiagnosticsTelemetry\Service\DiagnosticsTelemetryPolicyInterface {
-            public function normalizeSeverity(string|\Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface $severity): \Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface
-            {
-                return new class implements \Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface {
-                    public function value(): string
-                    {
-                        return 'CUSTOM_SEVERITY';
-                    }
-                };
-            }
-
-            public function normalizeActorType(string|\Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeInterface $actorType): \Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeInterface
-            {
-                return new class implements \Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeInterface {
-                    public function value(): string
-                    {
-                        return 'CUSTOM_ACTOR';
-                    }
-                };
-            }
-
-            public function validateMetadataSize(string $json): bool
-            {
-                return true;
-            }
-        };
-
-        $customQueryRepo = new DiagnosticsTelemetryQueryMysqlRepository($this->pdo, $customPolicy);
-
-        $now = new DateTimeImmutable('2024-01-01 10:00:00', new DateTimeZone('UTC'));
-        $actorType = new class implements DiagnosticsTelemetryActorTypeInterface {
-            public function value(): string
-            {
-                return 'SYSTEM';
-            }
-        };
-        $severity = new class implements DiagnosticsTelemetrySeverityInterface {
-            public function value(): string
-            {
-                return 'INFO';
-            }
-        };
-
-        $context = new DiagnosticsTelemetryContextDTO($actorType, 1, null, null, null, null, null, $now);
-        $dto = new DiagnosticsTelemetryEventDTO(0, 'policy-evt', 'sys.policy', $severity, $context, null, []);
-
-        $this->logger->write($dto);
-
-        $query = new DiagnosticsTelemetryQueryDTO(eventKey: 'sys.policy');
-        $res = $customQueryRepo->find($query);
-
-        $this->assertCount(1, $res);
-        $this->assertSame('policy-evt', $res[0]->eventId);
-
-        // The raw DB has 'SYSTEM'/'INFO', but hydration via custom policy rewrites them.
-        $this->assertSame('CUSTOM_SEVERITY', $res[0]->severity->value());
-        $this->assertSame('CUSTOM_ACTOR', $res[0]->context->actorType->value());
     }
 }

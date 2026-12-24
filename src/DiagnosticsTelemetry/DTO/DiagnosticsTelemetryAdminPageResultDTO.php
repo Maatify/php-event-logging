@@ -11,12 +11,12 @@ use JsonSerializable;
 /**
  * One admin page of diagnostics telemetry events with its totals. Iterating it yields the events of the page.
  *
- * @implements IteratorAggregate<int, DiagnosticsTelemetryEventDTO>
+ * @implements IteratorAggregate<int, DiagnosticsTelemetryViewDTO>
  */
 final readonly class DiagnosticsTelemetryAdminPageResultDTO implements IteratorAggregate, JsonSerializable
 {
     /**
-     * @param list<DiagnosticsTelemetryEventDTO> $items
+     * @param list<DiagnosticsTelemetryViewDTO> $items
      * @param int $page Page that was returned, after normalization.
      * @param int $perPage Page size that was used, after normalization.
      * @param int $total All events in the table, without filters.
@@ -36,7 +36,7 @@ final readonly class DiagnosticsTelemetryAdminPageResultDTO implements IteratorA
         public string $sortDirection,
     ) {}
 
-    /** @return ArrayIterator<int, DiagnosticsTelemetryEventDTO> */
+    /** @return ArrayIterator<int, DiagnosticsTelemetryViewDTO> */
     public function getIterator(): ArrayIterator
     {
         return new ArrayIterator($this->items);

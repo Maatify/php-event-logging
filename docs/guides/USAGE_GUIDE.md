@@ -244,7 +244,7 @@ $cursor = null; // Or a cursor that you saved.
 
 foreach ((new BehaviorTraceQueryMysqlRepository($pdo))->read($cursor, 1000) as $event) {
     // ... process the event ...
-    $cursor = new BehaviorTraceCursorDTO($event->context->occurredAt, $event->id);
+    $cursor = new BehaviorTraceCursorDTO($event->occurredAt, $event->id);
 }
 ```
 
@@ -272,4 +272,4 @@ $auditTrail = AuditTrailFactory::create($pdo, $clock, $psrLogger, new MyAuditTra
 
 An AuthoritativeAudit policy also decides whether a payload is safe. If you replace it, check the whole payload, including nested arrays.
 
-**Boundary:** BehaviorTrace and DiagnosticsTelemetry also apply the policy when they read events. Pass the same policy to their query classes, and make sure that it accepts its own results and returns values that fit the columns.
+**Boundary:** A policy applies only to recording, and events are returned as they were stored. In BehaviorTrace and DiagnosticsTelemetry, make sure that the policy returns values that fit the columns, because the recorder does not shorten them.

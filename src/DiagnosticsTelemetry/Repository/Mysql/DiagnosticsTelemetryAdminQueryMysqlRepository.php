@@ -7,13 +7,11 @@ namespace Maatify\EventLogging\DiagnosticsTelemetry\Repository\Mysql;
 use Maatify\EventLogging\DiagnosticsTelemetry\Builder\DiagnosticsTelemetryAdminQueryDescriptorBuilder;
 use Maatify\EventLogging\DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryAdminQueryRequestDTO;
 use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryAdminPageResultDTO;
-use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryEventDTO;
+use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryViewDTO;
 use Maatify\EventLogging\DiagnosticsTelemetry\Exception\DiagnosticsTelemetryAdminQueryExecutionException;
 use Maatify\EventLogging\DiagnosticsTelemetry\Exception\DiagnosticsTelemetryStorageException;
 use Maatify\EventLogging\DiagnosticsTelemetry\Mapper\DiagnosticsTelemetryRowMapper;
 use Maatify\EventLogging\DiagnosticsTelemetry\Repository\DiagnosticsTelemetryAdminQueryInterface;
-use Maatify\EventLogging\DiagnosticsTelemetry\Service\DiagnosticsTelemetryDefaultPolicy;
-use Maatify\EventLogging\DiagnosticsTelemetry\Service\DiagnosticsTelemetryPolicyInterface;
 use Maatify\EventLogging\Exception\RowHydrationException;
 use Maatify\PhpPersistence\Pagination\Config\PaginationConfig;
 use Maatify\PhpPersistence\Pagination\Criteria\PageRequest;
@@ -33,23 +31,16 @@ final class DiagnosticsTelemetryAdminQueryMysqlRepository implements Diagnostics
     private DiagnosticsTelemetryAdminQueryDescriptorBuilder $descriptorBuilder;
     private PdoPaginator $paginator;
 
-    /**
-     * @param DiagnosticsTelemetryPolicyInterface|null $policy Converts the stored actor type and severity. Null uses
-     *     the default policy.
-     */
     public function __construct(
         private readonly PDO $pdo,
-        ?DiagnosticsTelemetryPolicyInterface $policy = null,
     ) {
-        $effectivePolicy = $policy ?? new DiagnosticsTelemetryDefaultPolicy();
-        $this->mapper = new DiagnosticsTelemetryRowMapper($effectivePolicy);
+        $this->mapper = new DiagnosticsTelemetryRowMapper();
         $this->descriptorBuilder = new DiagnosticsTelemetryAdminQueryDescriptorBuilder();
         $this->paginator = new PdoPaginator();
     }
 
     /**
-     * Uses 20 events per page by default and allows 1 to 200. It never starts or ends a transaction. An exception
-     * from the host policy reaches the caller unchanged.
+     * Uses 20 events per page by default and allows 1 to 200. It never starts or ends a transaction.
      *
      * @throws DiagnosticsTelemetryStorageException When the database fails or a stored row is invalid.
      * @throws DiagnosticsTelemetryAdminQueryExecutionException When the pagination library rejects the query.
@@ -64,13 +55,12 @@ final class DiagnosticsTelemetryAdminQueryMysqlRepository implements Diagnostics
         );
 
         try {
-            // Rows are mapped after the storage boundary, so an exception from the host policy keeps its identity.
             $result = $this->paginator->paginate(
                 $this->pdo,
                 $this->descriptorBuilder->build($request),
                 $pageRequest,
                 $this->createPaginationConfig(),
-                static fn(array $row): array => $row,
+                fn(array $row): DiagnosticsTelemetryViewDTO => $this->mapRow($row),
             );
         } catch (InvalidPaginationConfigurationException|InvalidPaginationQueryException $exception) {
             throw DiagnosticsTelemetryAdminQueryExecutionException::executionFailed($exception);
@@ -79,7 +69,7 @@ final class DiagnosticsTelemetryAdminQueryMysqlRepository implements Diagnostics
         }
 
         return new DiagnosticsTelemetryAdminPageResultDTO(
-            items: array_map($this->mapRow(...), $result->data),
+            items: $result->data,
             page: $result->page,
             perPage: $result->perPage,
             total: $result->total,
@@ -113,7 +103,7 @@ final class DiagnosticsTelemetryAdminQueryMysqlRepository implements Diagnostics
      * @param array<string, mixed> $row
      * @throws DiagnosticsTelemetryStorageException When the stored row is invalid.
      */
-    private function mapRow(array $row): DiagnosticsTelemetryEventDTO
+    private function mapRow(array $row): DiagnosticsTelemetryViewDTO
     {
         try {
             return $this->mapper->map($row);

@@ -9,8 +9,7 @@ use Maatify\EventLogging\Common\FailOpenReporter;
 use Maatify\EventLogging\Common\MetadataSanitizer;
 use Maatify\EventLogging\Common\TextLimiter;
 use Maatify\EventLogging\DiagnosticsTelemetry\Command\RecordDiagnosticsTelemetryCommand;
-use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryContextDTO;
-use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryEventDTO;
+use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryRecordDTO;
 use Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeInterface;
 use Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface;
 use Maatify\EventLogging\DiagnosticsTelemetry\Repository\DiagnosticsTelemetryLoggerInterface;
@@ -136,29 +135,25 @@ class DiagnosticsTelemetryRecorder
                 }
             }
 
-            $context = new DiagnosticsTelemetryContextDTO(
-                actorType: $normalizedActorType,
-                actorId: $command->actorId,
-                correlationId: $correlationId,
-                requestId: $requestId,
-                routeName: $routeName,
-                ipAddress: $ipAddress,
-                userAgent: $userAgent,
-                occurredAt: $this->clock->now(),
-            );
-
-            $dto = new DiagnosticsTelemetryEventDTO(
-                id: 0,
-                eventId: Uuid::uuid4()->toString(),
-                eventKey: $eventKey,
-                severity: $normalizedSeverity,
-                context: $context,
-                durationMs: $durationMs,
-                metadata: $metadata,
-            );
+            $occurredAt = $this->clock->now();
+            $eventId = Uuid::uuid4()->toString();
 
             try {
-                $this->writer->write($dto);
+                $this->writer->write(new DiagnosticsTelemetryRecordDTO(
+                    eventId: $eventId,
+                    eventKey: $eventKey,
+                    severity: $normalizedSeverity->value(),
+                    actorType: $normalizedActorType->value(),
+                    actorId: $command->actorId,
+                    correlationId: $correlationId,
+                    requestId: $requestId,
+                    routeName: $routeName,
+                    ipAddress: $ipAddress,
+                    userAgent: $userAgent,
+                    durationMs: $durationMs,
+                    metadata: $metadata,
+                    occurredAt: $occurredAt,
+                ));
             } catch (Throwable $e) {
                 $this->reporter->error('Telemetry logging failed', [
                     'exception' => $e->getMessage(),

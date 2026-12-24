@@ -4,10 +4,7 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\Tests\Unit\DiagnosticsTelemetry\Mapper;
 
-use DateTimeZone;
-use Maatify\EventLogging\DiagnosticsTelemetry\Service\DiagnosticsTelemetryPolicyInterface;
 use Maatify\EventLogging\DiagnosticsTelemetry\Mapper\DiagnosticsTelemetryRowMapper;
-use Maatify\EventLogging\DiagnosticsTelemetry\Service\DiagnosticsTelemetryDefaultPolicy;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
@@ -16,12 +13,10 @@ use ReflectionClass;
 final class DiagnosticsTelemetryRowMapperTest extends TestCase
 {
     private DiagnosticsTelemetryRowMapper $mapper;
-    private DiagnosticsTelemetryPolicyInterface $policy;
 
     protected function setUp(): void
     {
-        $this->policy = new DiagnosticsTelemetryDefaultPolicy();
-        $this->mapper = new DiagnosticsTelemetryRowMapper($this->policy);
+        $this->mapper = new DiagnosticsTelemetryRowMapper();
     }
 
     public function testItIsInternalAndFinal(): void
@@ -38,7 +33,7 @@ final class DiagnosticsTelemetryRowMapperTest extends TestCase
             'id' => '123',
             'event_id' => 'uuid-1',
             'event_key' => 'system_start',
-            'severity' => 'WARNING',
+            'severity' => 'notice',
             'actor_type' => 'sys',
             'actor_id' => '42',
             'correlation_id' => 'corr-1',
@@ -56,18 +51,18 @@ final class DiagnosticsTelemetryRowMapperTest extends TestCase
         $this->assertSame(123, $dto->id);
         $this->assertSame('uuid-1', $dto->eventId);
         $this->assertSame('system_start', $dto->eventKey);
-        $this->assertSame('WARNING', $dto->severity->value());
-        $this->assertSame('SYS', $dto->context->actorType->value()); // Default policy upcases
-        $this->assertSame(42, $dto->context->actorId);
-        $this->assertSame('corr-1', $dto->context->correlationId);
-        $this->assertSame('req-1', $dto->context->requestId);
-        $this->assertSame('api.start', $dto->context->routeName);
-        $this->assertSame('127.0.0.1', $dto->context->ipAddress);
-        $this->assertSame('test-agent', $dto->context->userAgent);
+        $this->assertSame('notice', $dto->severity);
+        $this->assertSame('sys', $dto->actorType);
+        $this->assertSame(42, $dto->actorId);
+        $this->assertSame('corr-1', $dto->correlationId);
+        $this->assertSame('req-1', $dto->requestId);
+        $this->assertSame('api.start', $dto->routeName);
+        $this->assertSame('127.0.0.1', $dto->ipAddress);
+        $this->assertSame('test-agent', $dto->userAgent);
         $this->assertSame(500, $dto->durationMs);
         $this->assertSame(['foo' => 'bar', 'num' => 1], $dto->metadata);
 
-        $this->assertSame('2023-01-01 10:00:00.123456', $dto->context->occurredAt->format('Y-m-d H:i:s.u'));
-        $this->assertSame('UTC', $dto->context->occurredAt->getTimezone()->getName());
+        $this->assertSame('2023-01-01 10:00:00.123456', $dto->occurredAt->format('Y-m-d H:i:s.u'));
+        $this->assertSame('UTC', $dto->occurredAt->getTimezone()->getName());
     }
 }

@@ -7,13 +7,11 @@ namespace Maatify\EventLogging\BehaviorTrace\Repository\Mysql;
 use Maatify\EventLogging\BehaviorTrace\Builder\BehaviorTraceAdminQueryDescriptorBuilder;
 use Maatify\EventLogging\BehaviorTrace\Criteria\BehaviorTraceAdminQueryRequestDTO;
 use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceAdminPageResultDTO;
-use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceEventDTO;
+use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceViewDTO;
 use Maatify\EventLogging\BehaviorTrace\Exception\BehaviorTraceAdminQueryExecutionException;
 use Maatify\EventLogging\BehaviorTrace\Exception\BehaviorTraceStorageException;
 use Maatify\EventLogging\BehaviorTrace\Mapper\BehaviorTraceRowMapper;
 use Maatify\EventLogging\BehaviorTrace\Repository\BehaviorTraceAdminQueryInterface;
-use Maatify\EventLogging\BehaviorTrace\Service\BehaviorTraceDefaultPolicy;
-use Maatify\EventLogging\BehaviorTrace\Service\BehaviorTracePolicyInterface;
 use Maatify\EventLogging\Exception\RowHydrationException;
 use Maatify\PhpPersistence\Pagination\Config\PaginationConfig;
 use Maatify\PhpPersistence\Pagination\Criteria\PageRequest;
@@ -35,21 +33,16 @@ final class BehaviorTraceAdminQueryMysqlRepository implements BehaviorTraceAdmin
 
     private PdoPaginator $paginator;
 
-    /** @param BehaviorTracePolicyInterface|null $policy Converts the stored actor type. Null uses the default policy. */
     public function __construct(
         private PDO $pdo,
-        ?BehaviorTracePolicyInterface $policy = null,
     ) {
-        $effectivePolicy = $policy ?? new BehaviorTraceDefaultPolicy();
-
-        $this->mapper = new BehaviorTraceRowMapper($effectivePolicy);
+        $this->mapper = new BehaviorTraceRowMapper();
         $this->descriptorBuilder = new BehaviorTraceAdminQueryDescriptorBuilder();
         $this->paginator = new PdoPaginator();
     }
 
     /**
-     * Uses 20 events per page by default and allows 1 to 200. It never starts or ends a transaction. An exception
-     * from the host policy reaches the caller unchanged.
+     * Uses 20 events per page by default and allows 1 to 200. It never starts or ends a transaction.
      *
      * @throws BehaviorTraceStorageException When the database fails or a stored row is invalid.
      * @throws BehaviorTraceAdminQueryExecutionException When the pagination library rejects the query.
@@ -68,13 +61,12 @@ final class BehaviorTraceAdminQueryMysqlRepository implements BehaviorTraceAdmin
             $descriptor = $this->descriptorBuilder->build($request);
             $paginationConfig = $this->createPaginationConfig();
 
-            // Rows are mapped after the storage boundary, so an exception from the host policy keeps its identity.
             $result = $this->paginator->paginate(
                 $this->pdo,
                 $descriptor,
                 $pageRequest,
                 $paginationConfig,
-                static fn(array $row): array => $row,
+                fn(array $row): BehaviorTraceViewDTO => $this->mapRow($row),
             );
         } catch (PaginationExecutionException|PDOException $exception) {
             throw new BehaviorTraceStorageException(
@@ -92,7 +84,7 @@ final class BehaviorTraceAdminQueryMysqlRepository implements BehaviorTraceAdmin
         }
 
         return new BehaviorTraceAdminPageResultDTO(
-            items: array_map($this->mapRow(...), $result->data),
+            items: $result->data,
             page: $result->page,
             perPage: $result->perPage,
             total: $result->total,
@@ -109,7 +101,7 @@ final class BehaviorTraceAdminQueryMysqlRepository implements BehaviorTraceAdmin
      * @param array<string, mixed> $row
      * @throws BehaviorTraceStorageException When the stored row is invalid.
      */
-    private function mapRow(array $row): BehaviorTraceEventDTO
+    private function mapRow(array $row): BehaviorTraceViewDTO
     {
         try {
             return $this->mapper->map($row);

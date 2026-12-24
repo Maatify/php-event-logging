@@ -50,7 +50,7 @@ $read = 0;
 
 foreach ((new BehaviorTraceQueryMysqlRepository($pdo))->read($cursor, limit: 100) as $event) {
     echo "- Behavior trace event: {$event->action}\n";
-    $cursor = new BehaviorTraceCursorDTO($event->context->occurredAt, $event->id);
+    $cursor = new BehaviorTraceCursorDTO($event->occurredAt, $event->id);
     $read++;
 }
 

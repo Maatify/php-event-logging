@@ -6,8 +6,7 @@ namespace Maatify\EventLogging\BehaviorTrace\Service;
 
 use JsonException;
 use Maatify\EventLogging\BehaviorTrace\Command\RecordBehaviorTraceCommand;
-use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceContextDTO;
-use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceEventDTO;
+use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceRecordDTO;
 use Maatify\EventLogging\BehaviorTrace\Enum\BehaviorTraceActorTypeInterface;
 use Maatify\EventLogging\BehaviorTrace\Repository\BehaviorTraceWriterInterface;
 use Maatify\EventLogging\Common\FailOpenReporter;
@@ -124,29 +123,25 @@ class BehaviorTraceRecorder
                 }
             }
 
-            $context = new BehaviorTraceContextDTO(
-                actorType: $normalizedActorType,
-                actorId: $command->actorId,
-                correlationId: $correlationId,
-                requestId: $requestId,
-                routeName: $routeName,
-                ipAddress: $ipAddress,
-                userAgent: $userAgent,
-                occurredAt: $this->clock->now(),
-            );
-
-            $dto = new BehaviorTraceEventDTO(
-                id: 0,
-                eventId: Uuid::uuid4()->toString(),
-                action: $action,
-                entityType: $entityType,
-                entityId: $command->entityId,
-                context: $context,
-                metadata: $metadata,
-            );
+            $occurredAt = $this->clock->now();
+            $eventId = Uuid::uuid4()->toString();
 
             try {
-                $this->writer->write($dto);
+                $this->writer->write(new BehaviorTraceRecordDTO(
+                    eventId: $eventId,
+                    action: $action,
+                    entityType: $entityType,
+                    entityId: $command->entityId,
+                    actorType: $normalizedActorType->value(),
+                    actorId: $command->actorId,
+                    correlationId: $correlationId,
+                    requestId: $requestId,
+                    routeName: $routeName,
+                    ipAddress: $ipAddress,
+                    userAgent: $userAgent,
+                    metadata: $metadata,
+                    occurredAt: $occurredAt,
+                ));
             } catch (Throwable $e) {
                 $this->reporter->error('Behavior trace logging failed', [
                     'exception' => $e->getMessage(),

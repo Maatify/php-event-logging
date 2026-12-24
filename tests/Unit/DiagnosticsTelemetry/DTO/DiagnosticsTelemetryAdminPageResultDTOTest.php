@@ -6,7 +6,7 @@ namespace Maatify\EventLogging\Tests\Unit\DiagnosticsTelemetry\DTO;
 
 use DateTimeImmutable;
 use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryAdminPageResultDTO;
-use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryEventDTO;
+use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryViewDTO;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
@@ -15,60 +15,36 @@ final class DiagnosticsTelemetryAdminPageResultDTOTest extends TestCase
 {
     public function testItPreservesPropertiesAndSerializesCorrectly(): void
     {
-        $item1 = new DiagnosticsTelemetryEventDTO(
+        $item1 = new DiagnosticsTelemetryViewDTO(
             id: 10,
             eventId: 'event-10',
             eventKey: 'event_1',
-            severity: new class implements \Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface {
-                public function value(): string
-                {
-                    return 'INFO';
-                }
-            },
-            context: new \Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryContextDTO(
-                actorType: new class implements \Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeInterface {
-                    public function value(): string
-                    {
-                        return 'admin';
-                    }
-                },
-                actorId: 99,
-                correlationId: 'req-1',
-                requestId: 'r-1',
-                routeName: 'route_1',
-                ipAddress: '127.0.0.1',
-                userAgent: 'test-agent',
-                occurredAt: new DateTimeImmutable('2023-01-01T12:00:00Z'),
-            ),
+            severity: 'INFO',
+            actorType: 'admin',
+            actorId: 99,
+            correlationId: 'req-1',
+            requestId: 'r-1',
+            routeName: 'route_1',
+            ipAddress: '127.0.0.1',
+            userAgent: 'test-agent',
+            occurredAt: new DateTimeImmutable('2023-01-01T12:00:00Z'),
             durationMs: 100,
             metadata: ['foo' => 'bar'],
         );
 
-        $item2 = new DiagnosticsTelemetryEventDTO(
+        $item2 = new DiagnosticsTelemetryViewDTO(
             id: 11,
             eventId: 'event-11',
             eventKey: 'event_2',
-            severity: new class implements \Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface {
-                public function value(): string
-                {
-                    return 'ERROR';
-                }
-            },
-            context: new \Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryContextDTO(
-                actorType: new class implements \Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeInterface {
-                    public function value(): string
-                    {
-                        return 'system';
-                    }
-                },
-                actorId: 1,
-                correlationId: 'req-2',
-                requestId: 'r-2',
-                routeName: 'route_2',
-                ipAddress: '192.168.1.1',
-                userAgent: 'system-agent',
-                occurredAt: new DateTimeImmutable('2023-01-01T13:00:00Z'),
-            ),
+            severity: 'ERROR',
+            actorType: 'system',
+            actorId: 1,
+            correlationId: 'req-2',
+            requestId: 'r-2',
+            routeName: 'route_2',
+            ipAddress: '192.168.1.1',
+            userAgent: 'system-agent',
+            occurredAt: new DateTimeImmutable('2023-01-01T13:00:00Z'),
             durationMs: null,
             metadata: null,
         );

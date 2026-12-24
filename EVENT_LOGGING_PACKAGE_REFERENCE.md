@@ -108,7 +108,7 @@ Each domain has its own namespace, `Maatify\EventLogging\{Domain}\`.
 | `Repository` | `BehaviorTraceAdminQueryInterface`, `BehaviorTraceQueryInterface`, `BehaviorTraceWriterInterface` |
 | `Repository\Mysql` | `BehaviorTraceAdminQueryMysqlRepository`, `BehaviorTraceQueryMysqlRepository`, `BehaviorTraceWriterMysqlRepository` |
 | `Criteria` | `BehaviorTraceAdminQueryRequestDTO`, `BehaviorTraceCursorDTO`, `BehaviorTraceQueryDTO` |
-| `DTO` | `BehaviorTraceAdminPageResultDTO`, `BehaviorTraceContextDTO`, `BehaviorTraceEventDTO` |
+| `DTO` | `BehaviorTraceAdminPageResultDTO`, `BehaviorTraceRecordDTO`, `BehaviorTraceViewDTO` |
 | `Enum` | `BehaviorTraceActorTypeEnum`, `BehaviorTraceActorTypeInterface` |
 | `Exception` | `BehaviorTraceAdminQueryExecutionException`, `BehaviorTraceAdminQueryInvalidArgumentException`, `BehaviorTraceInvalidArgumentException`, `BehaviorTraceStorageException` |
 
@@ -122,7 +122,7 @@ Each domain has its own namespace, `Maatify\EventLogging\{Domain}\`.
 | `Repository` | `DiagnosticsTelemetryAdminQueryInterface`, `DiagnosticsTelemetryLoggerInterface`, `DiagnosticsTelemetryQueryInterface` |
 | `Repository\Mysql` | `DiagnosticsTelemetryAdminQueryMysqlRepository`, `DiagnosticsTelemetryLoggerMysqlRepository`, `DiagnosticsTelemetryQueryMysqlRepository` |
 | `Criteria` | `DiagnosticsTelemetryAdminQueryRequestDTO`, `DiagnosticsTelemetryCursorDTO`, `DiagnosticsTelemetryQueryDTO` |
-| `DTO` | `DiagnosticsTelemetryAdminPageResultDTO`, `DiagnosticsTelemetryContextDTO`, `DiagnosticsTelemetryEventDTO` |
+| `DTO` | `DiagnosticsTelemetryAdminPageResultDTO`, `DiagnosticsTelemetryRecordDTO`, `DiagnosticsTelemetryViewDTO` |
 | `Enum` | `DiagnosticsTelemetryActorTypeEnum`, `DiagnosticsTelemetryActorTypeInterface`, `DiagnosticsTelemetrySeverityEnum`, `DiagnosticsTelemetrySeverityInterface` |
 | `Exception` | `DiagnosticsTelemetryAdminQueryExecutionException`, `DiagnosticsTelemetryAdminQueryInvalidArgumentException`, `DiagnosticsTelemetryInvalidArgumentException`, `DiagnosticsTelemetryStorageException` |
 
@@ -284,8 +284,8 @@ A writer is an implementation of the domain's storage interface: `AuthoritativeA
 | AuthoritativeAudit | actor, target, `action`, `correlationId` | `AuthoritativeAuditViewDTO` |
 | AuditTrail | actor, `eventKey`, entity, subject, `requestId`, `correlationId` | `AuditTrailViewDTO` |
 | SecuritySignals | actor, `signalType`, `severity`, `requestId`, `correlationId` | `SecuritySignalsViewDTO` |
-| BehaviorTrace | actor, `action`, entity, `requestId`, `correlationId` | `BehaviorTraceEventDTO` |
-| DiagnosticsTelemetry | actor, `eventKey`, `severity`, `requestId`, `correlationId` | `DiagnosticsTelemetryEventDTO` |
+| BehaviorTrace | actor, `action`, entity, `requestId`, `correlationId` | `BehaviorTraceViewDTO` |
+| DiagnosticsTelemetry | actor, `eventKey`, `severity`, `requestId`, `correlationId` | `DiagnosticsTelemetryViewDTO` |
 | DeliveryOperations | actor, target, `channel`, `operationType`, `status`, `requestId`, `correlationId` | `DeliveryOperationsViewDTO` |
 
 - Actor, entity, subject and target each have a type filter and an ID filter, such as `actorType` and `actorId`.
@@ -373,16 +373,15 @@ Reading a row follows these rules:
 
 - A missing required value, an integer that does not fit a PHP `int`, or a date that does not exist raises the domain's storage exception. The value is never replaced.
 - JSON objects and lists become arrays. Scalar or corrupt JSON becomes null.
-- BehaviorTrace passes the stored actor type through the policy, and DiagnosticsTelemetry the actor type and severity. A policy must therefore accept its own results. Its exceptions reach the caller of `find()`, `read()` or `paginate()` unchanged.
+- Text, including the actor type and the severity, is returned exactly as it is stored. A policy applies only to recording, so reading never calls it.
 
 ### DTOs
 
-The domains use separate types for the event to store and the event that was read, except BehaviorTrace and DiagnosticsTelemetry, whose `{Domain}EventDTO` has both roles. Its `id` is 0 until the event is stored.
+Every domain uses separate types for the event to store and the stored event. Only the stored event has an `id`.
 
 DTOs are immutable and implement `JsonSerializable`:
 
-- Stored values are kept as they are. Nested DTOs are serialized through their own `jsonSerialize()`.
-- Actor types and severities that are objects become their `value()`.
+- Stored values are kept as they are.
 - Dates become ISO 8601 with microseconds and offset (`Y-m-d\TH:i:s.uP`), so a cursor can be rebuilt from them.
 - No labels, translations, HTML, links or other display fields are added.
 

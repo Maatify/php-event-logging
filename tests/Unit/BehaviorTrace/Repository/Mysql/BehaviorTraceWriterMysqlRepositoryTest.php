@@ -6,23 +6,12 @@ namespace Maatify\EventLogging\Tests\Unit\BehaviorTrace\Repository\Mysql;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceContextDTO;
-use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceEventDTO;
-use Maatify\EventLogging\BehaviorTrace\Enum\BehaviorTraceActorTypeInterface;
+use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceRecordDTO;
 use Maatify\EventLogging\BehaviorTrace\Exception\BehaviorTraceStorageException;
 use Maatify\EventLogging\BehaviorTrace\Repository\Mysql\BehaviorTraceWriterMysqlRepository;
 use Maatify\EventLogging\Tests\Support\FakePdo;
 use Maatify\EventLogging\Tests\Support\ThrowingStatementPdo;
 use PHPUnit\Framework\TestCase;
-
-class DummyActorType implements BehaviorTraceActorTypeInterface
-{
-    public function __construct(private string $value) {}
-    public function value(): string
-    {
-        return $this->value;
-    }
-}
 
 class BehaviorTraceWriterMysqlRepositoryTest extends TestCase
 {
@@ -31,8 +20,13 @@ class BehaviorTraceWriterMysqlRepositoryTest extends TestCase
         $pdo = new FakePdo();
         $repository = new BehaviorTraceWriterMysqlRepository($pdo);
 
-        $context = new BehaviorTraceContextDTO(
-            actorType: new DummyActorType('user'),
+        $dto = new BehaviorTraceRecordDTO(
+            eventId: 'evt_123',
+            action: 'click',
+            entityType: 'button',
+            entityId: 789,
+            metadata: ['x' => 10, 'y' => 20],
+            actorType: 'user',
             actorId: 456,
             correlationId: 'corr_1',
             requestId: 'req_1',
@@ -40,16 +34,6 @@ class BehaviorTraceWriterMysqlRepositoryTest extends TestCase
             ipAddress: '127.0.0.1',
             userAgent: 'Browser',
             occurredAt: new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('UTC')),
-        );
-
-        $dto = new BehaviorTraceEventDTO(
-            id: 0,
-            eventId: 'evt_123',
-            action: 'click',
-            entityType: 'button',
-            entityId: 789,
-            metadata: ['x' => 10, 'y' => 20],
-            context: $context,
         );
 
         $repository->write($dto);
@@ -78,8 +62,13 @@ class BehaviorTraceWriterMysqlRepositoryTest extends TestCase
         $pdo = new ThrowingStatementPdo();
         $repository = new BehaviorTraceWriterMysqlRepository($pdo);
 
-        $context = new BehaviorTraceContextDTO(
-            actorType: new DummyActorType('user'),
+        $dto = new BehaviorTraceRecordDTO(
+            eventId: 'evt_123',
+            action: 'click',
+            entityType: null,
+            entityId: null,
+            metadata: [],
+            actorType: 'user',
             actorId: 456,
             correlationId: null,
             requestId: null,
@@ -87,16 +76,6 @@ class BehaviorTraceWriterMysqlRepositoryTest extends TestCase
             ipAddress: null,
             userAgent: null,
             occurredAt: new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('UTC')),
-        );
-
-        $dto = new BehaviorTraceEventDTO(
-            id: 0,
-            eventId: 'evt_123',
-            action: 'click',
-            entityType: null,
-            entityId: null,
-            metadata: [],
-            context: $context,
         );
 
         $this->expectException(BehaviorTraceStorageException::class);

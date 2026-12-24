@@ -7,7 +7,7 @@ namespace Maatify\EventLogging\DiagnosticsTelemetry\Repository\Mysql;
 use Maatify\EventLogging\Common\DateTimeFormat;
 use Maatify\EventLogging\Common\Repository\Mysql\StatementExecutor;
 use Maatify\EventLogging\DiagnosticsTelemetry\Repository\DiagnosticsTelemetryLoggerInterface;
-use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryEventDTO;
+use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryRecordDTO;
 use Maatify\EventLogging\DiagnosticsTelemetry\Exception\DiagnosticsTelemetryStorageException;
 use PDO;
 use PDOException;
@@ -27,7 +27,7 @@ class DiagnosticsTelemetryLoggerMysqlRepository implements DiagnosticsTelemetryL
      *
      * @throws DiagnosticsTelemetryStorageException When the row cannot be inserted or its JSON cannot be encoded.
      */
-    public function write(DiagnosticsTelemetryEventDTO $dto): void
+    public function write(DiagnosticsTelemetryRecordDTO $dto): void
     {
         $sql = sprintf(
             'INSERT INTO %s (
@@ -68,17 +68,17 @@ class DiagnosticsTelemetryLoggerMysqlRepository implements DiagnosticsTelemetryL
             StatementExecutor::execute($this->pdo, $sql, [
                 ':event_id' => $dto->eventId,
                 ':event_key' => $dto->eventKey,
-                ':severity' => $dto->severity->value(),
-                ':actor_type' => $dto->context->actorType->value(),
-                ':actor_id' => $dto->context->actorId,
-                ':correlation_id' => $dto->context->correlationId,
-                ':request_id' => $dto->context->requestId,
-                ':route_name' => $dto->context->routeName,
-                ':ip_address' => $dto->context->ipAddress,
-                ':user_agent' => $dto->context->userAgent,
+                ':severity' => $dto->severity,
+                ':actor_type' => $dto->actorType,
+                ':actor_id' => $dto->actorId,
+                ':correlation_id' => $dto->correlationId,
+                ':request_id' => $dto->requestId,
+                ':route_name' => $dto->routeName,
+                ':ip_address' => $dto->ipAddress,
+                ':user_agent' => $dto->userAgent,
                 ':duration_ms' => $dto->durationMs,
                 ':metadata' => $metadataJson,
-                ':occurred_at' => DateTimeFormat::toUtcStorage($dto->context->occurredAt),
+                ':occurred_at' => DateTimeFormat::toUtcStorage($dto->occurredAt),
             ]);
         } catch (PDOException $e) {
             throw new DiagnosticsTelemetryStorageException('Failed to write telemetry log: ' . $e->getMessage(), 0, $e);

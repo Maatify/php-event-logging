@@ -19,11 +19,11 @@ use Maatify\EventLogging\AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditQ
 use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditRecorder;
 use Maatify\EventLogging\BehaviorTrace\Criteria\BehaviorTraceAdminQueryRequestDTO;
 use Maatify\EventLogging\BehaviorTrace\Criteria\BehaviorTraceQueryDTO;
-use Maatify\EventLogging\BehaviorTrace\Enum\BehaviorTraceActorTypeInterface;
+use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceViewDTO;
 use Maatify\EventLogging\BehaviorTrace\Exception\BehaviorTraceStorageException;
+use Maatify\EventLogging\BehaviorTrace\Factory\BehaviorTraceFactory;
 use Maatify\EventLogging\BehaviorTrace\Repository\Mysql\BehaviorTraceAdminQueryMysqlRepository;
 use Maatify\EventLogging\BehaviorTrace\Repository\Mysql\BehaviorTraceQueryMysqlRepository;
-use Maatify\EventLogging\BehaviorTrace\Service\BehaviorTraceDefaultPolicy;
 use Maatify\EventLogging\DeliveryOperations\Criteria\DeliveryOperationsAdminQueryRequestDTO;
 use Maatify\EventLogging\DeliveryOperations\Criteria\DeliveryOperationsQueryDTO;
 use Maatify\EventLogging\DeliveryOperations\Exception\DeliveryOperationsStorageException;
@@ -31,11 +31,12 @@ use Maatify\EventLogging\DeliveryOperations\Repository\Mysql\DeliveryOperationsA
 use Maatify\EventLogging\DeliveryOperations\Repository\Mysql\DeliveryOperationsQueryMysqlRepository;
 use Maatify\EventLogging\DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryAdminQueryRequestDTO;
 use Maatify\EventLogging\DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryQueryDTO;
-use Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeInterface;
+use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryViewDTO;
+use Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface;
 use Maatify\EventLogging\DiagnosticsTelemetry\Exception\DiagnosticsTelemetryStorageException;
+use Maatify\EventLogging\DiagnosticsTelemetry\Factory\DiagnosticsTelemetryFactory;
 use Maatify\EventLogging\DiagnosticsTelemetry\Repository\Mysql\DiagnosticsTelemetryAdminQueryMysqlRepository;
 use Maatify\EventLogging\DiagnosticsTelemetry\Repository\Mysql\DiagnosticsTelemetryQueryMysqlRepository;
-use Maatify\EventLogging\DiagnosticsTelemetry\Service\DiagnosticsTelemetryDefaultPolicy;
 use Maatify\EventLogging\Exception\RowHydrationException;
 use Maatify\EventLogging\SecuritySignals\Criteria\SecuritySignalsAdminQueryRequestDTO;
 use Maatify\EventLogging\SecuritySignals\Criteria\SecuritySignalsQueryDTO;
@@ -45,8 +46,6 @@ use Maatify\EventLogging\SecuritySignals\Repository\Mysql\SecuritySignalsQueryMy
 use Maatify\EventLogging\Tests\Integration\Support\MysqlIntegrationTestCase;
 use Maatify\EventLogging\Tests\Integration\Support\MysqlTestDatabase;
 use Maatify\EventLogging\Tests\Support\FixedClock;
-use Maatify\PhpPersistence\Pagination\Exception\InvalidPaginationQueryException;
-use Maatify\PhpPersistence\Pagination\Exception\PaginationExecutionException;
 use PDO;
 use Pdo\Mysql;
 use PDOException;
@@ -169,51 +168,45 @@ final class ReadBoundaryTest extends MysqlIntegrationTestCase
         ];
     }
 
-    #[DataProvider('policyFailures')]
-    public function testAHostPolicyExceptionKeepsItsIdentity(Throwable $failure): void
+    public function testStoredActorTypeAndSeverityAreReturnedUnchanged(): void
     {
-        $this->insertRows('BehaviorTrace', '1');
-        $this->insertRows('DiagnosticsTelemetry', '1');
-        $behaviorPolicy = new class ($failure) extends BehaviorTraceDefaultPolicy {
-            public function __construct(private readonly Throwable $failure) {}
-
-            public function normalizeActorType(string|BehaviorTraceActorTypeInterface $actorType): BehaviorTraceActorTypeInterface
-            {
-                throw $this->failure;
-            }
-        };
-        $diagnosticsPolicy = new class ($failure) extends DiagnosticsTelemetryDefaultPolicy {
-            public function __construct(private readonly Throwable $failure) {}
-
-            public function normalizeActorType(string|DiagnosticsTelemetryActorTypeInterface $actorType): DiagnosticsTelemetryActorTypeInterface
-            {
-                throw $this->failure;
-            }
-        };
         $pdo = $this->connection();
-        $behavior = new BehaviorTraceQueryMysqlRepository($pdo, $behaviorPolicy);
-        $diagnostics = new DiagnosticsTelemetryQueryMysqlRepository($pdo, $diagnosticsPolicy);
+        $severity = new class implements DiagnosticsTelemetrySeverityInterface {
+            public function value(): string
+            {
+                return 'notice';
+            }
+        };
+        DiagnosticsTelemetryFactory::create($pdo, new FixedClock())->record('boot', $severity, 'SYSTEM');
+        $pdo->exec("UPDATE maa_event_logging_diagnostics_telemetry SET actor_type = 'partner-1/x!'");
+        BehaviorTraceFactory::create($pdo, new FixedClock())->record('update', 'USER');
+        $pdo->exec("UPDATE maa_event_logging_behavior_trace SET actor_type = 'partner-1/x!'");
 
-        $paths = [
-            'BehaviorTrace find' => static fn() => $behavior->find(new BehaviorTraceQueryDTO()),
-            'BehaviorTrace read' => static fn() => iterator_to_array($behavior->read(null)),
-            'BehaviorTrace paginate' => static fn() => (new BehaviorTraceAdminQueryMysqlRepository($pdo, $behaviorPolicy))->paginate(new BehaviorTraceAdminQueryRequestDTO()),
-            'DiagnosticsTelemetry find' => static fn() => $diagnostics->find(new DiagnosticsTelemetryQueryDTO()),
-            'DiagnosticsTelemetry read' => static fn() => iterator_to_array($diagnostics->read(null)),
-            'DiagnosticsTelemetry paginate' => static fn() => (new DiagnosticsTelemetryAdminQueryMysqlRepository($pdo, $diagnosticsPolicy))->paginate(new DiagnosticsTelemetryAdminQueryRequestDTO()),
+        $diagnostics = new DiagnosticsTelemetryQueryMysqlRepository($pdo);
+        $reads = [
+            'find' => $diagnostics->find(new DiagnosticsTelemetryQueryDTO()),
+            'read' => $diagnostics->read(null),
+            'paginate' => (new DiagnosticsTelemetryAdminQueryMysqlRepository($pdo))->paginate(new DiagnosticsTelemetryAdminQueryRequestDTO()),
         ];
-        foreach ($paths as $path => $read) {
-            $this->assertSame($failure, $this->failureOf($read), $path);
+        foreach ($reads as $path => $events) {
+            $events = iterator_to_array($events, false);
+            $this->assertCount(1, $events, $path);
+            $this->assertInstanceOf(DiagnosticsTelemetryViewDTO::class, $events[0], $path);
+            $this->assertSame(['partner-1/x!', 'notice'], [$events[0]->actorType, $events[0]->severity], $path);
         }
-    }
 
-    /** @return iterable<string, array{Throwable}> */
-    public static function policyFailures(): iterable
-    {
-        yield 'PDOException' => [new PDOException('host policy lookup failed')];
-        yield 'PaginationExecutionException' => [new PaginationExecutionException('host policy pagination failed')];
-        yield 'InvalidPaginationQueryException' => [new InvalidPaginationQueryException('host policy query failed')];
-        yield 'RuntimeException' => [new RuntimeException('host policy failed')];
+        $behavior = new BehaviorTraceQueryMysqlRepository($pdo);
+        $reads = [
+            'find' => $behavior->find(new BehaviorTraceQueryDTO()),
+            'read' => $behavior->read(null),
+            'paginate' => (new BehaviorTraceAdminQueryMysqlRepository($pdo))->paginate(new BehaviorTraceAdminQueryRequestDTO()),
+        ];
+        foreach ($reads as $path => $events) {
+            $events = iterator_to_array($events, false);
+            $this->assertCount(1, $events, $path);
+            $this->assertInstanceOf(BehaviorTraceViewDTO::class, $events[0], $path);
+            $this->assertSame('partner-1/x!', $events[0]->actorType, $path);
+        }
     }
 
     /**

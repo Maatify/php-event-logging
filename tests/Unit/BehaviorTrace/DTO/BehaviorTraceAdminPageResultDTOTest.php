@@ -6,31 +6,27 @@ namespace Maatify\EventLogging\Tests\Unit\BehaviorTrace\DTO;
 
 use DateTimeImmutable;
 use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceAdminPageResultDTO;
-use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceContextDTO;
-use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceEventDTO;
-use Maatify\EventLogging\BehaviorTrace\Enum\BehaviorTraceActorTypeEnum;
+use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceViewDTO;
 use PHPUnit\Framework\TestCase;
 
 final class BehaviorTraceAdminPageResultDTOTest extends TestCase
 {
     public function testIteratesAndSerializesUsingItemsKey(): void
     {
-        $item = new BehaviorTraceEventDTO(
+        $item = new BehaviorTraceViewDTO(
             id: 1,
             eventId: 'event-1',
             action: 'view',
             entityType: 'document',
             entityId: 20,
-            context: new BehaviorTraceContextDTO(
-                actorType: BehaviorTraceActorTypeEnum::USER,
-                actorId: 10,
-                correlationId: null,
-                requestId: null,
-                routeName: null,
-                ipAddress: null,
-                userAgent: null,
-                occurredAt: new DateTimeImmutable('2024-01-01T00:00:00+00:00'),
-            ),
+            actorType: 'USER',
+            actorId: 10,
+            correlationId: null,
+            requestId: null,
+            routeName: null,
+            ipAddress: null,
+            userAgent: null,
+            occurredAt: new DateTimeImmutable('2024-01-01T00:00:00+00:00'),
             metadata: null,
         );
 
