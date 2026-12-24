@@ -173,10 +173,7 @@ Review at minimum:
 - active testing/examples plans containing pre-release requirements or recommendations;
 - any current Blueprint/Owner decision that explicitly schedules later work.
 
-At the time this sequence was created, the repository contains at least these roadmaps:
-
-- `docs/roadmap/ADMIN_QUERY_API_ROADMAP.md`;
-- `docs/roadmap/TESTING_AND_EXAMPLES_HARDENING_ROADMAP.md`.
+The repository currently contains one roadmap, `docs/roadmap/ADMIN_QUERY_API_ROADMAP.md`.
 
 This list is a snapshot only. A future session must enumerate the live repository again.
 
@@ -188,7 +185,9 @@ This list is a snapshot only. A future session must enumerate the live repositor
 - Phase 5 Reporting and Dashboard Summary Contracts: **Not Started**;
 - Phase 6 Host Integration Documentation and Validation: **Pending Phase 5**.
 
-`TESTING_AND_EXAMPLES_HARDENING_ROADMAP.md` contains a complete pre-Stable hardening plan. Its items must be compared against current Runtime/tests/examples/CI. Do not assume an old roadmap item is incomplete merely because the document still lists it, and do not assume it is complete merely because similar work exists.
+The testing and examples roadmap is retired. `TESTING_STRATEGY.md` owns its permanent rules, its gate before the first release, RC included, and the requirement about one-time codes and session secrets, which is still open. `docs/architecture/DEFERRED_SCOPE.md` lists its optional additions, which still need a classification below.
+
+Do not assume that an old item is incomplete merely because a document still lists it, and do not assume that it is complete merely because similar work exists.
 
 #### Commitment classification
 
