@@ -2,7 +2,7 @@
 
 This document describes the current local verification path for
 `maatify/php-event-logging`. The commands below mirror the verification
-contracts used by [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+contracts used by [`.github/workflows/ci.yml`](https://github.com/Maatify/php-event-logging/blob/main/.github/workflows/ci.yml).
 
 The repository is a reusable Composer library and deliberately does not track
 `composer.lock`. Dependency resolution therefore uses `composer update`; any

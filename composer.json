@@ -71,6 +71,15 @@
     },
     "sort-packages": true
   },
+  "archive": {
+    "exclude": [
+      "/.*",
+      "/AGENTS.md",
+      "/composer.lock",
+      "/docs/php-engineering-standards",
+      "/vendor"
+    ]
+  },
   "minimum-stability": "stable",
   "prefer-stable": true
 }
