@@ -75,6 +75,8 @@ docs/php-engineering-standards/
 
 The local `STANDARDS_MANIFEST.md` is the resolver record for the active Profiles, Scopes, and final Resolved Applicable Standards Set. The pinned Adoption Standard and Profile manifests under `docs/php-engineering-standards/standards/` govern how that set is resolved; the copied Engineering Standards govern new code, unpublished APIs, package construction, Composer configuration, CI, naming, DTO shape, persistence use, testing, and presentation.
 
+Before planning, execution, or review, resolve the governing sources from this file, the Manifest, and the applicable Owner decisions, starting from `docs/decisions/DECISIONS_INDEX.md`. Read the core role and authority rules, the applicability contracts, and every section that applies to the task from the local pinned files in their full meaning; a summary does not replace them. Normal tasks use the recorded result under Adoption Standard §10.1 and do not re-resolve it or fetch upstream. Only an authorized Adoption, Upgrade, or Manifest Validation follows §10.2 and §16.6. There are no additional path-specific `AGENTS.md` files.
+
 Standards govern how new work is built. They do not retroactively erase published compatibility guarantees. A documented legacy exception remains protected for its approved major line until separately changed.
 
 ### 2.5 Approved architecture and Owner-decision documents
