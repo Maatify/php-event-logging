@@ -238,7 +238,7 @@ Maintained host repositories must be searched and any discovered usage migrated.
 
 For package-owned Admin Query work:
 
-- Keep the Admin Query API separate from protected primitive read/query interfaces.
+- Keep the Admin Query API separate from primitive read/query interfaces.
 - Public interfaces and DTOs must be package-owned.
 - Do not expose `maatify/php-persistence` classes through the public EventLogging API.
 - Delegate generic page normalization, per-page clamping, offset calculation, ordering mechanics, count execution, `LIMIT`, `OFFSET`, and pagination metadata to the stable `maatify/php-persistence` API.

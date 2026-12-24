@@ -12,6 +12,8 @@
 * no tag or release was created by the implementation.
 
 > **Identity and release-state note:** References below to the legacy `v1.0.0` baseline, first release, or post-v1 work refer to the inherited compatibility/runtime baseline of `maatify/event-logging` `v1.0.0`. They do not claim a published Stable release for `maatify/php-event-logging`.
+>
+> **Current compatibility rule:** [EL-DEC-001](../decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md) governs. Statements below that freeze or protect the legacy `v1.0.0` surface were requirements of this completed implementation. They do not restrict later changes made under that decision.
 
 ## 1. Separate AuditTrail Admin Query Public Contract
 

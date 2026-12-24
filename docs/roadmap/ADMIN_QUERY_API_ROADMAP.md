@@ -4,7 +4,7 @@
 
 ## 1. Scope Boundary
 
-> **Identity and release-state note:** All references below to `v1.0.0`, the first release, or post-v1 work refer to the inherited compatibility/runtime baseline of legacy `maatify/event-logging` `v1.0.0`. They do not claim a published Stable release for `maatify/php-event-logging`.
+> **Identity and release-state note:** All references below to `v1.0.0`, the first release, or post-v1 work refer to the historical release of legacy `maatify/event-logging` `v1.0.0`. They do not claim a published Stable release for `maatify/php-event-logging`.
 
 The successor package `maatify/php-event-logging` currently has no published
 Stable or RC release, and no release or tag is authorized. The current priority
@@ -12,22 +12,15 @@ is RC-readiness certification before any release action.
 
 This roadmap applies only to Admin pagination, reporting, and dashboard work that started **after the legacy package's first Stable release (`maatify/event-logging` `v1.0.0`)**.
 
-The Runtime compatibility baseline inherited from legacy `maatify/event-logging` `v1.0.0` is frozen and out of scope for remediation. The following legacy first-release behavior and contracts must remain unchanged:
+[EL-DEC-001](../decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md) governs contract compatibility. Until the first versioned release of `maatify/php-event-logging`, its contracts may change, and legacy `maatify/event-logging` `v1.0.0` is not a compatibility target. The completed phases below were delivered under the earlier rule that kept the legacy surface unchanged; that wording is history, not a current requirement.
 
-- Event-writing and logging Runtime behavior.
-- Existing domain contracts protected by legacy `maatify/event-logging` `v1.0.0`.
-- Existing primitive read/query APIs.
-- Existing query DTOs, view/event DTOs, repositories, schemas, and exception behavior.
-- Existing cursor behavior that belongs to the legacy first-release Runtime.
-- Existing host integrations that depend on the legacy first-release contracts.
-
-No phase in this roadmap may redesign, replace, or remove the legacy first-release Runtime baseline unless a separate explicitly approved compatibility decision authorizes it.
+This roadmap does not schedule changes to event writing or to the primitive read path. Such changes belong to the standards review fixes authorized by EL-DEC-001 or to an approved Work Unit of the [Pre-RC Consolidation Blueprint](../blueprints/PRE_RC_CONTRACT_SURFACE_CONSOLIDATION_BLUEPRINT.md).
 
 ## 2. Post-Legacy-v1.0 Work Being Corrected and Completed
 
 After the legacy `maatify/event-logging` `v1.0.0` release, pagination work started as a separate feature track. Part of that work was implemented with the wrong architecture and then stopped before all domains were completed.
 
-The post-legacy-v1.0 pagination artifacts are not treated as contracts protected by legacy `maatify/event-logging` `v1.0.0`. They are the remediation scope of this roadmap.
+The post-legacy-v1.0 pagination artifacts are the remediation scope of this roadmap.
 
 The correct target is a separate Admin Query API using `maatify/php-persistence` ^1.0 for page/per-page normalization, deterministic sorting, count execution, offset calculation, mapper invocation, and canonical pagination metadata.
 
@@ -130,19 +123,19 @@ Reporting scope may include domain-appropriate aggregates, counts, trends, and d
 - **Scope:** Controllers, routes, permissions, UI, localization, and exports remain host-owned.
 - **Status:** Pending completion of the separate reporting contracts.
 
-## 5. Non-Negotiable Compatibility Rules
+## 5. Rules for Remaining Phases
 
-Every implementation phase must prove all of the following:
+Every remaining phase must prove all of the following:
 
-1. No public contract protected by legacy `maatify/event-logging` `v1.0.0` is removed or changed.
-2. Existing primitive read/query behavior remains identical.
-3. Existing write/logging Runtime behavior remains identical.
-4. Existing schemas remain compatible unless a separately approved migration is strictly required for the new post-legacy-v1.0 feature.
-5. Existing host integrations that depend on the protected legacy first-release contracts continue to work without modification.
-6. Incorrect post-legacy-v1.0 pagination artifacts are not preserved merely because they already exist or expose public PHP symbols; rebuild phases replace and delete them atomically.
-7. Post-legacy-v1 wrapper page/cursor contracts and cursor-wrapper mechanics are not compatibility targets unless a separate explicit Owner decision says otherwise.
-8. Host repositories are searched and migrated as integration work, but host migration does not keep superseded package artifacts alive or defer deletion to a later package cleanup.
-9. No domain is skipped from the final pagination and reporting coverage.
+1. Admin Query and reporting stay separate from event writing and from the primitive read path, and do not change them as a side effect.
+2. Every contract change is intentional, tested, and listed in `CHANGELOG.md`, within the limits of [EL-DEC-001](../decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md).
+3. Schema changes need separate approval.
+4. The six domains stay isolated, AuthoritativeAudit stays fail-closed, and the other five domains stay fail-open at the Recorder boundary.
+5. The superseded post-legacy-v1 wrapper page/cursor contracts are not restored without an explicit Owner decision.
+6. Host repositories are searched and migrated as integration work. Host migration does not keep superseded package artifacts alive.
+7. No domain is skipped from the final pagination and reporting coverage.
+
+From the first versioned release onward, that release's recorded contract is protected under `AGENTS.md` §4.1.
 
 ## 6. Current Gate
 

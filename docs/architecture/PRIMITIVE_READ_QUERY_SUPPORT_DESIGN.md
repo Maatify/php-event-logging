@@ -6,7 +6,8 @@
 
 ## Scope Boundary Notice
 
-*   This document governs only the protected primitive cursor read/query compatibility baseline inherited from legacy `maatify/event-logging` `v1.0.0`.
+*   This document governs only the primitive cursor read/query path, first shipped in legacy `maatify/event-logging` `v1.0.0`.
+*   That release is not a compatibility target. Until the first versioned release, [EL-DEC-001](../decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md) allows this contract to change.
 *   It does not indicate that `maatify/php-event-logging` has a published Stable release.
 *   Its cursor requirements do not govern the separate post-legacy-v1 Admin Query API.
 *   It must not be used to justify extending the superseded cursor-wrapper experiment.

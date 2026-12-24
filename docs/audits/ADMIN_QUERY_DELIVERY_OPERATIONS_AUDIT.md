@@ -3,6 +3,8 @@
 **Status:** Current Runtime Audit
 **Verdict:** PACKAGE AUDIT COMPLETE - ADMIN QUERY RUNTIME IMPLEMENTED; HOST-USAGE VERIFICATION GAP RETAINED
 
+> **Current compatibility rule:** [EL-DEC-001](../decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md) governs. "Protected" classifications below record the rule in force when this audit was made. They do not restrict later changes made under that decision.
+
 ## 1. Audited State
 
 - **Historical discovery date:** 2026-07-23

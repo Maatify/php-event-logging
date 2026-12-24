@@ -35,7 +35,7 @@ The package enforces a strict naming convention for all tables. The prefix `maa_
 
 The package exposes two separate, domain-specific read paths:
 
-1. **Primitive read/query path** — the protected cursor-based contracts inherited from
+1. **Primitive read/query path** — the cursor-based contracts first shipped in
    `maatify/event-logging` `v1.0.0`. These are suitable for sequential reads, export jobs,
    migration work, and other system-level consumers.
 2. **Admin Query path** — the current package-owned offset/page contracts implemented for

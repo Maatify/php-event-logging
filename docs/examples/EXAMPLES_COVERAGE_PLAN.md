@@ -124,7 +124,7 @@ examples/
 - **Type:** Illustrative/Runnable.
 
 ### `11-cursor-pagination.php`
-- **Purpose:** Demonstrate the protected primitive cursor-based compatibility API for querying logs.
+- **Purpose:** Demonstrate the primitive cursor-based API for querying logs.
 - **Dependencies:** `00-bootstrap.php`, Provider or Manual Wiring.
 - **Demonstrates:** Using `cursorOccurredAt`, `cursorId`, and `limit` correctly to fetch the next page.
 - **Must Not Demonstrate:** Admin Query or offset pagination.

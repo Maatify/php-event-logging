@@ -123,7 +123,7 @@ Controllers/Services must not log directly.
 The current Runtime also exposes separate package-owned Admin Query contracts for all six
 domains. They provide domain-specific offset/page reads and do not add controllers, UI,
 permissions, reporting, or a generic cross-domain query layer. Primitive cursor reads remain a
-separate protected path.
+separate path.
 
 ---
 

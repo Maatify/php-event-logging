@@ -23,7 +23,7 @@ The architecture strictly enforces:
 - **Framework-Agnostic Library**: Designed as a standalone Composer package.
 - **MySQL-Only Runtime Persistence**: Uses a host-provided PDO connection.
 - **Strict Domain Contracts**: Dedicated DTOs, Recorders, and Repositories per domain.
-- **Primitive Query APIs**: Protected cursor-based, domain-specific reads for system consumers.
+- **Primitive Query APIs**: Cursor-based, domain-specific reads for system consumers.
 - **Admin Query APIs**: Current domain-specific offset/page query contracts for all six domains,
   with package-owned filters, trusted SQL, mapping, and exception boundaries.
 - **One-Domain Rule**: An event is logged into one and only one domain based on its primary intent.

@@ -142,7 +142,7 @@ $page = $query->paginate(new BehaviorTraceAdminQueryRequestDTO(
 
 Supported filters are `actorType`, `actorId`, `action`, `entityType`, `entityId`, `requestId`, `correlationId`, `after`, and `before`. Caller-selectable sorting is limited to `occurred_at`; `id` is reserved as the internal tie-breaker. The API returns `BehaviorTraceAdminPageResultDTO` with `items`, `page`, `perPage`, `total`, `filtered`, `totalPages`, `hasNext`, `hasPrevious`, `sortBy`, and `sortDirection`.
 
-The primitive `find()` and `read()` methods remain protected compatibility contracts. Admin Query is additive and does not replace those cursor-based methods.
+The primitive `find()` and `read()` methods remain available. Admin Query is additive and does not replace those cursor-based methods.
 
 ### Extensibility
 
@@ -154,7 +154,7 @@ The primitive `find()` and `read()` methods remain protected compatibility contr
 >
 > The read-side provided by this module is a **primitive, cursor-based reader**
 > intended strictly for archiving and sequential processing.
-> Statements saying the reader is not designed for UI pagination, searching, or analytics apply only to this protected primitive reader inherited from legacy `maatify/event-logging` `v1.0.0`. BehaviorTrace now provides the separate Admin Query API for deterministic administrative offset pagination.
+> Statements saying the reader is not designed for UI pagination, searching, or analytics apply only to this primitive reader. BehaviorTrace now provides the separate Admin Query API for deterministic administrative offset pagination.
 
 ### Constraints & Guards
 

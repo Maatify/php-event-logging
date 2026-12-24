@@ -3,6 +3,8 @@
 
 **Status:** Owner Approved / Runtime Implemented / Complete
 
+> **Current compatibility rule:** [EL-DEC-001](../decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md) governs. Statements below that freeze or protect the legacy `v1.0.0` surface were requirements of this completed implementation. They do not restrict later changes made under that decision.
+
 ## Approval Record
 
 - Owner approval was completed on July 22, 2026.

@@ -80,7 +80,7 @@ At phase start, the intended system model is:
 
 ## 4. Problem Statement / Gaps To Resolve
 
-The package currently carries multiple generations of public and semi-public surfaces: published legacy primitives, compatibility-preserving additions, post-v1 experiments, completed Admin Query replacements, composition helpers, and current pre-stable APIs.
+The package currently carries multiple generations of public and semi-public surfaces: primitives first published by the legacy package, compatibility-preserving additions, post-v1 experiments, completed Admin Query replacements, composition helpers, and current pre-stable APIs.
 
 Before RC, the repository must prove which surfaces are intentionally canonical and which exist only because prior work avoided breaking contracts during development.
 
@@ -132,7 +132,7 @@ Delete only when evidence proves that the artifact has no required independent u
 
 The capability remains required, but the current public shape is duplicated, polluted, inconsistent, or otherwise not the intended first-RC contract. Replacement must be atomic and fully tested.
 
-No implementation is authorized until the classification matrix is complete enough to support the affected Work Unit and the relevant Owner decisions are recorded.
+No implementation is authorized until the classification matrix is complete enough to support the affected Work Unit and the relevant Owner decisions are recorded. The only exception is the standards review fixes authorized by [EL-DEC-001](../decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md), as stated in Step 7. All other work still needs the matrix.
 
 ---
 
