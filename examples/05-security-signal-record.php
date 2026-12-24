@@ -15,7 +15,8 @@ use Maatify\EventLogging\SecuritySignals\Command\RecordSecuritySignalCommand;
  * Do not place arbitrary secrets in metadata; free-text secret detection is not provided.
  */
 
-$provider = EventLoggingProviderFactory::createDefault(example_pdo(), example_clock(), example_logger());
+$logger = example_logger();
+$provider = EventLoggingProviderFactory::createDefault(example_pdo(), example_clock(), $logger);
 $securitySignals = $provider->securitySignals();
 
 $command = new RecordSecuritySignalCommand(
@@ -28,4 +29,5 @@ $command = new RecordSecuritySignalCommand(
 
 $securitySignals->recordCommand($command);
 
+example_require_no_reports($logger);
 echo "Recorded security signal event.\n";

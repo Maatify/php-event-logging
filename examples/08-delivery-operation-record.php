@@ -13,7 +13,8 @@ use Maatify\EventLogging\DeliveryOperations\Command\RecordDeliveryOperationComma
  * Show how to record delivery lifecycle events.
  */
 
-$provider = EventLoggingProviderFactory::createDefault(example_pdo(), example_clock(), example_logger());
+$logger = example_logger();
+$provider = EventLoggingProviderFactory::createDefault(example_pdo(), example_clock(), $logger);
 $deliveryOperations = $provider->deliveryOperations();
 
 $command = new RecordDeliveryOperationCommand(
@@ -29,4 +30,5 @@ $command = new RecordDeliveryOperationCommand(
 
 $deliveryOperations->recordCommand($command);
 
+example_require_no_reports($logger);
 echo "Recorded delivery operation event.\n";

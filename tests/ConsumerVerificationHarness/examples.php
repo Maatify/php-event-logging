@@ -27,6 +27,16 @@ $expected = [
     '14-di-bindings.php' => ['Service\BehaviorTraceRecorder', []],
 ];
 
+/** @return array{int, string} The exit status and everything the example printed. */
+function harnessRunExample(string $file): array
+{
+    $lines = [];
+    $command = [PHP_BINARY, '-d', 'error_reporting=-1', '-d', 'display_errors=stderr', __DIR__ . "/examples/{$file}"];
+    exec(implode(' ', array_map(escapeshellarg(...), $command)) . ' 2>&1', $lines, $status);
+
+    return [$status, implode("\n", $lines)];
+}
+
 $files = array_map(basename(...), glob(__DIR__ . '/examples/*.php') ?: []);
 harnessExpect(['00-bootstrap.php', ...array_keys($expected)], $files, 'example files');
 
@@ -40,10 +50,7 @@ try {
 
     foreach ($expected as $file => [$text, $newRows]) {
         $before = harnessRowCounts($pdo);
-        $lines = [];
-        $command = [PHP_BINARY, '-d', 'error_reporting=-1', '-d', 'display_errors=stderr', __DIR__ . "/examples/{$file}"];
-        exec(implode(' ', array_map(escapeshellarg(...), $command)) . ' 2>&1', $lines, $status);
-        $output = implode("\n", $lines);
+        [$status, $output] = harnessRunExample($file);
 
         harnessExpect(0, $status, "exit status of {$file} ({$output})");
         harnessExpect(true, str_contains($output, $text), "output of {$file} ({$output})");
@@ -59,7 +66,16 @@ try {
         harnessExpect($newRows, $added, "rows stored by {$file}");
     }
 
-    echo 'All ' . count($expected) . " examples ran successfully.\n";
+    // With a working connection but no tables, every example that stores or reads must fail and must not claim success.
+    harnessDropSchema($pdo);
+    foreach (array_slice(array_keys($expected), 2, 9) as $file) {
+        [$status, $output] = harnessRunExample($file);
+        harnessExpect(false, $status === 0, "success status of {$file} without tables ({$output})");
+        harnessExpect(false, str_contains($output, $expected[$file][0]), "success message of {$file} without tables ({$output})");
+    }
+    harnessExpect(0, harnessRunExample('13-psr-fallback-logger.php')[0], 'exit status of the intended fail-open example');
+
+    echo 'All ' . count($expected) . " examples ran successfully, and 9 of them failed as expected without tables.\n";
 } finally {
     harnessDropSchema($pdo);
 }

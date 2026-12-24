@@ -13,7 +13,8 @@ use Maatify\EventLogging\BehaviorTrace\Command\RecordBehaviorTraceCommand;
  * Show how to record a behavior trace.
  */
 
-$provider = EventLoggingProviderFactory::createDefault(example_pdo(), example_clock(), example_logger());
+$logger = example_logger();
+$provider = EventLoggingProviderFactory::createDefault(example_pdo(), example_clock(), $logger);
 $behaviorTrace = $provider->behaviorTrace();
 
 $command = new RecordBehaviorTraceCommand(
@@ -27,4 +28,5 @@ $command = new RecordBehaviorTraceCommand(
 
 $behaviorTrace->recordCommand($command);
 
+example_require_no_reports($logger);
 echo "Recorded behavior trace event.\n";

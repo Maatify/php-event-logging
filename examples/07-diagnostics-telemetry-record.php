@@ -13,7 +13,8 @@ use Maatify\EventLogging\DiagnosticsTelemetry\Command\RecordDiagnosticsTelemetry
  * Show how to record technical diagnostics telemetry.
  */
 
-$provider = EventLoggingProviderFactory::createDefault(example_pdo(), example_clock(), example_logger());
+$logger = example_logger();
+$provider = EventLoggingProviderFactory::createDefault(example_pdo(), example_clock(), $logger);
 $diagnosticsTelemetry = $provider->diagnosticsTelemetry();
 
 $command = new RecordDiagnosticsTelemetryCommand(
@@ -26,4 +27,5 @@ $command = new RecordDiagnosticsTelemetryCommand(
 
 $diagnosticsTelemetry->recordCommand($command);
 
+example_require_no_reports($logger);
 echo "Recorded diagnostics telemetry event.\n";

@@ -23,7 +23,7 @@ Run the commands from the repository root, after
 | Gate | Local command | CI job |
 |---|---|---|
 | Composer manifest | `composer validate --strict` | Quality |
-| Platform requirements | `composer check-platform-reqs` | Every PHP job except the Harness |
+| Platform requirements | `composer check-platform-reqs` | Every PHP job; the Harness checks its own consumer project |
 | PHP syntax | `find src tests examples -type f -name '*.php' -print0 \| xargs -0 -n 1 php -l` | Quality |
 | PHPStan, level max, on `src`, `tests` and `examples` | `composer analyse` | Quality, Latest, Lowest |
 | Dependency audit | `composer audit --no-interaction --abandoned=fail` | Quality |
@@ -70,10 +70,17 @@ composer test:integration -- --filter RecorderToMysqlTest
 `composer test:consumer` creates a clean Composer project twice, each time with a new MySQL server, and installs
 the package in it as a dependency. In each run:
 
-- `verify.php` records all six domains through `EventLoggingProviderFactory` and through
-  `EventLoggingBindings`, reads the events back, and checks that `AuthoritativeAudit` fails closed and the other
+- `composer check-platform-reqs` checks the dependencies installed in the consumer project;
+- `verify.php` records a `DeliveryOperations` command through its own factory and compares the returned DTO
+  with the values it sent;
+- `verify.php` records all six domains through `EventLoggingProviderFactory` and through `EventLoggingBindings`,
+  reads the events back, and checks that `AuthoritativeAudit` fails closed and the other
   domains fail open when storage is gone;
-- `examples.php` runs every file in `examples/` and checks its output and the rows it stores. An example that is
+- `verify.php` also records `AuthoritativeAudit` inside a transaction that the consumer owns, and checks from a second
+  connection that the event is stored on commit, discarded on rollback, and that a failed write leaves the
+  transaction open for the consumer;
+- `examples.php` runs every file in `examples/` and checks its output and the rows it stores, then checks that
+  the examples that store or read events exit with an error when the tables are missing. An example that is
   not listed there fails the run.
 
 ## Dependency and PHP versions

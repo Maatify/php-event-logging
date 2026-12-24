@@ -14,7 +14,8 @@ use Maatify\EventLogging\AuditTrail\Command\RecordAuditTrailCommand;
  * Demonstrates both the primitive record() method and recordCommand().
  */
 
-$provider = EventLoggingProviderFactory::createDefault(example_pdo(), example_clock(), example_logger());
+$logger = example_logger();
+$provider = EventLoggingProviderFactory::createDefault(example_pdo(), example_clock(), $logger);
 $auditTrail = $provider->auditTrail();
 
 echo "Recording via primitive method...\n";
@@ -39,4 +40,5 @@ $command = new RecordAuditTrailCommand(
 );
 $auditTrail->recordCommand($command);
 
+example_require_no_reports($logger);
 echo "Recorded audit trail events.\n";

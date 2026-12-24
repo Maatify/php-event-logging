@@ -14,6 +14,7 @@ sed "s|__PACKAGE_ROOT__|${package_root}|g" "${harness_root}/composer.json" > "${
 cp "${harness_root}"/{consumer,verify,examples}.php "${consumer_root}/"
 
 composer update --working-dir="${consumer_root}" --no-interaction --prefer-dist --no-progress
+composer check-platform-reqs --working-dir="${consumer_root}" --no-interaction
 
 # The examples expect vendor/ next to them, so they run on the consumer's own autoloader.
 cp -R "${consumer_root}/vendor/maatify/php-event-logging/examples" "${consumer_root}/examples"
