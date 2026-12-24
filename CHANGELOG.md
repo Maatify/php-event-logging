@@ -62,6 +62,7 @@ The `1.0.0` entry below is a historical record of the legacy `maatify/event-logg
 - `UrlSanitizer::sanitize()` redacts nested keys, credentials, and URLs it cannot parse, and drops fragments.
 
 ### Removed
+- Removed `createWriter()` and `createLogger()` from the six domain factories. To build a writer alone, call the constructor of its MySQL class, for example `new BehaviorTraceWriterMysqlRepository($pdo)`. `{Domain}Factory::create()` is unchanged.
 - Removed superseded pagination wrapper artifacts that were not protected contracts of the legacy `maatify/event-logging` `v1.0.0` compatibility baseline.
 
 ### Security

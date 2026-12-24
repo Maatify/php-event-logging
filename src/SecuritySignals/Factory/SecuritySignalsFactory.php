@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\SecuritySignals\Factory;
 
 use Maatify\SharedCommon\Contracts\ClockInterface;
-use Maatify\EventLogging\SecuritySignals\Repository\SecuritySignalsLoggerInterface;
 use Maatify\EventLogging\SecuritySignals\Service\SecuritySignalsPolicyInterface;
 use Maatify\EventLogging\SecuritySignals\Repository\Mysql\SecuritySignalsLoggerMysqlRepository;
 use Maatify\EventLogging\SecuritySignals\Service\SecuritySignalsRecorder;
@@ -26,12 +25,6 @@ final class SecuritySignalsFactory
         ?LoggerInterface $psrLogger = null,
         ?SecuritySignalsPolicyInterface $policy = null,
     ): SecuritySignalsRecorder {
-        return new SecuritySignalsRecorder(self::createLogger($pdo), $clock, $psrLogger, $policy);
-    }
-
-    /** Builds only the MySQL storage, for a host that creates the recorder itself. */
-    public static function createLogger(PDO $pdo): SecuritySignalsLoggerInterface
-    {
-        return new SecuritySignalsLoggerMysqlRepository($pdo);
+        return new SecuritySignalsRecorder(new SecuritySignalsLoggerMysqlRepository($pdo), $clock, $psrLogger, $policy);
     }
 }

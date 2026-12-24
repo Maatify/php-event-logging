@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\BehaviorTrace\Factory;
 
 use Maatify\EventLogging\BehaviorTrace\Service\BehaviorTracePolicyInterface;
-use Maatify\EventLogging\BehaviorTrace\Repository\BehaviorTraceWriterInterface;
 use Maatify\EventLogging\BehaviorTrace\Repository\Mysql\BehaviorTraceWriterMysqlRepository;
 use Maatify\EventLogging\BehaviorTrace\Service\BehaviorTraceRecorder;
 use Maatify\SharedCommon\Contracts\ClockInterface;
@@ -26,12 +25,6 @@ final class BehaviorTraceFactory
         ?LoggerInterface $psrLogger = null,
         ?BehaviorTracePolicyInterface $policy = null,
     ): BehaviorTraceRecorder {
-        return new BehaviorTraceRecorder(self::createWriter($pdo), $clock, $psrLogger, $policy);
-    }
-
-    /** Builds only the MySQL storage, for a host that creates the recorder itself. */
-    public static function createWriter(PDO $pdo): BehaviorTraceWriterInterface
-    {
-        return new BehaviorTraceWriterMysqlRepository($pdo);
+        return new BehaviorTraceRecorder(new BehaviorTraceWriterMysqlRepository($pdo), $clock, $psrLogger, $policy);
     }
 }
