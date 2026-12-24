@@ -1,7 +1,7 @@
 # Pre-RC Contract Classification Matrix
 
-- **Status:** Proposed. The Owner has not decided the changes below, and none of them is implemented.
-- **Role:** Companion of the [Consolidation Blueprint](PRE_RC_CONTRACT_SURFACE_CONSOLIDATION_BLUEPRINT.md): the deliverable of its Step 1, the result of its Steps 2 to 6, and the input for the Owner gate in Step 7
+- **Status:** Approved by the Owner on 2026-12-24. None of the changes is implemented yet
+- **Role:** Companion of the [Consolidation Blueprint](PRE_RC_CONTRACT_SURFACE_CONSOLIDATION_BLUEPRINT.md): the deliverable of its Step 1, the result of its Steps 2 to 6, and the frozen scope of Step 7
 - **Reviewed state:** `main` at `babfbbb8d00aa1a9b2de00ec63d7631833b50afa`
 
 This document classifies every public type of the package, and the internal types that affect its behavior, as `KEEP`, `REMOVE` or `REPLACE`. The [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#3-public-runtime-api-inventory) lists the public types and owns their current contract. `{Domain}` stands for each of the six domains unless a row names some of them.
@@ -12,9 +12,7 @@ This document classifies every public type of the package, and the internal type
 - **REPLACE:** the capability stays, but the contract changes, under the same name or a new one.
 - **REMOVE:** the member goes away without a successor.
 
-`REPLACE` and `REMOVE` name the decisions that cause them. The [matrix](#matrix) shows the result if every recommendation is accepted. It does not show other combinations: one member can depend on several decisions, so rejecting one of them does not make it `KEEP`. For example, if C4 is rejected and C3 is accepted, `createLogger()` stays but returns a different interface.
-
-The actual answers of the Owner decide the final classes and the scope of each pull request. Both are settled in Step 7 of the Blueprint, before any Runtime change. If the Owner chooses a combination that this document does not describe, its design needs approval in that step first.
+`REPLACE` and `REMOVE` name the decisions that cause them. The Owner approved all of them, so these classes are final.
 
 A change behind an unchanged contract is an internal change and is listed only in the [internal artifacts](#internal-artifacts).
 
@@ -25,18 +23,20 @@ A change behind an unchanged contract is an internal change and is listed only i
 - **Tests.** The Unit test of a type is at the same path under `tests/Unit/` with the suffix `Test`. "Unit" means that test. Other tests are named.
 - **Use.** The search covered `src/`, `tests/`, `examples/` and the consumer documentation. Host repositories were not searched. The Owner states that nobody uses this package yet.
 
-## Decisions for the Owner
+## Approved decisions
 
-| ID | Question | Recommendation |
+The Owner approved every recommendation on 2026-12-24. The Decision Records own the decisions. The sections below keep the analysis behind them.
+
+| ID | Decision | Record |
 |---|---|---|
-| C1-A | Should BehaviorTrace and DiagnosticsTelemetry use a separate type for the event to store? | Yes |
-| C1-B | Should these two domains return the stored actor type and severity without applying the policy? | Yes |
-| C1-C | If C1-A and C1-B are accepted, should the returned event be flat, as in the other four domains, or keep its nested `context`? | Flat |
-| C1-D | Should the policies of these two domains return text instead of objects? | No, keep their methods |
-| C2 | Should `read()` stay in these two domains? | Yes. Only the type of the event it returns follows C1 |
-| C3 | Should all domains use one name for the interface that stores events? | Yes, `Writer` and `write()` |
-| C4 | Should the factories keep a public method that builds only the writer? | Remove it |
-| C5 | Should the remaining open MySQL classes and exceptions become `final`? | Yes |
+| C1-A | BehaviorTrace and DiagnosticsTelemetry use a separate type for the event to store | [EL-DEC-005](../decisions/EL-DEC-005-STORED-AND-RETURNED-EVENTS.md) |
+| C1-B | These two domains return the stored actor type and severity without applying the policy | EL-DEC-005 |
+| C1-C | The returned event is flat, as in the other four domains | EL-DEC-005 |
+| C1-D | The policies of these two domains keep their methods and go on returning objects | EL-DEC-005 |
+| C2 | `read()` stays in these two domains. Only the type of the event it returns follows C1 | EL-DEC-005 |
+| C3 | The interface that stores events is called `Writer`, with `write()` | [EL-DEC-006](../decisions/EL-DEC-006-STORAGE-WRITER-CONTRACT.md) |
+| C4 | The factories lose the public method that builds only the writer | EL-DEC-006 |
+| C5 | The remaining open MySQL classes and exceptions become `final` | [EL-DEC-007](../decisions/EL-DEC-007-EXTENSIBLE-CLASSES.md) |
 
 ### C1: Event DTOs with two roles
 
@@ -48,22 +48,22 @@ A change behind an unchanged contract is an internal change and is listed only i
    - The package itself can store such a severity. The default policy uppercases text, but it keeps the case of a severity object. A severity object with the value `notice` is stored as `notice` and returned as `NOTICE`.
    - A host with its own policy must also give it to every query class, and `EventLoggingBindings` cannot do that.
 
-The second behavior is not a defect against the current contract. The Package Reference and the [Admin Query architecture](../architecture/ADMIN_QUERY_API_ARCHITECTURE.md) describe it, and BehaviorTrace and DiagnosticsTelemetry were approved with it. C1-B therefore proposes to change an approved rule.
+The second behavior is not a defect against the current contract. The Package Reference and the [Admin Query architecture](../architecture/ADMIN_QUERY_API_ARCHITECTURE.md) describe it, and BehaviorTrace and DiagnosticsTelemetry were approved with it. C1-B therefore changes an approved rule.
 
 **C1-A, a separate type for storing.** `{Domain}RecordDTO` holds the event to store, without an ID, and the writer interface accepts it. Reading does not change: `find()`, `read()` and `paginate()` still return `{Domain}EventDTO` with its context, the same values and the same JSON. This solves only the first problem. Accepting C1-A alone is the smallest alternative.
 
 **C1-B, reading without a policy.** It builds on C1-A. The returned event carries the stored text, so it needs a new type, `{Domain}ViewDTO`, in place of the `EventDTO`, whose context holds the actor type as an object of the write side. The query repositories and row mappers lose their policy parameter, so a policy exception can no longer come from reading. This solves the second problem.
 
-**C1-C, shape of the returned event.** It applies only if C1-A and C1-B are accepted. It is a design choice that neither problem forces:
+**C1-C, shape of the returned event.** It builds on C1-A and C1-B. It is a design choice that neither problem forces:
 
 | Option | Effect on code and JSON | Assessment |
 |---|---|---|
-| Flat `ViewDTO` | `$event->context->occurredAt` becomes `$event->occurredAt`, and the JSON fields under `context` move to the top level | Recommended. All six domains return events of the same shape, and two extra public types disappear. It is the larger break |
+| Flat `ViewDTO` | `$event->context->occurredAt` becomes `$event->occurredAt`, and the JSON fields under `context` move to the top level | Chosen. All six domains return events of the same shape, and two extra public types disappear. It is the larger break |
 | `ViewDTO` with a nested read-only context | The JSON keeps its shape: the same fields in the same places. Its values can still differ from today, because C1-B returns the stored text, such as `notice` instead of `NOTICE`. The context needs a new read-only type | Smaller break. The two domains stay different, and no reason for that is recorded |
 
-**C1-D, return type of the policies.** This is also a choice. The methods can go on returning `BehaviorTraceActorTypeInterface`, `DiagnosticsTelemetryActorTypeInterface` and `DiagnosticsTelemetrySeverityInterface`, and the recorder takes their `value()`. Returning text would match the other domains, but it would break every custom policy without solving either problem. The recommendation is to keep the methods. With C1-B, only the duty to accept their own stored results ends.
+**C1-D, return type of the policies.** This is also a choice. The methods can go on returning `BehaviorTraceActorTypeInterface`, `DiagnosticsTelemetryActorTypeInterface` and `DiagnosticsTelemetrySeverityInterface`, and the recorder takes their `value()`. Returning text would match the other domains, but it would break every custom policy without solving either problem. The methods are therefore kept. With C1-B, only the duty to accept their own stored results ends.
 
-**What does not change.** Whatever the Owner decides here, these rules of recording stay as they are, unless the Owner approves a specific change:
+**What does not change.** These rules of recording stay as they are:
 
 - normalization by the policy, including the different treatment of severity text and severity objects;
 - validation of commands, text limits, metadata redaction and the metadata size limit;
@@ -76,7 +76,7 @@ The second behavior is not a defect against the current contract. The Package Re
 
 Only two domains have it, it accepts no filters, and its default limit is 100 instead of 50. No document gives a reason for these differences.
 
-**Recommendation:** keep the method with its direction, cursor, default limit and lazy reading. This does not fix the type of the returned event, which changes if C1-B is accepted. Removing it would lose a capability. Adding it to the other four domains later would add a method to a public interface, so it is a compatible change for callers but not for a host that implements the interface. If the Owner expects that need, it is cheaper to add it before the first release.
+**Decision:** keep the method with its direction, cursor, default limit and lazy reading. This does not fix the type of the returned event, which changes with C1-B. Removing it would lose a capability. Adding it to the other four domains later would add a method to a public interface, so it is a compatible change for callers but not for a host that implements the interface. If the Owner expects that need, it is cheaper to add it before the first release.
 
 ### C3: Names of the storage interfaces
 
@@ -89,13 +89,13 @@ Only two domains have it, it accepts no filters, and its default limit is 100 in
 
 In the five fail-open domains these interfaces do the same work, so the differences carry no meaning. "Logger" is also easy to confuse with the PSR-3 logger that the same factories accept.
 
-**Proposed replacement:** `{Domain}WriterInterface::write()` and `{Domain}WriterMysqlRepository` in all five fail-open domains. The first constructor parameter of the four affected recorders gets the new type, and in AuditTrail and SecuritySignals its name changes from `$logger` to `$writer`. AuthoritativeAudit keeps `OutboxWriter`, because that name states a real difference: it writes to the outbox inside the caller's transaction.
+**Replacement:** `{Domain}WriterInterface::write()` and `{Domain}WriterMysqlRepository` in all five fail-open domains. The first constructor parameter of the four affected recorders gets the new type, and in AuditTrail and SecuritySignals its name changes from `$logger` to `$writer`. AuthoritativeAudit keeps `OutboxWriter`, because that name states a real difference: it writes to the outbox inside the caller's transaction.
 
 ### C4: Factory methods that build only the writer
 
 `createWriter()` and `createLogger()` return a new MySQL writer. The class of that writer is public and its constructor takes the same single argument, as example 02 shows. Outside the factories themselves, no code, test or example calls these methods. The Package Reference is the only consumer document that mentions them.
 
-**Recommendation:** remove them from the public API, so that there is one way to build a writer alone: its constructor.
+**Decision:** remove them from the public API, so that there is one way to build a writer alone: its constructor.
 
 ### C5: Classes that can be extended by accident
 
@@ -113,11 +113,9 @@ The other 21 have no such reason, and similar classes are already `final`:
 | Storage exceptions | All six | None |
 | Both Admin Query exceptions | AuditTrail, SecuritySignals, BehaviorTrace | AuthoritativeAudit, DiagnosticsTelemetry, DeliveryOperations |
 
-**Recommendation:** make these 21 classes `final`. After a stable release, closing a class breaks a contract, but opening one does not. The interfaces in `Repository` remain the way to replace storage.
+**Decision:** make these 21 classes `final`. After a stable release, closing a class breaks a contract, but opening one does not. The interfaces in `Repository` remain the way to replace storage.
 
 ## Matrix
-
-The class assumes that every recommendation above is accepted. See [how to read the classes](#how-to-read-the-classes) for other answers.
 
 ### Recording
 
@@ -242,25 +240,23 @@ These types are marked `@internal` and are not public API. They are listed becau
 ## Differences that must stay
 
 - AuthoritativeAudit fails closed, writes to an outbox and accepts no fallback logger. No decision above brings it closer to the other domains.
-- Each domain keeps its own exceptions, filters and DTOs. The proposed names are the same, but nothing is shared.
+- Each domain keeps its own exceptions, filters and DTOs. The new names follow one pattern, but nothing is shared.
 - Cursor reads and Admin Query stay separate.
 
-## After the decisions
+## Implementation
 
-### Where a decision is recorded
+### Before this document is retired
 
-This matrix is temporary, so it must not be the only place that holds a decision or its reason. For each answer of the Owner, before or together with the change that relies on it:
+This matrix is temporary, so it must not be the only place that holds a decision or its reason. The Decision Records hold both. Each change also needs, in its own pull request:
 
-1. **Material decisions** get a Decision Record in `docs/decisions/` and an entry in the [Decision Index](../decisions/DECISIONS_INDEX.md), as the pinned [Decision Governance Standard](../php-engineering-standards/standards/governance/DECISION_GOVERNANCE_STANDARD_AR.md) §2 to §4 requires. The record holds the reason and the rejected alternatives. C1 and C3 change public extension and integration contracts, so they need one if they are accepted. The other answers are measured against §2 when the Owner gives them. A detail inside an accepted decision needs no record of its own.
-2. **The current contract** moves to the Package Reference, and the design rules to the architecture document that owns them. If C1-B is accepted, its record also names the rule that it changes in the Admin Query architecture.
-3. **Every breaking change** gets an entry in `CHANGELOG.md` that tells a host what to change.
-4. **The Blueprint** notes that Step 7 has passed for that decision.
+1. **The current contract** in the Package Reference, and the design rules in the architecture document that owns them.
+2. **An entry in `CHANGELOG.md`** for every breaking change, which tells a host what to change.
 
-No record is created before the Owner decides. This document is retired only after every answer has reached these places.
+This document is retired only after every change has reached these places.
 
 ### How the changes are delivered
 
-The table assumes that every recommendation is accepted. Step 7 adjusts it to the actual answers. Each accepted decision is one pull request that leaves no mixed state in `main`. The accepted parts of C1 belong together, because they change the same types.
+Each decision is one pull request that leaves no mixed state in `main`. The parts of C1 belong together, because they change the same types.
 
 | Order | Decision | Changes in the same pull request |
 |---|---|---|
@@ -269,4 +265,4 @@ The table assumes that every recommendation is accepted. Step 7 adjusts it to th
 | 3 | C3 | Interface, MySQL class, recorder constructor and factory of four domains, with their tests. Examples 12 and 13, Package Reference §3 and §7 |
 | 4 | C5 | 21 classes, Package Reference §13 |
 
-C4 goes before C3, so that methods which are about to be removed are not renamed first. C5 goes last, because C1 and C3 replace some of the same classes. C2 needs no Runtime change. If the Owner answers it differently, removing or extending `read()` needs its own approved scope, and accepting C1 does not authorize it.
+C4 goes before C3, so that methods which are about to be removed are not renamed first. C5 goes last, because C1 and C3 replace some of the same classes. C2 needs no change of its own.
