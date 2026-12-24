@@ -102,6 +102,10 @@ composer config --unset platform
 composer update --no-interaction --prefer-dist --no-progress
 ```
 
+These jobs and the Lowest job keep Composer's downloaded archives in a cache between runs, so that GitHub does not
+refuse repeated downloads. The cache holds no `vendor/` directory, does not affect which versions are chosen, and is
+not needed for a run to pass. The Consumer Verification Harness does not use it.
+
 The Lowest job keeps the setting and resolves the oldest supported dependencies on PHP 8.4:
 
 ```bash

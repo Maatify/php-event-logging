@@ -173,6 +173,25 @@ jobs:
       - name: Verify PHP interpreter
         run: php tests/Infrastructure/check-php.php 8.4
 
+      - name: Locate the Composer download cache
+        id: composer-cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          files_dir="$(composer config cache-files-dir)"
+          echo "dir=${files_dir}" >> "$GITHUB_OUTPUT"
+          echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Composer downloads
+        # actions/cache v6.1.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-php8.4-latest-${{ hashFiles('composer.json') }}-${{ steps.composer-cache.outputs.week }}
+          restore-keys: |
+            composer-${{ runner.os }}-php8.4-latest-${{ hashFiles('composer.json') }}-
+            composer-${{ runner.os }}-php8.4-latest-
+
       - name: Validate dependencies
         shell: bash
         run: |
@@ -223,6 +242,25 @@ jobs:
       - name: Verify PHP interpreter
         run: php tests/Infrastructure/check-php.php ${{ matrix.php }}
 
+      - name: Locate the Composer download cache
+        id: composer-cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          files_dir="$(composer config cache-files-dir)"
+          echo "dir=${files_dir}" >> "$GITHUB_OUTPUT"
+          echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Composer downloads
+        # actions/cache v6.1.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-php${{ matrix.php }}-latest-${{ hashFiles('composer.json') }}-${{ steps.composer-cache.outputs.week }}
+          restore-keys: |
+            composer-${{ runner.os }}-php${{ matrix.php }}-latest-${{ hashFiles('composer.json') }}-
+            composer-${{ runner.os }}-php${{ matrix.php }}-latest-
+
       - name: Run latest dependency tests
         shell: bash
         run: |
@@ -260,6 +298,25 @@ jobs:
 
       - name: Verify PHP interpreter
         run: php tests/Infrastructure/check-php.php ${{ matrix.php }}
+
+      - name: Locate the Composer download cache
+        id: composer-cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          files_dir="$(composer config cache-files-dir)"
+          echo "dir=${files_dir}" >> "$GITHUB_OUTPUT"
+          echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Composer downloads
+        # actions/cache v6.1.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-php${{ matrix.php }}-latest-${{ hashFiles('composer.json') }}-${{ steps.composer-cache.outputs.week }}
+          restore-keys: |
+            composer-${{ runner.os }}-php${{ matrix.php }}-latest-${{ hashFiles('composer.json') }}-
+            composer-${{ runner.os }}-php${{ matrix.php }}-latest-
 
       - name: Install latest compatible dependencies
         shell: bash
@@ -326,6 +383,25 @@ jobs:
 
       - name: Verify PHP interpreter
         run: php tests/Infrastructure/check-php.php 8.4
+
+      - name: Locate the Composer download cache
+        id: composer-cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          files_dir="$(composer config cache-files-dir)"
+          echo "dir=${files_dir}" >> "$GITHUB_OUTPUT"
+          echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Composer downloads
+        # actions/cache v6.1.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-php8.4-lowest-${{ hashFiles('composer.json') }}-${{ steps.composer-cache.outputs.week }}
+          restore-keys: |
+            composer-${{ runner.os }}-php8.4-lowest-${{ hashFiles('composer.json') }}-
+            composer-${{ runner.os }}-php8.4-lowest-
 
       - name: Run lowest dependency checks
         shell: bash
