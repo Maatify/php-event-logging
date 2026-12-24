@@ -12,6 +12,7 @@ The `1.0.0` entry below is a historical record of the legacy `maatify/event-logg
 ### Added
 - Added Admin Query public API with package-owned request/result DTOs and MySQL repository for all six domains (DeliveryOperations, DiagnosticsTelemetry, AuthoritativeAudit, AuditTrail, BehaviorTrace, SecuritySignals).
 - Added `maatify/php-persistence` for deterministic offset pagination mechanics.
+- Added `llms.txt`, an entry point for AI consumers of the package.
 - Added optional pure-PHP DI binding helper for host applications that want convenience container wiring without a mandatory DI dependency.
 
 ### Changed
@@ -27,12 +28,14 @@ The `1.0.0` entry below is a historical record of the legacy `maatify/event-logg
 - Moved the SQL schema files from `src/{Domain}/Database/` to the package-root `schema/` directory. File names and table definitions are unchanged.
 - Excluded `AGENTS.md`, the pinned engineering standards, GitHub configuration and local development files from distributed archives.
 - The examples run on their own, take their connection from `DB_DSN`, `DB_USER` and `DB_PASSWORD`, and exit with an error when a step fails.
+- Rewrote the Package Reference as one complete contract without repeated sections. It now states that the package does not copy AuthoritativeAudit events from the outbox to the log, so its reads return nothing until the host does.
+- Replaced the integration guides, the examples plan and the domain READMEs with one Usage Guide, `docs/guides/USAGE_GUIDE.md`.
 - Documented the contract of every class, interface and enum in `src/`, and corrected `@throws`: the package raises the Admin Query argument exceptions only in the request DTO constructors, not in `paginate()`.
 - Declared `ext-mbstring`, which the Recorders already used. `maatify/php-persistence` also requires `ext-pdo_mysql`.
 - Raised the minimum supported PHP contract from `^8.2` to `^8.4` and aligned the Composer platform baseline and CI matrix.
 - Extracted domain-specific shared internal row hydration mappers, including policy-aware mapping where required, while preserving primitive `find()` and `read()` behavior.
 - Corrected primitive `find()` cursor placeholders for native PDO prepared statements without changing cursor semantics in affected domains.
-- Updated blueprints, package references, integration guides, and domain READMEs to reflect the current post-legacy-v1 Admin Query architecture.
+- Updated blueprints and package references to reflect the current post-legacy-v1 Admin Query architecture.
 - Polished Composer metadata (`composer.json`) to accurately reflect package scope, requirements, and dependencies.
 - Replaced the local `SystemClock` implementation with a direct dependency on `maatify/shared-common` `ClockInterface`.
 - Enforced path-safe referrer sanitization in the AuditTrail domain.

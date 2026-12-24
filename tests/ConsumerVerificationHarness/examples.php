@@ -21,7 +21,14 @@ $expected = [
     '08-delivery-operation-record.php' => ['Recorded delivery operation', ['maa_event_logging_delivery_operations' => 1]],
     '09-admin-read-audit-trail.php' => ['Found 2 page items (page 1/1', []],
     '10-admin-read-authoritative-audit.php' => ['Found 0 page items', []],
-    '11-cursor-pagination.php' => ['Fetched 2 rows', []],
+    '11-cursor-pagination.php' => [implode("\n", [
+        // Example 04 stored user_login and then user_logout. Each must arrive in its own batch, newest first.
+        '- Batch 1, audit trail event: user_logout',
+        '- Batch 2, audit trail event: user_login',
+        'Fetched 2 rows, newest first.',
+        '- Behavior trace event: click_button',
+        'Read 1 rows, oldest first.',
+    ]), []],
     '12-custom-policy.php' => ['Instantiated AuditTrailRecorder with custom policy', []],
     '13-psr-fallback-logger.php' => ['Script finished without fatal exception', []],
     '14-di-bindings.php' => ['Service\BehaviorTraceRecorder', []],

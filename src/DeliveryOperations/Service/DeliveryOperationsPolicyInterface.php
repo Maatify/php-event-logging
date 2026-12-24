@@ -10,7 +10,7 @@ use Maatify\EventLogging\DeliveryOperations\Enum\DeliveryActorTypeInterface;
 interface DeliveryOperationsPolicyInterface
 {
     /**
-     * Returns the actor type to record. The recorder cuts it to 32 characters. A blank result is recorded as no actor
+     * Returns the actor type to record. The recorder cuts it to 32 characters. An empty result is recorded as no actor
      * type.
      */
     public function normalizeActorType(DeliveryActorTypeInterface|string $actorType): string;

@@ -21,8 +21,8 @@ When navigating the project, you will encounter the following directories:
 
 * `src/` — Contains all the production source code.
 * `tests/` — Contains Unit, Integration, and Regression tests.
-* `docs/` — Contains detailed architectural and integration documentation.
-* `examples/` — Contains standalone example scripts that CI runs.
+* `docs/` — Contains the Usage Guide and architecture documents.
+* `examples/` — Contains standalone example scripts that CI runs. [Examples](#examples) lists their rules.
 * `schema/` — Contains one SQL schema file per domain and an index of them.
 
 ## Local Verification Before a Pull Request
@@ -72,6 +72,20 @@ To maintain the integrity and standalone nature of this package, all contributio
   is supplied, there is no mandatory fallback or reporting channel and the
   fail-open recorder contract remains in effect. `AuthoritativeAudit` does not
   use fallback logging and remains fail-closed.
+
+## Examples
+
+Every script in `examples/` must:
+
+* be plain PHP that uses only the public API and no framework;
+* read its connection from `DB_DSN`, `DB_USER` and `DB_PASSWORD`, and contain no credentials or secrets;
+* run on its own and exit with an error when a step fails;
+* have an entry in `tests/ConsumerVerificationHarness/examples.php`, which checks its output and stored rows;
+* be linked from the capability table of the [Usage Guide](docs/guides/USAGE_GUIDE.md).
+
+## Documentation
+
+Each fact has one owner. The [Package Reference](EVENT_LOGGING_PACKAGE_REFERENCE.md) owns the contract, the [Usage Guide](docs/guides/USAGE_GUIDE.md) owns the way to use it, and other documents link to them.
 
 ## Pull Request Guidelines
 
