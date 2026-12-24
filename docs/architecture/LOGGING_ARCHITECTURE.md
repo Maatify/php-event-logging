@@ -23,10 +23,11 @@ Reading does not pass through the recorder. Each domain has its own [cursor read
 | Writer and query repository | Run SQL, map rows and throw the domain's exceptions | Apply write policy, hide a failure or log anything |
 | Host | Choose the domain, supply the connection, clock and identifiers, own the transaction and present the results | Query the package's tables instead of using its read contracts, except in an [outbox worker](AUTHORITATIVE_AUDIT_PIPELINE.md#requirements-for-a-worker) |
 
-- Time comes only from the injected `ClockInterface`.
+- Time comes only from the injected `ClockInterface` of `maatify/shared-common`. The package has no clock or clock interface of its own, and no alias for one, so that this contract has a single source.
 - Dependencies come through constructors. The package uses no static or globally located logger.
 - Calling a recorder does not send messages, check permissions or run business rules. Those belong to the host.
 - Named data crosses these boundaries as commands and DTOs. Only metadata and the AuthoritativeAudit payload are free arrays.
+- Every storage exception extends `SystemMaatifyException` of `maatify/exceptions` and keeps the name of its domain.
 
 ## Isolation
 

@@ -60,6 +60,14 @@ DeliveryOperations records attempts and does not perform them. The package has n
 - **A final state.** After the last attempt, a terminal failure must be recorded. The package has the status `FAILED_PERMANENT` for this.
 - **Discoverable.** Terminal failures must be findable by a query or in the host's interface.
 
+## Further test measurements
+
+The required gates measure neither code coverage nor mutation score. Three additions are optional:
+
+- a coverage report, with a target such as 85% of lines and branches;
+- mutation testing, for example with Infection;
+- a target for the mutation score, once mutation testing exists.
+
 ## Separate packages
 
 Each domain could become a Composer package of its own. No such package exists or is planned, and names for them are not decided.

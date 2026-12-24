@@ -43,6 +43,38 @@ Run the commands from the repository root, after
 The `CI Gate` job is the only check that branch protection needs. It fails when any required job fails, is
 cancelled, or is skipped although the change is relevant.
 
+## What the tests must prove
+
+These rules apply to every change. A new domain, filter, exception or extension point needs the tests of its row.
+
+| Subject | The tests must prove |
+|---|---|
+| Commands and request DTOs | Required fields, rejection of invalid values and structures, limits, and immutability |
+| Result DTOs | Construction, null handling, date format, and the exact JSON keys and values |
+| Policies and sanitizers | Allowed and normalized values, rejected input, metadata size limits, and that secrets in metadata, URL queries and URL paths are masked or removed |
+| Recorders | Both ways to record, the injected clock, the policy and sanitizers applied before writing, and the DTO that reaches the writer |
+| AuthoritativeAudit failures | Every failure reaches the caller, nothing is swallowed, and there is no fallback logger |
+| Failures in the other five domains | The recorder never throws, with or without a fallback logger, even when that logger fails. The report never causes another recording. A repository that is called directly still throws |
+| Repositories, without a database | SQL and parameters, filters, cursor conditions, order, and the translation of database failures |
+| Repositories, on real MySQL | The shipped `schema/*.sql` files, writing and reading in all six domains, every kind of filter, date boundaries, cursor order when events share a time, limits, corrupt JSON, the caller's transaction and storage failures |
+| Admin Query | [Agreement between counts, filters and events](docs/architecture/ADMIN_QUERY_API_ARCHITECTURE.md#design-rules) in every domain |
+| Architecture | No generic logger, recorder, DTO, reader, repository or table, no host or framework code, no routes or user interface, typed provider accessors only, and isolated domains |
+| Public contract | Signatures, factory and accessor names, exception classes and the root namespace change only on purpose. `read()` in BehaviorTrace and DiagnosticsTelemetry stays covered while it exists |
+
+- A mocked connection is enough for SQL, parameters and exception translation. It cannot replace real MySQL for the schema, JSON functions, native prepared statements or indexes.
+- Recorders, providers and repositories are the critical path and must always be covered.
+- Package behavior must not change only to make a test easier.
+- Tests and examples stay at package level and use no framework or host application.
+- Until the first versioned release, the contract tests describe the current contract, and a change that [EL-DEC-001](docs/decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md) allows updates them in the same pull request. After that release they protect the released contract.
+
+Test classes end with `Test`. Test methods start with `test` or use the `#[Test]` attribute.
+
+## Before the first Stable release
+
+All gates above must pass on the exact commit to be released, including Integration on real MySQL and every example. The documentation must match the code, and the public contract must have no unintended change. The [release closure sequence](docs/blueprints/PRE_RC_RELEASE_CLOSURE_SEQUENCE.md) owns the full list. Passing the gates does not authorize a release.
+
+The evidence stays in Git and pull requests. It does not become a document in this repository.
+
 ## Real MySQL
 
 `composer test:integration` and `composer test:consumer` start their own MySQL server and need no setup.
