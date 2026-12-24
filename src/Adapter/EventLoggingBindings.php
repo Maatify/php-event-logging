@@ -28,14 +28,14 @@ use Maatify\SharedCommon\Contracts\ClockInterface;
 use PDO;
 use Psr\Log\LoggerInterface;
 
+/** Optional container definitions, for a host that wires the package through dependency injection. */
 final class EventLoggingBindings
 {
     /**
-     * Return optional container definitions for host applications that want to wire this package through DI.
+     * Returns one plain closure per service: the provider, the six recorders and the six cursor query interfaces.
      *
-     * The returned array intentionally uses plain PHP callables instead of PHP-DI-specific definition helpers.
-     * Host containers must provide a PDO instance and a ClockInterface binding. LoggerInterface is optional and
-     * is passed only to fail-open domains by EventLoggingProviderFactory.
+     * The container must provide `PDO` and `ClockInterface`. `LoggerInterface` is optional and only the fail-open
+     * domains use it. Admin Query repositories are not included.
      *
      * @return array<class-string, callable(mixed): object>
      */
@@ -86,6 +86,11 @@ final class EventLoggingBindings
         return $clock;
     }
 
+    /**
+     * Returns null when the container reports that it has no logger.
+     *
+     * A container without `has()` is asked directly, so its own error for a missing entry reaches the caller.
+     */
     private static function optionalLogger(mixed $container): ?LoggerInterface
     {
         if (is_object($container) && is_callable([$container, 'has']) && ! call_user_func([$container, 'has'], LoggerInterface::class)) {
@@ -97,6 +102,7 @@ final class EventLoggingBindings
         return $logger instanceof LoggerInterface ? $logger : null;
     }
 
+    /** @throws \LogicException When the container has no `get()` method. */
     private static function get(mixed $container, string $id): mixed
     {
         if (! is_object($container) || ! is_callable([$container, 'get'])) {

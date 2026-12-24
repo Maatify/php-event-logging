@@ -18,11 +18,20 @@ use Psr\Log\LoggerInterface;
 use Ramsey\Uuid\Uuid;
 use Throwable;
 
+/**
+ * Records security signals and fails open.
+ *
+ * When an event cannot be stored, the call still returns normally. The reason goes only to the fallback logger.
+ */
 class SecuritySignalsRecorder
 {
     private readonly SecuritySignalsPolicyInterface $policy;
     private readonly FailOpenReporter $reporter;
 
+    /**
+     * @param LoggerInterface|null $fallbackLogger Receives failures and dropped data. Its own failures are ignored.
+     * @param SecuritySignalsPolicyInterface|null $policy Null uses the default policy.
+     */
     public function __construct(
         private readonly SecuritySignalsLoggerInterface $logger,
         private readonly ClockInterface $clock,
@@ -34,6 +43,10 @@ class SecuritySignalsRecorder
     }
 
     /**
+     * Records one event from separate arguments. {@see RecordSecuritySignalCommand} describes them.
+     *
+     * Never throws. An invalid value is reported and the event is not stored.
+     *
      * @param array<string, mixed>|null $metadata
      */
     public function record(
@@ -68,6 +81,13 @@ class SecuritySignalsRecorder
         }
     }
 
+    /**
+     * Assigns the event ID and time, applies the policy, and stores the event. Never throws.
+     *
+     * Long text is cut to its column size, and values under sensitive metadata keys are redacted. Metadata that is
+     * too large or cannot be encoded is replaced with an error marker. A text severity that the policy replaces is
+     * reported.
+     */
     public function recordCommand(RecordSecuritySignalCommand $command): void
     {
         try {

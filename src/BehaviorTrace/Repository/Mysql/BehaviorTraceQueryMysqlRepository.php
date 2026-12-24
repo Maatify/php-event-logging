@@ -18,12 +18,14 @@ use Maatify\EventLogging\Exception\RowHydrationException;
 use PDO;
 use PDOException;
 
+/** Reads behavior trace events from the MySQL table `maa_event_logging_behavior_trace`. */
 class BehaviorTraceQueryMysqlRepository implements BehaviorTraceQueryInterface
 {
     private const TABLE_NAME = 'maa_event_logging_behavior_trace';
 
     private BehaviorTraceRowMapper $mapper;
 
+    /** @param BehaviorTracePolicyInterface|null $policy Converts the stored actor type. Null uses the default policy. */
     public function __construct(
         private readonly PDO $pdo,
         ?BehaviorTracePolicyInterface $policy = null,
@@ -35,7 +37,10 @@ class BehaviorTraceQueryMysqlRepository implements BehaviorTraceQueryInterface
 
 
     /**
+     * Sorts by time and then ID, newest first. A limit below 1 is raised to 1.
+     *
      * @return array<BehaviorTraceEventDTO>
+     * @throws BehaviorTraceStorageException When the database fails or a stored row is invalid.
      */
     public function find(BehaviorTraceQueryDTO $query): array
     {
@@ -108,7 +113,11 @@ class BehaviorTraceQueryMysqlRepository implements BehaviorTraceQueryInterface
     }
 
     /**
+     * Sorts by time and then ID, oldest first. A limit below 1 is raised to 1. The query runs while the result is
+     * iterated.
+     *
      * @return iterable<BehaviorTraceEventDTO>
+     * @throws BehaviorTraceStorageException When the database fails or a stored row is invalid.
      */
     public function read(?BehaviorTraceCursorDTO $cursor, int $limit = 100): iterable
     {

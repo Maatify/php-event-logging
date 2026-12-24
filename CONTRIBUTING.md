@@ -33,12 +33,15 @@ pull request, run at least:
 ```bash
 composer update --no-interaction --prefer-dist --no-progress
 composer validate --strict
+composer format:check
 composer analyse
 composer test
 composer test:consumer
 ```
 
 `composer test` and `composer test:consumer` start and remove their own MySQL server, so they need Docker.
+
+`composer format` fixes the PHP style.
 
 ## Package Distribution Status
 

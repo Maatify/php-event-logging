@@ -10,12 +10,20 @@ use Maatify\EventLogging\DiagnosticsTelemetry\Exception\DiagnosticsTelemetryAdmi
 use Maatify\EventLogging\DiagnosticsTelemetry\Exception\DiagnosticsTelemetryAdminQueryInvalidArgumentException;
 use Maatify\EventLogging\DiagnosticsTelemetry\Exception\DiagnosticsTelemetryStorageException;
 
+/**
+ * Reads diagnostics telemetry events by page number, with totals. {@see DiagnosticsTelemetryQueryInterface} reads
+ * them by cursor.
+ */
 interface DiagnosticsTelemetryAdminQueryInterface
 {
     /**
-     * @throws DiagnosticsTelemetryStorageException
-     * @throws DiagnosticsTelemetryAdminQueryExecutionException
-     * @throws DiagnosticsTelemetryAdminQueryInvalidArgumentException
+     * Returns one page. Without matches it is an empty first page, and a page after the last one returns the first.
+     *
+     * Counts and events are separate reads. Call it inside your own transaction when they must agree. An exception
+     * from the host policy is not translated.
+     *
+     * @throws DiagnosticsTelemetryStorageException When the database fails or a stored row is invalid.
+     * @throws DiagnosticsTelemetryAdminQueryExecutionException When the pagination library rejects the query.
      */
     public function paginate(DiagnosticsTelemetryAdminQueryRequestDTO $request): DiagnosticsTelemetryAdminPageResultDTO;
 }

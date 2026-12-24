@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\DiagnosticsTelemetry\Enum;
 
+/** Common actor types. A host can add others through {@see DiagnosticsTelemetryActorTypeInterface} or as text. */
 enum DiagnosticsTelemetryActorTypeEnum: string implements DiagnosticsTelemetryActorTypeInterface
 {
     case SYSTEM = 'SYSTEM';

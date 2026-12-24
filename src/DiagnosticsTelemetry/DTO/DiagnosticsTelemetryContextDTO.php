@@ -8,6 +8,7 @@ use Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorType
 use Maatify\EventLogging\Common\DateTimeFormat;
 use DateTimeImmutable;
 
+/** Who caused a diagnostics telemetry event, in which request, and when. */
 final readonly class DiagnosticsTelemetryContextDTO implements \JsonSerializable
 {
     public function __construct(
@@ -21,6 +22,8 @@ final readonly class DiagnosticsTelemetryContextDTO implements \JsonSerializable
         public DateTimeImmutable $occurredAt,
     ) {}
     /**
+     * Dates use ISO 8601 with microseconds and offset.
+     *
      * @return array<string, mixed>
      */
     public function jsonSerialize(): mixed

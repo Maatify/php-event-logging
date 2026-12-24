@@ -10,12 +10,21 @@ use Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditAdminQue
 use Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditAdminQueryInvalidArgumentException;
 use Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditStorageException;
 
+/**
+ * Reads authoritative audit events by page number, with totals. {@see AuthoritativeAuditQueryInterface} reads them by
+ * cursor.
+ *
+ * It reads the log table. This package writes only to the outbox and does not copy events from there to the log.
+ */
 interface AuthoritativeAuditAdminQueryInterface
 {
     /**
-     * @throws AuthoritativeAuditStorageException
-     * @throws AuthoritativeAuditAdminQueryExecutionException
-     * @throws AuthoritativeAuditAdminQueryInvalidArgumentException
+     * Returns one page. Without matches it is an empty first page, and a page after the last one returns the first.
+     *
+     * Counts and events are separate reads. Call it inside your own transaction when they must agree.
+     *
+     * @throws AuthoritativeAuditStorageException When the database fails or a stored row is invalid.
+     * @throws AuthoritativeAuditAdminQueryExecutionException When the pagination library rejects the query.
      */
     public function paginate(AuthoritativeAuditAdminQueryRequestDTO $request): AuthoritativeAuditAdminPageResultDTO;
 }

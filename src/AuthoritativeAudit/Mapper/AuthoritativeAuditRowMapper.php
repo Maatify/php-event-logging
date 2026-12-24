@@ -8,7 +8,11 @@ use Maatify\EventLogging\AuthoritativeAudit\DTO\AuthoritativeAuditViewDTO;
 use Maatify\EventLogging\Common\Repository\Mysql\RowReader;
 use Maatify\EventLogging\Exception\RowHydrationException;
 
-/** @internal */
+/**
+ * Turns a stored row into {@see AuthoritativeAuditViewDTO}.
+ *
+ * @internal
+ */
 final class AuthoritativeAuditRowMapper
 {
     /**

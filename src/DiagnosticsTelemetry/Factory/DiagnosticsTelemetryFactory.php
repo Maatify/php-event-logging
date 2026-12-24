@@ -12,8 +12,14 @@ use Maatify\EventLogging\DiagnosticsTelemetry\Service\DiagnosticsTelemetryRecord
 use PDO;
 use Psr\Log\LoggerInterface;
 
+/** Builds the diagnostics telemetry recorder with its MySQL storage. */
 final class DiagnosticsTelemetryFactory
 {
+    /**
+     * @param LoggerInterface|null $psrLogger Receives the problems that the recorder does not throw. Without it they
+     *     are not reported.
+     * @param DiagnosticsTelemetryPolicyInterface|null $policy Null uses the default policy.
+     */
     public static function create(
         PDO $pdo,
         ClockInterface $clock,
@@ -23,6 +29,7 @@ final class DiagnosticsTelemetryFactory
         return new DiagnosticsTelemetryRecorder(self::createLogger($pdo), $clock, $psrLogger, $policy);
     }
 
+    /** Builds only the MySQL storage, for a host that creates the recorder itself. */
     public static function createLogger(PDO $pdo): DiagnosticsTelemetryLoggerInterface
     {
         return new DiagnosticsTelemetryLoggerMysqlRepository($pdo);

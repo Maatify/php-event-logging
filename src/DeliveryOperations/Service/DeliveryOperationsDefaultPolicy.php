@@ -6,6 +6,7 @@ namespace Maatify\EventLogging\DeliveryOperations\Service;
 
 use Maatify\EventLogging\DeliveryOperations\Enum\DeliveryActorTypeInterface;
 
+/** Default rules for delivery operations. */
 class DeliveryOperationsDefaultPolicy implements DeliveryOperationsPolicyInterface
 {
     private const MAX_METADATA_SIZE = 65536; // 64KB
@@ -24,6 +25,7 @@ class DeliveryOperationsDefaultPolicy implements DeliveryOperationsPolicyInterfa
         return strtoupper($value);
     }
 
+    /** Accepts up to 65,536 bytes. */
     public function validateMetadataSize(string $json): bool
     {
         return strlen($json) <= self::MAX_METADATA_SIZE;

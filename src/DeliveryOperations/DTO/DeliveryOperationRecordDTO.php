@@ -7,6 +7,11 @@ namespace Maatify\EventLogging\DeliveryOperations\DTO;
 use DateTimeImmutable;
 use Maatify\EventLogging\Common\DateTimeFormat;
 
+/**
+ * One delivery operation ready to store.
+ *
+ * The recorder normalized the text, limited it to the column sizes, and sanitized the metadata.
+ */
 final readonly class DeliveryOperationRecordDTO implements \JsonSerializable
 {
     /**
@@ -52,6 +57,8 @@ final readonly class DeliveryOperationRecordDTO implements \JsonSerializable
         public DateTimeImmutable $occurredAt,
     ) {}
     /**
+     * Dates use ISO 8601 with microseconds and offset.
+     *
      * @return array<string, mixed>
      */
     public function jsonSerialize(): mixed

@@ -6,16 +6,18 @@ namespace Maatify\EventLogging\AuditTrail\Service;
 
 use Maatify\EventLogging\AuditTrail\Enum\AuditTrailActorTypeEnum;
 
+/** Rules that the recorder applies before it stores an audit trail event. Implement it to replace the defaults. */
 interface AuditTrailPolicyInterface
 {
-    /**
-     * Normalize the actor type to a valid string value.
-     * Defaults to ANONYMOUS if invalid.
-     */
+    /** Returns the actor type to record. The recorder cuts it to 32 characters. */
     public function normalizeActorType(string|AuditTrailActorTypeEnum $actorType): string;
 
     /**
-     * Check if metadata JSON size is within limits (e.g. 64KB).
+     * Tells whether the encoded metadata may be stored.
+     *
+     * The recorder replaces rejected metadata with an error marker and still records the event.
+     *
+     * @param string $json Sanitized metadata as JSON.
      */
     public function validateMetadataSize(string $json): bool;
 }

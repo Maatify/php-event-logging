@@ -8,10 +8,20 @@ use Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorType
 use Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface;
 use Maatify\EventLogging\DiagnosticsTelemetry\Exception\DiagnosticsTelemetryInvalidArgumentException;
 
+/**
+ * One diagnostics telemetry event to record, as the host supplies it.
+ *
+ * Diagnostics telemetry events describe technical conditions, such as errors and slow operations. The recorder
+ * shortens long text, redacts sensitive metadata keys, and adds the event ID and time.
+ */
 final readonly class RecordDiagnosticsTelemetryCommand
 {
     /**
-     * @param array<mixed>|null $metadata
+     * @param string $eventKey What happened, such as `query.slow`.
+     * @param int|null $durationMs Duration in milliseconds. A negative value is recorded as unknown.
+     * @param array<mixed>|null $metadata Extra details. Must not contain secrets; only values under keys that look
+     *     sensitive are redacted.
+     * @throws DiagnosticsTelemetryInvalidArgumentException When the event key is blank, or the actor ID is below 1.
      */
     public function __construct(
         public string $eventKey,

@@ -26,6 +26,7 @@ use Maatify\PhpPersistence\Pagination\ValueObject\SortWhitelist;
 use PDO;
 use PDOException;
 
+/** Reads admin pages from the MySQL table `maa_event_logging_behavior_trace`. */
 final class BehaviorTraceAdminQueryMysqlRepository implements BehaviorTraceAdminQueryInterface
 {
     private BehaviorTraceRowMapper $mapper;
@@ -34,6 +35,7 @@ final class BehaviorTraceAdminQueryMysqlRepository implements BehaviorTraceAdmin
 
     private PdoPaginator $paginator;
 
+    /** @param BehaviorTracePolicyInterface|null $policy Converts the stored actor type. Null uses the default policy. */
     public function __construct(
         private PDO $pdo,
         ?BehaviorTracePolicyInterface $policy = null,
@@ -45,6 +47,12 @@ final class BehaviorTraceAdminQueryMysqlRepository implements BehaviorTraceAdmin
         $this->paginator = new PdoPaginator();
     }
 
+    /**
+     * Uses 20 events per page by default and allows 1 to 200. It never starts or ends a transaction.
+     *
+     * @throws BehaviorTraceStorageException When the database fails or a stored row is invalid.
+     * @throws BehaviorTraceAdminQueryExecutionException When the pagination library rejects the query.
+     */
     public function paginate(
         BehaviorTraceAdminQueryRequestDTO $request,
     ): BehaviorTraceAdminPageResultDTO {
@@ -98,6 +106,7 @@ final class BehaviorTraceAdminQueryMysqlRepository implements BehaviorTraceAdmin
 
     /**
      * @param array<string, mixed> $row
+     * @throws BehaviorTraceStorageException When the stored row is invalid.
      */
     private function mapRow(array $row): BehaviorTraceEventDTO
     {

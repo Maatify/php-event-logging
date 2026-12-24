@@ -27,6 +27,7 @@ final readonly class RowReader
         return $this->nullableString($column) ?? throw RowHydrationException::invalidColumn($column);
     }
 
+    /** Returns null when the column is absent, null or not a string. */
     public function nullableString(string $column): ?string
     {
         $value = $this->row[$column] ?? null;

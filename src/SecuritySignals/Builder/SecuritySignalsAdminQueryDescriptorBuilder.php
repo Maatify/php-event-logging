@@ -8,9 +8,16 @@ use DateTimeZone;
 use Maatify\EventLogging\SecuritySignals\Criteria\SecuritySignalsAdminQueryRequestDTO;
 use Maatify\PhpPersistence\Pagination\Criteria\PdoPaginationQueryDescriptor;
 
-/** @internal */
+/**
+ * Builds the trusted SQL of an admin page: the total count, the filtered count and the rows.
+ *
+ * The filtered count and the rows share the same conditions and parameters. The paginator adds sorting and limits.
+ *
+ * @internal
+ */
 final class SecuritySignalsAdminQueryDescriptorBuilder
 {
+    /** Combines the given filters with AND. An omitted filter adds no condition. */
     public function build(SecuritySignalsAdminQueryRequestDTO $request): PdoPaginationQueryDescriptor
     {
         $filter = $this->buildFilteredWhereAndParams($request);
@@ -34,6 +41,8 @@ final class SecuritySignalsAdminQueryDescriptorBuilder
     }
 
     /**
+     * `whereSql` is empty without filters; otherwise it starts with ` WHERE `.
+     *
      * @return array{
      *     whereSql: string,
      *     params: array<string, string|int|bool|null>

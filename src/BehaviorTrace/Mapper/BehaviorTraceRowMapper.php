@@ -10,7 +10,11 @@ use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceEventDTO;
 use Maatify\EventLogging\Common\Repository\Mysql\RowReader;
 use Maatify\EventLogging\Exception\RowHydrationException;
 
-/** @internal */
+/**
+ * Turns a stored row into {@see BehaviorTraceEventDTO}. The policy converts the stored actor type to an object.
+ *
+ * @internal
+ */
 final class BehaviorTraceRowMapper
 {
     public function __construct(

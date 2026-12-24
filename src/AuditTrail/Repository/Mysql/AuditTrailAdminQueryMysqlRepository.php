@@ -24,6 +24,7 @@ use Maatify\PhpPersistence\Pagination\ValueObject\SortWhitelist;
 use PDO;
 use PDOException;
 
+/** Reads admin pages from the MySQL table `maa_event_logging_audit_trail`. */
 final class AuditTrailAdminQueryMysqlRepository implements AuditTrailAdminQueryInterface
 {
     private AuditTrailRowMapper $mapper;
@@ -37,6 +38,12 @@ final class AuditTrailAdminQueryMysqlRepository implements AuditTrailAdminQueryI
         $this->paginator = new PdoPaginator();
     }
 
+    /**
+     * Uses 20 events per page by default and allows 1 to 200. It never starts or ends a transaction.
+     *
+     * @throws AuditTrailStorageException When the database fails or a stored row is invalid.
+     * @throws AuditTrailAdminQueryExecutionException When the pagination library rejects the query.
+     */
     public function paginate(AuditTrailAdminQueryRequestDTO $request): AuditTrailAdminPageResultDTO
     {
         $pageRequest = new PageRequest(
@@ -82,7 +89,6 @@ final class AuditTrailAdminQueryMysqlRepository implements AuditTrailAdminQueryI
 
     /**
      * @param array<string, mixed> $row
-     *
      * @throws AuditTrailStorageException When the stored row is invalid.
      */
     private function mapRow(array $row): AuditTrailViewDTO

@@ -9,6 +9,12 @@ use Maatify\EventLogging\Common\DateTimeFormat;
 use JsonSerializable;
 use Maatify\EventLogging\SecuritySignals\Exception\SecuritySignalsAdminQueryInvalidArgumentException;
 
+/**
+ * Filters, page and sort order of one admin page of security signals.
+ *
+ * Text is trimmed, and blank text means no filter. An unsupported sort key or direction is ignored, so the default
+ * order, newest first, applies.
+ */
 final readonly class SecuritySignalsAdminQueryRequestDTO implements JsonSerializable
 {
     public ?string $actorType;
@@ -24,6 +30,16 @@ final readonly class SecuritySignalsAdminQueryRequestDTO implements JsonSerializ
     public ?string $sortBy;
     public ?string $sortDirection;
 
+    /**
+     * @param DateTimeImmutable|null $after Earliest event time, inclusive.
+     * @param DateTimeImmutable|null $before Latest event time, inclusive.
+     * @param int|string|null $page Page number, starting at 1. The repository normalizes it.
+     * @param int|string|null $perPage Events per page. The repository normalizes it.
+     * @param string|null $sortBy Only `occurred_at` is supported.
+     * @param string|null $sortDirection `ASC` or `DESC`, in any letter case.
+     * @throws SecuritySignalsAdminQueryInvalidArgumentException When text is too long or not valid UTF-8, an ID is
+     *     below 1, or `$after` is later than `$before`.
+     */
     public function __construct(
         ?string $actorType = null,
         ?int $actorId = null,
@@ -64,6 +80,11 @@ final readonly class SecuritySignalsAdminQueryRequestDTO implements JsonSerializ
                 : null;
     }
 
+    /**
+     * Counts characters, not bytes.
+     *
+     * @throws SecuritySignalsAdminQueryInvalidArgumentException When the text is not valid UTF-8.
+     */
     private static function utf8Length(string $value, string $field): int
     {
         $length = preg_match_all('/./us', $value);
@@ -75,6 +96,12 @@ final readonly class SecuritySignalsAdminQueryRequestDTO implements JsonSerializ
         return $length;
     }
 
+    /**
+     * Trims the value and returns null when nothing is left.
+     *
+     * @param int $maxLength Longest accepted text, in characters.
+     * @throws SecuritySignalsAdminQueryInvalidArgumentException When the text is too long or not valid UTF-8.
+     */
     private static function normalizeNullableString(
         ?string $value,
         string $field,
@@ -97,6 +124,7 @@ final readonly class SecuritySignalsAdminQueryRequestDTO implements JsonSerializ
         return $trimmed;
     }
 
+    /** @throws SecuritySignalsAdminQueryInvalidArgumentException When the ID is below 1. */
     private static function validatePositiveNullableId(?int $value, string $field): ?int
     {
         if ($value === null) {
@@ -110,7 +138,11 @@ final readonly class SecuritySignalsAdminQueryRequestDTO implements JsonSerializ
         return $value;
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * Dates use ISO 8601 with microseconds and offset.
+     *
+     * @return array<string, mixed>
+     */
     public function jsonSerialize(): array
     {
         return [

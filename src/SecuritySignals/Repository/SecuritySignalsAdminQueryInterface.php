@@ -10,12 +10,16 @@ use Maatify\EventLogging\SecuritySignals\Exception\SecuritySignalsAdminQueryExec
 use Maatify\EventLogging\SecuritySignals\Exception\SecuritySignalsAdminQueryInvalidArgumentException;
 use Maatify\EventLogging\SecuritySignals\Exception\SecuritySignalsStorageException;
 
+/** Reads security signals by page number, with totals. {@see SecuritySignalsQueryInterface} reads them by cursor. */
 interface SecuritySignalsAdminQueryInterface
 {
     /**
-     * @throws SecuritySignalsAdminQueryInvalidArgumentException
-     * @throws SecuritySignalsAdminQueryExecutionException
-     * @throws SecuritySignalsStorageException
+     * Returns one page. Without matches it is an empty first page, and a page after the last one returns the first.
+     *
+     * Counts and events are separate reads. Call it inside your own transaction when they must agree.
+     *
+     * @throws SecuritySignalsStorageException When the database fails or a stored row is invalid.
+     * @throws SecuritySignalsAdminQueryExecutionException When the pagination library rejects the query.
      */
     public function paginate(
         SecuritySignalsAdminQueryRequestDTO $request,

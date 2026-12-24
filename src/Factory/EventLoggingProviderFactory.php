@@ -15,8 +15,16 @@ use Maatify\SharedCommon\Contracts\ClockInterface;
 use PDO;
 use Psr\Log\LoggerInterface;
 
+/** Builds the provider with MySQL storage and the default policies. */
 final class EventLoggingProviderFactory
 {
+    /**
+     * Shares one connection and one clock between all domains. Use a domain factory to set a custom policy.
+     *
+     * @param PDO $pdo Authoritative audit events join the transaction that is open on this connection.
+     * @param LoggerInterface|null $psrLogger Receives the problems of the five fail-open domains. Without it they are
+     *     not reported.
+     */
     public static function createDefault(
         PDO $pdo,
         ClockInterface $clock,

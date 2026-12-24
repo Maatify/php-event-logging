@@ -22,6 +22,7 @@ use Maatify\PhpPersistence\Pagination\Exception\PaginationExecutionException;
 use Maatify\PhpPersistence\Pagination\Repository\PdoPaginator;
 use Maatify\PhpPersistence\Pagination\ValueObject\SortWhitelist;
 
+/** Reads admin pages from the MySQL table `maa_event_logging_delivery_operations`. */
 final class DeliveryOperationsAdminQueryMysqlRepository implements DeliveryOperationsAdminQueryInterface
 {
     private PdoPaginator $paginator;
@@ -35,6 +36,12 @@ final class DeliveryOperationsAdminQueryMysqlRepository implements DeliveryOpera
         $this->descriptorBuilder = new DeliveryOperationsAdminQueryDescriptorBuilder();
     }
 
+    /**
+     * Uses 20 events per page by default and allows 1 to 200. It never starts or ends a transaction.
+     *
+     * @throws DeliveryOperationsStorageException When the database fails or a stored row is invalid.
+     * @throws DeliveryOperationsAdminQueryExecutionException When the pagination library rejects the query.
+     */
     public function paginate(DeliveryOperationsAdminQueryRequestDTO $request): DeliveryOperationsAdminPageResultDTO
     {
         try {
@@ -91,7 +98,7 @@ final class DeliveryOperationsAdminQueryMysqlRepository implements DeliveryOpera
     /**
      * @param array<string, mixed> $row
      * @return DeliveryOperationsViewDTO
-     * @throws DeliveryOperationsStorageException
+     * @throws DeliveryOperationsStorageException When the stored row is invalid.
      */
     private function mapRow(array $row): DeliveryOperationsViewDTO
     {

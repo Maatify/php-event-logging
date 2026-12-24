@@ -10,11 +10,18 @@ use Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorType
 use Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityEnum;
 use Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface;
 
+/** Default rules for diagnostics telemetry events. */
 class DiagnosticsTelemetryDefaultPolicy implements DiagnosticsTelemetryPolicyInterface
 {
     private const MAX_ACTOR_TYPE_LENGTH = 32;
     private const MAX_SEVERITY_LENGTH = 16;
 
+    /**
+     * Uppercases the value, replaces characters other than `A-Z`, `0-9`, `_`, `.`, `:` and `-` with `_`, and cuts it
+     * to 32.
+     *
+     * An empty value becomes `ANONYMOUS`. Any other value is kept, even when the package enum does not list it.
+     */
     public function normalizeActorType(string|DiagnosticsTelemetryActorTypeInterface $actorType): DiagnosticsTelemetryActorTypeInterface
     {
         if ($actorType instanceof DiagnosticsTelemetryActorTypeInterface) {
@@ -55,6 +62,11 @@ class DiagnosticsTelemetryDefaultPolicy implements DiagnosticsTelemetryPolicyInt
         };
     }
 
+    /**
+     * Uppercases text and cuts it to 16 characters. An unlisted severity is kept.
+     *
+     * The value of a severity object is only cut, not uppercased.
+     */
     public function normalizeSeverity(string|DiagnosticsTelemetrySeverityInterface $severity): DiagnosticsTelemetrySeverityInterface
     {
         if ($severity instanceof DiagnosticsTelemetrySeverityInterface) {
@@ -81,6 +93,7 @@ class DiagnosticsTelemetryDefaultPolicy implements DiagnosticsTelemetryPolicyInt
         };
     }
 
+    /** Accepts up to 65,536 bytes. */
     public function validateMetadataSize(string $json): bool
     {
         return strlen($json) <= 65536;

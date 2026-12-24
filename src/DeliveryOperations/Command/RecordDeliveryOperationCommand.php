@@ -11,10 +11,23 @@ use Maatify\EventLogging\DeliveryOperations\Enum\DeliveryOperationTypeEnum;
 use Maatify\EventLogging\DeliveryOperations\Enum\DeliveryStatusEnum;
 use Maatify\EventLogging\DeliveryOperations\Exception\DeliveryOperationsInvalidArgumentException;
 
+/**
+ * One delivery operation to record, as the host supplies it.
+ *
+ * Delivery operations follow asynchronous work, such as notifications, jobs and webhooks, through its states. The
+ * recorder shortens long text, redacts sensitive metadata keys, and adds the event ID and time.
+ */
 final readonly class RecordDeliveryOperationCommand
 {
     /**
-     * @param array<mixed>|null $metadata
+     * @param int $attemptNo Number of this attempt; 0 when nothing was attempted yet.
+     * @param DateTimeImmutable|null $scheduledAt When the work is due.
+     * @param DateTimeImmutable|null $completedAt When the work ended.
+     * @param string|null $provider External service that delivers, and its own identifier in `$providerMessageId`.
+     * @param array<mixed>|null $metadata Extra details. Must not contain secrets; only values under keys that look
+     *     sensitive are redacted.
+     * @throws DeliveryOperationsInvalidArgumentException When the channel, operation type or status is blank, an ID
+     *     is below 1, or the attempt number is negative.
      */
     public function __construct(
         public DeliveryChannelEnum|string $channel,

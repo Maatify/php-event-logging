@@ -8,10 +8,19 @@ use Maatify\EventLogging\SecuritySignals\Enum\SecuritySignalActorTypeEnum;
 use Maatify\EventLogging\SecuritySignals\Enum\SecuritySignalSeverityEnum;
 use Maatify\EventLogging\SecuritySignals\Exception\SecuritySignalsInvalidArgumentException;
 
+/**
+ * One security signal to record, as the host supplies it.
+ *
+ * Security signals describe suspicious or denied activity, such as failed logins. The recorder shortens long text,
+ * redacts sensitive metadata keys, and adds the event ID and time.
+ */
 final readonly class RecordSecuritySignalCommand
 {
     /**
-     * @param array<string, mixed>|null $metadata
+     * @param string $signalType What was noticed, such as `failed_login`.
+     * @param array<string, mixed>|null $metadata Extra details. Must not contain secrets; only values under keys that
+     *     look sensitive are redacted.
+     * @throws SecuritySignalsInvalidArgumentException When the signal type is blank, or the actor ID is below 1.
      */
     public function __construct(
         public string $signalType,

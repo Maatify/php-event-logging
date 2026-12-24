@@ -13,12 +13,18 @@ use PDO;
 use PDOException;
 use JsonException;
 
+/** Writes security signals to the MySQL table `maa_event_logging_security_signals`. */
 class SecuritySignalsLoggerMysqlRepository implements SecuritySignalsLoggerInterface
 {
     public function __construct(
         private readonly PDO $pdo,
     ) {}
 
+    /**
+     * Inserts one row on the given connection. It never starts, commits or rolls back a transaction.
+     *
+     * @throws SecuritySignalsStorageException When the row cannot be inserted or its JSON cannot be encoded.
+     */
     public function write(SecuritySignalRecordDTO $record): void
     {
         $sql = <<<SQL

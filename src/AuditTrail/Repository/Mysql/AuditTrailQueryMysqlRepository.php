@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\AuditTrail\Repository\Mysql;
 
 use Maatify\EventLogging\AuditTrail\Criteria\AuditTrailQueryDTO;
+use Maatify\EventLogging\AuditTrail\DTO\AuditTrailViewDTO;
 use Maatify\EventLogging\AuditTrail\Exception\AuditTrailStorageException;
 use Maatify\EventLogging\AuditTrail\Mapper\AuditTrailRowMapper;
 use Maatify\EventLogging\AuditTrail\Repository\AuditTrailQueryInterface;
@@ -14,6 +15,7 @@ use Maatify\EventLogging\Exception\RowHydrationException;
 use PDO;
 use PDOException;
 
+/** Reads audit trail events from the MySQL table `maa_event_logging_audit_trail`. */
 class AuditTrailQueryMysqlRepository implements AuditTrailQueryInterface
 {
     private AuditTrailRowMapper $mapper;
@@ -24,6 +26,12 @@ class AuditTrailQueryMysqlRepository implements AuditTrailQueryInterface
         $this->mapper = new AuditTrailRowMapper();
     }
 
+    /**
+     * Sorts by time and then ID, newest first. A limit below 1 is raised to 1.
+     *
+     * @return array<AuditTrailViewDTO>
+     * @throws AuditTrailStorageException When the database fails or a stored row is invalid.
+     */
     public function find(AuditTrailQueryDTO $query): array
     {
         $conditions = [];

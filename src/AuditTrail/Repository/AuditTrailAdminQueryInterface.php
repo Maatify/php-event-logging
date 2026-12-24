@@ -10,12 +10,16 @@ use Maatify\EventLogging\AuditTrail\Exception\AuditTrailAdminQueryExecutionExcep
 use Maatify\EventLogging\AuditTrail\Exception\AuditTrailAdminQueryInvalidArgumentException;
 use Maatify\EventLogging\AuditTrail\Exception\AuditTrailStorageException;
 
+/** Reads audit trail events by page number, with totals. {@see AuditTrailQueryInterface} reads them by cursor. */
 interface AuditTrailAdminQueryInterface
 {
     /**
-     * @throws AuditTrailAdminQueryInvalidArgumentException
-     * @throws AuditTrailAdminQueryExecutionException
-     * @throws AuditTrailStorageException
+     * Returns one page. Without matches it is an empty first page, and a page after the last one returns the first.
+     *
+     * Counts and events are separate reads. Call it inside your own transaction when they must agree.
+     *
+     * @throws AuditTrailStorageException When the database fails or a stored row is invalid.
+     * @throws AuditTrailAdminQueryExecutionException When the pagination library rejects the query.
      */
     public function paginate(AuditTrailAdminQueryRequestDTO $request): AuditTrailAdminPageResultDTO;
 }

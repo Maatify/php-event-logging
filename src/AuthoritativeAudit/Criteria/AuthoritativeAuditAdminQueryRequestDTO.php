@@ -9,6 +9,12 @@ use Maatify\EventLogging\Common\DateTimeFormat;
 use JsonSerializable;
 use Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditAdminQueryInvalidArgumentException;
 
+/**
+ * Filters, page and sort order of one admin page of authoritative audit events.
+ *
+ * Text is trimmed, and blank text means no filter. An unsupported sort key or direction is ignored, so the default
+ * order, newest first, applies.
+ */
 final readonly class AuthoritativeAuditAdminQueryRequestDTO implements JsonSerializable
 {
     public ?string $eventId;
@@ -25,6 +31,16 @@ final readonly class AuthoritativeAuditAdminQueryRequestDTO implements JsonSeria
     public ?string $sortBy;
     public ?string $sortDirection;
 
+    /**
+     * @param DateTimeImmutable|null $after Earliest event time, inclusive.
+     * @param DateTimeImmutable|null $before Latest event time, inclusive.
+     * @param int|string|null $page Page number, starting at 1. The repository normalizes it.
+     * @param int|string|null $perPage Events per page. The repository normalizes it.
+     * @param string|null $sortBy Only `occurred_at` is supported.
+     * @param string|null $sortDirection `ASC` or `DESC`, in any letter case.
+     * @throws AuthoritativeAuditAdminQueryInvalidArgumentException When text is too long or not valid UTF-8, an ID is
+     *     below 1, or `$after` is later than `$before`.
+     */
     public function __construct(
         ?string $eventId = null,
         ?string $actorType = null,
@@ -69,6 +85,12 @@ final readonly class AuthoritativeAuditAdminQueryRequestDTO implements JsonSeria
         $this->perPage = $perPage;
     }
 
+    /**
+     * Trims the value and returns null when nothing is left.
+     *
+     * @param int $maxLength Longest accepted text, in characters.
+     * @throws AuthoritativeAuditAdminQueryInvalidArgumentException When the text is too long or not valid UTF-8.
+     */
     private static function normalizeString(?string $value, int $maxLength, string $field): ?string
     {
         if ($value === null) {
@@ -92,6 +114,11 @@ final readonly class AuthoritativeAuditAdminQueryRequestDTO implements JsonSeria
         return $trimmed;
     }
 
+    /**
+     * Returns null for an unsupported key, so the default order applies.
+     *
+     * @throws AuthoritativeAuditAdminQueryInvalidArgumentException When the text is too long or not valid UTF-8.
+     */
     private static function normalizeSortBy(?string $value): ?string
     {
         if ($value === null) {
@@ -119,6 +146,11 @@ final readonly class AuthoritativeAuditAdminQueryRequestDTO implements JsonSeria
         return null;
     }
 
+    /**
+     * Returns null for an unsupported direction, so the default order applies.
+     *
+     * @throws AuthoritativeAuditAdminQueryInvalidArgumentException When the text is too long or not valid UTF-8.
+     */
     private static function normalizeSortDirection(?string $value): ?string
     {
         if ($value === null) {
@@ -146,7 +178,11 @@ final readonly class AuthoritativeAuditAdminQueryRequestDTO implements JsonSeria
         return null;
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * Dates use ISO 8601 with microseconds and offset.
+     *
+     * @return array<string, mixed>
+     */
     public function jsonSerialize(): array
     {
         return [

@@ -18,11 +18,20 @@ use Psr\Log\LoggerInterface;
 use Ramsey\Uuid\Uuid;
 use Throwable;
 
+/**
+ * Records behavior trace events and fails open.
+ *
+ * When an event cannot be stored, the call still returns normally. The reason goes only to the fallback logger.
+ */
 class BehaviorTraceRecorder
 {
     private readonly BehaviorTracePolicyInterface $policy;
     private readonly FailOpenReporter $reporter;
 
+    /**
+     * @param LoggerInterface|null $fallbackLogger Receives failures and dropped data. Its own failures are ignored.
+     * @param BehaviorTracePolicyInterface|null $policy Null uses the default policy.
+     */
     public function __construct(
         private readonly BehaviorTraceWriterInterface $writer,
         private readonly ClockInterface $clock,
@@ -34,6 +43,10 @@ class BehaviorTraceRecorder
     }
 
     /**
+     * Records one event from separate arguments. {@see RecordBehaviorTraceCommand} describes them.
+     *
+     * Never throws. An invalid value is reported and the event is not stored.
+     *
      * @param array<mixed>|null $metadata
      */
     public function record(
@@ -70,6 +83,12 @@ class BehaviorTraceRecorder
         }
     }
 
+    /**
+     * Assigns the event ID and time, applies the policy, and stores the event. Never throws.
+     *
+     * Long text is cut to its column size, and values under sensitive metadata keys are redacted. Metadata that is
+     * too large or cannot be encoded is replaced with an error marker.
+     */
     public function recordCommand(RecordBehaviorTraceCommand $command): void
     {
         try {

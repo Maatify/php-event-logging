@@ -6,6 +6,7 @@ namespace Maatify\EventLogging\AuthoritativeAudit\Service;
 
 use Maatify\EventLogging\AuthoritativeAudit\Enum\AuthoritativeAuditActorTypeInterface;
 
+/** Default rules for authoritative audit events. */
 class AuthoritativeAuditDefaultPolicy implements AuthoritativeAuditPolicyInterface
 {
     /**
@@ -23,6 +24,8 @@ class AuthoritativeAuditDefaultPolicy implements AuthoritativeAuditPolicyInterfa
     }
 
     /**
+     * Rejects a payload with `password`, `secret` or `token` in any key, at any depth. It does not inspect values.
+     *
      * @param array<mixed> $payload
      */
     public function validatePayload(array $payload): bool
@@ -31,6 +34,8 @@ class AuthoritativeAuditDefaultPolicy implements AuthoritativeAuditPolicyInterfa
     }
 
     /**
+     * Returns false as soon as a key looks like a secret.
+     *
      * @param array<mixed> $data
      */
     private function scanForSecrets(array $data): bool

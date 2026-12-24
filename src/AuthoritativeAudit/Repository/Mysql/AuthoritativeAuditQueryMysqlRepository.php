@@ -15,6 +15,7 @@ use Maatify\EventLogging\Exception\RowHydrationException;
 use PDO;
 use PDOException;
 
+/** Reads authoritative audit events from the MySQL table `maa_event_logging_authoritative_audit_log`. */
 final class AuthoritativeAuditQueryMysqlRepository implements AuthoritativeAuditQueryInterface
 {
     private const TABLE_NAME = 'maa_event_logging_authoritative_audit_log';
@@ -26,7 +27,12 @@ final class AuthoritativeAuditQueryMysqlRepository implements AuthoritativeAudit
         $this->mapper = new AuthoritativeAuditRowMapper();
     }
 
-    /** @return array<AuthoritativeAuditViewDTO> */
+    /**
+     * Sorts by time and then ID, newest first. A limit below 1 is raised to 1.
+     *
+     * @return array<AuthoritativeAuditViewDTO>
+     * @throws AuthoritativeAuditStorageException When the database fails or a stored row is invalid.
+     */
     public function find(AuthoritativeAuditQueryDTO $query): array
     {
         $conditions = [];

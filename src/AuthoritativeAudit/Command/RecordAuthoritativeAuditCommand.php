@@ -8,10 +8,22 @@ use Maatify\EventLogging\AuthoritativeAudit\Enum\AuthoritativeAuditActorTypeInte
 use Maatify\EventLogging\AuthoritativeAudit\Enum\AuthoritativeAuditRiskLevelEnum;
 use Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditInvalidArgumentException;
 
+/**
+ * One authoritative audit event to record, as the host supplies it.
+ *
+ * Authoritative audit events are the record of security and governance changes, such as role assignments. The
+ * recorder adds the event ID and time.
+ */
 final readonly class RecordAuthoritativeAuditCommand
 {
     /**
-     * @param array<mixed> $payload
+     * @param int|null $targetId Affected resource; null when the target has no numeric ID.
+     * @param AuthoritativeAuditRiskLevelEnum|string $riskLevel Checked by the recorder, not here.
+     * @param array<mixed> $payload Minimal details of the change. Must not contain secrets; the default policy
+     *     rejects keys that look like one.
+     * @param string $correlationId Connects the event with related logs.
+     * @throws AuthoritativeAuditInvalidArgumentException When the action, target type or correlation ID is blank, or
+     *     an ID is below 1.
      */
     public function __construct(
         public string $action,

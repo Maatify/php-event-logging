@@ -23,6 +23,11 @@ use Ramsey\Uuid\Uuid;
 use Throwable;
 use UnitEnum;
 
+/**
+ * Records delivery operations and fails open.
+ *
+ * When an event cannot be stored, the call still returns normally. The reason goes only to the fallback logger.
+ */
 class DeliveryOperationsRecorder
 {
     /** Characters that always fit the 65,535-byte `TEXT` column, at four bytes per character. */
@@ -31,6 +36,10 @@ class DeliveryOperationsRecorder
     private readonly DeliveryOperationsPolicyInterface $policy;
     private readonly FailOpenReporter $reporter;
 
+    /**
+     * @param LoggerInterface|null $fallbackLogger Receives failures and dropped data. Its own failures are ignored.
+     * @param DeliveryOperationsPolicyInterface|null $policy Null uses the default policy.
+     */
     public function __construct(
         private readonly DeliveryOperationsLoggerInterface $writer,
         private readonly ClockInterface $clock,
@@ -42,6 +51,10 @@ class DeliveryOperationsRecorder
     }
 
     /**
+     * Records one event from separate arguments. {@see RecordDeliveryOperationCommand} describes them.
+     *
+     * Never throws. An invalid value is reported and the event is not stored.
+     *
      * @param array<mixed>|null $metadata
      */
     public function record(
@@ -90,6 +103,13 @@ class DeliveryOperationsRecorder
         }
     }
 
+    /**
+     * Assigns the event ID and time, applies the policy, and stores the event. Never throws.
+     *
+     * Long text is cut to its column size, and values under sensitive metadata keys are redacted. Metadata that is
+     * too large or cannot be encoded is replaced with an error marker. A blank actor type is recorded as no actor
+     * type.
+     */
     public function recordCommand(RecordDeliveryOperationCommand $command): void
     {
         try {
@@ -162,6 +182,7 @@ class DeliveryOperationsRecorder
         }
     }
 
+    /** Returns the backing value of an enum, or the text itself. */
     private function enumToString(mixed $value): string
     {
         if ($value instanceof BackedEnum) {

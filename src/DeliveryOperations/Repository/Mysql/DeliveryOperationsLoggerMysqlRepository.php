@@ -14,10 +14,16 @@ use PDOException;
 use JsonException;
 use DateTimeImmutable;
 
+/** Writes delivery operations to the MySQL table `maa_event_logging_delivery_operations`. */
 class DeliveryOperationsLoggerMysqlRepository implements DeliveryOperationsLoggerInterface
 {
     public function __construct(private readonly PDO $pdo) {}
 
+    /**
+     * Inserts one row on the given connection. It never starts, commits or rolls back a transaction.
+     *
+     * @throws DeliveryOperationsStorageException When the row cannot be inserted or its JSON cannot be encoded.
+     */
     public function log(DeliveryOperationRecordDTO $dto): void
     {
         $sql = <<<SQL

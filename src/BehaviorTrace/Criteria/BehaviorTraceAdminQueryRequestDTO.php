@@ -9,6 +9,12 @@ use Maatify\EventLogging\Common\DateTimeFormat;
 use JsonSerializable;
 use Maatify\EventLogging\BehaviorTrace\Exception\BehaviorTraceAdminQueryInvalidArgumentException;
 
+/**
+ * Filters, page and sort order of one admin page of behavior trace events.
+ *
+ * Text is trimmed, and blank text means no filter. An unsupported sort key or direction is ignored, so the default
+ * order, newest first, applies.
+ */
 final readonly class BehaviorTraceAdminQueryRequestDTO implements JsonSerializable
 {
     public ?string $actorType;
@@ -25,6 +31,16 @@ final readonly class BehaviorTraceAdminQueryRequestDTO implements JsonSerializab
     public ?string $sortBy;
     public ?string $sortDirection;
 
+    /**
+     * @param DateTimeImmutable|null $after Earliest event time, inclusive.
+     * @param DateTimeImmutable|null $before Latest event time, inclusive.
+     * @param int|string|null $page Page number, starting at 1. The repository normalizes it.
+     * @param int|string|null $perPage Events per page. The repository normalizes it.
+     * @param string|null $sortBy Only `occurred_at` is supported.
+     * @param string|null $sortDirection `ASC` or `DESC`, in any letter case.
+     * @throws BehaviorTraceAdminQueryInvalidArgumentException When text is too long or not valid UTF-8, an ID is
+     *     below 1, an ID is given without its type, or `$after` is later than `$before`.
+     */
     public function __construct(
         ?string $actorType = null,
         ?int $actorId = null,
@@ -85,6 +101,11 @@ final readonly class BehaviorTraceAdminQueryRequestDTO implements JsonSerializab
         }
     }
 
+    /**
+     * Counts characters, not bytes.
+     *
+     * @throws BehaviorTraceAdminQueryInvalidArgumentException When the text is not valid UTF-8.
+     */
     private static function utf8Length(string $value, string $field): int
     {
         $length = preg_match_all('/./us', $value);
@@ -96,6 +117,12 @@ final readonly class BehaviorTraceAdminQueryRequestDTO implements JsonSerializab
         return $length;
     }
 
+    /**
+     * Trims the value and returns null when nothing is left.
+     *
+     * @param int $maxLength Longest accepted text, in characters.
+     * @throws BehaviorTraceAdminQueryInvalidArgumentException When the text is too long or not valid UTF-8.
+     */
     private static function normalizeNullableString(
         ?string $value,
         string $field,
@@ -118,6 +145,7 @@ final readonly class BehaviorTraceAdminQueryRequestDTO implements JsonSerializab
         return $trimmed;
     }
 
+    /** @throws BehaviorTraceAdminQueryInvalidArgumentException When the ID is below 1. */
     private static function validatePositiveNullableId(
         ?int $value,
         string $field,
@@ -134,6 +162,8 @@ final readonly class BehaviorTraceAdminQueryRequestDTO implements JsonSerializab
     }
 
     /**
+     * Dates use ISO 8601 with microseconds and offset.
+     *
      * @return array<string, mixed>
      */
     public function jsonSerialize(): array

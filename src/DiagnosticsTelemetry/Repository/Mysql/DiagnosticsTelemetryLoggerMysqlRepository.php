@@ -13,6 +13,7 @@ use PDO;
 use PDOException;
 use JsonException;
 
+/** Writes diagnostics telemetry events to the MySQL table `maa_event_logging_diagnostics_telemetry`. */
 class DiagnosticsTelemetryLoggerMysqlRepository implements DiagnosticsTelemetryLoggerInterface
 {
     private const TABLE_NAME = 'maa_event_logging_diagnostics_telemetry';
@@ -21,6 +22,11 @@ class DiagnosticsTelemetryLoggerMysqlRepository implements DiagnosticsTelemetryL
         private readonly PDO $pdo,
     ) {}
 
+    /**
+     * Inserts one row on the given connection. It never starts, commits or rolls back a transaction.
+     *
+     * @throws DiagnosticsTelemetryStorageException When the row cannot be inserted or its JSON cannot be encoded.
+     */
     public function write(DiagnosticsTelemetryEventDTO $dto): void
     {
         $sql = sprintf(
