@@ -155,7 +155,7 @@ The other 21 have no such reason, and similar classes are already `final`:
 | `EventLoggingProviderFactory::createDefault()` | Legacy | All recorders with default policies | `DomainFactoryTest`, Consumer Verification Harness | KEEP |
 | `EventLoggingProvider` | Legacy | Typed access to the recorders, without routing | Same | KEEP |
 | `EventLoggingBindings` | Legacy | Optional container definitions. They do not cover Admin Query, and adding it later is compatible | `EventLoggingBindingsTest` | KEEP |
-| `MetadataSanitizer`, `UrlSanitizer` | Legacy | Redaction that a host can also call. The open requirement about one-time codes in the [testing strategy](../testing/TESTING_STRATEGY.md) may change the first one | Unit | KEEP |
+| `MetadataSanitizer`, `UrlSanitizer` | Legacy | Redaction that a host can also call. The open requirement about one-time codes in the [testing strategy](../../TESTING_STRATEGY.md) may change the first one | Unit | KEEP |
 
 Types marked `@internal` are not public API and need no classification. C1 changes the two row mappers that take a policy.
 
