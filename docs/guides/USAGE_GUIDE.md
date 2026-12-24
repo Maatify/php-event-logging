@@ -71,7 +71,7 @@ If you need only one domain, or your own policy, use that domain's factory, such
 
 ### Use a container
 
-`EventLoggingBindings::definitions()` returns one plain closure per service. Each closure receives the container and asks it for the connection, the clock and the logger. This example uses PHP-DI:
+`EventLoggingBindings::definitions()` returns one plain closure per service. Each closure receives the container and asks it for what that service needs. This example uses PHP-DI:
 
 ```php
 use DI\ContainerBuilder;
