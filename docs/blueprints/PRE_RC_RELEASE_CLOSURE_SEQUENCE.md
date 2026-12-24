@@ -65,56 +65,9 @@ This phase does **not** itself authorize release.
 
 ### Phase B — Engineering Standards Adoption Refresh
 
-**Owner decision (2026-12-23):** this phase was brought forward ahead of the remaining Phase A work, so that Phase A is reviewed against the refreshed standards. It is complete: [PR #25](https://github.com/Maatify/php-event-logging/pull/25) adopted upstream commit `00b71f00231aaaca820703f40e429093cfebee2c`, and PR #23 contains the merged result. Before Phase C starts, compare the recorded Adoption Commit with the upstream state and run a further upgrade only if the applicable set has changed.
+**Complete.** By Owner decision of 2026-12-23 this phase ran before the remaining Phase A work, so that Phase A is reviewed against the refreshed standards. [PR #25](https://github.com/Maatify/php-event-logging/pull/25) adopted upstream commit `00b71f00231aaaca820703f40e429093cfebee2c`, and PR #23 brought the result into `main`. The [Manifest](../php-engineering-standards/STANDARDS_MANIFEST.md) records the adopted set.
 
-Refresh the repository's adopted Engineering Standards from the central source:
-
-`Maatify/php-engineering-standards`
-
-#### Canonical procedure
-
-Do **not** invent an adoption workflow or copy the standards repository wholesale.
-
-At execution time, fetch the exact upstream commit intended for adoption and follow the canonical procedure in:
-
-`standards/STANDARDS_ADOPTION_STANDARD_AR.md`
-
-That file explicitly defines itself as the **single source of truth for the Adoption mechanism**.
-
-The current local pinned copy is located at:
-
-`docs/php-engineering-standards/standards/STANDARDS_ADOPTION_STANDARD_AR.md`
-
-However, because this phase is specifically a refresh, the executor must first resolve the intended exact upstream commit and read the Adoption Standard from that exact upstream state before changing the local adoption set.
-
-#### Mandatory adoption rules
-
-The phase must follow the Adoption Standard rather than re-documenting or improvising its algorithm. In particular:
-
-- use Selective Pinned Adoption;
-- never use a full `standards/` repository snapshot as a fallback;
-- pin copied upstream files to one exact upstream commit unless an explicit Owner exception exists;
-- resolve active Profiles and inherited Profiles structurally;
-- evaluate candidate Standards against their canonical applicability and the repository's actual artifact/scope facts;
-- copy only the required Pinned Adoption Control Set and final Pinned Applicable Standards Set;
-- regenerate/update the local `STANDARDS_MANIFEST.md` as the resolver record;
-- remove stale locally pinned standards/profile files that no longer belong to the resolved adoption set;
-- verify all copied files actually match the recorded upstream commit.
-
-#### Deliverable
-
-A reviewed Adoption Refresh Phase with a manifest that truthfully records:
-
-- upstream repository;
-- exact upstream adoption commit;
-- active Profile activations/scopes;
-- required inherited Profile manifests;
-- Pinned Adoption Control Set;
-- final Resolved Applicable Standards Set;
-- Standard/Profile versions;
-- any explicit Owner-approved exception.
-
-No full-library compliance verdict is issued in this phase. This phase establishes the exact rules that the next phase must review against.
+Before Phase C starts, compare the recorded Adoption Commit with the current state of `Maatify/php-engineering-standards`. Run a further upgrade only if the applicable set has changed. An upgrade follows `standards/STANDARDS_ADOPTION_STANDARD_AR.md`, read from the exact upstream commit that is to be adopted. That file is the only owner of the procedure.
 
 ---
 

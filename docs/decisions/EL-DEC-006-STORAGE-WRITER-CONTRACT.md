@@ -5,7 +5,7 @@
 - **Date:** 2026-12-24
 - **Decision Authority:** Project Owner
 - **Scope / Concern:** The name of the interface that stores events, and how a host builds its MySQL implementation
-- **Canonical Contract / Current Owner:** `EVENT_LOGGING_PACKAGE_REFERENCE.md` for the contract. It describes the current behavior until the change is implemented
+- **Canonical Contract / Current Owner:** `EVENT_LOGGING_PACKAGE_REFERENCE.md`
 
 ## Context
 

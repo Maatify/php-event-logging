@@ -6,7 +6,7 @@
 - **Decision Authority:** Project Owner
 - **Supersedes:** EL-DEC-003
 - **Scope / Concern:** How the pre-RC work reaches `main`
-- **Canonical Contract / Current Owner:** `docs/blueprints/PRE_RC_CONTRACT_SURFACE_CONSOLIDATION_BLUEPRINT.md` for the plan; the pinned GitHub Phase Stack Workflow for merge gates
+- **Canonical Contract / Current Owner:** this record for the way of merging; the pinned GitHub Phase Stack Workflow for merge gates
 
 ## Context
 

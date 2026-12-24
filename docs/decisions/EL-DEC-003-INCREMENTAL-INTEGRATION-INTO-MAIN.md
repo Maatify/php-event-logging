@@ -6,7 +6,7 @@
 - **Date:** 2026-12-24
 - **Decision Authority:** Project Owner
 - **Scope / Concern:** How the pre-RC work reaches `main`
-- **Canonical Contract / Current Owner:** `docs/blueprints/PRE_RC_CONTRACT_SURFACE_CONSOLIDATION_BLUEPRINT.md` for the plan; the pinned GitHub Phase Stack Workflow for merge gates
+- **Canonical Contract / Current Owner:** EL-DEC-004
 
 ## Context
 
