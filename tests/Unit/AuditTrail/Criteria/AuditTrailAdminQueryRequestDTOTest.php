@@ -31,7 +31,7 @@ final class AuditTrailAdminQueryRequestDTOTest extends TestCase
             entityType: ' document ',
             subjectType: '',
             requestId: ' req-1 ',
-            correlationId: ' corr-1 '
+            correlationId: ' corr-1 ',
         );
 
         $this->assertSame('user', $dto->actorType);
@@ -47,7 +47,7 @@ final class AuditTrailAdminQueryRequestDTOTest extends TestCase
         $dto = new AuditTrailAdminQueryRequestDTO(
             actorType: 'user',
             entityType: 'invoice',
-            subjectType: 'account'
+            subjectType: 'account',
         );
 
         $this->assertSame('user', $dto->actorType);
@@ -125,7 +125,7 @@ final class AuditTrailAdminQueryRequestDTOTest extends TestCase
         $this->expectExceptionMessage('Invalid AuditTrail Admin Query date range: after must be before or equal to before');
         new AuditTrailAdminQueryRequestDTO(
             after: new DateTimeImmutable('2024-01-02 00:00:00', new DateTimeZone('UTC')),
-            before: new DateTimeImmutable('2024-01-01 00:00:00', new DateTimeZone('UTC'))
+            before: new DateTimeImmutable('2024-01-01 00:00:00', new DateTimeZone('UTC')),
         );
     }
 

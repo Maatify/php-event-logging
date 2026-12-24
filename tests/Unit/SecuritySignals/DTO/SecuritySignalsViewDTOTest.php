@@ -26,7 +26,7 @@ class SecuritySignalsViewDTOTest extends TestCase
             '127.0.0.1',
             'Mozilla',
             ['foo' => 'bar'],
-            $date
+            $date,
         );
 
         $expected = [
@@ -64,7 +64,7 @@ class SecuritySignalsViewDTOTest extends TestCase
             null,
             null,
             null,
-            $date
+            $date,
         );
 
         $this->assertNull($dto->actorType);

@@ -13,13 +13,18 @@ use PDO;
 use PDOException;
 use JsonException;
 
+/** Writes audit trail events to the MySQL table `maa_event_logging_audit_trail`. */
 class AuditTrailLoggerMysqlRepository implements AuditTrailLoggerInterface
 {
     public function __construct(
-        private readonly PDO $pdo
-    ) {
-    }
+        private readonly PDO $pdo,
+    ) {}
 
+    /**
+     * Inserts one row on the given connection. It never starts, commits or rolls back a transaction.
+     *
+     * @throws AuditTrailStorageException When the row cannot be inserted or its JSON cannot be encoded.
+     */
     public function write(AuditTrailRecordDTO $record): void
     {
         $sql = <<<SQL
@@ -85,10 +90,10 @@ SQL;
                 'metadata' => json_encode($record->metadata, JSON_THROW_ON_ERROR),
                 'occurred_at' => DateTimeFormat::toUtcStorage($record->occurredAt),
             ]);
-        } catch (PDOException | JsonException $e) {
+        } catch (PDOException|JsonException $e) {
             throw new AuditTrailStorageException(
                 message: "Failed to persist audit trail record: " . $e->getMessage(),
-                previous: $e
+                previous: $e,
             );
         }
     }

@@ -24,6 +24,7 @@ use Maatify\PhpPersistence\Pagination\ValueObject\SortWhitelist;
 use PDO;
 use PDOException;
 
+/** Reads admin pages from the MySQL table `maa_event_logging_audit_trail`. */
 final class AuditTrailAdminQueryMysqlRepository implements AuditTrailAdminQueryInterface
 {
     private AuditTrailRowMapper $mapper;
@@ -37,13 +38,19 @@ final class AuditTrailAdminQueryMysqlRepository implements AuditTrailAdminQueryI
         $this->paginator = new PdoPaginator();
     }
 
+    /**
+     * Uses 20 events per page by default and allows 1 to 200. It never starts or ends a transaction.
+     *
+     * @throws AuditTrailStorageException When the database fails or a stored row is invalid.
+     * @throws AuditTrailAdminQueryExecutionException When the pagination library rejects the query.
+     */
     public function paginate(AuditTrailAdminQueryRequestDTO $request): AuditTrailAdminPageResultDTO
     {
         $pageRequest = new PageRequest(
             page: $request->page,
             perPage: $request->perPage,
             sortBy: $request->sortBy,
-            sortDirection: $request->sortDirection
+            sortDirection: $request->sortDirection,
         );
 
         try {
@@ -55,14 +62,14 @@ final class AuditTrailAdminQueryMysqlRepository implements AuditTrailAdminQueryI
                 $descriptor,
                 $pageRequest,
                 $paginationConfig,
-                fn (array $row): AuditTrailViewDTO => $this->mapRow($row),
+                fn(array $row): AuditTrailViewDTO => $this->mapRow($row),
             );
-        } catch (PaginationExecutionException | PDOException $e) {
+        } catch (PaginationExecutionException|PDOException $e) {
             throw new AuditTrailStorageException(
                 message: 'Failed to query audit trail: ' . $e->getMessage(),
-                previous: $e
+                previous: $e,
             );
-        } catch (InvalidPaginationConfigurationException | InvalidPaginationQueryException $e) {
+        } catch (InvalidPaginationConfigurationException|InvalidPaginationQueryException $e) {
             throw AuditTrailAdminQueryExecutionException::executionFailed($e);
         }
 
@@ -76,13 +83,12 @@ final class AuditTrailAdminQueryMysqlRepository implements AuditTrailAdminQueryI
             hasNext: $result->hasNext,
             hasPrevious: $result->hasPrevious,
             sortBy: $result->sortBy,
-            sortDirection: $result->sortDirection->value
+            sortDirection: $result->sortDirection->value,
         );
     }
 
     /**
      * @param array<string, mixed> $row
-     *
      * @throws AuditTrailStorageException When the stored row is invalid.
      */
     private function mapRow(array $row): AuditTrailViewDTO
@@ -92,7 +98,7 @@ final class AuditTrailAdminQueryMysqlRepository implements AuditTrailAdminQueryI
         } catch (RowHydrationException $e) {
             throw new AuditTrailStorageException(
                 message: 'Failed to map audit trail row: ' . $e->getMessage(),
-                previous: $e
+                previous: $e,
             );
         }
     }

@@ -31,7 +31,7 @@ class AuditTrailRecordDTOTest extends TestCase
             'ip',
             'ua',
             ['k' => 'v'],
-            $date
+            $date,
         );
 
         $expected = [
@@ -79,7 +79,7 @@ class AuditTrailRecordDTOTest extends TestCase
             null,
             null,
             [],
-            $date
+            $date,
         );
 
         $this->assertNull($dto->actorId);

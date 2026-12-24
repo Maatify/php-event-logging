@@ -7,6 +7,15 @@ namespace Maatify\EventLogging\DeliveryOperations\Criteria;
 use Maatify\EventLogging\DeliveryOperations\Exception\DeliveryOperationsAdminQueryInvalidArgumentException;
 use Maatify\EventLogging\Common\DateTimeFormat;
 
+/**
+ * Filters, page and sort order of one admin page of delivery operations.
+ *
+ * Text is trimmed, and blank text means no filter. Text that is too long or not valid UTF-8 is rejected, also in the
+ * sort fields.
+ *
+ * The sort key and direction fall back separately: an unsupported key becomes `occurred_at` and an unsupported
+ * direction becomes `DESC`. An unsupported key with `ASC` therefore returns the oldest events first.
+ */
 final readonly class DeliveryOperationsAdminQueryRequestDTO implements \JsonSerializable
 {
     public readonly int|string|null $page;
@@ -42,8 +51,28 @@ final readonly class DeliveryOperationsAdminQueryRequestDTO implements \JsonSeri
     public readonly ?array $nullStateFilters;
 
     /**
-     * @param array<string, string|int|float|bool|null>|null $metadataFilters
-     * @param array<string, bool>|null $nullStateFilters
+     * @param int|string|null $page Page number, starting at 1. The repository normalizes it.
+     * @param int|string|null $perPage Events per page. The repository normalizes it.
+     * @param string|null $sortBy Only `occurred_at` is supported; another key of up to 64 characters is replaced by
+     *     it.
+     * @param string|null $sortDirection `ASC` or `DESC`, in any letter case; another value of up to 4 characters
+     *     means `DESC`.
+     * @param int|null $attemptNoMin Lowest attempt number, inclusive.
+     * @param int|null $attemptNoMax Highest attempt number, inclusive.
+     * @param string|null $errorMessageLike Text that the error message contains. `%` and `_` have no special meaning.
+     * @param array<string, string|int|float|bool|null>|null $metadataFilters Up to five JSON paths, such as
+     *     `$.order.id`, with the value to match.
+     * @param \DateTimeImmutable|null $scheduledAfter Earliest scheduled time, inclusive.
+     * @param \DateTimeImmutable|null $scheduledBefore Latest scheduled time, inclusive.
+     * @param \DateTimeImmutable|null $completedAfter Earliest completion time, inclusive.
+     * @param \DateTimeImmutable|null $completedBefore Latest completion time, inclusive.
+     * @param \DateTimeImmutable|null $after Earliest event time, inclusive.
+     * @param \DateTimeImmutable|null $before Latest event time, inclusive.
+     * @param array<string, bool>|null $nullStateFilters Field name with true to require null, or false to require a
+     *     value.
+     * @throws DeliveryOperationsAdminQueryInvalidArgumentException When text is too long or not valid UTF-8, an ID is
+     *     below 1, an attempt number is negative, a range is reversed, or a metadata or null-state filter is not
+     *     supported.
      */
     public function __construct(
         int|string|null $page = null,
@@ -74,13 +103,15 @@ final readonly class DeliveryOperationsAdminQueryRequestDTO implements \JsonSeri
         ?\DateTimeImmutable $completedBefore = null,
         ?\DateTimeImmutable $after = null,
         ?\DateTimeImmutable $before = null,
-        ?array $nullStateFilters = null
+        ?array $nullStateFilters = null,
     ) {
         $this->page = $page;
         $this->perPage = $perPage;
 
         $normSortBy = is_string($sortBy) ? trim($sortBy) : null;
-        if ($normSortBy === '') $normSortBy = null;
+        if ($normSortBy === '') {
+            $normSortBy = null;
+        }
         if ($normSortBy !== null && !preg_match('/./us', $normSortBy)) {
             throw DeliveryOperationsAdminQueryInvalidArgumentException::invalidEncoding('sortBy');
         }
@@ -90,7 +121,9 @@ final readonly class DeliveryOperationsAdminQueryRequestDTO implements \JsonSeri
         $this->sortBy = $normSortBy === 'occurred_at' ? 'occurred_at' : null;
 
         $normSortDir = is_string($sortDirection) ? trim($sortDirection) : null;
-        if ($normSortDir === '') $normSortDir = null;
+        if ($normSortDir === '') {
+            $normSortDir = null;
+        }
         if ($normSortDir !== null && !preg_match('/./us', $normSortDir)) {
             throw DeliveryOperationsAdminQueryInvalidArgumentException::invalidEncoding('sortDirection');
         }
@@ -156,7 +189,7 @@ final readonly class DeliveryOperationsAdminQueryRequestDTO implements \JsonSeri
                 if (!is_string($path)) {
                     throw DeliveryOperationsAdminQueryInvalidArgumentException::invalidMetadataPath();
                 }
-                $pathStr = (string)$path;
+                $pathStr = (string) $path;
                 if (strlen($pathStr) > 64 || !preg_match('/^\$\.[A-Za-z0-9_]+(\.[A-Za-z0-9_]+){0,4}$/', $pathStr)) {
                     throw DeliveryOperationsAdminQueryInvalidArgumentException::invalidMetadataPath();
                 }
@@ -195,7 +228,7 @@ final readonly class DeliveryOperationsAdminQueryRequestDTO implements \JsonSeri
             $allowed = [
                 'actorType', 'actorId', 'targetType', 'targetId',
                 'scheduledAt', 'completedAt', 'correlationId', 'requestId',
-                'provider', 'providerMessageId', 'errorCode', 'errorMessage'
+                'provider', 'providerMessageId', 'errorCode', 'errorMessage',
             ];
             /** @var mixed $val */
             foreach ($nullStateFilters as $key => $val) {
@@ -205,7 +238,7 @@ final readonly class DeliveryOperationsAdminQueryRequestDTO implements \JsonSeri
                     $keyString = is_scalar($key) ? (string) $key : 'unknown';
                     throw DeliveryOperationsAdminQueryInvalidArgumentException::invalidNullState($keyString);
                 }
-                $keyStr = (string)$key;
+                $keyStr = (string) $key;
                 $isBoolVal = is_bool($val);
                 if (!in_array($keyStr, $allowed, true) || !$isBoolVal) {
                     throw DeliveryOperationsAdminQueryInvalidArgumentException::invalidNullState($keyStr);
@@ -215,10 +248,18 @@ final readonly class DeliveryOperationsAdminQueryRequestDTO implements \JsonSeri
         $this->nullStateFilters = $nullStateFilters;
     }
 
+    /**
+     * Trims the value and returns null when nothing is left.
+     *
+     * @param int $maxLength Longest accepted text, in characters.
+     * @throws DeliveryOperationsAdminQueryInvalidArgumentException When the text is too long or not valid UTF-8.
+     */
     private static function normalizeString(?string $value, string $field, int $maxLength): ?string
     {
         $val = is_string($value) ? trim($value) : null;
-        if ($val === '') return null;
+        if ($val === '') {
+            return null;
+        }
         if ($val !== null && !preg_match('/./us', $val)) {
             throw DeliveryOperationsAdminQueryInvalidArgumentException::invalidEncoding($field);
         }
@@ -229,6 +270,8 @@ final readonly class DeliveryOperationsAdminQueryRequestDTO implements \JsonSeri
     }
 
     /**
+     * Dates use ISO 8601 with microseconds and offset.
+     *
      * @return array{
      *     page: int|string|null,
      *     perPage: int|string|null,

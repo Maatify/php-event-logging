@@ -33,7 +33,7 @@ class RecordDeliveryOperationCommandTest extends TestCase
             'msg-1',
             'err-0',
             'None',
-            ['foo' => 'bar']
+            ['foo' => 'bar'],
         );
 
         $this->assertSame('EMAIL', $command->channel);
@@ -60,7 +60,7 @@ class RecordDeliveryOperationCommandTest extends TestCase
         $command = new RecordDeliveryOperationCommand(
             'SMS',
             'SEND',
-            'PENDING'
+            'PENDING',
         );
 
         $this->assertSame(0, $command->attemptNo);
@@ -80,7 +80,7 @@ class RecordDeliveryOperationCommandTest extends TestCase
         new RecordDeliveryOperationCommand(
             '   ',
             'SEND',
-            'SUCCESS'
+            'SUCCESS',
         );
     }
 
@@ -92,7 +92,7 @@ class RecordDeliveryOperationCommandTest extends TestCase
         new RecordDeliveryOperationCommand(
             'EMAIL',
             '   ',
-            'SUCCESS'
+            'SUCCESS',
         );
     }
 
@@ -104,7 +104,7 @@ class RecordDeliveryOperationCommandTest extends TestCase
         new RecordDeliveryOperationCommand(
             'EMAIL',
             'SEND',
-            ''
+            '',
         );
     }
 
@@ -117,7 +117,7 @@ class RecordDeliveryOperationCommandTest extends TestCase
             'EMAIL',
             'SEND',
             'FAILED',
-            -1
+            -1,
         );
     }
 
@@ -132,7 +132,7 @@ class RecordDeliveryOperationCommandTest extends TestCase
             'SUCCESS',
             0,
             'SYSTEM',
-            0
+            0,
         );
     }
 
@@ -149,7 +149,7 @@ class RecordDeliveryOperationCommandTest extends TestCase
             'SYSTEM',
             1,
             'USER',
-            -1
+            -1,
         );
     }
 }

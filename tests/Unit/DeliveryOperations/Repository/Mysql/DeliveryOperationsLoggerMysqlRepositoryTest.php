@@ -39,7 +39,7 @@ class DeliveryOperationsLoggerMysqlRepositoryTest extends TestCase
             errorCode: null,
             errorMessage: null,
             metadata: ['subject' => 'Hello'],
-            occurredAt: new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('UTC'))
+            occurredAt: new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('UTC')),
         );
 
         $repository->log($dto);
@@ -93,7 +93,7 @@ class DeliveryOperationsLoggerMysqlRepositoryTest extends TestCase
             errorCode: null,
             errorMessage: null,
             metadata: null,
-            occurredAt: new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('UTC'))
+            occurredAt: new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('UTC')),
         );
 
         $this->expectException(DeliveryOperationsStorageException::class);

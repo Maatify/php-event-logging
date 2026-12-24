@@ -52,7 +52,7 @@ final class DeliveryOperationsAdminQueryRequestDTOTest extends TestCase
             completedBefore: new DateTimeImmutable('2023-01-04', new DateTimeZone('UTC')),
             after: new DateTimeImmutable('2023-01-05', new DateTimeZone('UTC')),
             before: new DateTimeImmutable('2023-01-06', new DateTimeZone('UTC')),
-            nullStateFilters: ['actorId' => true]
+            nullStateFilters: ['actorId' => true],
         );
 
         $this->assertEquals('2', $dto->page);
@@ -86,7 +86,7 @@ final class DeliveryOperationsAdminQueryRequestDTOTest extends TestCase
             'targetId', 'status', 'attemptNoMin', 'attemptNoMax', 'correlationId',
             'requestId', 'provider', 'providerMessageId', 'errorCode', 'errorMessageLike',
             'metadataFilters', 'scheduledAfter', 'scheduledBefore', 'completedAfter',
-            'completedBefore', 'after', 'before', 'nullStateFilters'
+            'completedBefore', 'after', 'before', 'nullStateFilters',
         ];
         $this->assertEquals($expectedKeys, array_keys($json));
     }
@@ -240,7 +240,7 @@ final class DeliveryOperationsAdminQueryRequestDTOTest extends TestCase
         $this->expectExceptionMessage('Invalid DeliveryOperations Admin Query date range: scheduled_at');
         new DeliveryOperationsAdminQueryRequestDTO(
             scheduledAfter: new DateTimeImmutable('2023-01-02'),
-            scheduledBefore: new DateTimeImmutable('2023-01-01')
+            scheduledBefore: new DateTimeImmutable('2023-01-01'),
         );
     }
 
@@ -250,7 +250,7 @@ final class DeliveryOperationsAdminQueryRequestDTOTest extends TestCase
         $this->expectExceptionMessage('Invalid DeliveryOperations Admin Query date range: completed_at');
         new DeliveryOperationsAdminQueryRequestDTO(
             completedAfter: new DateTimeImmutable('2023-01-02'),
-            completedBefore: new DateTimeImmutable('2023-01-01')
+            completedBefore: new DateTimeImmutable('2023-01-01'),
         );
     }
 
@@ -260,7 +260,7 @@ final class DeliveryOperationsAdminQueryRequestDTOTest extends TestCase
         $this->expectExceptionMessage('Invalid DeliveryOperations Admin Query date range: occurred_at');
         new DeliveryOperationsAdminQueryRequestDTO(
             after: new DateTimeImmutable('2023-01-02'),
-            before: new DateTimeImmutable('2023-01-01')
+            before: new DateTimeImmutable('2023-01-01'),
         );
     }
 
@@ -269,7 +269,7 @@ final class DeliveryOperationsAdminQueryRequestDTOTest extends TestCase
         $this->expectException(DeliveryOperationsAdminQueryInvalidArgumentException::class);
         $this->expectExceptionMessage('Invalid DeliveryOperations Admin Query metadata filter count');
         new DeliveryOperationsAdminQueryRequestDTO(metadataFilters: [
-            '$.a' => 1, '$.b' => 2, '$.c' => 3, '$.d' => 4, '$.e' => 5, '$.f' => 6
+            '$.a' => 1, '$.b' => 2, '$.c' => 3, '$.d' => 4, '$.e' => 5, '$.f' => 6,
         ]);
     }
 

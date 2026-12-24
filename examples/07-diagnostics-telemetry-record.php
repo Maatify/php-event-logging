@@ -22,7 +22,7 @@ $command = new RecordDiagnosticsTelemetryCommand(
     severity: 'LOW',
     actorType: 'system',
     actorId: null,
-    durationMs: 150
+    durationMs: 150,
 );
 
 $diagnosticsTelemetry->recordCommand($command);

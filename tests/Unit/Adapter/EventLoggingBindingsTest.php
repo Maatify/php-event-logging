@@ -103,9 +103,7 @@ final class BindingsContainer
     /** @var array<string, object> */
     private array $instances = [];
 
-    public function __construct(private readonly bool $hasLogger)
-    {
-    }
+    public function __construct(private readonly bool $hasLogger) {}
 
     public function has(string $id): bool
     {

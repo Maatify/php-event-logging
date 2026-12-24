@@ -63,7 +63,7 @@ final class DiagnosticsTelemetryAdminQueryMysqlRepositoryTest extends TestCase
         ?string $userAgent = null,
         ?int $durationMs = null,
         ?string $metadata = null,
-        string $occurredAt = '2025-01-01 10:00:00.000000'
+        string $occurredAt = '2025-01-01 10:00:00.000000',
     ): void {
         $stmt = $this->pdo->prepare("
             INSERT INTO maa_event_logging_diagnostics_telemetry
@@ -83,7 +83,7 @@ final class DiagnosticsTelemetryAdminQueryMysqlRepositoryTest extends TestCase
             $userAgent,
             $durationMs,
             $metadata,
-            $occurredAt
+            $occurredAt,
         ]);
     }
 
@@ -168,7 +168,7 @@ final class DiagnosticsTelemetryAdminQueryMysqlRepositoryTest extends TestCase
             eventKey: 'sys.start',
             severity: 'WARNING',
             requestId: 'req-1',
-            correlationId: 'corr-1'
+            correlationId: 'corr-1',
         ));
 
         $this->assertSame(1, $result->filtered);
@@ -187,7 +187,7 @@ final class DiagnosticsTelemetryAdminQueryMysqlRepositoryTest extends TestCase
 
         $result = $this->repository->paginate(new DiagnosticsTelemetryAdminQueryRequestDTO(
             after: $after,
-            before: $before
+            before: $before,
         ));
 
         $this->assertSame(3, $result->filtered);
@@ -338,14 +338,20 @@ final class DiagnosticsTelemetryAdminQueryMysqlRepositoryTest extends TestCase
             public function normalizeSeverity(string|\Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface $severity): \Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface
             {
                 return new class implements \Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface {
-                    public function value(): string { return 'CUSTOM_SEVERITY'; }
+                    public function value(): string
+                    {
+                        return 'CUSTOM_SEVERITY';
+                    }
                 };
             }
 
             public function normalizeActorType(string|\Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeInterface $actorType): \Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeInterface
             {
                 return new class implements \Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeInterface {
-                    public function value(): string { return 'CUSTOM_ACTOR'; }
+                    public function value(): string
+                    {
+                        return 'CUSTOM_ACTOR';
+                    }
                 };
             }
 

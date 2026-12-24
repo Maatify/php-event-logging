@@ -47,7 +47,7 @@ class BehaviorTraceQueryDTOTest extends TestCase
             action: 'CLICK',
             requestId: 'req',
             correlationId: 'corr',
-            limit: 100
+            limit: 100,
         );
 
         $expected = [

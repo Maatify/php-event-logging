@@ -45,7 +45,7 @@ final class AuthoritativeAuditRecorderTest extends TestCase
             actorType: 'system',
             actorId: 456,
             payload: ['key' => 'value'],
-            correlationId: 'corr-123'
+            correlationId: 'corr-123',
         );
 
         $recorder->recordCommand($command);
@@ -79,7 +79,7 @@ final class AuthoritativeAuditRecorderTest extends TestCase
             actorType: 'system',
             actorId: 456,
             payload: ['key' => 'value'],
-            correlationId: 'corr-123'
+            correlationId: 'corr-123',
         );
     }
 
@@ -100,7 +100,7 @@ final class AuthoritativeAuditRecorderTest extends TestCase
             actorType: 'system',
             actorId: 456,
             payload: ['password' => 'secret'], // Contains a secret, policy should reject
-            correlationId: 'corr-123'
+            correlationId: 'corr-123',
         );
     }
 
@@ -123,7 +123,7 @@ final class AuthoritativeAuditRecorderTest extends TestCase
             actorType: 'system',
             actorId: 456,
             payload: ['key' => 'value'],
-            correlationId: 'corr-123'
+            correlationId: 'corr-123',
         );
     }
 
@@ -131,7 +131,7 @@ final class AuthoritativeAuditRecorderTest extends TestCase
     {
         $writer = $this->createMock(AuthoritativeAuditOutboxWriterInterface::class);
         $writer->expects($this->once())->method('write')->with($this->callback(
-            static fn (AuthoritativeAuditOutboxWriteDTO $dto): bool => $dto->action === str_repeat('ع', 128)
+            static fn(AuthoritativeAuditOutboxWriteDTO $dto): bool => $dto->action === str_repeat('ع', 128)
                 && $dto->targetType === str_repeat('ع', 64)
                 && $dto->correlationId === str_repeat('ع', 36),
         ));

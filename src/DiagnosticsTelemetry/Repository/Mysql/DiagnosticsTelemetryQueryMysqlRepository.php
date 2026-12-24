@@ -18,22 +18,31 @@ use Maatify\EventLogging\Exception\RowHydrationException;
 use PDO;
 use PDOException;
 
+/** Reads diagnostics telemetry events from the MySQL table `maa_event_logging_diagnostics_telemetry`. */
 class DiagnosticsTelemetryQueryMysqlRepository implements DiagnosticsTelemetryQueryInterface
 {
     private const TABLE_NAME = 'maa_event_logging_diagnostics_telemetry';
 
     private readonly DiagnosticsTelemetryRowMapper $mapper;
 
+    /**
+     * @param DiagnosticsTelemetryPolicyInterface|null $policy Converts the stored actor type and severity. Null uses
+     *     the default policy.
+     */
     public function __construct(
         private readonly PDO $pdo,
-        ?DiagnosticsTelemetryPolicyInterface $policy = null
+        ?DiagnosticsTelemetryPolicyInterface $policy = null,
     ) {
         $effectivePolicy = $policy ?? new DiagnosticsTelemetryDefaultPolicy();
         $this->mapper = new DiagnosticsTelemetryRowMapper($effectivePolicy);
     }
 
     /**
+     * Sorts by time and then ID, newest first. A limit below 1 is raised to 1. An exception from the host policy
+     * reaches the caller unchanged.
+     *
      * @return array<DiagnosticsTelemetryEventDTO>
+     * @throws DiagnosticsTelemetryStorageException When the database fails or a stored row is invalid.
      */
     public function find(DiagnosticsTelemetryQueryDTO $query): array
     {
@@ -101,13 +110,17 @@ class DiagnosticsTelemetryQueryMysqlRepository implements DiagnosticsTelemetryQu
     }
 
     /**
+     * Sorts by time and then ID, oldest first. A limit below 1 is raised to 1. The query runs, and can fail, while
+     * the result is iterated. An exception from the host policy reaches the caller unchanged.
+     *
      * @return iterable<DiagnosticsTelemetryEventDTO>
+     * @throws DiagnosticsTelemetryStorageException When the database fails or a stored row is invalid.
      */
     public function read(?DiagnosticsTelemetryCursorDTO $cursor, int $limit = 100): iterable
     {
         $sql = sprintf(
             'SELECT * FROM %s WHERE 1=1',
-            self::TABLE_NAME
+            self::TABLE_NAME,
         );
 
         $params = [];

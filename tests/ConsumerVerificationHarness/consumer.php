@@ -34,7 +34,7 @@ function harnessPdo(): PDO
             PDO::ATTR_EMULATE_PREPARES => false,
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-        ]
+        ],
     );
 }
 
@@ -73,7 +73,7 @@ function harnessExpect(mixed $expected, mixed $actual, string $what): void
             'Unexpected %s. Expected %s, got %s.',
             $what,
             var_export($expected, true),
-            var_export($actual, true)
+            var_export($actual, true),
         ));
     }
 }

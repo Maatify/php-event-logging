@@ -18,15 +18,17 @@ use Maatify\EventLogging\Exception\RowHydrationException;
 use PDO;
 use PDOException;
 
+/** Reads behavior trace events from the MySQL table `maa_event_logging_behavior_trace`. */
 class BehaviorTraceQueryMysqlRepository implements BehaviorTraceQueryInterface
 {
     private const TABLE_NAME = 'maa_event_logging_behavior_trace';
 
     private BehaviorTraceRowMapper $mapper;
 
+    /** @param BehaviorTracePolicyInterface|null $policy Converts the stored actor type. Null uses the default policy. */
     public function __construct(
         private readonly PDO $pdo,
-        ?BehaviorTracePolicyInterface $policy = null
+        ?BehaviorTracePolicyInterface $policy = null,
     ) {
         $this->mapper = new BehaviorTraceRowMapper(
             $policy ?? new BehaviorTraceDefaultPolicy(),
@@ -35,7 +37,11 @@ class BehaviorTraceQueryMysqlRepository implements BehaviorTraceQueryInterface
 
 
     /**
+     * Sorts by time and then ID, newest first. A limit below 1 is raised to 1. An exception from the host policy
+     * reaches the caller unchanged.
+     *
      * @return array<BehaviorTraceEventDTO>
+     * @throws BehaviorTraceStorageException When the database fails or a stored row is invalid.
      */
     public function find(BehaviorTraceQueryDTO $query): array
     {
@@ -108,13 +114,17 @@ class BehaviorTraceQueryMysqlRepository implements BehaviorTraceQueryInterface
     }
 
     /**
+     * Sorts by time and then ID, oldest first. A limit below 1 is raised to 1. The query runs, and can fail, while
+     * the result is iterated. An exception from the host policy reaches the caller unchanged.
+     *
      * @return iterable<BehaviorTraceEventDTO>
+     * @throws BehaviorTraceStorageException When the database fails or a stored row is invalid.
      */
     public function read(?BehaviorTraceCursorDTO $cursor, int $limit = 100): iterable
     {
         $sql = sprintf(
             'SELECT * FROM %s WHERE 1=1',
-            self::TABLE_NAME
+            self::TABLE_NAME,
         );
 
         $params = [];

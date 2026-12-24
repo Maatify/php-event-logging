@@ -87,7 +87,7 @@ final class DeliveryOperationsAdminQueryMysqlRepositoryTest extends TestCase
                     'metadata' => null,
                     'occurred_at' => '2023-01-01 00:00:00.000000',
                 ],
-                false
+                false,
             );
 
         $request = new DeliveryOperationsAdminQueryRequestDTO(page: 1, perPage: 20);
@@ -295,7 +295,7 @@ final class DeliveryOperationsAdminQueryMysqlRepositoryTest extends TestCase
             ->method('fetch')
             ->willReturn([
                 'id' => '1',
-                'occurred_at' => 'invalid-date-string'
+                'occurred_at' => 'invalid-date-string',
             ]);
 
         try {
@@ -338,7 +338,7 @@ final class DeliveryOperationsAdminQueryMysqlRepositoryTest extends TestCase
             ->method('fetch')
             ->willReturn([
                 'id' => '1',
-                'occurred_at' => 'invalid-date-string'
+                'occurred_at' => 'invalid-date-string',
             ]);
 
         $request = new DeliveryOperationsAdminQueryRequestDTO(page: 1, perPage: 20);

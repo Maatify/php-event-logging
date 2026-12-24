@@ -25,7 +25,7 @@ $auditTrail->record(
     actorType: 'user',
     actorId: 42,
     entityType: 'session',
-    entityId: 123
+    entityId: 123,
 );
 
 echo "Recording via command method...\n";
@@ -36,7 +36,7 @@ $command = new RecordAuditTrailCommand(
     actorId: 42,
     entityType: 'session',
     entityId: 123,
-    metadata: ['reason' => 'user_initiated']
+    metadata: ['reason' => 'user_initiated'],
 );
 $auditTrail->recordCommand($command);
 

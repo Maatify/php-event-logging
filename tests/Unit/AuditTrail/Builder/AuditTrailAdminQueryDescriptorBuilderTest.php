@@ -27,7 +27,7 @@ final class AuditTrailAdminQueryDescriptorBuilderTest extends TestCase
             requestId: 'req',
             correlationId: 'corr',
             after: new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('Africa/Cairo')),
-            before: new DateTimeImmutable('2024-01-01 13:00:00', new DateTimeZone('Africa/Cairo'))
+            before: new DateTimeImmutable('2024-01-01 13:00:00', new DateTimeZone('Africa/Cairo')),
         ));
 
         $this->assertSame('SELECT COUNT(*) FROM maa_event_logging_audit_trail', $descriptor->totalSql);
@@ -68,7 +68,7 @@ final class AuditTrailAdminQueryDescriptorBuilderTest extends TestCase
         $this->assertSame('SELECT COUNT(*) FROM maa_event_logging_audit_trail', $descriptor->filteredCountSql);
         $this->assertSame(
             'SELECT id, event_id, actor_type, actor_id, event_key, entity_type, entity_id, subject_type, subject_id, referrer_route_name, referrer_path, referrer_host, correlation_id, request_id, route_name, ip_address, user_agent, metadata, occurred_at FROM maa_event_logging_audit_trail',
-            $descriptor->dataSql
+            $descriptor->dataSql,
         );
         $this->assertSame([], $descriptor->filteredCountParams);
         $this->assertSame([], $descriptor->dataParams);
@@ -85,7 +85,7 @@ final class AuditTrailAdminQueryDescriptorBuilderTest extends TestCase
             filteredCountSql: 'SELECT COUNT(*) FROM maa_event_logging_audit_trail',
             filteredCountParams: [],
             dataSql: 'SELECT id FROM maa_event_logging_audit_trail',
-            dataParams: []
+            dataParams: [],
         );
     }
 }

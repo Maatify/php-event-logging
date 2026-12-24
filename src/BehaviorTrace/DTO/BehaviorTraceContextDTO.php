@@ -8,6 +8,7 @@ use Maatify\EventLogging\BehaviorTrace\Enum\BehaviorTraceActorTypeInterface;
 use Maatify\EventLogging\Common\DateTimeFormat;
 use DateTimeImmutable;
 
+/** Who caused a behavior trace event, in which request, and when. */
 final readonly class BehaviorTraceContextDTO implements \JsonSerializable
 {
     public function __construct(
@@ -18,10 +19,11 @@ final readonly class BehaviorTraceContextDTO implements \JsonSerializable
         public ?string $routeName,
         public ?string $ipAddress,
         public ?string $userAgent,
-        public DateTimeImmutable $occurredAt
-    ) {
-    }
+        public DateTimeImmutable $occurredAt,
+    ) {}
     /**
+     * Dates use ISO 8601 with microseconds and offset.
+     *
      * @return array<string, mixed>
      */
     public function jsonSerialize(): mixed

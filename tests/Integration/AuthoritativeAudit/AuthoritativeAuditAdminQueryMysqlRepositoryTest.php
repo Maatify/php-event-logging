@@ -60,7 +60,7 @@ final class AuthoritativeAuditAdminQueryMysqlRepositoryTest extends TestCase
         int $targetId = 456,
         ?string $changes = null,
         ?string $correlationId = null,
-        string $occurredAt = '2025-01-01 10:00:00.000000'
+        string $occurredAt = '2025-01-01 10:00:00.000000',
     ): void {
         $stmt = $this->pdo->prepare("
             INSERT INTO maa_event_logging_authoritative_audit_log
@@ -84,7 +84,7 @@ final class AuthoritativeAuditAdminQueryMysqlRepositoryTest extends TestCase
     {
         $this->assertFalse(
             (bool) $this->pdo->getAttribute(PDO::ATTR_EMULATE_PREPARES),
-            'Native prepared statements must strictly be active for Admin Queries.'
+            'Native prepared statements must strictly be active for Admin Queries.',
         );
     }
 
@@ -140,7 +140,7 @@ final class AuthoritativeAuditAdminQueryMysqlRepositoryTest extends TestCase
         $reqAfter = new AuthoritativeAuditAdminQueryRequestDTO(
             after: new DateTimeImmutable('2025-01-01 09:59:59.999999', new DateTimeZone('America/New_York')),
             sortBy: 'occurred_at',
-            sortDirection: 'ASC'
+            sortDirection: 'ASC',
         );
         $resAfter = $this->repository->paginate($reqAfter);
         $this->assertCount(3, $resAfter->items);
@@ -152,7 +152,7 @@ final class AuthoritativeAuditAdminQueryMysqlRepositoryTest extends TestCase
         $reqBefore = new AuthoritativeAuditAdminQueryRequestDTO(
             before: new DateTimeImmutable('2025-01-01 11:00:00.123456', new DateTimeZone('America/New_York')),
             sortBy: 'occurred_at',
-            sortDirection: 'ASC'
+            sortDirection: 'ASC',
         );
         $resBefore = $this->repository->paginate($reqBefore);
         $this->assertCount(3, $resBefore->items);
@@ -165,7 +165,7 @@ final class AuthoritativeAuditAdminQueryMysqlRepositoryTest extends TestCase
             after: new DateTimeImmutable('2025-01-01 09:59:59.999999', new DateTimeZone('America/New_York')),
             before: new DateTimeImmutable('2025-01-01 11:00:00.123456', new DateTimeZone('America/New_York')),
             sortBy: 'occurred_at',
-            sortDirection: 'ASC'
+            sortDirection: 'ASC',
         );
         $resCombined = $this->repository->paginate($reqCombined);
         $this->assertCount(2, $resCombined->items);
@@ -175,7 +175,7 @@ final class AuthoritativeAuditAdminQueryMysqlRepositoryTest extends TestCase
         // Page Normalization & clamping
         $this->pdo->exec('TRUNCATE TABLE maa_event_logging_authoritative_audit_log');
         for ($i = 1; $i <= 205; $i++) {
-            $this->insertLog('evt-'.$i, occurredAt: '2025-01-01 15:00:00.000000');
+            $this->insertLog('evt-' . $i, occurredAt: '2025-01-01 15:00:00.000000');
         }
 
         $reqClampMin = new AuthoritativeAuditAdminQueryRequestDTO(page: 0, perPage: 0, sortDirection: 'ASC');
@@ -268,7 +268,7 @@ final class AuthoritativeAuditAdminQueryMysqlRepositoryTest extends TestCase
             null,
             null,
             null,
-            '2025-01-01 10:00:00.123456'
+            '2025-01-01 10:00:00.123456',
         ]);
 
         $res = $this->repository->paginate(new AuthoritativeAuditAdminQueryRequestDTO());

@@ -19,13 +19,19 @@ use PHPUnit\Framework\TestCase;
 class DummyDiagActorType implements DiagnosticsTelemetryActorTypeInterface
 {
     public function __construct(private string $value) {}
-    public function value(): string { return $this->value; }
+    public function value(): string
+    {
+        return $this->value;
+    }
 }
 
 class DummyDiagSeverity implements DiagnosticsTelemetrySeverityInterface
 {
     public function __construct(private string $value) {}
-    public function value(): string { return $this->value; }
+    public function value(): string
+    {
+        return $this->value;
+    }
 }
 
 class DiagnosticsTelemetryLoggerMysqlRepositoryTest extends TestCase
@@ -43,7 +49,7 @@ class DiagnosticsTelemetryLoggerMysqlRepositoryTest extends TestCase
             routeName: 'api.login',
             ipAddress: '127.0.0.1',
             userAgent: 'curl',
-            occurredAt: new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('UTC'))
+            occurredAt: new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('UTC')),
         );
 
         $dto = new DiagnosticsTelemetryEventDTO(
@@ -53,7 +59,7 @@ class DiagnosticsTelemetryLoggerMysqlRepositoryTest extends TestCase
             severity: new DummyDiagSeverity('warning'),
             context: $context,
             durationMs: 150,
-            metadata: ['query' => 'SELECT 1']
+            metadata: ['query' => 'SELECT 1'],
         );
 
         $repository->write($dto);
@@ -90,7 +96,7 @@ class DiagnosticsTelemetryLoggerMysqlRepositoryTest extends TestCase
             routeName: null,
             ipAddress: null,
             userAgent: null,
-            occurredAt: new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('UTC'))
+            occurredAt: new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('UTC')),
         );
 
         $dto = new DiagnosticsTelemetryEventDTO(
@@ -100,7 +106,7 @@ class DiagnosticsTelemetryLoggerMysqlRepositoryTest extends TestCase
             severity: new DummyDiagSeverity('warning'),
             context: $context,
             durationMs: null,
-            metadata: []
+            metadata: [],
         );
 
         $repository->write($dto);
@@ -123,7 +129,7 @@ class DiagnosticsTelemetryLoggerMysqlRepositoryTest extends TestCase
             routeName: null,
             ipAddress: null,
             userAgent: null,
-            occurredAt: new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('UTC'))
+            occurredAt: new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('UTC')),
         );
 
         $dto = new DiagnosticsTelemetryEventDTO(
@@ -133,7 +139,7 @@ class DiagnosticsTelemetryLoggerMysqlRepositoryTest extends TestCase
             severity: new DummyDiagSeverity('warning'),
             context: $context,
             durationMs: null,
-            metadata: []
+            metadata: [],
         );
 
         $this->expectException(DiagnosticsTelemetryStorageException::class);

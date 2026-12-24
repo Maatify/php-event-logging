@@ -23,6 +23,11 @@ use Ramsey\Uuid\Uuid;
 use Throwable;
 use UnitEnum;
 
+/**
+ * Records delivery operations and fails open.
+ *
+ * When an event cannot be stored, the call still returns normally. The reason goes only to the fallback logger.
+ */
 class DeliveryOperationsRecorder
 {
     /** Characters that always fit the 65,535-byte `TEXT` column, at four bytes per character. */
@@ -31,17 +36,25 @@ class DeliveryOperationsRecorder
     private readonly DeliveryOperationsPolicyInterface $policy;
     private readonly FailOpenReporter $reporter;
 
+    /**
+     * @param LoggerInterface|null $fallbackLogger Receives failures and dropped data. Its own failures are ignored.
+     * @param DeliveryOperationsPolicyInterface|null $policy Null uses the default policy.
+     */
     public function __construct(
         private readonly DeliveryOperationsLoggerInterface $writer,
         private readonly ClockInterface $clock,
         ?LoggerInterface $fallbackLogger = null,
-        ?DeliveryOperationsPolicyInterface $policy = null
+        ?DeliveryOperationsPolicyInterface $policy = null,
     ) {
         $this->policy = $policy ?? new DeliveryOperationsDefaultPolicy();
         $this->reporter = new FailOpenReporter($fallbackLogger);
     }
 
     /**
+     * Records one event from separate arguments. {@see RecordDeliveryOperationCommand} describes them.
+     *
+     * Never throws. An invalid value is reported and the event is not stored.
+     *
      * @param array<mixed>|null $metadata
      */
     public function record(
@@ -61,35 +74,42 @@ class DeliveryOperationsRecorder
         ?string $providerMessageId = null,
         ?string $errorCode = null,
         ?string $errorMessage = null,
-        ?array $metadata = null
+        ?array $metadata = null,
     ): void {
         try {
-                $this->recordCommand(new RecordDeliveryOperationCommand(
-                    channel: $channel,
-                    operationType: $operationType,
-                    status: $status,
-                    attemptNo: $attemptNo,
-                    actorType: $actorType,
-                    actorId: $actorId,
-                    targetType: $targetType,
-                    targetId: $targetId,
-                    scheduledAt: $scheduledAt,
-                    completedAt: $completedAt,
-                    correlationId: $correlationId,
-                    requestId: $requestId,
-                    provider: $provider,
-                    providerMessageId: $providerMessageId,
-                    errorCode: $errorCode,
-                    errorMessage: $errorMessage,
-                    metadata: $metadata
-                ));
-            } catch (Throwable $e) {
+            $this->recordCommand(new RecordDeliveryOperationCommand(
+                channel: $channel,
+                operationType: $operationType,
+                status: $status,
+                attemptNo: $attemptNo,
+                actorType: $actorType,
+                actorId: $actorId,
+                targetType: $targetType,
+                targetId: $targetId,
+                scheduledAt: $scheduledAt,
+                completedAt: $completedAt,
+                correlationId: $correlationId,
+                requestId: $requestId,
+                provider: $provider,
+                providerMessageId: $providerMessageId,
+                errorCode: $errorCode,
+                errorMessage: $errorMessage,
+                metadata: $metadata,
+            ));
+        } catch (Throwable $e) {
             $this->reporter->error('DeliveryOperations logging failed', [
                 'exception' => $e->getMessage(),
             ]);
         }
     }
 
+    /**
+     * Assigns the event ID and time, applies the policy, and stores the event. Never throws.
+     *
+     * Long text is cut to its column size and invalid UTF-8 is replaced. Metadata values under sensitive array keys
+     * are redacted, but objects are not inspected. Metadata that is too large or cannot be encoded is replaced with
+     * an error marker. A blank actor type is recorded as no actor type.
+     */
     public function recordCommand(RecordDeliveryOperationCommand $command): void
     {
         try {
@@ -150,18 +170,19 @@ class DeliveryOperationsRecorder
                 errorCode: $errorCode,
                 errorMessage: TextLimiter::limitNullable($command->errorMessage, self::MAX_ERROR_MESSAGE_LENGTH),
                 metadata: $metadata,
-                occurredAt: $this->clock->now()
+                occurredAt: $this->clock->now(),
             );
 
             $this->writer->log($dto);
         } catch (Throwable $e) {
             $this->reporter->error('DeliveryOperations logging failed', [
                 'exception' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ]);
         }
     }
 
+    /** Returns the backing value of an enum, or the text itself. */
     private function enumToString(mixed $value): string
     {
         if ($value instanceof BackedEnum) {

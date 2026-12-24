@@ -8,7 +8,11 @@ use Maatify\EventLogging\SecuritySignals\DTO\SecuritySignalsViewDTO;
 use Maatify\EventLogging\Common\Repository\Mysql\RowReader;
 use Maatify\EventLogging\Exception\RowHydrationException;
 
-/** @internal */
+/**
+ * Turns a stored row into {@see SecuritySignalsViewDTO}.
+ *
+ * @internal
+ */
 final class SecuritySignalsRowMapper
 {
     /**

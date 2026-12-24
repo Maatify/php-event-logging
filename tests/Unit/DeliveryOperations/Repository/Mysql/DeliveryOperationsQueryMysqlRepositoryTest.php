@@ -26,7 +26,7 @@ class DeliveryOperationsQueryMysqlRepositoryTest extends TestCase
         $this->assertNotNull($pdo->lastStatement);
         $this->assertEquals(
             'SELECT * FROM maa_event_logging_delivery_operations  ORDER BY occurred_at DESC, id DESC LIMIT 50',
-            $pdo->lastStatement->queryString
+            $pdo->lastStatement->queryString,
         );
         $this->assertEmpty($pdo->lastStatement->executedParams);
     }
@@ -48,7 +48,7 @@ class DeliveryOperationsQueryMysqlRepositoryTest extends TestCase
             correlationId: 'corr_1',
             after: new DateTimeImmutable('2024-01-01 00:00:00', new DateTimeZone('UTC')),
             before: new DateTimeImmutable('2024-01-02 00:00:00', new DateTimeZone('UTC')),
-            limit: 10
+            limit: 10,
         );
 
         $repository->find($query);
@@ -76,7 +76,7 @@ class DeliveryOperationsQueryMysqlRepositoryTest extends TestCase
         $query = new DeliveryOperationsQueryDTO(
             cursorOccurredAt: new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('UTC')),
             cursorId: 999,
-            limit: 10
+            limit: 10,
         );
 
         $repository->find($query);
@@ -115,7 +115,7 @@ class DeliveryOperationsQueryMysqlRepositoryTest extends TestCase
                 'error_message' => null,
                 'metadata' => '{"foo":"bar"}',
                 'occurred_at' => '2024-01-01 12:00:00.000000',
-            ]
+            ],
         ]);
 
         $mockPdo = $this->createMock(\PDO::class);
@@ -151,7 +151,7 @@ class DeliveryOperationsQueryMysqlRepositoryTest extends TestCase
                 'attempt_no' => 0,
                 'metadata' => '{corrupt_json',
                 'occurred_at' => '2024-01-01 12:00:00.000000',
-            ]
+            ],
         ]);
 
         $mockPdo = $this->createMock(\PDO::class);

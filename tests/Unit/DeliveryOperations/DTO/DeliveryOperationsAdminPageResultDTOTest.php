@@ -33,7 +33,7 @@ final class DeliveryOperationsAdminPageResultDTOTest extends TestCase
             errorCode: null,
             errorMessage: null,
             metadata: null,
-            occurredAt: new DateTimeImmutable('2023-01-01')
+            occurredAt: new DateTimeImmutable('2023-01-01'),
         );
 
         $dto = new DeliveryOperationsAdminPageResultDTO(
@@ -46,7 +46,7 @@ final class DeliveryOperationsAdminPageResultDTOTest extends TestCase
             hasNext: true,
             hasPrevious: false,
             sortBy: 'occurred_at',
-            sortDirection: 'DESC'
+            sortDirection: 'DESC',
         );
 
         $this->assertCount(1, $dto);
@@ -80,7 +80,7 @@ final class DeliveryOperationsAdminPageResultDTOTest extends TestCase
             'hasNext',
             'hasPrevious',
             'sortBy',
-            'sortDirection'
+            'sortDirection',
         ], $keys);
     }
 }

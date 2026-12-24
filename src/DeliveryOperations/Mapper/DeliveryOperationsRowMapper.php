@@ -8,7 +8,11 @@ use Maatify\EventLogging\DeliveryOperations\DTO\DeliveryOperationsViewDTO;
 use Maatify\EventLogging\Common\Repository\Mysql\RowReader;
 use Maatify\EventLogging\Exception\RowHydrationException;
 
-/** @internal */
+/**
+ * Turns a stored row into {@see DeliveryOperationsViewDTO}.
+ *
+ * @internal
+ */
 final class DeliveryOperationsRowMapper
 {
     /**

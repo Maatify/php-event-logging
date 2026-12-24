@@ -7,22 +7,24 @@ namespace Maatify\EventLogging\SecuritySignals\Service;
 use Maatify\EventLogging\SecuritySignals\Enum\SecuritySignalActorTypeEnum;
 use Maatify\EventLogging\SecuritySignals\Enum\SecuritySignalSeverityEnum;
 
+/** Rules that the recorder applies before it stores a security signal. Implement it to replace the defaults. */
 interface SecuritySignalsPolicyInterface
 {
-    /**
-     * Normalize the actor type to a valid string value.
-     * Defaults to ANONYMOUS if invalid.
-     */
+    /** Returns the actor type to record. The recorder cuts it to 32 characters. */
     public function normalizeActorType(string|SecuritySignalActorTypeEnum $actorType): string;
 
     /**
-     * Normalize the severity to a valid string value.
-     * Defaults to INFO if invalid.
+     * Returns the severity to record. The recorder cuts it to 16 characters. It also reports a text value that this
+     * method replaced with another severity.
      */
     public function normalizeSeverity(string|SecuritySignalSeverityEnum $severity): string;
 
     /**
-     * Check if metadata JSON size is within limits (e.g. 64KB).
+     * Tells whether the encoded metadata may be stored.
+     *
+     * The recorder replaces rejected metadata with an error marker and still records the event.
+     *
+     * @param string $json Sanitized metadata as JSON.
      */
     public function validateMetadataSize(string $json): bool;
 }

@@ -40,9 +40,7 @@ final class ExampleContainer
     private array $instances = [];
 
     /** @param array<string, callable(self): object> $definitions */
-    public function __construct(private readonly array $definitions)
-    {
-    }
+    public function __construct(private readonly array $definitions) {}
 
     public function get(string $id): object
     {
@@ -57,9 +55,9 @@ final class ExampleContainer
 
 // 1. The host defines its own dependencies and merges the package definitions into them.
 $container = new ExampleContainer([
-    PDO::class => static fn (): PDO => example_pdo(),
-    ClockInterface::class => static fn (): ClockInterface => example_clock(),
-    LoggerInterface::class => static fn (): LoggerInterface => example_logger(), // Optional
+    PDO::class => static fn(): PDO => example_pdo(),
+    ClockInterface::class => static fn(): ClockInterface => example_clock(),
+    LoggerInterface::class => static fn(): LoggerInterface => example_logger(), // Optional
     ...EventLoggingBindings::definitions(),
 ]);
 

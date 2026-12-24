@@ -24,7 +24,7 @@ class RecordSecuritySignalCommandTest extends TestCase
             'req',
             'login',
             '127.0.0.1',
-            'Mozilla'
+            'Mozilla',
         );
 
         $this->assertSame('LOGIN_FAILED', $command->signalType);
@@ -45,7 +45,7 @@ class RecordSecuritySignalCommandTest extends TestCase
             'LOGOUT',
             SecuritySignalSeverityEnum::WARNING,
             SecuritySignalActorTypeEnum::ADMIN,
-            123
+            123,
         );
 
         $this->assertSame(SecuritySignalSeverityEnum::WARNING, $command->severity);
@@ -58,7 +58,7 @@ class RecordSecuritySignalCommandTest extends TestCase
             'LOGIN',
             'LOW',
             'SYSTEM',
-            null
+            null,
         );
 
         $this->assertNull($command->actorId);
@@ -76,7 +76,7 @@ class RecordSecuritySignalCommandTest extends TestCase
             '  ',
             'LOW',
             'ADMIN',
-            1
+            1,
         );
     }
 
@@ -89,7 +89,7 @@ class RecordSecuritySignalCommandTest extends TestCase
             'LOGIN',
             'LOW',
             'ADMIN',
-            0
+            0,
         );
     }
 }

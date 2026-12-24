@@ -14,9 +14,7 @@ use Throwable;
  */
 final readonly class FailOpenReporter
 {
-    public function __construct(private ?LoggerInterface $logger)
-    {
-    }
+    public function __construct(private ?LoggerInterface $logger) {}
 
     /**
      * Reports degraded data. The event is still recorded when the logger itself fails.

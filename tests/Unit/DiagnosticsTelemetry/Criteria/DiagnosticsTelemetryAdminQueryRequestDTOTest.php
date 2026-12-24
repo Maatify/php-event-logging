@@ -67,7 +67,7 @@ final class DiagnosticsTelemetryAdminQueryRequestDTOTest extends TestCase
             page: '2',
             perPage: 50,
             sortBy: ' occurred_at ',
-            sortDirection: ' desc '
+            sortDirection: ' desc ',
         );
 
         $this->assertSame('admin', $dto->actorType);
@@ -93,7 +93,7 @@ final class DiagnosticsTelemetryAdminQueryRequestDTOTest extends TestCase
             requestId: '',
             correlationId: '',
             sortBy: '   ',
-            sortDirection: ''
+            sortDirection: '',
         );
 
         $this->assertNull($dto->actorType);
@@ -169,7 +169,7 @@ final class DiagnosticsTelemetryAdminQueryRequestDTOTest extends TestCase
             requestId: $field === 'requestId' ? $value : null,
             correlationId: $field === 'correlationId' ? $value : null,
             sortBy: $field === 'sortBy' ? ($shouldThrow ? $value : null) : null,
-            sortDirection: $field === 'sortDirection' ? ($shouldThrow ? $value : null) : null
+            sortDirection: $field === 'sortDirection' ? ($shouldThrow ? $value : null) : null,
         );
 
         if (!$shouldThrow) {
@@ -212,7 +212,7 @@ final class DiagnosticsTelemetryAdminQueryRequestDTOTest extends TestCase
             requestId: $field === 'requestId' ? $invalidUtf8 : null,
             correlationId: $field === 'correlationId' ? $invalidUtf8 : null,
             sortBy: $field === 'sortBy' ? $invalidUtf8 : null,
-            sortDirection: $field === 'sortDirection' ? $invalidUtf8 : null
+            sortDirection: $field === 'sortDirection' ? $invalidUtf8 : null,
         );
     }
 
@@ -264,7 +264,7 @@ final class DiagnosticsTelemetryAdminQueryRequestDTOTest extends TestCase
             page: 1,
             perPage: 25,
             sortBy: 'occurred_at',
-            sortDirection: 'ASC'
+            sortDirection: 'ASC',
         );
 
         $serialized = $dto->jsonSerialize();

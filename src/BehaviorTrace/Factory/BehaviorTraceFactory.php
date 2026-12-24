@@ -12,17 +12,24 @@ use Maatify\SharedCommon\Contracts\ClockInterface;
 use PDO;
 use Psr\Log\LoggerInterface;
 
+/** Builds the behavior trace recorder with its MySQL storage. */
 final class BehaviorTraceFactory
 {
+    /**
+     * @param LoggerInterface|null $psrLogger Receives the problems that the recorder does not throw. Without it they
+     *     are not reported.
+     * @param BehaviorTracePolicyInterface|null $policy Null uses the default policy.
+     */
     public static function create(
         PDO $pdo,
         ClockInterface $clock,
         ?LoggerInterface $psrLogger = null,
-        ?BehaviorTracePolicyInterface $policy = null
+        ?BehaviorTracePolicyInterface $policy = null,
     ): BehaviorTraceRecorder {
         return new BehaviorTraceRecorder(self::createWriter($pdo), $clock, $psrLogger, $policy);
     }
 
+    /** Builds only the MySQL storage, for a host that creates the recorder itself. */
     public static function createWriter(PDO $pdo): BehaviorTraceWriterInterface
     {
         return new BehaviorTraceWriterMysqlRepository($pdo);

@@ -81,7 +81,7 @@ final class DeliveryOperationsQueryMysqlRepositoryRegressionTest extends TestCas
             before: new DateTimeImmutable('2023-01-02', new DateTimeZone('UTC')),
             cursorOccurredAt: new DateTimeImmutable('2023-01-01 12:00:00', new DateTimeZone('UTC')),
             cursorId: 99,
-            limit: 500 // Exceeds Admin max 200, proves primitive limit clamp (max(1, limit))
+            limit: 500, // Exceeds Admin max 200, proves primitive limit clamp (max(1, limit))
         );
 
         $this->repository->find($query);
@@ -110,8 +110,8 @@ final class DeliveryOperationsQueryMysqlRepositoryRegressionTest extends TestCas
         $this->statement->method('execute')->willReturn(true);
         $this->statement->method('fetchAll')->willReturn([
             [
-                'occurred_at' => 'invalid-date'
-            ]
+                'occurred_at' => 'invalid-date',
+            ],
         ]);
 
         $this->expectException(DeliveryOperationsStorageException::class);

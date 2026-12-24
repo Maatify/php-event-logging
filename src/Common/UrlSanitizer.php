@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\Common;
 
+/** Removes credentials and sensitive values from URLs before they are logged. */
 final class UrlSanitizer
 {
     /**
@@ -36,9 +37,11 @@ final class UrlSanitizer
     }
 
     /**
-     * Return a path-only value with sensitive marker/value pairs redacted.
+     * Returns only the path, and redacts the segment after a sensitive marker, such as `abc` in `/reset-token/abc`.
      *
-     * @param list<string> $sensitiveKeys
+     * A URL that cannot be parsed is redacted completely.
+     *
+     * @param list<string> $sensitiveKeys Markers, matched in any letter case as whole words of a segment.
      */
     public static function sanitizePath(string $url, array $sensitiveKeys = ['token', 'secret', 'password', 'key', 'signature']): string
     {
@@ -68,7 +71,11 @@ final class UrlSanitizer
         return implode('/', $segments);
     }
 
-    /** @param list<string> $sensitiveKeys */
+    /**
+     * Matches a marker only as a whole word between `-`, `_`, `.` or the ends of the segment.
+     *
+     * @param list<string> $sensitiveKeys
+     */
     private static function isSensitiveMarker(string $segment, array $sensitiveKeys): bool
     {
         $decodedSegment = rawurldecode($segment);

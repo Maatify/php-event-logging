@@ -38,7 +38,7 @@ $recorder = new AuditTrailRecorder(
     logger: $repository,
     clock: example_clock(),
     fallbackLogger: null,
-    policy: $customPolicy
+    policy: $customPolicy,
 );
 
 echo "Instantiated AuditTrailRecorder with custom policy.\n";

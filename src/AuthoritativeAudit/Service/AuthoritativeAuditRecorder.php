@@ -14,24 +14,33 @@ use Maatify\EventLogging\AuthoritativeAudit\Repository\AuthoritativeAuditOutboxW
 use Maatify\SharedCommon\Contracts\ClockInterface;
 use Ramsey\Uuid\Uuid;
 
+/**
+ * Records authoritative audit events and fails closed.
+ *
+ * Call it inside the database transaction of the audited change, on the same connection. The event is then stored
+ * only if the change is, and a failure reaches the caller, who must roll back.
+ */
 class AuthoritativeAuditRecorder
 {
     private const int MAX_ACTOR_TYPE_LENGTH = 32;
 
     private readonly AuthoritativeAuditPolicyInterface $policy;
 
+    /** @param AuthoritativeAuditPolicyInterface|null $policy Null uses the default policy. */
     public function __construct(
         private readonly AuthoritativeAuditOutboxWriterInterface $writer,
         private readonly ClockInterface $clock,
-        ?AuthoritativeAuditPolicyInterface $policy = null
+        ?AuthoritativeAuditPolicyInterface $policy = null,
     ) {
         $this->policy = $policy ?? new AuthoritativeAuditDefaultPolicy();
     }
 
     /**
+     * Records one event from separate arguments. {@see RecordAuthoritativeAuditCommand} describes them.
+     *
      * @param array<mixed> $payload
-     * @throws AuthoritativeAuditStorageException
-     * @throws AuthoritativeAuditInvalidArgumentException
+     * @throws AuthoritativeAuditStorageException When the event cannot be stored.
+     * @throws AuthoritativeAuditInvalidArgumentException When a value is not valid.
      */
     public function record(
         string $action,
@@ -41,7 +50,7 @@ class AuthoritativeAuditRecorder
         AuthoritativeAuditActorTypeInterface|string $actorType,
         ?int $actorId,
         array $payload,
-        string $correlationId
+        string $correlationId,
     ): void {
         $this->recordCommand(new RecordAuthoritativeAuditCommand(
             action: $action,
@@ -51,13 +60,19 @@ class AuthoritativeAuditRecorder
             actorType: $actorType,
             actorId: $actorId,
             payload: $payload,
-            correlationId: $correlationId
+            correlationId: $correlationId,
         ));
     }
 
     /**
-     * @throws AuthoritativeAuditStorageException
-     * @throws AuthoritativeAuditInvalidArgumentException
+     * Assigns the event ID and time, and writes the event to the outbox.
+     *
+     * The payload is stored as given. An exception from a custom policy, writer or clock reaches the caller
+     * unchanged. Long action, target type and correlation ID values are cut to their column size.
+     *
+     * @throws AuthoritativeAuditStorageException When the event cannot be stored.
+     * @throws AuthoritativeAuditInvalidArgumentException When the policy rejects the payload, the risk level is not
+     *     supported, or the actor type is blank or longer than 32 characters.
      */
     public function recordCommand(RecordAuthoritativeAuditCommand $command): void
     {
@@ -78,7 +93,7 @@ class AuthoritativeAuditRecorder
             riskLevel: $riskLevelStr,
             payload: $command->payload,
             correlationId: $this->truncateString($command->correlationId, 36),
-            createdAt: $this->clock->now()
+            createdAt: $this->clock->now(),
         );
 
         $this->writer->write($dto);

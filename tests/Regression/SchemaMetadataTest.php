@@ -42,7 +42,7 @@ final class SchemaMetadataTest extends TestCase
                 $this->assertDoesNotMatchRegularExpression(
                     '/^(?:todo|tbd|comment|n\/a|none)$/i',
                     $comment,
-                    "Column COMMENT is a placeholder: {$location}"
+                    "Column COMMENT is a placeholder: {$location}",
                 );
             }
         }
@@ -102,7 +102,7 @@ final class SchemaMetadataTest extends TestCase
             $sql,
             $matches,
             PREG_OFFSET_CAPTURE,
-            $offset
+            $offset,
         ) === 1) {
             $table = (string) $matches[1][0];
             $matchText = (string) $matches[0][0];
@@ -115,7 +115,7 @@ final class SchemaMetadataTest extends TestCase
                 $definition = trim($definition);
                 if ($definition === '' || preg_match(
                     '/^(?:PRIMARY\s+KEY|UNIQUE\s+KEY|(?:(?:FULLTEXT|SPATIAL)\s+)?INDEX|KEY|CONSTRAINT|CHECK|FOREIGN\s+KEY)\b/i',
-                    $definition
+                    $definition,
                 ) === 1) {
                     continue;
                 }

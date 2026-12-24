@@ -24,6 +24,7 @@ use Maatify\PhpPersistence\Pagination\ValueObject\SortWhitelist;
 use PDO;
 use PDOException;
 
+/** Reads admin pages from the MySQL table `maa_event_logging_authoritative_audit_log`. */
 final class AuthoritativeAuditAdminQueryMysqlRepository implements AuthoritativeAuditAdminQueryInterface
 {
     private AuthoritativeAuditRowMapper $mapper;
@@ -37,13 +38,19 @@ final class AuthoritativeAuditAdminQueryMysqlRepository implements Authoritative
         $this->paginator = new PdoPaginator();
     }
 
+    /**
+     * Uses 20 events per page by default and allows 1 to 200. It never starts or ends a transaction.
+     *
+     * @throws AuthoritativeAuditStorageException When the database fails or a stored row is invalid.
+     * @throws AuthoritativeAuditAdminQueryExecutionException When the pagination library rejects the query.
+     */
     public function paginate(AuthoritativeAuditAdminQueryRequestDTO $request): AuthoritativeAuditAdminPageResultDTO
     {
         $pageRequest = new PageRequest(
             page: $request->page,
             perPage: $request->perPage,
             sortBy: $request->sortBy,
-            sortDirection: $request->sortDirection
+            sortDirection: $request->sortDirection,
         );
 
         try {
@@ -52,7 +59,7 @@ final class AuthoritativeAuditAdminQueryMysqlRepository implements Authoritative
                 $this->descriptorBuilder->build($request),
                 $pageRequest,
                 $this->createPaginationConfig(),
-                fn (array $row): AuthoritativeAuditViewDTO => $this->mapRow($row)
+                fn(array $row): AuthoritativeAuditViewDTO => $this->mapRow($row),
             );
 
             return new AuthoritativeAuditAdminPageResultDTO(
@@ -65,11 +72,11 @@ final class AuthoritativeAuditAdminQueryMysqlRepository implements Authoritative
                 hasNext: $result->hasNext,
                 hasPrevious: $result->hasPrevious,
                 sortBy: $result->sortBy,
-                sortDirection: $result->sortDirection->value
+                sortDirection: $result->sortDirection->value,
             );
-        } catch (InvalidPaginationConfigurationException | InvalidPaginationQueryException $exception) {
+        } catch (InvalidPaginationConfigurationException|InvalidPaginationQueryException $exception) {
             throw AuthoritativeAuditAdminQueryExecutionException::executionFailed($exception);
-        } catch (PaginationExecutionException | PDOException $exception) {
+        } catch (PaginationExecutionException|PDOException $exception) {
             throw new AuthoritativeAuditStorageException('Failed to query AuthoritativeAudit records: ' . $exception->getMessage(), 0, $exception);
         }
     }
@@ -93,7 +100,7 @@ final class AuthoritativeAuditAdminQueryMysqlRepository implements Authoritative
 
     /**
      * @param array<string, mixed> $row
-     * @throws AuthoritativeAuditStorageException
+     * @throws AuthoritativeAuditStorageException When the stored row is invalid.
      */
     private function mapRow(array $row): AuthoritativeAuditViewDTO
     {

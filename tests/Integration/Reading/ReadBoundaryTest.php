@@ -106,7 +106,7 @@ final class ReadBoundaryTest extends MysqlIntegrationTestCase
         $this->insertRows($domain, '9223372036854775808');
 
         foreach (['find' => $find, 'paginate' => $paginate] as $path => $read) {
-            $exception = $this->failureOf(fn () => $read($this->connection()));
+            $exception = $this->failureOf(fn() => $read($this->connection()));
             $this->assertInstanceOf($storageException, $exception, $path);
             $this->assertInstanceOf(RowHydrationException::class, $exception->getPrevious(), $path);
             $this->assertStringContainsString('Column "id"', $exception->getMessage(), $path);
@@ -133,38 +133,38 @@ final class ReadBoundaryTest extends MysqlIntegrationTestCase
     {
         yield 'AuditTrail' => [
             'AuditTrail',
-            static fn (PDO $pdo): array => (new AuditTrailQueryMysqlRepository($pdo))->find(new AuditTrailQueryDTO()),
-            static fn (PDO $pdo): object => (new AuditTrailAdminQueryMysqlRepository($pdo))->paginate(new AuditTrailAdminQueryRequestDTO()),
+            static fn(PDO $pdo): array => (new AuditTrailQueryMysqlRepository($pdo))->find(new AuditTrailQueryDTO()),
+            static fn(PDO $pdo): object => (new AuditTrailAdminQueryMysqlRepository($pdo))->paginate(new AuditTrailAdminQueryRequestDTO()),
             AuditTrailStorageException::class,
         ];
         yield 'AuthoritativeAudit' => [
             'AuthoritativeAudit',
-            static fn (PDO $pdo): array => (new AuthoritativeAuditQueryMysqlRepository($pdo))->find(new AuthoritativeAuditQueryDTO()),
-            static fn (PDO $pdo): object => (new AuthoritativeAuditAdminQueryMysqlRepository($pdo))->paginate(new AuthoritativeAuditAdminQueryRequestDTO()),
+            static fn(PDO $pdo): array => (new AuthoritativeAuditQueryMysqlRepository($pdo))->find(new AuthoritativeAuditQueryDTO()),
+            static fn(PDO $pdo): object => (new AuthoritativeAuditAdminQueryMysqlRepository($pdo))->paginate(new AuthoritativeAuditAdminQueryRequestDTO()),
             AuthoritativeAuditStorageException::class,
         ];
         yield 'BehaviorTrace' => [
             'BehaviorTrace',
-            static fn (PDO $pdo): array => (new BehaviorTraceQueryMysqlRepository($pdo))->find(new BehaviorTraceQueryDTO()),
-            static fn (PDO $pdo): object => (new BehaviorTraceAdminQueryMysqlRepository($pdo))->paginate(new BehaviorTraceAdminQueryRequestDTO()),
+            static fn(PDO $pdo): array => (new BehaviorTraceQueryMysqlRepository($pdo))->find(new BehaviorTraceQueryDTO()),
+            static fn(PDO $pdo): object => (new BehaviorTraceAdminQueryMysqlRepository($pdo))->paginate(new BehaviorTraceAdminQueryRequestDTO()),
             BehaviorTraceStorageException::class,
         ];
         yield 'DeliveryOperations' => [
             'DeliveryOperations',
-            static fn (PDO $pdo): array => (new DeliveryOperationsQueryMysqlRepository($pdo))->find(new DeliveryOperationsQueryDTO()),
-            static fn (PDO $pdo): object => (new DeliveryOperationsAdminQueryMysqlRepository($pdo))->paginate(new DeliveryOperationsAdminQueryRequestDTO()),
+            static fn(PDO $pdo): array => (new DeliveryOperationsQueryMysqlRepository($pdo))->find(new DeliveryOperationsQueryDTO()),
+            static fn(PDO $pdo): object => (new DeliveryOperationsAdminQueryMysqlRepository($pdo))->paginate(new DeliveryOperationsAdminQueryRequestDTO()),
             DeliveryOperationsStorageException::class,
         ];
         yield 'DiagnosticsTelemetry' => [
             'DiagnosticsTelemetry',
-            static fn (PDO $pdo): array => (new DiagnosticsTelemetryQueryMysqlRepository($pdo))->find(new DiagnosticsTelemetryQueryDTO()),
-            static fn (PDO $pdo): object => (new DiagnosticsTelemetryAdminQueryMysqlRepository($pdo))->paginate(new DiagnosticsTelemetryAdminQueryRequestDTO()),
+            static fn(PDO $pdo): array => (new DiagnosticsTelemetryQueryMysqlRepository($pdo))->find(new DiagnosticsTelemetryQueryDTO()),
+            static fn(PDO $pdo): object => (new DiagnosticsTelemetryAdminQueryMysqlRepository($pdo))->paginate(new DiagnosticsTelemetryAdminQueryRequestDTO()),
             DiagnosticsTelemetryStorageException::class,
         ];
         yield 'SecuritySignals' => [
             'SecuritySignals',
-            static fn (PDO $pdo): array => (new SecuritySignalsQueryMysqlRepository($pdo))->find(new SecuritySignalsQueryDTO()),
-            static fn (PDO $pdo): object => (new SecuritySignalsAdminQueryMysqlRepository($pdo))->paginate(new SecuritySignalsAdminQueryRequestDTO()),
+            static fn(PDO $pdo): array => (new SecuritySignalsQueryMysqlRepository($pdo))->find(new SecuritySignalsQueryDTO()),
+            static fn(PDO $pdo): object => (new SecuritySignalsAdminQueryMysqlRepository($pdo))->paginate(new SecuritySignalsAdminQueryRequestDTO()),
             SecuritySignalsStorageException::class,
         ];
     }
@@ -175,9 +175,7 @@ final class ReadBoundaryTest extends MysqlIntegrationTestCase
         $this->insertRows('BehaviorTrace', '1');
         $this->insertRows('DiagnosticsTelemetry', '1');
         $behaviorPolicy = new class ($failure) extends BehaviorTraceDefaultPolicy {
-            public function __construct(private readonly Throwable $failure)
-            {
-            }
+            public function __construct(private readonly Throwable $failure) {}
 
             public function normalizeActorType(string|BehaviorTraceActorTypeInterface $actorType): BehaviorTraceActorTypeInterface
             {
@@ -185,9 +183,7 @@ final class ReadBoundaryTest extends MysqlIntegrationTestCase
             }
         };
         $diagnosticsPolicy = new class ($failure) extends DiagnosticsTelemetryDefaultPolicy {
-            public function __construct(private readonly Throwable $failure)
-            {
-            }
+            public function __construct(private readonly Throwable $failure) {}
 
             public function normalizeActorType(string|DiagnosticsTelemetryActorTypeInterface $actorType): DiagnosticsTelemetryActorTypeInterface
             {
@@ -199,12 +195,12 @@ final class ReadBoundaryTest extends MysqlIntegrationTestCase
         $diagnostics = new DiagnosticsTelemetryQueryMysqlRepository($pdo, $diagnosticsPolicy);
 
         $paths = [
-            'BehaviorTrace find' => static fn () => $behavior->find(new BehaviorTraceQueryDTO()),
-            'BehaviorTrace read' => static fn () => iterator_to_array($behavior->read(null)),
-            'BehaviorTrace paginate' => static fn () => (new BehaviorTraceAdminQueryMysqlRepository($pdo, $behaviorPolicy))->paginate(new BehaviorTraceAdminQueryRequestDTO()),
-            'DiagnosticsTelemetry find' => static fn () => $diagnostics->find(new DiagnosticsTelemetryQueryDTO()),
-            'DiagnosticsTelemetry read' => static fn () => iterator_to_array($diagnostics->read(null)),
-            'DiagnosticsTelemetry paginate' => static fn () => (new DiagnosticsTelemetryAdminQueryMysqlRepository($pdo, $diagnosticsPolicy))->paginate(new DiagnosticsTelemetryAdminQueryRequestDTO()),
+            'BehaviorTrace find' => static fn() => $behavior->find(new BehaviorTraceQueryDTO()),
+            'BehaviorTrace read' => static fn() => iterator_to_array($behavior->read(null)),
+            'BehaviorTrace paginate' => static fn() => (new BehaviorTraceAdminQueryMysqlRepository($pdo, $behaviorPolicy))->paginate(new BehaviorTraceAdminQueryRequestDTO()),
+            'DiagnosticsTelemetry find' => static fn() => $diagnostics->find(new DiagnosticsTelemetryQueryDTO()),
+            'DiagnosticsTelemetry read' => static fn() => iterator_to_array($diagnostics->read(null)),
+            'DiagnosticsTelemetry paginate' => static fn() => (new DiagnosticsTelemetryAdminQueryMysqlRepository($pdo, $diagnosticsPolicy))->paginate(new DiagnosticsTelemetryAdminQueryRequestDTO()),
         ];
         foreach ($paths as $path => $read) {
             $this->assertSame($failure, $this->failureOf($read), $path);
@@ -236,7 +232,7 @@ final class ReadBoundaryTest extends MysqlIntegrationTestCase
 
         try {
             $pdo->exec("CREATE VIEW $table AS SELECT t.*, (SELECT s.id FROM read_boundary_source s WHERE s.id $order t.id) AS broken FROM read_boundary_source t");
-            $exception = $this->failureOf(fn () => iterator_to_array($read($this->silentUnbufferedConnection())));
+            $exception = $this->failureOf(fn() => iterator_to_array($read($this->silentUnbufferedConnection())));
 
             $this->assertInstanceOf($storageException, $exception);
             $previous = $exception->getPrevious();
@@ -254,15 +250,15 @@ final class ReadBoundaryTest extends MysqlIntegrationTestCase
         foreach (self::domains() as $domain => [, $find, , $storageException]) {
             yield "$domain find" => [$domain, '>=', $find, $storageException];
         }
-        yield 'BehaviorTrace read' => ['BehaviorTrace', '<=', static fn (PDO $pdo): iterable => (new BehaviorTraceQueryMysqlRepository($pdo))->read(null), BehaviorTraceStorageException::class];
-        yield 'DiagnosticsTelemetry read' => ['DiagnosticsTelemetry', '<=', static fn (PDO $pdo): iterable => (new DiagnosticsTelemetryQueryMysqlRepository($pdo))->read(null), DiagnosticsTelemetryStorageException::class];
+        yield 'BehaviorTrace read' => ['BehaviorTrace', '<=', static fn(PDO $pdo): iterable => (new BehaviorTraceQueryMysqlRepository($pdo))->read(null), BehaviorTraceStorageException::class];
+        yield 'DiagnosticsTelemetry read' => ['DiagnosticsTelemetry', '<=', static fn(PDO $pdo): iterable => (new DiagnosticsTelemetryQueryMysqlRepository($pdo))->read(null), DiagnosticsTelemetryStorageException::class];
     }
 
     public function testAuthoritativeAuditFailsClosedOnInvalidUtf8(): void
     {
         $recorder = new AuthoritativeAuditRecorder(new AuthoritativeAuditOutboxWriterMysqlRepository($this->connection()), new FixedClock());
 
-        $exception = $this->failureOf(static fn () => $recorder->record("bad\xB1", 'doc', 1, 'HIGH', 'ADMIN', 1, [], 'corr'));
+        $exception = $this->failureOf(static fn() => $recorder->record("bad\xB1", 'doc', 1, 'HIGH', 'ADMIN', 1, [], 'corr'));
 
         $this->assertInstanceOf(AuthoritativeAuditStorageException::class, $exception);
         $statement = $this->connection()->query('SELECT COUNT(*) FROM maa_event_logging_authoritative_audit_outbox');

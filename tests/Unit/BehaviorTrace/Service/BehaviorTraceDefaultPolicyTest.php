@@ -22,7 +22,7 @@ class BehaviorTraceDefaultPolicyTest extends TestCase
     {
         $this->assertSame(
             BehaviorTraceActorTypeEnum::USER,
-            $this->policy->normalizeActorType(BehaviorTraceActorTypeEnum::USER)
+            $this->policy->normalizeActorType(BehaviorTraceActorTypeEnum::USER),
         );
     }
 
@@ -30,7 +30,7 @@ class BehaviorTraceDefaultPolicyTest extends TestCase
     {
         $this->assertSame(
             BehaviorTraceActorTypeEnum::SYSTEM,
-            $this->policy->normalizeActorType('system')
+            $this->policy->normalizeActorType('system'),
         );
     }
 
@@ -46,7 +46,7 @@ class BehaviorTraceDefaultPolicyTest extends TestCase
     {
         $this->assertSame(
             BehaviorTraceActorTypeEnum::ANONYMOUS,
-            $this->policy->normalizeActorType('')
+            $this->policy->normalizeActorType(''),
         );
     }
 

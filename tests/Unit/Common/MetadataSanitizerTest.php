@@ -17,7 +17,7 @@ class MetadataSanitizerTest extends TestCase
             'api_token' => 'abc',
             'secret_key' => 'xyz',
             'authorization' => 'Bearer token',
-            'session_cookie' => 'val'
+            'session_cookie' => 'val',
         ];
 
         $sanitized = MetadataSanitizer::sanitize($metadata);
@@ -35,8 +35,8 @@ class MetadataSanitizerTest extends TestCase
         $metadata = [
             'user' => [
                 'name' => 'John',
-                'password' => 'secret123'
-            ]
+                'password' => 'secret123',
+            ],
         ];
 
         $sanitized = MetadataSanitizer::sanitize($metadata);
@@ -74,7 +74,7 @@ class MetadataSanitizerTest extends TestCase
     {
         $metadata = [
             'password' => 'secret123',
-            'custom_secret' => 'hide_me'
+            'custom_secret' => 'hide_me',
         ];
 
         $sanitized = MetadataSanitizer::sanitize($metadata, ['custom_secret']);

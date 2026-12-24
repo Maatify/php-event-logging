@@ -226,9 +226,7 @@ final class SecuritySignalsAdminQueryMysqlRepositoryTest extends TestCase
 final class SecuritySignalsAdminQueryPagedPdo extends PDO
 {
     /** @param list<PDOStatement|false> $statements */
-    public function __construct(private array $statements)
-    {
-    }
+    public function __construct(private array $statements) {}
 
     /** @param array<int, mixed> $options */
     public function prepare(string $query, array $options = []): PDOStatement|false
@@ -306,9 +304,7 @@ final class SecuritySignalsAdminQueryDataStatement extends PDOStatement
     /**
      * @param list<array<string, mixed>> $rows
      */
-    public function __construct(private array $rows)
-    {
-    }
+    public function __construct(private array $rows) {}
 
     /** @param array<string|int, mixed>|null $params */
     public function execute(?array $params = null): bool

@@ -19,22 +19,35 @@ use Psr\Log\LoggerInterface;
 use Ramsey\Uuid\Uuid;
 use Throwable;
 
+/**
+ * Records diagnostics telemetry events and fails open.
+ *
+ * When an event cannot be stored, the call still returns normally. The reason goes only to the fallback logger.
+ */
 class DiagnosticsTelemetryRecorder
 {
     private readonly DiagnosticsTelemetryPolicyInterface $policy;
     private readonly FailOpenReporter $reporter;
 
+    /**
+     * @param LoggerInterface|null $fallbackLogger Receives failures and dropped data. Its own failures are ignored.
+     * @param DiagnosticsTelemetryPolicyInterface|null $policy Null uses the default policy.
+     */
     public function __construct(
         private readonly DiagnosticsTelemetryLoggerInterface $writer,
         private readonly ClockInterface $clock,
         ?LoggerInterface $fallbackLogger = null,
-        ?DiagnosticsTelemetryPolicyInterface $policy = null
+        ?DiagnosticsTelemetryPolicyInterface $policy = null,
     ) {
         $this->policy = $policy ?? new DiagnosticsTelemetryDefaultPolicy();
         $this->reporter = new FailOpenReporter($fallbackLogger);
     }
 
     /**
+     * Records one event from separate arguments. {@see RecordDiagnosticsTelemetryCommand} describes them.
+     *
+     * Never throws. An invalid value is reported and the event is not stored.
+     *
      * @param array<mixed>|null $metadata
      */
     public function record(
@@ -48,103 +61,111 @@ class DiagnosticsTelemetryRecorder
         ?string $ipAddress = null,
         ?string $userAgent = null,
         ?int $durationMs = null,
-        ?array $metadata = null
+        ?array $metadata = null,
     ): void {
         try {
-                $this->recordCommand(new RecordDiagnosticsTelemetryCommand(
-                    eventKey: $eventKey,
-                    severity: $severity,
-                    actorType: $actorType,
-                    actorId: $actorId,
-                    correlationId: $correlationId,
-                    requestId: $requestId,
-                    routeName: $routeName,
-                    ipAddress: $ipAddress,
-                    userAgent: $userAgent,
-                    durationMs: $durationMs,
-                    metadata: $metadata
-                ));
-            } catch (Throwable $e) {
+            $this->recordCommand(new RecordDiagnosticsTelemetryCommand(
+                eventKey: $eventKey,
+                severity: $severity,
+                actorType: $actorType,
+                actorId: $actorId,
+                correlationId: $correlationId,
+                requestId: $requestId,
+                routeName: $routeName,
+                ipAddress: $ipAddress,
+                userAgent: $userAgent,
+                durationMs: $durationMs,
+                metadata: $metadata,
+            ));
+        } catch (Throwable $e) {
             $this->reporter->error('Telemetry logging failed', [
                 'exception' => $e->getMessage(),
             ]);
         }
     }
 
+    /**
+     * Assigns the event ID and time, applies the policy, and stores the event. Never throws.
+     *
+     * Long text is cut to its column size and invalid UTF-8 is replaced; the actor type and severity from the policy
+     * is stored as given. Metadata values under sensitive array keys are redacted, but objects are not inspected.
+     * Metadata that is too large or cannot be encoded is replaced with an error marker. A negative duration is
+     * reported and recorded as unknown.
+     */
     public function recordCommand(RecordDiagnosticsTelemetryCommand $command): void
     {
         try {
-                $eventKey = TextLimiter::limit($command->eventKey, 255);
-                $correlationId = TextLimiter::limitNullable($command->correlationId, 36);
-                $requestId = TextLimiter::limitNullable($command->requestId, 64);
-                $routeName = TextLimiter::limitNullable($command->routeName, 255);
-                $ipAddress = TextLimiter::limitNullable($command->ipAddress, 45);
-                $userAgent = TextLimiter::limitNullable($command->userAgent, 512);
-                $durationMs = $command->durationMs;
+            $eventKey = TextLimiter::limit($command->eventKey, 255);
+            $correlationId = TextLimiter::limitNullable($command->correlationId, 36);
+            $requestId = TextLimiter::limitNullable($command->requestId, 64);
+            $routeName = TextLimiter::limitNullable($command->routeName, 255);
+            $ipAddress = TextLimiter::limitNullable($command->ipAddress, 45);
+            $userAgent = TextLimiter::limitNullable($command->userAgent, 512);
+            $durationMs = $command->durationMs;
 
-                if ($durationMs !== null && $durationMs < 0) {
-                    $this->reporter->warning('Telemetry duration is negative. Recording it as unknown.', [
-                        'event_key' => $eventKey,
-                        'duration_ms' => $durationMs,
-                    ]);
-                    $durationMs = null;
-                }
+            if ($durationMs !== null && $durationMs < 0) {
+                $this->reporter->warning('Telemetry duration is negative. Recording it as unknown.', [
+                    'event_key' => $eventKey,
+                    'duration_ms' => $durationMs,
+                ]);
+                $durationMs = null;
+            }
 
-                $normalizedSeverity = $this->policy->normalizeSeverity($command->severity);
-                $normalizedActorType = $this->policy->normalizeActorType($command->actorType);
-                $metadata = $command->metadata === null
-                    ? null
-                    : MetadataSanitizer::sanitize($command->metadata);
+            $normalizedSeverity = $this->policy->normalizeSeverity($command->severity);
+            $normalizedActorType = $this->policy->normalizeActorType($command->actorType);
+            $metadata = $command->metadata === null
+                ? null
+                : MetadataSanitizer::sanitize($command->metadata);
 
-                if ($metadata !== null) {
-                    try {
-                        $json = json_encode($metadata, JSON_THROW_ON_ERROR);
-                        if (!$this->policy->validateMetadataSize($json)) {
-                            $this->reporter->warning('Telemetry metadata exceeded limit. Dropping metadata.', [
-                                    'event_key' => $eventKey,
-                                    'size' => strlen($json)
-                                ]);
-                            $metadata = ['error' => 'Metadata dropped due to size limit'];
-                        }
-                    } catch (JsonException $e) {
-                        $this->reporter->warning('Telemetry metadata JSON encoding failed.', [
-                                'event_key' => $eventKey,
-                                'error' => $e->getMessage()
-                            ]);
-                        $metadata = ['error' => 'Metadata dropped due to encoding error'];
-                    }
-                }
-
-                $context = new DiagnosticsTelemetryContextDTO(
-                    actorType: $normalizedActorType,
-                    actorId: $command->actorId,
-                    correlationId: $correlationId,
-                    requestId: $requestId,
-                    routeName: $routeName,
-                    ipAddress: $ipAddress,
-                    userAgent: $userAgent,
-                    occurredAt: $this->clock->now()
-                );
-
-                $dto = new DiagnosticsTelemetryEventDTO(
-                    id: 0,
-                    eventId: Uuid::uuid4()->toString(),
-                    eventKey: $eventKey,
-                    severity: $normalizedSeverity,
-                    context: $context,
-                    durationMs: $durationMs,
-                    metadata: $metadata
-                );
-
+            if ($metadata !== null) {
                 try {
-                    $this->writer->write($dto);
-                } catch (Throwable $e) {
-                    $this->reporter->error('Telemetry logging failed', [
-                            'exception' => $e->getMessage(),
+                    $json = json_encode($metadata, JSON_THROW_ON_ERROR);
+                    if (!$this->policy->validateMetadataSize($json)) {
+                        $this->reporter->warning('Telemetry metadata exceeded limit. Dropping metadata.', [
                             'event_key' => $eventKey,
+                            'size' => strlen($json),
                         ]);
+                        $metadata = ['error' => 'Metadata dropped due to size limit'];
+                    }
+                } catch (JsonException $e) {
+                    $this->reporter->warning('Telemetry metadata JSON encoding failed.', [
+                        'event_key' => $eventKey,
+                        'error' => $e->getMessage(),
+                    ]);
+                    $metadata = ['error' => 'Metadata dropped due to encoding error'];
                 }
+            }
+
+            $context = new DiagnosticsTelemetryContextDTO(
+                actorType: $normalizedActorType,
+                actorId: $command->actorId,
+                correlationId: $correlationId,
+                requestId: $requestId,
+                routeName: $routeName,
+                ipAddress: $ipAddress,
+                userAgent: $userAgent,
+                occurredAt: $this->clock->now(),
+            );
+
+            $dto = new DiagnosticsTelemetryEventDTO(
+                id: 0,
+                eventId: Uuid::uuid4()->toString(),
+                eventKey: $eventKey,
+                severity: $normalizedSeverity,
+                context: $context,
+                durationMs: $durationMs,
+                metadata: $metadata,
+            );
+
+            try {
+                $this->writer->write($dto);
             } catch (Throwable $e) {
+                $this->reporter->error('Telemetry logging failed', [
+                    'exception' => $e->getMessage(),
+                    'event_key' => $eventKey,
+                ]);
+            }
+        } catch (Throwable $e) {
             $this->reporter->error('Telemetry logging failed', [
                 'exception' => $e->getMessage(),
             ]);

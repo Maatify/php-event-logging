@@ -57,7 +57,7 @@ jobs:
           def is_relevant(path):
               return (
                   path.startswith(("src/", "tests/", "examples/", "schema/", ".github/workflows/"))
-                  or path in {"composer.json", "phpstan.neon", "phpunit.xml.dist"}
+                  or path in {".php-cs-fixer.dist.php", "composer.json", "phpstan.neon", "phpunit.xml.dist"}
               )
 
           changed_files = os.environ["CHANGED_FILES"].splitlines()
@@ -189,10 +189,11 @@ jobs:
           set -euo pipefail
           find src tests examples -type f -name '*.php' -print0 | xargs -0 -n 1 php -l
 
-      - name: Analyse and audit
+      - name: Check style, analyse and audit
         shell: bash
         run: |
           set -euo pipefail
+          composer format:check
           composer analyse
           composer audit --no-interaction --abandoned=fail
 

@@ -26,15 +26,20 @@ use Maatify\PhpPersistence\Pagination\ValueObject\SortWhitelist;
 use PDO;
 use PDOException;
 
+/** Reads admin pages from the MySQL table `maa_event_logging_diagnostics_telemetry`. */
 final class DiagnosticsTelemetryAdminQueryMysqlRepository implements DiagnosticsTelemetryAdminQueryInterface
 {
     private DiagnosticsTelemetryRowMapper $mapper;
     private DiagnosticsTelemetryAdminQueryDescriptorBuilder $descriptorBuilder;
     private PdoPaginator $paginator;
 
+    /**
+     * @param DiagnosticsTelemetryPolicyInterface|null $policy Converts the stored actor type and severity. Null uses
+     *     the default policy.
+     */
     public function __construct(
         private readonly PDO $pdo,
-        ?DiagnosticsTelemetryPolicyInterface $policy = null
+        ?DiagnosticsTelemetryPolicyInterface $policy = null,
     ) {
         $effectivePolicy = $policy ?? new DiagnosticsTelemetryDefaultPolicy();
         $this->mapper = new DiagnosticsTelemetryRowMapper($effectivePolicy);
@@ -42,13 +47,20 @@ final class DiagnosticsTelemetryAdminQueryMysqlRepository implements Diagnostics
         $this->paginator = new PdoPaginator();
     }
 
+    /**
+     * Uses 20 events per page by default and allows 1 to 200. It never starts or ends a transaction. An exception
+     * from the host policy reaches the caller unchanged.
+     *
+     * @throws DiagnosticsTelemetryStorageException When the database fails or a stored row is invalid.
+     * @throws DiagnosticsTelemetryAdminQueryExecutionException When the pagination library rejects the query.
+     */
     public function paginate(DiagnosticsTelemetryAdminQueryRequestDTO $request): DiagnosticsTelemetryAdminPageResultDTO
     {
         $pageRequest = new PageRequest(
             page: $request->page,
             perPage: $request->perPage,
             sortBy: $request->sortBy,
-            sortDirection: $request->sortDirection
+            sortDirection: $request->sortDirection,
         );
 
         try {
@@ -58,11 +70,11 @@ final class DiagnosticsTelemetryAdminQueryMysqlRepository implements Diagnostics
                 $this->descriptorBuilder->build($request),
                 $pageRequest,
                 $this->createPaginationConfig(),
-                static fn (array $row): array => $row
+                static fn(array $row): array => $row,
             );
-        } catch (InvalidPaginationConfigurationException | InvalidPaginationQueryException $exception) {
+        } catch (InvalidPaginationConfigurationException|InvalidPaginationQueryException $exception) {
             throw DiagnosticsTelemetryAdminQueryExecutionException::executionFailed($exception);
-        } catch (PaginationExecutionException | PDOException $exception) {
+        } catch (PaginationExecutionException|PDOException $exception) {
             throw new DiagnosticsTelemetryStorageException('Failed to query DiagnosticsTelemetry records: ' . $exception->getMessage(), 0, $exception);
         }
 
@@ -76,7 +88,7 @@ final class DiagnosticsTelemetryAdminQueryMysqlRepository implements Diagnostics
             hasNext: $result->hasNext,
             hasPrevious: $result->hasPrevious,
             sortBy: $result->sortBy,
-            sortDirection: $result->sortDirection->value
+            sortDirection: $result->sortDirection->value,
         );
     }
 
@@ -99,7 +111,7 @@ final class DiagnosticsTelemetryAdminQueryMysqlRepository implements Diagnostics
 
     /**
      * @param array<string, mixed> $row
-     * @throws DiagnosticsTelemetryStorageException
+     * @throws DiagnosticsTelemetryStorageException When the stored row is invalid.
      */
     private function mapRow(array $row): DiagnosticsTelemetryEventDTO
     {

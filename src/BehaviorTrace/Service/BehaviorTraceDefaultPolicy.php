@@ -7,10 +7,17 @@ namespace Maatify\EventLogging\BehaviorTrace\Service;
 use Maatify\EventLogging\BehaviorTrace\Enum\BehaviorTraceActorTypeEnum;
 use Maatify\EventLogging\BehaviorTrace\Enum\BehaviorTraceActorTypeInterface;
 
+/** Default rules for behavior trace events. */
 class BehaviorTraceDefaultPolicy implements BehaviorTracePolicyInterface
 {
     private const MAX_ACTOR_TYPE_LENGTH = 32;
 
+    /**
+     * Uppercases the value, replaces characters other than `A-Z`, `0-9`, `_`, `.`, `:` and `-` with `_`, and cuts it
+     * to 32.
+     *
+     * An empty value becomes `ANONYMOUS`. Any other value is kept, even when the package enum does not list it.
+     */
     public function normalizeActorType(string|BehaviorTraceActorTypeInterface $actorType): BehaviorTraceActorTypeInterface
     {
         if ($actorType instanceof BehaviorTraceActorTypeInterface) {
@@ -23,7 +30,7 @@ class BehaviorTraceDefaultPolicy implements BehaviorTracePolicyInterface
         $value = strtoupper($value);
 
         // 2. Sanitize characters: Replace anything NOT in [A-Z0-9_.:-] with '_'
-        $value = (string)preg_replace('/[^A-Z0-9_.:-]/', '_', $value);
+        $value = (string) preg_replace('/[^A-Z0-9_.:-]/', '_', $value);
 
         // 3. Fallback for empty value
         if ($value === '') {
@@ -42,12 +49,16 @@ class BehaviorTraceDefaultPolicy implements BehaviorTracePolicyInterface
         }
 
         // 6. Return Ad-hoc Implementation
-        return new class($value) implements BehaviorTraceActorTypeInterface {
+        return new class ($value) implements BehaviorTraceActorTypeInterface {
             public function __construct(private readonly string $val) {}
-            public function value(): string { return $this->val; }
+            public function value(): string
+            {
+                return $this->val;
+            }
         };
     }
 
+    /** Accepts up to 65,536 bytes. */
     public function validateMetadataSize(string $json): bool
     {
         return strlen($json) <= 65536;

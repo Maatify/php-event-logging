@@ -8,11 +8,20 @@ use DateTimeImmutable;
 use Maatify\EventLogging\Common\DateTimeFormat;
 use Maatify\EventLogging\AuditTrail\Exception\AuditTrailInvalidArgumentException;
 
+/**
+ * Filters and position of one page of audit trail events, newest first.
+ *
+ * Filters match exactly and are combined; an omitted filter matches everything. To continue after a page, pass the
+ * time and ID of its last event as the cursor.
+ */
 final readonly class AuditTrailQueryDTO implements \JsonSerializable
 {
     /**
+     * @param DateTimeImmutable|null $after Earliest event time, inclusive.
+     * @param DateTimeImmutable|null $before Latest event time, inclusive.
+     * @param DateTimeImmutable|null $cursorOccurredAt Time of the last event already read. Needs `$cursorId`.
+     * @param int|null $cursorId ID of the last event already read. Needs `$cursorOccurredAt`.
      * @param int $limit Page size; the MySQL adapter raises values below 1 to 1.
-     *
      * @throws AuditTrailInvalidArgumentException When only one of the two cursor values is given.
      */
     public function __construct(
@@ -29,7 +38,7 @@ final readonly class AuditTrailQueryDTO implements \JsonSerializable
         public ?DateTimeImmutable $before = null,
         public ?DateTimeImmutable $cursorOccurredAt = null,
         public ?int $cursorId = null,
-        public int $limit = 50
+        public int $limit = 50,
     ) {
         if (($this->cursorOccurredAt === null) !== ($this->cursorId === null)) {
             throw AuditTrailInvalidArgumentException::incompleteCursor();
@@ -37,6 +46,8 @@ final readonly class AuditTrailQueryDTO implements \JsonSerializable
     }
 
     /**
+     * Dates use ISO 8601 with microseconds and offset.
+     *
      * @return array<string, mixed>
      */
     public function jsonSerialize(): mixed

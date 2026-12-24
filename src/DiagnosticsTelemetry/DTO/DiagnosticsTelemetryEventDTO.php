@@ -6,16 +6,14 @@ namespace Maatify\EventLogging\DiagnosticsTelemetry\DTO;
 
 use Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface;
 
+/** One diagnostics telemetry event, used both to write it and to read it back. */
 final readonly class DiagnosticsTelemetryEventDTO implements \JsonSerializable
 {
     /**
-     * @param int $id
-     * @param string $eventId UUID
-     * @param string $eventKey
-     * @param DiagnosticsTelemetrySeverityInterface $severity
-     * @param DiagnosticsTelemetryContextDTO $context
-     * @param int|null $durationMs
-     * @param array<mixed>|null $metadata
+     * @param int $id Database ID; 0 before the event is stored.
+     * @param string $eventId UUID that the recorder assigned.
+     * @param array<mixed>|null $metadata Null when none was given, or when the stored value is not a JSON object or
+     *     list.
      */
     public function __construct(
         public int $id,
@@ -24,10 +22,11 @@ final readonly class DiagnosticsTelemetryEventDTO implements \JsonSerializable
         public DiagnosticsTelemetrySeverityInterface $severity,
         public DiagnosticsTelemetryContextDTO $context,
         public ?int $durationMs,
-        public ?array $metadata
-    ) {
-    }
+        public ?array $metadata,
+    ) {}
     /**
+     * Dates use ISO 8601 with microseconds and offset.
+     *
      * @return array<string, mixed>
      */
     public function jsonSerialize(): mixed

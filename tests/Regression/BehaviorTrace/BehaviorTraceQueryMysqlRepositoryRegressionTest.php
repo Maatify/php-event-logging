@@ -43,7 +43,7 @@ final class BehaviorTraceQueryMysqlRepositoryRegressionTest extends TestCase
         $this->assertSame(100, $read->getParameters()[1]->getDefaultValue());
 
         $constructor = new ReflectionMethod(BehaviorTraceQueryMysqlRepository::class, '__construct');
-        $this->assertSame(['pdo', 'policy'], array_map(static fn (ReflectionParameter $parameter): string => $parameter->getName(), $constructor->getParameters()));
+        $this->assertSame(['pdo', 'policy'], array_map(static fn(ReflectionParameter $parameter): string => $parameter->getName(), $constructor->getParameters()));
         $this->assertSame('PDO', (string) $constructor->getParameters()[0]->getType());
         $this->assertTrue($constructor->getParameters()[1]->allowsNull());
         $this->assertTrue($constructor->getParameters()[1]->isDefaultValueAvailable());
@@ -66,7 +66,7 @@ final class BehaviorTraceQueryMysqlRepositoryRegressionTest extends TestCase
             'cursorOccurredAt',
             'cursorId',
             'limit',
-        ], array_map(static fn (ReflectionParameter $parameter): string => $parameter->getName(), $constructor->getParameters()));
+        ], array_map(static fn(ReflectionParameter $parameter): string => $parameter->getName(), $constructor->getParameters()));
 
         $query = new BehaviorTraceQueryDTO();
         $this->assertNull($query->cursorOccurredAt);
@@ -259,10 +259,8 @@ final class BehaviorTraceQueryMysqlRepositoryRegressionTest extends TestCase
 
     private function pdoReturning(FakeStatement $statement): PDO
     {
-        return new class($statement) extends PDO {
-            public function __construct(private FakeStatement $statement)
-            {
-            }
+        return new class ($statement) extends PDO {
+            public function __construct(private FakeStatement $statement) {}
 
             /**
              * @param array<int, mixed> $options
@@ -277,17 +275,13 @@ final class BehaviorTraceQueryMysqlRepositoryRegressionTest extends TestCase
 
     private function customPolicy(string $actorType): BehaviorTracePolicyInterface
     {
-        return new class($actorType) implements BehaviorTracePolicyInterface {
-            public function __construct(private string $actorType)
-            {
-            }
+        return new class ($actorType) implements BehaviorTracePolicyInterface {
+            public function __construct(private string $actorType) {}
 
             public function normalizeActorType(string|BehaviorTraceActorTypeInterface $actorType): BehaviorTraceActorTypeInterface
             {
-                return new class($this->actorType) implements BehaviorTraceActorTypeInterface {
-                    public function __construct(private string $actorType)
-                    {
-                    }
+                return new class ($this->actorType) implements BehaviorTraceActorTypeInterface {
+                    public function __construct(private string $actorType) {}
 
                     public function value(): string
                     {

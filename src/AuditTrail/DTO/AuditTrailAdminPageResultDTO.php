@@ -9,12 +9,19 @@ use IteratorAggregate;
 use JsonSerializable;
 
 /**
+ * One admin page of audit trail events with its totals. Iterating it yields the events of the page.
+ *
  * @implements IteratorAggregate<int, AuditTrailViewDTO>
  */
 final readonly class AuditTrailAdminPageResultDTO implements IteratorAggregate, JsonSerializable
 {
     /**
      * @param list<AuditTrailViewDTO> $items
+     * @param int $page Page that was returned, after normalization.
+     * @param int $perPage Page size that was used, after normalization.
+     * @param int $total All events in the table, without filters.
+     * @param int $filtered Events that match the filters.
+     * @param int $totalPages Pages of matching events.
      */
     public function __construct(
         public array $items,
@@ -26,9 +33,8 @@ final readonly class AuditTrailAdminPageResultDTO implements IteratorAggregate, 
         public bool $hasNext,
         public bool $hasPrevious,
         public string $sortBy,
-        public string $sortDirection
-    ) {
-    }
+        public string $sortDirection,
+    ) {}
 
     /**
      * @return ArrayIterator<int, AuditTrailViewDTO>

@@ -2,5 +2,6 @@
 /.gitattributes export-ignore
 /.github export-ignore
 /.gitignore export-ignore
+/.php-cs-fixer.dist.php export-ignore
 /AGENTS.md export-ignore
 /docs/php-engineering-standards export-ignore

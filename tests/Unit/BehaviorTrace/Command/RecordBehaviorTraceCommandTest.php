@@ -24,7 +24,7 @@ class RecordBehaviorTraceCommandTest extends TestCase
             'page.view',
             '127.0.0.1',
             'Mozilla',
-            ['foo' => 'bar']
+            ['foo' => 'bar'],
         );
 
         $this->assertSame('VIEW', $command->action);
@@ -44,7 +44,7 @@ class RecordBehaviorTraceCommandTest extends TestCase
     {
         $command = new RecordBehaviorTraceCommand(
             'CLICK',
-            BehaviorTraceActorTypeEnum::USER
+            BehaviorTraceActorTypeEnum::USER,
         );
 
         $this->assertSame(BehaviorTraceActorTypeEnum::USER, $command->actorType);
@@ -54,7 +54,7 @@ class RecordBehaviorTraceCommandTest extends TestCase
     {
         $command = new RecordBehaviorTraceCommand(
             'SCROLL',
-            'ANONYMOUS'
+            'ANONYMOUS',
         );
 
         $this->assertNull($command->actorId);
@@ -70,7 +70,7 @@ class RecordBehaviorTraceCommandTest extends TestCase
 
         new RecordBehaviorTraceCommand(
             '   ',
-            'USER'
+            'USER',
         );
     }
 
@@ -82,7 +82,7 @@ class RecordBehaviorTraceCommandTest extends TestCase
         new RecordBehaviorTraceCommand(
             'VIEW',
             'USER',
-            0
+            0,
         );
     }
 
@@ -96,7 +96,7 @@ class RecordBehaviorTraceCommandTest extends TestCase
             'USER',
             1,
             'PAGE',
-            -1
+            -1,
         );
     }
 }

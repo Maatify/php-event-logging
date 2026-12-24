@@ -28,37 +28,42 @@ use Maatify\SharedCommon\Contracts\ClockInterface;
 use PDO;
 use Psr\Log\LoggerInterface;
 
+/** Optional container definitions, for a host that wires the package through dependency injection. */
 final class EventLoggingBindings
 {
     /**
-     * Return optional container definitions for host applications that want to wire this package through DI.
+     * Returns one plain closure per service: the provider, the six recorders and the six cursor query interfaces.
      *
-     * The returned array intentionally uses plain PHP callables instead of PHP-DI-specific definition helpers.
-     * Host containers must provide a PDO instance and a ClockInterface binding. LoggerInterface is optional and
-     * is passed only to fail-open domains by EventLoggingProviderFactory.
+     * The container must provide `PDO` and `ClockInterface`. Admin Query repositories are not included.
+     *
+     * Only the fail-open domains use `LoggerInterface`. It may be missing when the container has a `has()` method
+     * that reports this. A container without `has()` is always asked for it. An exception that the container throws
+     * for any entry reaches the host unchanged.
+     *
+     * A closure throws `LogicException` when it receives anything without a `get()` method.
      *
      * @return array<class-string, callable(mixed): object>
      */
     public static function definitions(): array
     {
         return [
-            EventLoggingProvider::class => static fn ($container): EventLoggingProvider => EventLoggingProviderFactory::createDefault(
+            EventLoggingProvider::class => static fn($container): EventLoggingProvider => EventLoggingProviderFactory::createDefault(
                 self::pdo($container),
                 self::clock($container),
-                self::optionalLogger($container)
+                self::optionalLogger($container),
             ),
-            AuthoritativeAuditRecorder::class => static fn ($container): AuthoritativeAuditRecorder => self::provider($container)->authoritativeAudit(),
-            AuditTrailRecorder::class => static fn ($container): AuditTrailRecorder => self::provider($container)->auditTrail(),
-            SecuritySignalsRecorder::class => static fn ($container): SecuritySignalsRecorder => self::provider($container)->securitySignals(),
-            BehaviorTraceRecorder::class => static fn ($container): BehaviorTraceRecorder => self::provider($container)->behaviorTrace(),
-            DiagnosticsTelemetryRecorder::class => static fn ($container): DiagnosticsTelemetryRecorder => self::provider($container)->diagnosticsTelemetry(),
-            DeliveryOperationsRecorder::class => static fn ($container): DeliveryOperationsRecorder => self::provider($container)->deliveryOperations(),
-            AuthoritativeAuditQueryInterface::class => static fn ($container): AuthoritativeAuditQueryInterface => new AuthoritativeAuditQueryMysqlRepository(self::pdo($container)),
-            AuditTrailQueryInterface::class => static fn ($container): AuditTrailQueryInterface => new AuditTrailQueryMysqlRepository(self::pdo($container)),
-            SecuritySignalsQueryInterface::class => static fn ($container): SecuritySignalsQueryInterface => new SecuritySignalsQueryMysqlRepository(self::pdo($container)),
-            BehaviorTraceQueryInterface::class => static fn ($container): BehaviorTraceQueryInterface => new BehaviorTraceQueryMysqlRepository(self::pdo($container)),
-            DiagnosticsTelemetryQueryInterface::class => static fn ($container): DiagnosticsTelemetryQueryInterface => new DiagnosticsTelemetryQueryMysqlRepository(self::pdo($container)),
-            DeliveryOperationsQueryInterface::class => static fn ($container): DeliveryOperationsQueryInterface => new DeliveryOperationsQueryMysqlRepository(self::pdo($container)),
+            AuthoritativeAuditRecorder::class => static fn($container): AuthoritativeAuditRecorder => self::provider($container)->authoritativeAudit(),
+            AuditTrailRecorder::class => static fn($container): AuditTrailRecorder => self::provider($container)->auditTrail(),
+            SecuritySignalsRecorder::class => static fn($container): SecuritySignalsRecorder => self::provider($container)->securitySignals(),
+            BehaviorTraceRecorder::class => static fn($container): BehaviorTraceRecorder => self::provider($container)->behaviorTrace(),
+            DiagnosticsTelemetryRecorder::class => static fn($container): DiagnosticsTelemetryRecorder => self::provider($container)->diagnosticsTelemetry(),
+            DeliveryOperationsRecorder::class => static fn($container): DeliveryOperationsRecorder => self::provider($container)->deliveryOperations(),
+            AuthoritativeAuditQueryInterface::class => static fn($container): AuthoritativeAuditQueryInterface => new AuthoritativeAuditQueryMysqlRepository(self::pdo($container)),
+            AuditTrailQueryInterface::class => static fn($container): AuditTrailQueryInterface => new AuditTrailQueryMysqlRepository(self::pdo($container)),
+            SecuritySignalsQueryInterface::class => static fn($container): SecuritySignalsQueryInterface => new SecuritySignalsQueryMysqlRepository(self::pdo($container)),
+            BehaviorTraceQueryInterface::class => static fn($container): BehaviorTraceQueryInterface => new BehaviorTraceQueryMysqlRepository(self::pdo($container)),
+            DiagnosticsTelemetryQueryInterface::class => static fn($container): DiagnosticsTelemetryQueryInterface => new DiagnosticsTelemetryQueryMysqlRepository(self::pdo($container)),
+            DeliveryOperationsQueryInterface::class => static fn($container): DeliveryOperationsQueryInterface => new DeliveryOperationsQueryMysqlRepository(self::pdo($container)),
         ];
     }
 
@@ -86,6 +91,11 @@ final class EventLoggingBindings
         return $clock;
     }
 
+    /**
+     * Returns null when the container reports that it has no logger, or returns something else for it.
+     *
+     * A container without `has()` is asked directly, so its own error for a missing entry reaches the caller.
+     */
     private static function optionalLogger(mixed $container): ?LoggerInterface
     {
         if (is_object($container) && is_callable([$container, 'has']) && ! call_user_func([$container, 'has'], LoggerInterface::class)) {
@@ -97,6 +107,7 @@ final class EventLoggingBindings
         return $logger instanceof LoggerInterface ? $logger : null;
     }
 
+    /** @throws \LogicException When the container has no `get()` method. */
     private static function get(mixed $container, string $id): mixed
     {
         if (! is_object($container) || ! is_callable([$container, 'get'])) {

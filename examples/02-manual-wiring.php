@@ -18,7 +18,7 @@ $recorder = new BehaviorTraceRecorder(
     writer: $writer,
     clock: example_clock(),
     fallbackLogger: example_logger(),
-    policy: null // The recorder will instantiate the default policy internally if null is provided
+    policy: null, // The recorder will instantiate the default policy internally if null is provided
 );
 
 echo "Manually wired BehaviorTraceRecorder successfully.\n";

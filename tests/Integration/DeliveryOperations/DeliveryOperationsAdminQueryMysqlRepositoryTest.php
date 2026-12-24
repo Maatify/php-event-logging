@@ -68,7 +68,7 @@ final class DeliveryOperationsAdminQueryMysqlRepositoryTest extends TestCase
         ?string $errorCode = null,
         ?string $errorMessage = null,
         ?string $metadata = '{}',
-        string $occurredAt = '2025-01-01 10:00:00.000000'
+        string $occurredAt = '2025-01-01 10:00:00.000000',
     ): void {
         $stmt = $this->pdo->prepare('INSERT INTO maa_event_logging_delivery_operations (
             event_id, channel, operation_type, actor_type, actor_id, target_type, target_id,
@@ -81,7 +81,7 @@ final class DeliveryOperationsAdminQueryMysqlRepositoryTest extends TestCase
         $stmt->execute([
             $eventId, $channel, $operationType, $actorType, $actorId, $targetType, $targetId,
             $status, $attemptNo, $scheduledAt, $completedAt, $correlationId, $requestId,
-            $provider, $providerMessageId, $errorCode, $errorMessage, $metadata, $occurredAt
+            $provider, $providerMessageId, $errorCode, $errorMessage, $metadata, $occurredAt,
         ]);
     }
 
@@ -241,7 +241,7 @@ final class DeliveryOperationsAdminQueryMysqlRepositoryTest extends TestCase
 
         $res = $this->repository->paginate(new DeliveryOperationsAdminQueryRequestDTO(
             attemptNoMin: $min,
-            attemptNoMax: $max
+            attemptNoMax: $max,
         ));
         $this->assertSame($expected, $res->filtered);
     }
@@ -265,7 +265,7 @@ final class DeliveryOperationsAdminQueryMysqlRepositoryTest extends TestCase
         $this->insertLog(eventId: 'd1', scheduledAt: '2023-01-01 10:00:00');
         $this->insertLog(eventId: 'd2', scheduledAt: '2023-01-01 12:00:00');
         $res = $this->repository->paginate(new DeliveryOperationsAdminQueryRequestDTO(
-            scheduledAfter: new DateTimeImmutable('2023-01-01 11:00:00', $utc)
+            scheduledAfter: new DateTimeImmutable('2023-01-01 11:00:00', $utc),
         ));
         $this->assertSame(1, $res->filtered);
         $this->assertSame('d2', $res->items[0]->eventId);
@@ -277,7 +277,7 @@ final class DeliveryOperationsAdminQueryMysqlRepositoryTest extends TestCase
         $this->insertLog(eventId: 'd1', scheduledAt: '2023-01-01 10:00:00');
         $this->insertLog(eventId: 'd2', scheduledAt: '2023-01-01 12:00:00');
         $res = $this->repository->paginate(new DeliveryOperationsAdminQueryRequestDTO(
-            scheduledBefore: new DateTimeImmutable('2023-01-01 11:00:00', $utc)
+            scheduledBefore: new DateTimeImmutable('2023-01-01 11:00:00', $utc),
         ));
         $this->assertSame(1, $res->filtered);
         $this->assertSame('d1', $res->items[0]->eventId);
@@ -291,7 +291,7 @@ final class DeliveryOperationsAdminQueryMysqlRepositoryTest extends TestCase
         $this->insertLog(eventId: 'd3', scheduledAt: '2023-01-01 12:00:00');
         $res = $this->repository->paginate(new DeliveryOperationsAdminQueryRequestDTO(
             scheduledAfter: new DateTimeImmutable('2023-01-01 10:00:00', $utc),
-            scheduledBefore: new DateTimeImmutable('2023-01-01 11:00:00', $utc)
+            scheduledBefore: new DateTimeImmutable('2023-01-01 11:00:00', $utc),
         ));
         $this->assertSame(2, $res->filtered);
     }
@@ -302,7 +302,7 @@ final class DeliveryOperationsAdminQueryMysqlRepositoryTest extends TestCase
         $this->insertLog(eventId: 'd1', scheduledAt: '2023-01-01 10:00:00');
         $res = $this->repository->paginate(new DeliveryOperationsAdminQueryRequestDTO(
             scheduledAfter: new DateTimeImmutable('2023-01-01 10:00:00', $utc),
-            scheduledBefore: new DateTimeImmutable('2023-01-01 10:00:00', $utc)
+            scheduledBefore: new DateTimeImmutable('2023-01-01 10:00:00', $utc),
         ));
         $this->assertSame(1, $res->filtered);
     }
@@ -313,7 +313,7 @@ final class DeliveryOperationsAdminQueryMysqlRepositoryTest extends TestCase
         $this->insertLog(eventId: 'd1', completedAt: '2023-01-01 10:00:00');
         $this->insertLog(eventId: 'd2', completedAt: '2023-01-01 12:00:00');
         $res = $this->repository->paginate(new DeliveryOperationsAdminQueryRequestDTO(
-            completedAfter: new DateTimeImmutable('2023-01-01 11:00:00', $utc)
+            completedAfter: new DateTimeImmutable('2023-01-01 11:00:00', $utc),
         ));
         $this->assertSame(1, $res->filtered);
     }
@@ -324,7 +324,7 @@ final class DeliveryOperationsAdminQueryMysqlRepositoryTest extends TestCase
         $this->insertLog(eventId: 'd1', completedAt: '2023-01-01 10:00:00');
         $this->insertLog(eventId: 'd2', completedAt: '2023-01-01 12:00:00');
         $res = $this->repository->paginate(new DeliveryOperationsAdminQueryRequestDTO(
-            completedBefore: new DateTimeImmutable('2023-01-01 11:00:00', $utc)
+            completedBefore: new DateTimeImmutable('2023-01-01 11:00:00', $utc),
         ));
         $this->assertSame(1, $res->filtered);
     }
@@ -337,7 +337,7 @@ final class DeliveryOperationsAdminQueryMysqlRepositoryTest extends TestCase
         $this->insertLog(eventId: 'd3', completedAt: '2023-01-01 12:00:00');
         $res = $this->repository->paginate(new DeliveryOperationsAdminQueryRequestDTO(
             completedAfter: new DateTimeImmutable('2023-01-01 10:00:00', $utc),
-            completedBefore: new DateTimeImmutable('2023-01-01 11:00:00', $utc)
+            completedBefore: new DateTimeImmutable('2023-01-01 11:00:00', $utc),
         ));
         $this->assertSame(2, $res->filtered);
     }
@@ -348,7 +348,7 @@ final class DeliveryOperationsAdminQueryMysqlRepositoryTest extends TestCase
         $this->insertLog(eventId: 'd1', completedAt: '2023-01-01 10:00:00');
         $res = $this->repository->paginate(new DeliveryOperationsAdminQueryRequestDTO(
             completedAfter: new DateTimeImmutable('2023-01-01 10:00:00', $utc),
-            completedBefore: new DateTimeImmutable('2023-01-01 10:00:00', $utc)
+            completedBefore: new DateTimeImmutable('2023-01-01 10:00:00', $utc),
         ));
         $this->assertSame(1, $res->filtered);
     }
@@ -359,7 +359,7 @@ final class DeliveryOperationsAdminQueryMysqlRepositoryTest extends TestCase
         $this->insertLog(eventId: 'o1', occurredAt: '2023-01-01 10:00:00.000000');
         $this->insertLog(eventId: 'o2', occurredAt: '2023-01-01 12:00:00.000000');
         $res = $this->repository->paginate(new DeliveryOperationsAdminQueryRequestDTO(
-            after: new DateTimeImmutable('2023-01-01 11:00:00', $utc)
+            after: new DateTimeImmutable('2023-01-01 11:00:00', $utc),
         ));
         $this->assertSame(1, $res->filtered);
         $this->assertSame('o2', $res->items[0]->eventId);
@@ -371,7 +371,7 @@ final class DeliveryOperationsAdminQueryMysqlRepositoryTest extends TestCase
         $this->insertLog(eventId: 'o1', occurredAt: '2023-01-01 10:00:00.000000');
         $this->insertLog(eventId: 'o2', occurredAt: '2023-01-01 12:00:00.000000');
         $res = $this->repository->paginate(new DeliveryOperationsAdminQueryRequestDTO(
-            before: new DateTimeImmutable('2023-01-01 11:00:00', $utc)
+            before: new DateTimeImmutable('2023-01-01 11:00:00', $utc),
         ));
         $this->assertSame(1, $res->filtered);
         $this->assertSame('o1', $res->items[0]->eventId);
@@ -385,7 +385,7 @@ final class DeliveryOperationsAdminQueryMysqlRepositoryTest extends TestCase
         $this->insertLog(eventId: 'o3', occurredAt: '2023-01-01 12:00:00.000000');
         $res = $this->repository->paginate(new DeliveryOperationsAdminQueryRequestDTO(
             after: new DateTimeImmutable('2023-01-01 10:00:00', $utc),
-            before: new DateTimeImmutable('2023-01-01 11:00:00', $utc)
+            before: new DateTimeImmutable('2023-01-01 11:00:00', $utc),
         ));
         $this->assertSame(2, $res->filtered);
     }
@@ -396,7 +396,7 @@ final class DeliveryOperationsAdminQueryMysqlRepositoryTest extends TestCase
         $this->insertLog(eventId: 'o1', occurredAt: '2023-01-01 10:00:00.000000');
         $res = $this->repository->paginate(new DeliveryOperationsAdminQueryRequestDTO(
             after: new DateTimeImmutable('2023-01-01 10:00:00', $utc),
-            before: new DateTimeImmutable('2023-01-01 10:00:00', $utc)
+            before: new DateTimeImmutable('2023-01-01 10:00:00', $utc),
         ));
         $this->assertSame(1, $res->filtered);
     }
@@ -407,7 +407,7 @@ final class DeliveryOperationsAdminQueryMysqlRepositoryTest extends TestCase
         $this->insertLog(eventId: 'mu-2', occurredAt: '2023-01-01 10:00:00.654321');
         $res = $this->repository->paginate(new DeliveryOperationsAdminQueryRequestDTO(
             after: new DateTimeImmutable('2023-01-01 10:00:00.123456', new DateTimeZone('UTC')),
-            before: new DateTimeImmutable('2023-01-01 10:00:00.654321', new DateTimeZone('UTC'))
+            before: new DateTimeImmutable('2023-01-01 10:00:00.654321', new DateTimeZone('UTC')),
         ));
         $this->assertSame(2, $res->filtered);
     }
@@ -419,7 +419,7 @@ final class DeliveryOperationsAdminQueryMysqlRepositoryTest extends TestCase
         $this->insertLog(eventId: 'sa-mu-2', scheduledAt: '2023-01-01 10:00:00.999999');
 
         $res = $this->repository->paginate(new DeliveryOperationsAdminQueryRequestDTO(
-            scheduledAfter: new DateTimeImmutable('2023-01-01 10:00:00.555555', $utc)
+            scheduledAfter: new DateTimeImmutable('2023-01-01 10:00:00.555555', $utc),
         ));
         $this->assertSame(1, $res->filtered);
         $this->assertSame('sa-mu-2', $res->items[0]->eventId);
@@ -432,7 +432,7 @@ final class DeliveryOperationsAdminQueryMysqlRepositoryTest extends TestCase
         $this->insertLog(eventId: 'ca-mu-2', completedAt: '2023-01-01 10:00:00.999999');
 
         $res = $this->repository->paginate(new DeliveryOperationsAdminQueryRequestDTO(
-            completedAfter: new DateTimeImmutable('2023-01-01 10:00:00.555555', $utc)
+            completedAfter: new DateTimeImmutable('2023-01-01 10:00:00.555555', $utc),
         ));
         $this->assertSame(1, $res->filtered);
         $this->assertSame('ca-mu-2', $res->items[0]->eventId);
@@ -467,7 +467,7 @@ final class DeliveryOperationsAdminQueryMysqlRepositoryTest extends TestCase
 
         foreach ($fields as $field) {
             $res = $this->repository->paginate(new DeliveryOperationsAdminQueryRequestDTO(
-                nullStateFilters: [$field => true]
+                nullStateFilters: [$field => true],
             ));
             $this->assertSame(1, $res->filtered, "Failed for field: {$field} with nullState=true");
             $this->assertSame('ns-2', $res->items[0]->eventId, "Failed for field: {$field} with nullState=true");
@@ -501,7 +501,7 @@ final class DeliveryOperationsAdminQueryMysqlRepositoryTest extends TestCase
 
         foreach ($fields as $field) {
             $res = $this->repository->paginate(new DeliveryOperationsAdminQueryRequestDTO(
-                nullStateFilters: [$field => false]
+                nullStateFilters: [$field => false],
             ));
             $this->assertSame(1, $res->filtered, "Failed for field: {$field} with nullState=false");
             $this->assertSame('ns-1', $res->items[0]->eventId, "Failed for field: {$field} with nullState=false");
@@ -513,7 +513,7 @@ final class DeliveryOperationsAdminQueryMysqlRepositoryTest extends TestCase
         $this->insertLog(eventId: 'ns-conflict', errorCode: 'ERR');
         $res = $this->repository->paginate(new DeliveryOperationsAdminQueryRequestDTO(
             errorCode: 'ERR',
-            nullStateFilters: ['errorCode' => true]
+            nullStateFilters: ['errorCode' => true],
         ));
         $this->assertSame(0, $res->filtered);
     }
@@ -546,7 +546,7 @@ final class DeliveryOperationsAdminQueryMysqlRepositoryTest extends TestCase
         $this->insertLog(eventId: 'm1', metadata: '{"key": "hello"}');
         $this->insertLog(eventId: 'm2', metadata: '{"key": "world"}');
         $res = $this->repository->paginate(new DeliveryOperationsAdminQueryRequestDTO(metadataFilters: [
-            '$.key' => 'hello'
+            '$.key' => 'hello',
         ]));
         $this->assertSame(1, $res->filtered);
         $this->assertSame('m1', $res->items[0]->eventId);
@@ -557,7 +557,7 @@ final class DeliveryOperationsAdminQueryMysqlRepositoryTest extends TestCase
         $this->insertLog(eventId: 'm1', metadata: '{"count": 42}');
         $this->insertLog(eventId: 'm2', metadata: '{"count": 99}');
         $res = $this->repository->paginate(new DeliveryOperationsAdminQueryRequestDTO(metadataFilters: [
-            '$.count' => 42
+            '$.count' => 42,
         ]));
         $this->assertSame(1, $res->filtered);
     }
@@ -567,7 +567,7 @@ final class DeliveryOperationsAdminQueryMysqlRepositoryTest extends TestCase
         $this->insertLog(eventId: 'm1', metadata: '{"score": 3.14}');
         $this->insertLog(eventId: 'm2', metadata: '{"score": 2.71}');
         $res = $this->repository->paginate(new DeliveryOperationsAdminQueryRequestDTO(metadataFilters: [
-            '$.score' => 3.14
+            '$.score' => 3.14,
         ]));
         $this->assertSame(1, $res->filtered);
     }
@@ -577,7 +577,7 @@ final class DeliveryOperationsAdminQueryMysqlRepositoryTest extends TestCase
         $this->insertLog(eventId: 'm1', metadata: '{"active": true}');
         $this->insertLog(eventId: 'm2', metadata: '{"active": false}');
         $res = $this->repository->paginate(new DeliveryOperationsAdminQueryRequestDTO(metadataFilters: [
-            '$.active' => true
+            '$.active' => true,
         ]));
         $this->assertSame(1, $res->filtered);
     }
@@ -587,7 +587,7 @@ final class DeliveryOperationsAdminQueryMysqlRepositoryTest extends TestCase
         $this->insertLog(eventId: 'm1', metadata: '{"active": true}');
         $this->insertLog(eventId: 'm2', metadata: '{"active": false}');
         $res = $this->repository->paginate(new DeliveryOperationsAdminQueryRequestDTO(metadataFilters: [
-            '$.active' => false
+            '$.active' => false,
         ]));
         $this->assertSame(1, $res->filtered);
     }
@@ -597,7 +597,7 @@ final class DeliveryOperationsAdminQueryMysqlRepositoryTest extends TestCase
         $this->insertLog(eventId: 'm1', metadata: '{"val": null}');
         $this->insertLog(eventId: 'm2', metadata: '{"val": "something"}');
         $res = $this->repository->paginate(new DeliveryOperationsAdminQueryRequestDTO(metadataFilters: [
-            '$.val' => null
+            '$.val' => null,
         ]));
         $this->assertSame(1, $res->filtered);
     }
@@ -606,7 +606,7 @@ final class DeliveryOperationsAdminQueryMysqlRepositoryTest extends TestCase
     {
         $this->insertLog(eventId: 'm1', metadata: '{"a": 1}');
         $res = $this->repository->paginate(new DeliveryOperationsAdminQueryRequestDTO(metadataFilters: [
-            '$.nonexistent' => 'x'
+            '$.nonexistent' => 'x',
         ]));
         $this->assertSame(0, $res->filtered);
     }
@@ -617,7 +617,7 @@ final class DeliveryOperationsAdminQueryMysqlRepositoryTest extends TestCase
         $this->insertLog(eventId: 'm2', metadata: '{"a": "hello", "b": 456}');
         $res = $this->repository->paginate(new DeliveryOperationsAdminQueryRequestDTO(metadataFilters: [
             '$.a' => 'hello',
-            '$.b' => 123
+            '$.b' => 123,
         ]));
         $this->assertSame(1, $res->filtered);
         $this->assertSame('m1', $res->items[0]->eventId);
@@ -628,7 +628,7 @@ final class DeliveryOperationsAdminQueryMysqlRepositoryTest extends TestCase
         $this->insertLog(eventId: 'm1', metadata: '{"a": null}');
         $this->insertLog(eventId: 'm2', metadata: '{}');
         $res = $this->repository->paginate(new DeliveryOperationsAdminQueryRequestDTO(metadataFilters: [
-            '$.a' => null
+            '$.a' => null,
         ]));
         $this->assertSame(1, $res->filtered);
         $this->assertSame('m1', $res->items[0]->eventId);

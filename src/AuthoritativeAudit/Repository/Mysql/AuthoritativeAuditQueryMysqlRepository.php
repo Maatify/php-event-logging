@@ -15,6 +15,7 @@ use Maatify\EventLogging\Exception\RowHydrationException;
 use PDO;
 use PDOException;
 
+/** Reads authoritative audit events from the MySQL table `maa_event_logging_authoritative_audit_log`. */
 final class AuthoritativeAuditQueryMysqlRepository implements AuthoritativeAuditQueryInterface
 {
     private const TABLE_NAME = 'maa_event_logging_authoritative_audit_log';
@@ -26,7 +27,12 @@ final class AuthoritativeAuditQueryMysqlRepository implements AuthoritativeAudit
         $this->mapper = new AuthoritativeAuditRowMapper();
     }
 
-    /** @return array<AuthoritativeAuditViewDTO> */
+    /**
+     * Sorts by time and then ID, newest first. A limit below 1 is raised to 1.
+     *
+     * @return array<AuthoritativeAuditViewDTO>
+     * @throws AuthoritativeAuditStorageException When the database fails or a stored row is invalid.
+     */
     public function find(AuthoritativeAuditQueryDTO $query): array
     {
         $conditions = [];
@@ -62,8 +68,14 @@ final class AuthoritativeAuditQueryMysqlRepository implements AuthoritativeAudit
             $params['correlation_id'] = $query->correlationId;
         }
 
-        if ($query->after !== null) { $conditions[] = 'occurred_at >= :after'; $params['after'] = DateTimeFormat::toUtcStorage($query->after); }
-        if ($query->before !== null) { $conditions[] = 'occurred_at <= :before'; $params['before'] = DateTimeFormat::toUtcStorage($query->before); }
+        if ($query->after !== null) {
+            $conditions[] = 'occurred_at >= :after';
+            $params['after'] = DateTimeFormat::toUtcStorage($query->after);
+        }
+        if ($query->before !== null) {
+            $conditions[] = 'occurred_at <= :before';
+            $params['before'] = DateTimeFormat::toUtcStorage($query->before);
+        }
         if ($query->cursorOccurredAt !== null && $query->cursorId !== null) {
             $conditions[] = '(occurred_at < :cursor_at_before OR (occurred_at = :cursor_at_equal AND id < :cursor_id))';
             $formattedCursorDate = DateTimeFormat::toUtcStorage($query->cursorOccurredAt);

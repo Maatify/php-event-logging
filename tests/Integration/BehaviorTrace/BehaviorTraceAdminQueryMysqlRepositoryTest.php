@@ -104,12 +104,12 @@ final class BehaviorTraceAdminQueryMysqlRepositoryTest extends TestCase
         $this->assertSame([], $zero->items);
 
         $first = $this->repository->paginate(new BehaviorTraceAdminQueryRequestDTO(page: 1, perPage: 2, sortBy: 'occurred_at', sortDirection: 'ASC'));
-        $this->assertSame(['evt-1', 'evt-2'], array_map(static fn ($item): string => $item->eventId, $first->items));
+        $this->assertSame(['evt-1', 'evt-2'], array_map(static fn($item): string => $item->eventId, $first->items));
         $this->assertTrue($first->hasNext);
         $this->assertFalse($first->hasPrevious);
 
         $second = $this->repository->paginate(new BehaviorTraceAdminQueryRequestDTO(page: 2, perPage: 2, sortBy: 'occurred_at', sortDirection: 'ASC'));
-        $this->assertSame(['evt-3', 'evt-5'], array_map(static fn ($item): string => $item->eventId, $second->items));
+        $this->assertSame(['evt-3', 'evt-5'], array_map(static fn($item): string => $item->eventId, $second->items));
         $this->assertTrue($second->hasNext);
         $this->assertTrue($second->hasPrevious);
 
@@ -152,7 +152,7 @@ final class BehaviorTraceAdminQueryMysqlRepositoryTest extends TestCase
     private function eventIds(BehaviorTraceAdminQueryRequestDTO $request): array
     {
         return array_map(
-            static fn ($item): string => $item->eventId,
+            static fn($item): string => $item->eventId,
             $this->repository->paginate($request)->items,
         );
     }

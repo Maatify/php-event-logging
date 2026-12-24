@@ -39,7 +39,7 @@ class UrlSanitizerTest extends TestCase
     public function testSanitizePathReturnsPathOnlyWithoutQueryOrFragment(): void
     {
         $sanitized = UrlSanitizer::sanitizePath(
-            'https://example.com/reset/token/abc123?next=/dashboard#fragment'
+            'https://example.com/reset/token/abc123?next=/dashboard#fragment',
         );
 
         $this->assertSame('/reset/token/[redacted]', $sanitized);
@@ -49,7 +49,7 @@ class UrlSanitizerTest extends TestCase
     {
         $this->assertSame(
             '/account/password/[redacted]/profile',
-            UrlSanitizer::sanitizePath('/account/password/s3cret/profile')
+            UrlSanitizer::sanitizePath('/account/password/s3cret/profile'),
         );
     }
 

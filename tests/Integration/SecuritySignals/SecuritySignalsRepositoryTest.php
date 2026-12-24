@@ -60,7 +60,7 @@ final class SecuritySignalsRepositoryTest extends MysqlIntegrationTestCase
             ipAddress: '192.168.1.1',
             userAgent: 'Mozilla',
             metadata: ['reason' => 'invalid_password'],
-            occurredAt: $now
+            occurredAt: $now,
         );
 
         $this->logger->write($recordDto);
@@ -68,7 +68,7 @@ final class SecuritySignalsRepositoryTest extends MysqlIntegrationTestCase
         $queryDto = new SecuritySignalsQueryDTO(
             actorType: 'anonymous',
             signalType: 'login_failed',
-            severity: 'WARNING'
+            severity: 'WARNING',
         );
 
         $results = $this->query->find($queryDto);
@@ -106,7 +106,7 @@ final class SecuritySignalsRepositoryTest extends MysqlIntegrationTestCase
         $query2 = new SecuritySignalsQueryDTO(
             cursorOccurredAt: $res1[0]->occurredAt,
             cursorId: $res1[0]->id,
-            limit: 1
+            limit: 1,
         );
         $res2 = $this->query->find($query2);
         $this->assertCount(1, $res2);
@@ -115,7 +115,7 @@ final class SecuritySignalsRepositoryTest extends MysqlIntegrationTestCase
         $query3 = new SecuritySignalsQueryDTO(
             cursorOccurredAt: $res2[0]->occurredAt,
             cursorId: $res2[0]->id,
-            limit: 1
+            limit: 1,
         );
         $res3 = $this->query->find($query3);
         $this->assertCount(1, $res3);

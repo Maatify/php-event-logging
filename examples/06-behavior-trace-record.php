@@ -23,7 +23,7 @@ $command = new RecordBehaviorTraceCommand(
     actorId: 42,
     entityType: 'button',
     entityId: 1,
-    metadata: ['button_color' => 'blue']
+    metadata: ['button_color' => 'blue'],
 );
 
 $behaviorTrace->recordCommand($command);

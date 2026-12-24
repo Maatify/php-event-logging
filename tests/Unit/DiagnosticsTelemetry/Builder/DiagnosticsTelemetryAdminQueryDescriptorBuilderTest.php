@@ -58,7 +58,7 @@ final class DiagnosticsTelemetryAdminQueryDescriptorBuilderTest extends TestCase
             requestId: 'req-1',
             correlationId: 'corr-1',
             after: $after,
-            before: $before
+            before: $before,
         );
 
         $descriptor = $this->builder->build($request);
@@ -125,7 +125,7 @@ final class DiagnosticsTelemetryAdminQueryDescriptorBuilderTest extends TestCase
                 eventKey: $field === 'eventKey' ? $value : null,
                 severity: $field === 'severity' ? $value : null,
                 requestId: $field === 'requestId' ? $value : null,
-                correlationId: $field === 'correlationId' ? $value : null
+                correlationId: $field === 'correlationId' ? $value : null,
             );
 
             $descriptor = $this->builder->build($request);

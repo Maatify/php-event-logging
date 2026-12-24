@@ -7,11 +7,10 @@ namespace Maatify\EventLogging\AuditTrail\DTO;
 use DateTimeImmutable;
 use Maatify\EventLogging\Common\DateTimeFormat;
 
+/** One stored audit trail event. */
 final readonly class AuditTrailViewDTO implements \JsonSerializable
 {
-    /**
-     * @param array<mixed>|null $metadata
-     */
+    /** @param array<mixed>|null $metadata Null when the stored value is not a JSON object or list. */
     public function __construct(
         public int $id,
         public string $eventId,
@@ -31,10 +30,11 @@ final readonly class AuditTrailViewDTO implements \JsonSerializable
         public ?string $ipAddress,
         public ?string $userAgent,
         public ?array $metadata,
-        public DateTimeImmutable $occurredAt
-    ) {
-    }
+        public DateTimeImmutable $occurredAt,
+    ) {}
     /**
+     * Dates use ISO 8601 with microseconds and offset.
+     *
      * @return array<string, mixed>
      */
     public function jsonSerialize(): mixed

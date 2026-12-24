@@ -15,10 +15,12 @@ use Maatify\EventLogging\AuditTrail\Service\AuditTrailRecorder;
  */
 
 // We create an explicitly failing mock PDO because this script intentionally exercises a failing writer path.
-class FailingMockPdo extends \PDO {
+class FailingMockPdo extends \PDO
+{
     public function __construct() {}
     /** @param array<mixed> $options */
-    public function prepare(string $query, array $options = []): \PDOStatement|false {
+    public function prepare(string $query, array $options = []): \PDOStatement|false
+    {
         throw new \PDOException("Simulated connection/query failure");
     }
 }
@@ -29,7 +31,7 @@ $repository = new AuditTrailLoggerMysqlRepository($failingPdo);
 $recorder = new AuditTrailRecorder(
     logger: $repository,
     clock: example_clock(),
-    fallbackLogger: example_logger()
+    fallbackLogger: example_logger(),
 );
 
 $command = new RecordAuditTrailCommand(
@@ -37,7 +39,7 @@ $command = new RecordAuditTrailCommand(
     actorType: 'user',
     actorId: 1,
     entityType: 'session',
-    entityId: 1
+    entityId: 1,
 );
 
 echo "Attempting to record event through a failing writer...\n";

@@ -21,7 +21,7 @@ $request = new AuditTrailAdminQueryRequestDTO(
     page: 1,
     perPage: 20,
     sortBy: 'occurred_at',
-    sortDirection: 'DESC'
+    sortDirection: 'DESC',
 );
 
 // A read failure throws a domain storage exception. Reads are never fail-open.
@@ -35,7 +35,7 @@ echo sprintf(
     $page->perPage,
     $page->filtered,
     $page->total,
-    $page->hasNext ? 'yes' : 'no'
+    $page->hasNext ? 'yes' : 'no',
 );
 foreach ($page->items as $result) {
     echo "- Event: " . $result->eventKey . " at " . $result->occurredAt->format(\DateTimeInterface::ATOM) . "\n";

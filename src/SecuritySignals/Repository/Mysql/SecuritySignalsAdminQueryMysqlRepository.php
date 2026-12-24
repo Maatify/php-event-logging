@@ -24,6 +24,7 @@ use Maatify\PhpPersistence\Pagination\ValueObject\SortWhitelist;
 use PDO;
 use PDOException;
 
+/** Reads admin pages from the MySQL table `maa_event_logging_security_signals`. */
 final class SecuritySignalsAdminQueryMysqlRepository implements SecuritySignalsAdminQueryInterface
 {
     private SecuritySignalsRowMapper $mapper;
@@ -37,6 +38,12 @@ final class SecuritySignalsAdminQueryMysqlRepository implements SecuritySignalsA
         $this->paginator = new PdoPaginator();
     }
 
+    /**
+     * Uses 20 events per page by default and allows 1 to 200. It never starts or ends a transaction.
+     *
+     * @throws SecuritySignalsStorageException When the database fails or a stored row is invalid.
+     * @throws SecuritySignalsAdminQueryExecutionException When the pagination library rejects the query.
+     */
     public function paginate(
         SecuritySignalsAdminQueryRequestDTO $request,
     ): SecuritySignalsAdminPageResultDTO {
@@ -53,16 +60,16 @@ final class SecuritySignalsAdminQueryMysqlRepository implements SecuritySignalsA
                 $this->descriptorBuilder->build($request),
                 $pageRequest,
                 $this->createPaginationConfig(),
-                fn (array $row): SecuritySignalsViewDTO => $this->mapRow($row),
+                fn(array $row): SecuritySignalsViewDTO => $this->mapRow($row),
             );
-        } catch (PaginationExecutionException | PDOException $exception) {
+        } catch (PaginationExecutionException|PDOException $exception) {
             throw new SecuritySignalsStorageException(
                 message: 'Failed to query SecuritySignals records: ' . $exception->getMessage(),
                 previous: $exception,
             );
         } catch (
             InvalidPaginationConfigurationException
-            | InvalidPaginationQueryException $exception
+            |InvalidPaginationQueryException $exception
         ) {
             throw SecuritySignalsAdminQueryExecutionException::executionFailed($exception);
         }
@@ -83,6 +90,7 @@ final class SecuritySignalsAdminQueryMysqlRepository implements SecuritySignalsA
 
     /**
      * @param array<string, mixed> $row
+     * @throws SecuritySignalsStorageException When the stored row is invalid.
      */
     private function mapRow(array $row): SecuritySignalsViewDTO
     {

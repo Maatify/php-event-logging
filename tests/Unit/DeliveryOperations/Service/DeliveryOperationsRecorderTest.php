@@ -48,7 +48,7 @@ final class DeliveryOperationsRecorderTest extends TestCase
             attemptNo: 1,
             actorType: 'system',
             actorId: 123,
-            scheduledAt: $scheduledAt
+            scheduledAt: $scheduledAt,
         );
 
         $recorder->recordCommand($command);
@@ -85,7 +85,7 @@ final class DeliveryOperationsRecorderTest extends TestCase
             attemptNo: 1,
             actorType: 'system',
             actorId: 123,
-            scheduledAt: $scheduledAt
+            scheduledAt: $scheduledAt,
         );
 
         $this->assertEmpty($spyLogger->logs);
@@ -113,7 +113,7 @@ final class DeliveryOperationsRecorderTest extends TestCase
             channel: DeliveryChannelEnum::EMAIL,
             operationType: DeliveryOperationTypeEnum::NOTIFICATION,
             status: DeliveryStatusEnum::SENT,
-            metadata: $metadata
+            metadata: $metadata,
         );
 
         $this->assertSame('secret123', $metadata['provider']['secret_key']);
@@ -132,7 +132,7 @@ final class DeliveryOperationsRecorderTest extends TestCase
         $recorder->record(
             channel: DeliveryChannelEnum::EMAIL,
             operationType: DeliveryOperationTypeEnum::NOTIFICATION,
-            status: DeliveryStatusEnum::SENT
+            status: DeliveryStatusEnum::SENT,
         );
 
         $this->assertCount(1, $spyLogger->logs);
@@ -153,7 +153,7 @@ final class DeliveryOperationsRecorderTest extends TestCase
         $recorder->record(
             channel: DeliveryChannelEnum::EMAIL,
             operationType: DeliveryOperationTypeEnum::NOTIFICATION,
-            status: DeliveryStatusEnum::SENT
+            status: DeliveryStatusEnum::SENT,
         );
         $this->expectNotToPerformAssertions();
     }
@@ -178,7 +178,7 @@ final class DeliveryOperationsRecorderTest extends TestCase
             channel: DeliveryChannelEnum::EMAIL,
             operationType: DeliveryOperationTypeEnum::NOTIFICATION,
             status: DeliveryStatusEnum::SENT,
-            metadata: $largeMetadata
+            metadata: $largeMetadata,
         );
 
         $this->assertCount(1, $spyLogger->logs);
@@ -206,7 +206,7 @@ final class DeliveryOperationsRecorderTest extends TestCase
             channel: DeliveryChannelEnum::EMAIL,
             operationType: DeliveryOperationTypeEnum::NOTIFICATION,
             status: DeliveryStatusEnum::SENT,
-            metadata: $badMetadata
+            metadata: $badMetadata,
         );
 
         $this->assertCount(1, $spyLogger->logs);

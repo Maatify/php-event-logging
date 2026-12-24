@@ -9,6 +9,15 @@ use Maatify\EventLogging\Common\DateTimeFormat;
 use JsonSerializable;
 use Maatify\EventLogging\AuditTrail\Exception\AuditTrailAdminQueryInvalidArgumentException;
 
+/**
+ * Filters, page and sort order of one admin page of audit trail events.
+ *
+ * Text is trimmed, and blank text means no filter. Text that is too long or not valid UTF-8 is rejected, also in the
+ * sort fields.
+ *
+ * The sort key and direction fall back separately: an unsupported key becomes `occurred_at` and an unsupported
+ * direction becomes `DESC`. An unsupported key with `ASC` therefore returns the oldest events first.
+ */
 final readonly class AuditTrailAdminQueryRequestDTO implements JsonSerializable
 {
     public ?string $actorType;
@@ -27,6 +36,18 @@ final readonly class AuditTrailAdminQueryRequestDTO implements JsonSerializable
     public ?string $sortBy;
     public ?string $sortDirection;
 
+    /**
+     * @param DateTimeImmutable|null $after Earliest event time, inclusive.
+     * @param DateTimeImmutable|null $before Latest event time, inclusive.
+     * @param int|string|null $page Page number, starting at 1. The repository normalizes it.
+     * @param int|string|null $perPage Events per page. The repository normalizes it.
+     * @param string|null $sortBy Only `occurred_at` is supported; another key of up to 64 characters is replaced by
+     *     it.
+     * @param string|null $sortDirection `ASC` or `DESC`, in any letter case; another value of up to 4 characters
+     *     means `DESC`.
+     * @throws AuditTrailAdminQueryInvalidArgumentException When text is too long or not valid UTF-8, an ID is below
+     *     1, an ID is given without its type, or `$after` is later than `$before`.
+     */
     public function __construct(
         ?string $actorType = null,
         ?int $actorId = null,
@@ -42,7 +63,7 @@ final readonly class AuditTrailAdminQueryRequestDTO implements JsonSerializable
         int|string|null $page = null,
         int|string|null $perPage = null,
         ?string $sortBy = null,
-        ?string $sortDirection = null
+        ?string $sortDirection = null,
     ) {
         $this->actorType = self::normalizeNullableString($actorType, 'actorType', 32);
         $this->actorId = self::validatePositiveNullableId($actorId, 'actorId');
@@ -81,7 +102,7 @@ final readonly class AuditTrailAdminQueryRequestDTO implements JsonSerializable
         $normalizedSortDirection = self::normalizeNullableString(
             $sortDirection,
             'sortDirection',
-            4
+            4,
         );
         $this->sortDirection = $normalizedSortDirection !== null
             && in_array(strtoupper($normalizedSortDirection), ['ASC', 'DESC'], true)
@@ -90,6 +111,8 @@ final readonly class AuditTrailAdminQueryRequestDTO implements JsonSerializable
     }
 
     /**
+     * Dates use ISO 8601 with microseconds and offset.
+     *
      * @return array<string, mixed>
      */
     public function jsonSerialize(): array
@@ -113,6 +136,11 @@ final readonly class AuditTrailAdminQueryRequestDTO implements JsonSerializable
         ];
     }
 
+    /**
+     * Counts characters, not bytes.
+     *
+     * @throws AuditTrailAdminQueryInvalidArgumentException When the text is not valid UTF-8.
+     */
     private static function utf8Length(string $value, string $field): int
     {
         $length = preg_match_all('/./us', $value);
@@ -124,10 +152,16 @@ final readonly class AuditTrailAdminQueryRequestDTO implements JsonSerializable
         return $length;
     }
 
+    /**
+     * Trims the value and returns null when nothing is left.
+     *
+     * @param int $maxLength Longest accepted text, in characters.
+     * @throws AuditTrailAdminQueryInvalidArgumentException When the text is too long or not valid UTF-8.
+     */
     private static function normalizeNullableString(
         ?string $value,
         string $field,
-        int $maxLength
+        int $maxLength,
     ): ?string {
         if ($value === null) {
             return null;
@@ -145,6 +179,7 @@ final readonly class AuditTrailAdminQueryRequestDTO implements JsonSerializable
         return $trimmed;
     }
 
+    /** @throws AuditTrailAdminQueryInvalidArgumentException When the ID is below 1. */
     private static function validatePositiveNullableId(?int $value, string $field): ?int
     {
         if ($value === null) {

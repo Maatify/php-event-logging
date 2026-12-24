@@ -51,7 +51,10 @@ final class BehaviorTraceRepositoryTest extends MysqlIntegrationTestCase
         $now = new DateTimeImmutable('2024-01-01 10:00:00', new DateTimeZone('UTC'));
 
         $actorType = new class implements BehaviorTraceActorTypeInterface {
-            public function value(): string { return 'SYSTEM'; }
+            public function value(): string
+            {
+                return 'SYSTEM';
+            }
         };
 
         $context = new BehaviorTraceContextDTO(
@@ -62,7 +65,7 @@ final class BehaviorTraceRepositoryTest extends MysqlIntegrationTestCase
             routeName: 'post_create',
             ipAddress: '10.0.0.1',
             userAgent: 'Chrome',
-            occurredAt: $now
+            occurredAt: $now,
         );
 
         $recordDto = new BehaviorTraceEventDTO(
@@ -72,7 +75,7 @@ final class BehaviorTraceRepositoryTest extends MysqlIntegrationTestCase
             entityType: 'post',
             entityId: 10,
             context: $context,
-            metadata: ['status' => 'published']
+            metadata: ['status' => 'published'],
         );
 
         $this->writer->write($recordDto);
@@ -80,7 +83,7 @@ final class BehaviorTraceRepositoryTest extends MysqlIntegrationTestCase
         $queryDto = new BehaviorTraceQueryDTO(
             actorType: 'SYSTEM',
             actorId: 2,
-            action: 'create_record'
+            action: 'create_record',
         );
 
         $results = $this->query->find($queryDto);
@@ -104,7 +107,10 @@ final class BehaviorTraceRepositoryTest extends MysqlIntegrationTestCase
         $now2 = new DateTimeImmutable('2024-01-01 11:00:00', new DateTimeZone('UTC'));
 
         $actorType = new class implements BehaviorTraceActorTypeInterface {
-            public function value(): string { return 'SYSTEM'; }
+            public function value(): string
+            {
+                return 'SYSTEM';
+            }
         };
 
         $c1 = new BehaviorTraceContextDTO($actorType, 1, null, null, null, null, null, $now1);
@@ -133,12 +139,12 @@ final class BehaviorTraceRepositoryTest extends MysqlIntegrationTestCase
         if ($stmt === false) {
             $this->fail('Failed to execute PDO query.');
         }
-        $evt3Id = (int)$stmt->fetchColumn();
+        $evt3Id = (int) $stmt->fetchColumn();
 
         $query2 = new BehaviorTraceQueryDTO(
             cursorOccurredAt: $res1[0]->context->occurredAt,
             cursorId: $evt3Id,
-            limit: 1
+            limit: 1,
         );
         $res2 = $this->query->find($query2);
         $this->assertCount(1, $res2);
@@ -148,12 +154,12 @@ final class BehaviorTraceRepositoryTest extends MysqlIntegrationTestCase
         if ($stmt === false) {
             $this->fail('Failed to execute PDO query.');
         }
-        $evt2Id = (int)$stmt->fetchColumn();
+        $evt2Id = (int) $stmt->fetchColumn();
 
         $query3 = new BehaviorTraceQueryDTO(
             cursorOccurredAt: $res2[0]->context->occurredAt,
             cursorId: $evt2Id,
-            limit: 1
+            limit: 1,
         );
         $res3 = $this->query->find($query3);
         $this->assertCount(1, $res3);

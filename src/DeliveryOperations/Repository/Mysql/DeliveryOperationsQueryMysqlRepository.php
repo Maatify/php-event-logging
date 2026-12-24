@@ -15,6 +15,7 @@ use Maatify\EventLogging\Exception\RowHydrationException;
 use PDO;
 use PDOException;
 
+/** Reads delivery operations from the MySQL table `maa_event_logging_delivery_operations`. */
 final class DeliveryOperationsQueryMysqlRepository implements DeliveryOperationsQueryInterface
 {
     private const TABLE_NAME = 'maa_event_logging_delivery_operations';
@@ -26,7 +27,12 @@ final class DeliveryOperationsQueryMysqlRepository implements DeliveryOperations
         $this->mapper = new DeliveryOperationsRowMapper();
     }
 
-    /** @return array<DeliveryOperationsViewDTO> */
+    /**
+     * Sorts by time and then ID, newest first. A limit below 1 is raised to 1.
+     *
+     * @return array<DeliveryOperationsViewDTO>
+     * @throws DeliveryOperationsStorageException When the database fails or a stored row is invalid.
+     */
     public function find(DeliveryOperationsQueryDTO $query): array
     {
         $conditions = [];
@@ -77,8 +83,14 @@ final class DeliveryOperationsQueryMysqlRepository implements DeliveryOperations
             $params['correlation_id'] = $query->correlationId;
         }
 
-        if ($query->after !== null) { $conditions[] = 'occurred_at >= :after'; $params['after'] = DateTimeFormat::toUtcStorage($query->after); }
-        if ($query->before !== null) { $conditions[] = 'occurred_at <= :before'; $params['before'] = DateTimeFormat::toUtcStorage($query->before); }
+        if ($query->after !== null) {
+            $conditions[] = 'occurred_at >= :after';
+            $params['after'] = DateTimeFormat::toUtcStorage($query->after);
+        }
+        if ($query->before !== null) {
+            $conditions[] = 'occurred_at <= :before';
+            $params['before'] = DateTimeFormat::toUtcStorage($query->before);
+        }
         if ($query->cursorOccurredAt !== null && $query->cursorId !== null) {
             $conditions[] = '(occurred_at < :cursor_at_before OR (occurred_at = :cursor_at_equal AND id < :cursor_id))';
             $cursorAt = DateTimeFormat::toUtcStorage($query->cursorOccurredAt);

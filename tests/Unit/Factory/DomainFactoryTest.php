@@ -81,7 +81,7 @@ final class DomainFactoryTest extends TestCase
     public static function entryPoints(): iterable
     {
         $clock = new FixedClock();
-        $provider = static fn (PDO $pdo, ?LoggerInterface $logger): EventLoggingProvider => EventLoggingProviderFactory::createDefault($pdo, $clock, $logger);
+        $provider = static fn(PDO $pdo, ?LoggerInterface $logger): EventLoggingProvider => EventLoggingProviderFactory::createDefault($pdo, $clock, $logger);
 
         $table = 'maa_event_logging_authoritative_audit_outbox';
         yield 'AuthoritativeAuditFactory' => [$table, static function (PDO $pdo) use ($clock): void {

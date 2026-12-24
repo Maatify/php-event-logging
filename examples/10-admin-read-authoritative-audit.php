@@ -23,7 +23,7 @@ $request = new AuthoritativeAuditAdminQueryRequestDTO(
     page: 1,
     perPage: 20,
     sortBy: 'occurred_at',
-    sortDirection: 'DESC'
+    sortDirection: 'DESC',
 );
 
 echo "Attempting to query authoritative audit...\n";
@@ -36,7 +36,7 @@ echo sprintf(
     $page->perPage,
     $page->filtered,
     $page->total,
-    $page->hasNext ? 'yes' : 'no'
+    $page->hasNext ? 'yes' : 'no',
 );
 foreach ($page->items as $result) {
     echo "- Action: " . $result->action . " at " . $result->occurredAt->format(\DateTimeInterface::ATOM) . "\n";

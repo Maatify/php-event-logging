@@ -148,7 +148,7 @@ final class DeliveryOperationsAdminQueryRegressionGateTest extends TestCase
         $dto = new DeliveryOperationsQueryDTO(
             actorType: 'SYS',
             targetType: 'DOC',
-            channel: 'EMAIL'
+            channel: 'EMAIL',
         );
 
         $repository = new DeliveryOperationsQueryMysqlRepository($this->pdo);
@@ -238,7 +238,7 @@ final class DeliveryOperationsAdminQueryRegressionGateTest extends TestCase
         $this->pdo->method('prepare')->willReturn($this->statement);
         $this->statement->method('execute')->willReturn(true);
         $this->statement->method('fetchAll')->willReturn([
-            ['occurred_at' => 'invalid-date']
+            ['occurred_at' => 'invalid-date'],
         ]);
 
         $repository = new DeliveryOperationsQueryMysqlRepository($this->pdo);
@@ -263,7 +263,7 @@ final class DeliveryOperationsAdminQueryRegressionGateTest extends TestCase
                 'id' => '1', 'event_id' => 'e', 'channel' => 'c', 'operation_type' => 'o',
                 'status' => 's', 'attempt_no' => 0, 'occurred_at' => '2023-01-01 00:00:00.000000',
                 'metadata' => '{"foo": "bar"}',
-            ]
+            ],
         ]);
 
         $repository = new DeliveryOperationsQueryMysqlRepository($this->pdo);
@@ -280,7 +280,7 @@ final class DeliveryOperationsAdminQueryRegressionGateTest extends TestCase
                 'id' => '1', 'event_id' => 'e', 'channel' => 'c', 'operation_type' => 'o',
                 'status' => 's', 'attempt_no' => 0, 'occurred_at' => '2023-01-01 00:00:00.000000',
                 'metadata' => '{}',
-            ]
+            ],
         ]);
 
         $repository = new DeliveryOperationsQueryMysqlRepository($this->pdo);
@@ -300,7 +300,7 @@ final class DeliveryOperationsAdminQueryRegressionGateTest extends TestCase
                 'scheduled_at' => null, 'completed_at' => null, 'correlation_id' => null,
                 'request_id' => null, 'provider' => null, 'provider_message_id' => null,
                 'error_code' => null, 'error_message' => null,
-            ]
+            ],
         ]);
 
         $repository = new DeliveryOperationsQueryMysqlRepository($this->pdo);
@@ -383,7 +383,7 @@ final class DeliveryOperationsAdminQueryRegressionGateTest extends TestCase
         $this->statement->method('execute')->willReturn(true);
         $this->statement->method('bindValue')->willReturn(true);
         $this->statement->method('fetch')->willReturn([
-            'id' => '1', 'occurred_at' => 'invalid-date'
+            'id' => '1', 'occurred_at' => 'invalid-date',
         ]);
 
         $repository = new DeliveryOperationsAdminQueryMysqlRepository($this->pdo);
@@ -420,7 +420,7 @@ final class DeliveryOperationsAdminQueryRegressionGateTest extends TestCase
             attemptNo: 1,
             actorType: 'SYSTEM',
             targetType: 'USER',
-            targetId: 1
+            targetId: 1,
         );
 
         $this->assertInstanceOf(DeliveryOperationRecordDTO::class, $capturedDto);
@@ -450,7 +450,7 @@ final class DeliveryOperationsAdminQueryRegressionGateTest extends TestCase
             attemptNo: 1,
             actorType: 'SYSTEM',
             targetType: 'USER',
-            targetId: 1
+            targetId: 1,
         );
 
         // If we reach this line, no exception escaped — fail-open is working
@@ -471,7 +471,7 @@ final class DeliveryOperationsAdminQueryRegressionGateTest extends TestCase
                     $exception = $context['exception'];
                     $this->assertIsString($exception);
                     return str_contains($exception, 'storage failure');
-                })
+                }),
             );
 
         $clock = new SystemClock(new DateTimeZone('UTC'));
@@ -485,7 +485,7 @@ final class DeliveryOperationsAdminQueryRegressionGateTest extends TestCase
             attemptNo: 1,
             actorType: 'SYSTEM',
             targetType: 'USER',
-            targetId: 1
+            targetId: 1,
         );
     }
 
@@ -508,7 +508,7 @@ final class DeliveryOperationsAdminQueryRegressionGateTest extends TestCase
             attemptNo: 1,
             actorType: 'SYSTEM',
             targetType: 'USER',
-            targetId: 1
+            targetId: 1,
         );
 
         // If we reach this line, neither writer failure nor fallback logger failure escaped
@@ -718,7 +718,7 @@ final class DeliveryOperationsAdminQueryRegressionGateTest extends TestCase
             errorCode: null,
             errorMessage: null,
             metadata: ['key' => 'value'],
-            occurredAt: new DateTimeImmutable('2023-01-01 00:00:00', new DateTimeZone('UTC'))
+            occurredAt: new DateTimeImmutable('2023-01-01 00:00:00', new DateTimeZone('UTC')),
         ));
     }
 
@@ -759,7 +759,7 @@ final class DeliveryOperationsAdminQueryRegressionGateTest extends TestCase
                 errorCode: null,
                 errorMessage: null,
                 metadata: null,
-                occurredAt: new DateTimeImmutable('2023-01-01 00:00:00', new DateTimeZone('UTC'))
+                occurredAt: new DateTimeImmutable('2023-01-01 00:00:00', new DateTimeZone('UTC')),
             ));
             $this->fail('Expected DeliveryOperationsStorageException');
         } catch (DeliveryOperationsStorageException $e) {

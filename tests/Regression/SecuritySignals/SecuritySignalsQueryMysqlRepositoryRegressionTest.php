@@ -53,7 +53,7 @@ final class SecuritySignalsQueryMysqlRepositoryRegressionTest extends TestCase
             'cursorOccurredAt',
             'cursorId',
             'limit',
-        ], array_map(static fn (ReflectionParameter $parameter): string => $parameter->getName(), $constructor->getParameters()));
+        ], array_map(static fn(ReflectionParameter $parameter): string => $parameter->getName(), $constructor->getParameters()));
 
         $query = new SecuritySignalsQueryDTO();
         $this->assertNull($query->after);
@@ -79,7 +79,7 @@ final class SecuritySignalsQueryMysqlRepositoryRegressionTest extends TestCase
             'userAgent',
             'metadata',
             'occurredAt',
-        ], array_map(static fn (ReflectionParameter $parameter): string => $parameter->getName(), $viewConstructor->getParameters()));
+        ], array_map(static fn(ReflectionParameter $parameter): string => $parameter->getName(), $viewConstructor->getParameters()));
 
         $repositoryConstructor = new ReflectionMethod(SecuritySignalsQueryMysqlRepository::class, '__construct');
         $this->assertCount(1, $repositoryConstructor->getParameters());

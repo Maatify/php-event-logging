@@ -10,13 +10,17 @@ use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryEventDTO;
 use Maatify\EventLogging\Common\Repository\Mysql\RowReader;
 use Maatify\EventLogging\Exception\RowHydrationException;
 
-/** @internal */
+/**
+ * Turns a stored row into {@see DiagnosticsTelemetryEventDTO}. The policy converts the stored actor type and severity
+ * to objects.
+ *
+ * @internal
+ */
 final class DiagnosticsTelemetryRowMapper
 {
     public function __construct(
         private readonly DiagnosticsTelemetryPolicyInterface $policy,
-    ) {
-    }
+    ) {}
 
     /**
      * @param array<string, mixed> $row

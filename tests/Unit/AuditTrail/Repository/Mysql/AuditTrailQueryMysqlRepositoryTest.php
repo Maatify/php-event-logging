@@ -48,7 +48,7 @@ class AuditTrailQueryMysqlRepositoryTest extends TestCase
             correlationId: 'corr_1',
             after: new DateTimeImmutable('2024-01-01 00:00:00', new DateTimeZone('UTC')),
             before: new DateTimeImmutable('2024-01-02 00:00:00', new DateTimeZone('UTC')),
-            limit: 10
+            limit: 10,
         );
 
         $repository->find($query);
@@ -80,7 +80,7 @@ class AuditTrailQueryMysqlRepositoryTest extends TestCase
         $query = new AuditTrailQueryDTO(
             cursorOccurredAt: new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('UTC')),
             cursorId: 999,
-            limit: 10
+            limit: 10,
         );
 
         $repository->find($query);
@@ -120,7 +120,7 @@ class AuditTrailQueryMysqlRepositoryTest extends TestCase
                 'user_agent' => 'Browser',
                 'metadata' => '{"foo":"bar"}',
                 'occurred_at' => '2024-01-01 12:00:00.000000',
-            ]
+            ],
         ]);
 
         $mockPdo = $this->createMock(\PDO::class);
@@ -159,7 +159,7 @@ class AuditTrailQueryMysqlRepositoryTest extends TestCase
                 'entity_type' => 'doc',
                 'metadata' => '{corrupt_json',
                 'occurred_at' => '2024-01-01 12:00:00.000000',
-            ]
+            ],
         ]);
 
         $mockPdo = $this->createMock(\PDO::class);

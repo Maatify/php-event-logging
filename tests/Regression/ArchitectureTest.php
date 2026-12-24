@@ -75,7 +75,7 @@ class ArchitectureTest extends TestCase
                 $this->assertStringNotContainsStringIgnoringCase(
                     $bannedClass,
                     $filename,
-                    "File $filename contains banned generic abstraction name $bannedClass"
+                    "File $filename contains banned generic abstraction name $bannedClass",
                 );
             }
 
@@ -84,12 +84,12 @@ class ArchitectureTest extends TestCase
                 $this->assertDoesNotMatchRegularExpression(
                     '/\bclass\s+' . preg_quote($bannedClass, '/') . '\b/i',
                     $content,
-                    "File $file declares banned class $bannedClass"
+                    "File $file declares banned class $bannedClass",
                 );
                 $this->assertDoesNotMatchRegularExpression(
                     '/\binterface\s+' . preg_quote($bannedClass, '/') . '\b/i',
                     $content,
-                    "File $file declares banned interface $bannedClass"
+                    "File $file declares banned interface $bannedClass",
                 );
             }
         }
@@ -105,18 +105,18 @@ class ArchitectureTest extends TestCase
                 $this->assertDoesNotMatchRegularExpression(
                     '/\bTABLE\s+(IF\s+NOT\s+EXISTS\s+)?`?' . preg_quote($bannedTable, '/') . '`?\b/i',
                     $content,
-                    "SQL file $file contains banned generic table name $bannedTable"
+                    "SQL file $file contains banned generic table name $bannedTable",
                 );
             }
             $this->assertDoesNotMatchRegularExpression(
                 '/\bTABLE\s+(IF\s+NOT\s+EXISTS\s+)?`?event_logs`?\b/i',
                 $content,
-                "SQL file $file contains banned catch-all event_logs table"
+                "SQL file $file contains banned catch-all event_logs table",
             );
             $this->assertDoesNotMatchRegularExpression(
                 '/\bTABLE\s+(IF\s+NOT\s+EXISTS\s+)?`?logs`?\b/i',
                 $content,
-                "SQL file $file contains banned catch-all logs table"
+                "SQL file $file contains banned catch-all logs table",
             );
         }
     }
@@ -139,7 +139,7 @@ class ArchitectureTest extends TestCase
                 $this->assertStringNotContainsString(
                     stripslashes($bannedNamespace),
                     $code,
-                    "File $file leaks host application namespace: " . stripslashes($bannedNamespace)
+                    "File $file leaks host application namespace: " . stripslashes($bannedNamespace),
                 );
             }
         }
@@ -173,7 +173,7 @@ class ArchitectureTest extends TestCase
                 $this->assertStringNotContainsString(
                     $framework,
                     $code,
-                    "File $file contains framework binding: " . $framework
+                    "File $file contains framework binding: " . $framework,
                 );
             }
 
@@ -181,7 +181,7 @@ class ArchitectureTest extends TestCase
                 $this->assertDoesNotMatchRegularExpression(
                     '/\b' . preg_quote($term, '/') . '\b/i',
                     $code,
-                    "File $file contains banned framework term: $term"
+                    "File $file contains banned framework term: $term",
                 );
             }
         }
@@ -210,7 +210,7 @@ class ArchitectureTest extends TestCase
                 $this->assertStringNotContainsStringIgnoringCase(
                     $term,
                     $filename,
-                    "Filename $file contains banned UI/routing term: $term"
+                    "Filename $file contains banned UI/routing term: $term",
                 );
             }
 
@@ -225,7 +225,7 @@ class ArchitectureTest extends TestCase
                 $this->assertDoesNotMatchRegularExpression(
                     '/(?<![a-zA-Z])' . preg_quote($term, '/') . '(?![a-zA-Z])/i',
                     $code,
-                    "File $file contains banned UI/routing term in code: $term"
+                    "File $file contains banned UI/routing term in code: $term",
                 );
             }
         }
@@ -263,7 +263,7 @@ class ArchitectureTest extends TestCase
                 $this->assertStringNotContainsString(
                     $banned,
                     (string) $package,
-                    "composer.json requires banned framework package: $package"
+                    "composer.json requires banned framework package: $package",
                 );
             }
         }
@@ -275,17 +275,19 @@ class ArchitectureTest extends TestCase
 
         $providerRef = new ReflectionClass(EventLoggingProvider::class);
         $bannedMethods = [
-            'log', 'record', 'dispatch', 'route', 'logger', 'recorder', 'repository', 'get', 'make', 'resolve'
+            'log', 'record', 'dispatch', 'route', 'logger', 'recorder', 'repository', 'get', 'make', 'resolve',
         ];
 
         foreach ($providerRef->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
-            if ($method->isConstructor()) continue;
+            if ($method->isConstructor()) {
+                continue;
+            }
 
             $methodName = $method->getName();
             $this->assertNotContains(
                 strtolower($methodName),
                 $bannedMethods,
-                "EventLoggingProvider introduces banned generic method: $methodName"
+                "EventLoggingProvider introduces banned generic method: $methodName",
             );
         }
 
@@ -295,24 +297,26 @@ class ArchitectureTest extends TestCase
             'securitySignals',
             'behaviorTrace',
             'diagnosticsTelemetry',
-            'deliveryOperations'
+            'deliveryOperations',
         ];
         foreach ($expectedMethods as $expectedMethod) {
             $this->assertTrue(
                 $providerRef->hasMethod($expectedMethod),
-                "EventLoggingProvider must retain explicit typed accessor: $expectedMethod()"
+                "EventLoggingProvider must retain explicit typed accessor: $expectedMethod()",
             );
         }
 
         $this->assertTrue(class_exists(EventLoggingProviderFactory::class));
         $factoryRef = new ReflectionClass(EventLoggingProviderFactory::class);
         foreach ($factoryRef->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
-            if ($method->isConstructor()) continue;
+            if ($method->isConstructor()) {
+                continue;
+            }
             $methodName = $method->getName();
             $this->assertNotContains(
                 strtolower($methodName),
                 $bannedMethods,
-                "EventLoggingProviderFactory introduces banned generic method: $methodName"
+                "EventLoggingProviderFactory introduces banned generic method: $methodName",
             );
         }
 
@@ -325,7 +329,7 @@ class ArchitectureTest extends TestCase
                 $this->assertStringNotContainsString(
                     'LoggerInterface',
                     $typeName,
-                    "AuthoritativeAuditFactory::create must not accept a PSR Logger"
+                    "AuthoritativeAuditFactory::create must not accept a PSR Logger",
                 );
             }
         }
@@ -354,12 +358,12 @@ class ArchitectureTest extends TestCase
             $this->assertStringNotContainsString(
                 'Maatify\\EventLogging\\Common\\SystemClock',
                 $content,
-                "File $file must not use the removed local SystemClock"
+                "File $file must not use the removed local SystemClock",
             );
             $this->assertStringNotContainsString(
                 'Maatify\\EventLogging\\Common\\ClockInterface',
                 $content,
-                "File $file must not use the removed internal ClockInterface"
+                "File $file must not use the removed internal ClockInterface",
             );
 
             if (str_contains($content, 'ClockInterface')) {
@@ -367,14 +371,14 @@ class ArchitectureTest extends TestCase
                 $this->assertStringContainsString(
                     ClockInterface::class,
                     $content,
-                    "File $file must use SharedCommon ClockInterface"
+                    "File $file must use SharedCommon ClockInterface",
                 );
             }
 
             $this->assertStringNotContainsString(
                 'new SystemClock(',
                 $content,
-                "File $file must not define a package-local concrete clock"
+                "File $file must not define a package-local concrete clock",
             );
         }
 
@@ -419,7 +423,7 @@ class ArchitectureTest extends TestCase
             'SecuritySignals',
             'BehaviorTrace',
             'DiagnosticsTelemetry',
-            'DeliveryOperations'
+            'DeliveryOperations',
         ];
 
         foreach ($expectedDomains as $domain) {
@@ -441,7 +445,7 @@ class ArchitectureTest extends TestCase
                         $this->assertStringEndsNotWith(
                             $suffix,
                             $filename,
-                            "src/Common must not contain shared cross-domain classes: $filename"
+                            "src/Common must not contain shared cross-domain classes: $filename",
                         );
                     }
                 }

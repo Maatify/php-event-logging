@@ -25,6 +25,7 @@ Run the commands from the repository root, after
 | Composer manifest | `composer validate --strict` | Quality |
 | Platform requirements | `composer check-platform-reqs` | Every PHP job; the Harness checks its own consumer project |
 | PHP syntax | `find src tests examples -type f -name '*.php' -print0 \| xargs -0 -n 1 php -l` | Quality |
+| PHP style, without changing files | `composer format:check` | Quality |
 | PHPStan, level max, on `src`, `tests` and `examples` | `composer analyse` | Quality, Latest, Lowest |
 | Dependency audit | `composer audit --no-interaction --abandoned=fail` | Quality |
 | Unit | `composer test:unit` | Latest, Lowest |
@@ -33,6 +34,9 @@ Run the commands from the repository root, after
 | Consumer Verification Harness and examples | `composer test:consumer` | Consumer Verification Harness |
 | Workflow lint | `actionlint .github/workflows/ci.yml` | Workflow Lint |
 | Whitespace | `git diff --check <base-sha> <head-sha>` | Whitespace |
+
+`composer format` applies the style with PHP CS Fixer and the non-risky ruleset in
+[`.php-cs-fixer.dist.php`](.php-cs-fixer.dist.php).
 
 `composer test` runs Unit, Regression and Integration.
 
