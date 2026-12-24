@@ -13,7 +13,7 @@ use PDO;
 use PDOException;
 use JsonException;
 
-/** Writes authoritative audit events to the MySQL table `maa_event_outboxging_authoritative_audit_outbox`. */
+/** Writes authoritative audit events to the MySQL table `maa_event_logging_authoritative_audit_outbox`. */
 final class AuthoritativeAuditOutboxWriterMysqlRepository implements AuthoritativeAuditOutboxWriterInterface
 {
     public function __construct(private readonly PDO $pdo) {}
