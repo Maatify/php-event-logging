@@ -11,7 +11,6 @@ use Maatify\EventLogging\AuditTrail\DTO\AuditTrailRecordDTO;
 use Maatify\EventLogging\AuditTrail\Exception\AuditTrailStorageException;
 use PDO;
 use PDOException;
-use JsonException;
 
 /** Writes audit trail events to the MySQL table `maa_event_logging_audit_trail`. */
 final class AuditTrailWriterMysqlRepository implements AuditTrailWriterInterface
@@ -23,7 +22,7 @@ final class AuditTrailWriterMysqlRepository implements AuditTrailWriterInterface
     /**
      * Inserts one row on the given connection. It never starts, commits or rolls back a transaction.
      *
-     * @throws AuditTrailStorageException When the row cannot be inserted or its JSON cannot be encoded.
+     * @throws AuditTrailStorageException When the row cannot be inserted.
      */
     public function write(AuditTrailRecordDTO $record): void
     {
@@ -87,10 +86,10 @@ SQL;
                 'route_name' => $record->routeName,
                 'ip_address' => $record->ipAddress,
                 'user_agent' => $record->userAgent,
-                'metadata' => json_encode($record->metadata, JSON_THROW_ON_ERROR),
+                'metadata' => $record->metadata,
                 'occurred_at' => DateTimeFormat::toUtcStorage($record->occurredAt),
             ]);
-        } catch (PDOException|JsonException $e) {
+        } catch (PDOException $e) {
             throw new AuditTrailStorageException(
                 message: "Failed to persist audit trail record: " . $e->getMessage(),
                 previous: $e,

@@ -190,7 +190,7 @@ final readonly class DeliveryOperationsAdminQueryRequestDTO implements \JsonSeri
                     throw DeliveryOperationsAdminQueryInvalidArgumentException::invalidMetadataPath();
                 }
                 $pathStr = (string) $path;
-                if (strlen($pathStr) > 64 || !preg_match('/^\$\.[A-Za-z0-9_]+(\.[A-Za-z0-9_]+){0,4}$/', $pathStr)) {
+                if (strlen($pathStr) > 64 || !preg_match('/^\$\.[A-Za-z0-9_]+(\.[A-Za-z0-9_]+){0,4}$/D', $pathStr)) {
                     throw DeliveryOperationsAdminQueryInvalidArgumentException::invalidMetadataPath();
                 }
                 $isScalarVal = is_scalar($value);

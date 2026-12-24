@@ -18,7 +18,8 @@ final readonly class RecordDiagnosticsTelemetryCommand
 {
     /**
      * @param string $eventKey What happened, such as `query.slow`.
-     * @param int|null $durationMs Duration in milliseconds. A negative value is recorded as unknown.
+     * @param int|null $durationMs Duration in milliseconds. A value that is negative or above 4,294,967,295 is
+     *     recorded as unknown.
      * @param array<mixed>|null $metadata Extra details. Must not contain secrets; redaction finds them only by array
      *     key, not in other values or objects.
      * @throws DiagnosticsTelemetryInvalidArgumentException When the event key is blank, or the actor ID is below 1.

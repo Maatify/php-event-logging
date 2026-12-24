@@ -10,6 +10,7 @@ use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceRecordDTO;
 use Maatify\EventLogging\BehaviorTrace\Enum\BehaviorTraceActorTypeInterface;
 use Maatify\EventLogging\BehaviorTrace\Repository\BehaviorTraceWriterInterface;
 use Maatify\EventLogging\Common\FailOpenReporter;
+use Maatify\EventLogging\Common\MetadataEncoder;
 use Maatify\EventLogging\Common\MetadataSanitizer;
 use Maatify\EventLogging\Common\TextLimiter;
 use Maatify\SharedCommon\Contracts\ClockInterface;
@@ -100,26 +101,23 @@ class BehaviorTraceRecorder
             $ipAddress = TextLimiter::limitNullable($command->ipAddress, 45);
             $userAgent = TextLimiter::limitNullable($command->userAgent, 512);
             $normalizedActorType = $this->policy->normalizeActorType($command->actorType);
-            $metadata = $command->metadata === null
-                ? null
-                : MetadataSanitizer::sanitize($command->metadata);
-
-            if ($metadata !== null) {
+            $metadata = '{}';
+            if ($command->metadata !== null && $command->metadata !== []) {
                 try {
-                    $json = json_encode($metadata, JSON_THROW_ON_ERROR);
-                    if (!$this->policy->validateMetadataSize($json)) {
+                    $metadata = MetadataEncoder::encode(MetadataSanitizer::sanitize($command->metadata));
+                    if (!$this->policy->validateMetadataSize($metadata)) {
                         $this->reporter->warning('Behavior trace metadata exceeded limit. Dropping metadata.', [
                             'action' => $action,
-                            'size' => strlen($json),
+                            'size' => strlen($metadata),
                         ]);
-                        $metadata = ['error' => 'Metadata dropped due to size limit'];
+                        $metadata = '{"error":"Metadata dropped due to size limit"}';
                     }
                 } catch (JsonException $e) {
                     $this->reporter->warning('Behavior trace metadata JSON encoding failed.', [
                         'action' => $action,
                         'error' => $e->getMessage(),
                     ]);
-                    $metadata = ['error' => 'Metadata dropped due to encoding error'];
+                    $metadata = '{"error":"Metadata dropped due to encoding error"}';
                 }
             }
 

@@ -4,89 +4,67 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\Tests\Unit\Common\Repository\Mysql;
 
-use Closure;
 use DateTimeImmutable;
 use JsonException;
-use Maatify\EventLogging\AuditTrail\DTO\AuditTrailRecordDTO;
-use Maatify\EventLogging\AuditTrail\Exception\AuditTrailStorageException;
-use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailWriterMysqlRepository;
+use JsonSerializable;
 use Maatify\EventLogging\AuthoritativeAudit\DTO\AuthoritativeAuditOutboxWriteDTO;
 use Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditStorageException;
 use Maatify\EventLogging\AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditOutboxWriterMysqlRepository;
-use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceRecordDTO;
-use Maatify\EventLogging\BehaviorTrace\Exception\BehaviorTraceStorageException;
-use Maatify\EventLogging\BehaviorTrace\Repository\Mysql\BehaviorTraceWriterMysqlRepository;
-use Maatify\EventLogging\DeliveryOperations\DTO\DeliveryOperationRecordDTO;
-use Maatify\EventLogging\DeliveryOperations\Exception\DeliveryOperationsStorageException;
-use Maatify\EventLogging\DeliveryOperations\Repository\Mysql\DeliveryOperationsWriterMysqlRepository;
-use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryRecordDTO;
-use Maatify\EventLogging\DiagnosticsTelemetry\Exception\DiagnosticsTelemetryStorageException;
-use Maatify\EventLogging\DiagnosticsTelemetry\Repository\Mysql\DiagnosticsTelemetryWriterMysqlRepository;
-use Maatify\EventLogging\SecuritySignals\DTO\SecuritySignalRecordDTO;
-use Maatify\EventLogging\SecuritySignals\Exception\SecuritySignalsStorageException;
-use Maatify\EventLogging\SecuritySignals\Repository\Mysql\SecuritySignalsWriterMysqlRepository;
+use Maatify\EventLogging\Tests\Support\CyclicArrays;
 use Maatify\EventLogging\Tests\Support\FakePdo;
-use Maatify\EventLogging\Tests\Support\FakeStatement;
-use PDO;
 use PHPUnit\Framework\Attributes\CoversNothing;
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use Throwable;
 
-/** A host can call a writer directly, so each one must report data that has no JSON form. */
+/** Only the outbox writer encodes. The other writers receive JSON text from their recorder. */
 #[CoversNothing]
 final class WriterEncodingContractTest extends TestCase
 {
-    private const array DATA = ['note' => "\xB1"];
+    public function testAPayloadWithoutAJsonFormIsAStorageFailure(): void
+    {
+        foreach (['invalid UTF-8' => ['note' => "\xB1"], 'cycle' => CyclicArrays::tree()] as $name => $payload) {
+            $this->assertInstanceOf(JsonException::class, $this->failure($payload)->getPrevious(), $name);
+        }
+    }
 
-    /**
-     * @param Closure(PDO, DateTimeImmutable): void $write
-     * @param class-string<Throwable> $storageException
-     */
-    #[DataProvider('writers')]
-    public function testDataWithoutAJsonFormIsAStorageFailure(Closure $write, string $storageException): void
+    public function testWhatAnObjectInThePayloadThrowsIsAStorageFailure(): void
+    {
+        $failure = new RuntimeException('Not serializable');
+        $exception = $this->failure(['value' => self::throwing($failure)]);
+        $this->assertStringContainsString('Not serializable', $exception->getMessage());
+        $this->assertInstanceOf(JsonException::class, $exception->getPrevious());
+        $this->assertSame($failure, $exception->getPrevious()->getPrevious());
+
+        $failure = new JsonException('Not serializable');
+        $this->assertSame($failure, $this->failure(['value' => self::throwing($failure)])->getPrevious());
+    }
+
+    /** @param array<string, mixed> $payload */
+    private function failure(array $payload): AuthoritativeAuditStorageException
     {
         $pdo = new FakePdo();
 
         try {
-            $write($pdo, new DateTimeImmutable('2024-01-01'));
-            $this->fail('Expected the storage exception of the domain.');
-        } catch (Throwable $exception) {
-            $this->assertInstanceOf($storageException, $exception);
-            $this->assertInstanceOf(JsonException::class, $exception->getPrevious());
+            (new AuthoritativeAuditOutboxWriterMysqlRepository($pdo))
+                ->write(new AuthoritativeAuditOutboxWriteDTO('id', 'ADMIN', 1, 'update', 'doc', 1, 'LOW', $payload, 'corr', new DateTimeImmutable('2024-01-01')));
+        } catch (AuthoritativeAuditStorageException $exception) {
+            $this->assertNull($pdo->lastStatement);
+
+            return $exception;
         }
-        foreach ($pdo->statements as $statement) {
-            $this->assertInstanceOf(FakeStatement::class, $statement);
-            $this->assertSame([[], []], [$statement->executedParams, $statement->boundValues]);
-        }
+        $this->fail('Expected the storage exception of the domain.');
     }
 
-    /** @return iterable<string, array{Closure(PDO, DateTimeImmutable): void, class-string<Throwable>}> */
-    public static function writers(): iterable
+    private static function throwing(Throwable $failure): JsonSerializable
     {
-        yield 'AuthoritativeAudit' => [
-            static fn(PDO $pdo, DateTimeImmutable $at) => (new AuthoritativeAuditOutboxWriterMysqlRepository($pdo))->write(new AuthoritativeAuditOutboxWriteDTO('id', 'ADMIN', 1, 'update', 'doc', 1, 'LOW', self::DATA, 'corr', $at)),
-            AuthoritativeAuditStorageException::class,
-        ];
-        yield 'AuditTrail' => [
-            static fn(PDO $pdo, DateTimeImmutable $at) => (new AuditTrailWriterMysqlRepository($pdo))->write(new AuditTrailRecordDTO('id', 'USER', 1, 'view', 'doc', 1, null, null, null, null, null, null, null, null, null, null, self::DATA, $at)),
-            AuditTrailStorageException::class,
-        ];
-        yield 'SecuritySignals' => [
-            static fn(PDO $pdo, DateTimeImmutable $at) => (new SecuritySignalsWriterMysqlRepository($pdo))->write(new SecuritySignalRecordDTO('id', 'USER', 1, 'login', 'INFO', null, null, null, null, null, self::DATA, $at)),
-            SecuritySignalsStorageException::class,
-        ];
-        yield 'BehaviorTrace' => [
-            static fn(PDO $pdo, DateTimeImmutable $at) => (new BehaviorTraceWriterMysqlRepository($pdo))->write(new BehaviorTraceRecordDTO('id', 'update', null, null, 'USER', 1, null, null, null, null, null, self::DATA, $at)),
-            BehaviorTraceStorageException::class,
-        ];
-        yield 'DiagnosticsTelemetry' => [
-            static fn(PDO $pdo, DateTimeImmutable $at) => (new DiagnosticsTelemetryWriterMysqlRepository($pdo))->write(new DiagnosticsTelemetryRecordDTO('id', 'boot', 'INFO', 'USER', 1, null, null, null, null, null, null, self::DATA, $at)),
-            DiagnosticsTelemetryStorageException::class,
-        ];
-        yield 'DeliveryOperations' => [
-            static fn(PDO $pdo, DateTimeImmutable $at) => (new DeliveryOperationsWriterMysqlRepository($pdo))->write(new DeliveryOperationRecordDTO('id', 'email', 'send', null, null, null, null, 'sent', 0, null, null, null, null, null, null, null, null, self::DATA, $at)),
-            DeliveryOperationsStorageException::class,
-        ];
+        return new class ($failure) implements JsonSerializable {
+            public function __construct(private readonly Throwable $failure) {}
+
+            public function jsonSerialize(): never
+            {
+                throw $this->failure;
+            }
+        };
     }
 }

@@ -47,9 +47,9 @@ final class SecuritySignalsQueryMysqlRepositoryTest extends TestCase
         $now1 = new DateTimeImmutable('2024-01-01 10:00:00', new DateTimeZone('UTC'));
         $now2 = new DateTimeImmutable('2024-01-01 11:00:00', new DateTimeZone('UTC'));
 
-        $this->writer->write(new SecuritySignalRecordDTO('evt-1', 'anon', null, 'login', 'INFO', null, null, null, null, null, [], $now1));
-        $this->writer->write(new SecuritySignalRecordDTO('evt-2', 'anon', 20, 'login', 'INFO', null, null, null, null, null, [], $now2));
-        $this->writer->write(new SecuritySignalRecordDTO('evt-3', 'anon', 20, 'login', 'INFO', null, null, null, null, null, [], $now2));
+        $this->writer->write(new SecuritySignalRecordDTO('evt-1', 'anon', null, 'login', 'INFO', null, null, null, null, null, '[]', $now1));
+        $this->writer->write(new SecuritySignalRecordDTO('evt-2', 'anon', 20, 'login', 'INFO', null, null, null, null, null, '[]', $now2));
+        $this->writer->write(new SecuritySignalRecordDTO('evt-3', 'anon', 20, 'login', 'INFO', null, null, null, null, null, '[]', $now2));
 
         $this->assertFalse((bool) $this->pdo->getAttribute(PDO::ATTR_EMULATE_PREPARES));
         $this->assertSame(['evt-3', 'evt-2'], array_map(

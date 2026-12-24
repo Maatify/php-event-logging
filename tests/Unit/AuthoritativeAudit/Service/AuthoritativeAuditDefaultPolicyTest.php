@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\Tests\Unit\AuthoritativeAudit\Service;
 
+use Closure;
 use Maatify\EventLogging\AuthoritativeAudit\Enum\AuthoritativeAuditActorTypeInterface;
 use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditDefaultPolicy;
+use Maatify\EventLogging\Tests\Support\CyclicArrays;
+use PHPUnit\Framework\Attributes\DataProviderExternal;
 use PHPUnit\Framework\TestCase;
 
 class AuthoritativeAuditDefaultPolicyTest extends TestCase
@@ -49,5 +52,30 @@ class AuthoritativeAuditDefaultPolicyTest extends TestCase
         $this->assertFalse($this->policy->validatePayload(['SECRET_KEY' => 'xyz']));
         $this->assertFalse($this->policy->validatePayload(['api_token' => 'abc']));
         $this->assertFalse($this->policy->validatePayload(['nested' => ['password' => '123']]));
+    }
+
+    /** @param Closure(): array<array-key, mixed> $create */
+    #[DataProviderExternal(CyclicArrays::class, 'all')]
+    public function testValidatePayloadRejectsAnArrayThatContainsItself(Closure $create): void
+    {
+        $this->assertFalse($this->policy->validatePayload($create()));
+    }
+
+    public function testValidatePayloadRejectsMoreLevelsThanMysqlCanStore(): void
+    {
+        $payload = [];
+        for ($level = 1; $level < 100; $level++) {
+            $payload = ['a' => $payload];
+        }
+
+        $this->assertTrue($this->policy->validatePayload($payload));
+        $this->assertFalse($this->policy->validatePayload(['a' => $payload]));
+    }
+
+    public function testValidatePayloadFindsASecretBehindAReference(): void
+    {
+        $shared = ['token' => 'real'];
+
+        $this->assertFalse($this->policy->validatePayload(['a' => ['name' => 'John'], 'b' => &$shared]));
     }
 }

@@ -126,4 +126,10 @@ class DiagnosticsTelemetryDefaultPolicyTest extends TestCase
             }
         };
     }
+
+    public function testNormalizeActorTypeReplacesEachCharacterOnce(): void
+    {
+        $this->assertSame('CAF_', $this->policy->normalizeActorType('Café')->value());
+        $this->assertSame('A_B', $this->policy->normalizeActorType("a\xFFb")->value());
+    }
 }

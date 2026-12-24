@@ -32,7 +32,7 @@ final readonly class DeliveryOperationRecordDTO implements \JsonSerializable
      * @param string|null $providerMessageId
      * @param string|null $errorCode
      * @param string|null $errorMessage
-     * @param array<mixed>|null $metadata
+     * @param string $metadata JSON text that the recorder redacted and checked, ready to store.
      * @param DateTimeImmutable $occurredAt
      */
     public function __construct(
@@ -53,7 +53,7 @@ final readonly class DeliveryOperationRecordDTO implements \JsonSerializable
         public ?string $providerMessageId,
         public ?string $errorCode,
         public ?string $errorMessage,
-        public ?array $metadata,
+        public string $metadata,
         public DateTimeImmutable $occurredAt,
     ) {}
     /**

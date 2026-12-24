@@ -33,7 +33,7 @@ final readonly class AuditTrail\DTO\AuditTrailAdminPageResultDTO : IteratorAggre
     jsonSerialize(): array
 
 final readonly class AuditTrail\DTO\AuditTrailRecordDTO : JsonSerializable
-    __construct(public string $eventId, public string $actorType, public ?int $actorId, public string $eventKey, public string $entityType, public ?int $entityId, public ?string $subjectType, public ?int $subjectId, public ?string $referrerRouteName, public ?string $referrerPath, public ?string $referrerHost, public ?string $correlationId, public ?string $requestId, public ?string $routeName, public ?string $ipAddress, public ?string $userAgent, public array $metadata, public DateTimeImmutable $occurredAt)
+    __construct(public string $eventId, public string $actorType, public ?int $actorId, public string $eventKey, public string $entityType, public ?int $entityId, public ?string $subjectType, public ?int $subjectId, public ?string $referrerRouteName, public ?string $referrerPath, public ?string $referrerHost, public ?string $correlationId, public ?string $requestId, public ?string $routeName, public ?string $ipAddress, public ?string $userAgent, public string $metadata, public DateTimeImmutable $occurredAt)
     jsonSerialize(): mixed
 
 final readonly class AuditTrail\DTO\AuditTrailViewDTO : JsonSerializable
@@ -133,7 +133,7 @@ final readonly class AuthoritativeAudit\DTO\AuthoritativeAuditOutboxWriteDTO : J
     jsonSerialize(): mixed
 
 final readonly class AuthoritativeAudit\DTO\AuthoritativeAuditViewDTO : JsonSerializable
-    __construct(public int $id, public string $eventId, public ?string $actorType, public ?int $actorId, public string $action, public ?string $targetType, public ?int $targetId, public ?string $ipAddress, public ?string $userAgent, public ?string $correlationId, public ?array $changes, public DateTimeImmutable $occurredAt)
+    __construct(public int $id, public string $eventId, public string $actorType, public ?int $actorId, public string $action, public string $targetType, public ?int $targetId, public ?string $ipAddress, public ?string $userAgent, public ?string $correlationId, public ?array $changes, public DateTimeImmutable $occurredAt)
     jsonSerialize(): mixed
 
 interface AuthoritativeAudit\Enum\AuthoritativeAuditActorTypeInterface
@@ -230,7 +230,7 @@ final readonly class BehaviorTrace\DTO\BehaviorTraceAdminPageResultDTO : Iterato
     jsonSerialize(): array
 
 final readonly class BehaviorTrace\DTO\BehaviorTraceRecordDTO : JsonSerializable
-    __construct(public string $eventId, public string $action, public ?string $entityType, public ?int $entityId, public string $actorType, public ?int $actorId, public ?string $correlationId, public ?string $requestId, public ?string $routeName, public ?string $ipAddress, public ?string $userAgent, public ?array $metadata, public DateTimeImmutable $occurredAt)
+    __construct(public string $eventId, public string $action, public ?string $entityType, public ?int $entityId, public string $actorType, public ?int $actorId, public ?string $correlationId, public ?string $requestId, public ?string $routeName, public ?string $ipAddress, public ?string $userAgent, public string $metadata, public DateTimeImmutable $occurredAt)
     jsonSerialize(): mixed
 
 final readonly class BehaviorTrace\DTO\BehaviorTraceViewDTO : JsonSerializable
@@ -350,7 +350,7 @@ final readonly class DeliveryOperations\Criteria\DeliveryOperationsQueryDTO : Js
     jsonSerialize(): mixed
 
 final readonly class DeliveryOperations\DTO\DeliveryOperationRecordDTO : JsonSerializable
-    __construct(public string $eventId, public string $channel, public string $operationType, public ?string $actorType, public ?int $actorId, public ?string $targetType, public ?int $targetId, public string $status, public int $attemptNo, public ?DateTimeImmutable $scheduledAt, public ?DateTimeImmutable $completedAt, public ?string $correlationId, public ?string $requestId, public ?string $provider, public ?string $providerMessageId, public ?string $errorCode, public ?string $errorMessage, public ?array $metadata, public DateTimeImmutable $occurredAt)
+    __construct(public string $eventId, public string $channel, public string $operationType, public ?string $actorType, public ?int $actorId, public ?string $targetType, public ?int $targetId, public string $status, public int $attemptNo, public ?DateTimeImmutable $scheduledAt, public ?DateTimeImmutable $completedAt, public ?string $correlationId, public ?string $requestId, public ?string $provider, public ?string $providerMessageId, public ?string $errorCode, public ?string $errorMessage, public string $metadata, public DateTimeImmutable $occurredAt)
     jsonSerialize(): mixed
 
 final readonly class DeliveryOperations\DTO\DeliveryOperationsAdminPageResultDTO : IteratorAggregate, JsonSerializable, Traversable
@@ -477,7 +477,7 @@ final readonly class DiagnosticsTelemetry\DTO\DiagnosticsTelemetryAdminPageResul
     jsonSerialize(): array
 
 final readonly class DiagnosticsTelemetry\DTO\DiagnosticsTelemetryRecordDTO : JsonSerializable
-    __construct(public string $eventId, public string $eventKey, public string $severity, public string $actorType, public ?int $actorId, public ?string $correlationId, public ?string $requestId, public ?string $routeName, public ?string $ipAddress, public ?string $userAgent, public ?int $durationMs, public ?array $metadata, public DateTimeImmutable $occurredAt)
+    __construct(public string $eventId, public string $eventKey, public string $severity, public string $actorType, public ?int $actorId, public ?string $correlationId, public ?string $requestId, public ?string $routeName, public ?string $ipAddress, public ?string $userAgent, public ?int $durationMs, public string $metadata, public DateTimeImmutable $occurredAt)
     jsonSerialize(): mixed
 
 final readonly class DiagnosticsTelemetry\DTO\DiagnosticsTelemetryViewDTO : JsonSerializable
@@ -599,7 +599,7 @@ final readonly class SecuritySignals\Criteria\SecuritySignalsQueryDTO : JsonSeri
     jsonSerialize(): mixed
 
 final readonly class SecuritySignals\DTO\SecuritySignalRecordDTO : JsonSerializable
-    __construct(public string $eventId, public string $actorType, public ?int $actorId, public string $signalType, public string $severity, public ?string $correlationId, public ?string $requestId, public ?string $routeName, public ?string $ipAddress, public ?string $userAgent, public array $metadata, public DateTimeImmutable $occurredAt)
+    __construct(public string $eventId, public string $actorType, public ?int $actorId, public string $signalType, public string $severity, public ?string $correlationId, public ?string $requestId, public ?string $routeName, public ?string $ipAddress, public ?string $userAgent, public string $metadata, public DateTimeImmutable $occurredAt)
     jsonSerialize(): mixed
 
 final readonly class SecuritySignals\DTO\SecuritySignalsAdminPageResultDTO : IteratorAggregate, JsonSerializable, Traversable
@@ -608,7 +608,7 @@ final readonly class SecuritySignals\DTO\SecuritySignalsAdminPageResultDTO : Ite
     jsonSerialize(): array
 
 final readonly class SecuritySignals\DTO\SecuritySignalsViewDTO : JsonSerializable
-    __construct(public int $id, public string $eventId, public ?string $actorType, public ?int $actorId, public string $signalType, public string $severity, public ?string $correlationId, public ?string $requestId, public ?string $routeName, public ?string $ipAddress, public ?string $userAgent, public ?array $metadata, public DateTimeImmutable $occurredAt)
+    __construct(public int $id, public string $eventId, public string $actorType, public ?int $actorId, public string $signalType, public string $severity, public ?string $correlationId, public ?string $requestId, public ?string $routeName, public ?string $ipAddress, public ?string $userAgent, public ?array $metadata, public DateTimeImmutable $occurredAt)
     jsonSerialize(): mixed
 
 enum SecuritySignals\Enum\SecuritySignalActorTypeEnum : BackedEnum, UnitEnum

@@ -65,7 +65,7 @@ final class AuditTrailRepositoryTest extends MysqlIntegrationTestCase
             routeName: 'api_doc_view',
             ipAddress: '127.0.0.1',
             userAgent: 'curl',
-            metadata: ['version' => '1.0'],
+            metadata: '{"version":"1.0"}',
             occurredAt: $now,
         );
 
@@ -99,9 +99,9 @@ final class AuditTrailRepositoryTest extends MysqlIntegrationTestCase
         $now1 = new DateTimeImmutable('2024-01-01 10:00:00', new DateTimeZone('UTC'));
         $now2 = new DateTimeImmutable('2024-01-01 11:00:00', new DateTimeZone('UTC'));
 
-        $dto1 = new AuditTrailRecordDTO('evt-1', 'sys', 1, 'view', 'doc', 1, null, null, null, null, null, null, null, null, null, null, [], $now1);
-        $dto2 = new AuditTrailRecordDTO('evt-2', 'sys', 1, 'view', 'doc', 1, null, null, null, null, null, null, null, null, null, null, [], $now2);
-        $dto3 = new AuditTrailRecordDTO('evt-3', 'sys', 1, 'view', 'doc', 1, null, null, null, null, null, null, null, null, null, null, [], $now2);
+        $dto1 = new AuditTrailRecordDTO('evt-1', 'sys', 1, 'view', 'doc', 1, null, null, null, null, null, null, null, null, null, null, '[]', $now1);
+        $dto2 = new AuditTrailRecordDTO('evt-2', 'sys', 1, 'view', 'doc', 1, null, null, null, null, null, null, null, null, null, null, '[]', $now2);
+        $dto3 = new AuditTrailRecordDTO('evt-3', 'sys', 1, 'view', 'doc', 1, null, null, null, null, null, null, null, null, null, null, '[]', $now2);
 
         $this->writer->write($dto1);
         $this->writer->write($dto2);

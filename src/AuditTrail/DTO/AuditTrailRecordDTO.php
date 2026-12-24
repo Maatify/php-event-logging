@@ -15,7 +15,7 @@ use Maatify\EventLogging\Common\DateTimeFormat;
 final readonly class AuditTrailRecordDTO implements \JsonSerializable
 {
     /**
-     * @param array<string, mixed> $metadata
+     * @param string $metadata JSON text that the recorder redacted and checked, ready to store.
      */
     public function __construct(
         public string $eventId,
@@ -34,7 +34,7 @@ final readonly class AuditTrailRecordDTO implements \JsonSerializable
         public ?string $routeName,
         public ?string $ipAddress,
         public ?string $userAgent,
-        public array $metadata,
+        public string $metadata,
         public DateTimeImmutable $occurredAt,
     ) {}
     /**

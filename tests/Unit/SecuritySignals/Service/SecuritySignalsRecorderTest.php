@@ -87,10 +87,10 @@ final class SecuritySignalsRecorderTest extends TestCase
         $writer->expects($this->once())
             ->method('write')
             ->with($this->callback(function (SecuritySignalRecordDTO $dto): bool {
-                return $dto->metadata === [
+                return $dto->metadata === json_encode([
                     'visible' => 'value',
                     'context' => ['api_token' => '[redacted]', 'attempt' => 2],
-                ];
+                ], JSON_THROW_ON_ERROR);
             }));
 
         (new SecuritySignalsRecorder($writer, $clock))->record(
@@ -156,7 +156,7 @@ final class SecuritySignalsRecorderTest extends TestCase
         $writer->expects($this->once())
             ->method('write')
             ->with($this->callback(function (SecuritySignalRecordDTO $dto) {
-                return $dto->metadata === ['error' => 'Metadata dropped due to size limit'];
+                return $dto->metadata === '{"error":"Metadata dropped due to size limit"}';
             }));
 
         $recorder = new SecuritySignalsRecorder($writer, $clock, $spyLogger);
@@ -185,7 +185,7 @@ final class SecuritySignalsRecorderTest extends TestCase
         $writer->expects($this->once())
             ->method('write')
             ->with($this->callback(function (SecuritySignalRecordDTO $dto) {
-                return $dto->metadata === ['error' => 'Metadata dropped due to encoding error'];
+                return $dto->metadata === '{"error":"Metadata dropped due to encoding error"}';
             }));
 
         $recorder = new SecuritySignalsRecorder($writer, $clock, $spyLogger);

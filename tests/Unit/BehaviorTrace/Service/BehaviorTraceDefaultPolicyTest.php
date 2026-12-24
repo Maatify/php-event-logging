@@ -73,4 +73,10 @@ class BehaviorTraceDefaultPolicyTest extends TestCase
         $this->assertTrue($this->policy->validateMetadataSize(str_repeat('a', 65536)));
         $this->assertFalse($this->policy->validateMetadataSize(str_repeat('a', 65537)));
     }
+
+    public function testNormalizeActorTypeReplacesEachCharacterOnce(): void
+    {
+        $this->assertSame('CAF_', $this->policy->normalizeActorType('Café')->value());
+        $this->assertSame('A_B', $this->policy->normalizeActorType("a\xFFb")->value());
+    }
 }

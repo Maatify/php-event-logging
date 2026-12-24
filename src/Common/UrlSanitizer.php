@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\Common;
 
+use JsonException;
+
 /** Removes credentials and sensitive values from URLs before they are logged. */
 final class UrlSanitizer
 {
     /**
      * Redacts credentials and sensitive query values, including nested ones, and drops the fragment.
      *
-     * A URL that cannot be parsed is redacted completely, because its secrets cannot be located.
+     * A URL that cannot be parsed, or whose query exceeds the limits of {@see MetadataSanitizer::sanitize()}, is
+     * redacted completely, because its secrets cannot be located.
      *
      * @param list<string> $sensitiveKeys Case-insensitive parts of the query keys to redact.
      */
@@ -31,7 +34,11 @@ final class UrlSanitizer
         }
 
         parse_str($parts['query'], $query);
-        $sanitizedQuery = http_build_query(MetadataSanitizer::sanitize($query, $sensitiveKeys));
+        try {
+            $sanitizedQuery = http_build_query(MetadataSanitizer::sanitize($query, $sensitiveKeys));
+        } catch (JsonException) {
+            return '[redacted]';
+        }
 
         return $sanitizedQuery === '' ? $base : $base . '?' . $sanitizedQuery;
     }

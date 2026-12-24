@@ -24,7 +24,7 @@ final class BehaviorTraceRecordDTOTest extends TestCase
             routeName: 'route',
             ipAddress: '127.0.0.1',
             userAgent: 'Mozilla',
-            metadata: ['foo' => 'bar'],
+            metadata: '{"foo":"bar"}',
             occurredAt: new DateTimeImmutable('2023-01-01T12:00:00.123456+02:00'),
         );
 
@@ -40,7 +40,7 @@ final class BehaviorTraceRecordDTOTest extends TestCase
             'routeName' => 'route',
             'ipAddress' => '127.0.0.1',
             'userAgent' => 'Mozilla',
-            'metadata' => ['foo' => 'bar'],
+            'metadata' => '{"foo":"bar"}',
             'occurredAt' => '2023-01-01T12:00:00.123456+02:00',
         ], $dto->jsonSerialize());
     }
@@ -59,7 +59,7 @@ final class BehaviorTraceRecordDTOTest extends TestCase
             routeName: null,
             ipAddress: null,
             userAgent: null,
-            metadata: null,
+            metadata: '{}',
             occurredAt: new DateTimeImmutable('2023-01-01T12:00:00.123456+02:00'),
         );
 
@@ -75,7 +75,7 @@ final class BehaviorTraceRecordDTOTest extends TestCase
             'routeName' => null,
             'ipAddress' => null,
             'userAgent' => null,
-            'metadata' => null,
+            'metadata' => '{}',
             'occurredAt' => '2023-01-01T12:00:00.123456+02:00',
         ], $dto->jsonSerialize());
     }

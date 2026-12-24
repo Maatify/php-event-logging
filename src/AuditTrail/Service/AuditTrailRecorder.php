@@ -10,6 +10,7 @@ use Maatify\EventLogging\AuditTrail\DTO\AuditTrailRecordDTO;
 use Maatify\EventLogging\AuditTrail\Enum\AuditTrailActorTypeEnum;
 use Maatify\EventLogging\AuditTrail\Repository\AuditTrailWriterInterface;
 use Maatify\EventLogging\Common\FailOpenReporter;
+use Maatify\EventLogging\Common\MetadataEncoder;
 use Maatify\EventLogging\Common\MetadataSanitizer;
 use Maatify\EventLogging\Common\TextLimiter;
 use Maatify\EventLogging\Common\UrlSanitizer;
@@ -108,29 +109,24 @@ class AuditTrailRecorder
                 : UrlSanitizer::sanitizePath($command->referrerPath);
 
             $normalizedActorType = $this->policy->normalizeActorType($command->actorType);
-            $metadata = $command->metadata === null
-                ? null
-                : MetadataSanitizer::sanitize($command->metadata);
-
-            if ($metadata !== null) {
+            $metadata = '[]';
+            if ($command->metadata !== null && $command->metadata !== []) {
                 try {
-                    $json = json_encode($metadata, JSON_THROW_ON_ERROR);
-                    if (!$this->policy->validateMetadataSize($json)) {
+                    $metadata = MetadataEncoder::encode(MetadataSanitizer::sanitize($command->metadata));
+                    if (!$this->policy->validateMetadataSize($metadata)) {
                         $this->reporter->warning('AuditTrail metadata exceeded limit. Dropping metadata.', [
                             'event_key' => $command->eventKey,
-                            'size' => strlen($json),
+                            'size' => strlen($metadata),
                         ]);
-                        $metadata = ['error' => 'Metadata dropped due to size limit'];
+                        $metadata = '{"error":"Metadata dropped due to size limit"}';
                     }
                 } catch (JsonException $e) {
                     $this->reporter->warning('AuditTrail metadata JSON encoding failed.', [
                         'event_key' => $command->eventKey,
                         'error' => $e->getMessage(),
                     ]);
-                    $metadata = ['error' => 'Metadata dropped due to encoding error'];
+                    $metadata = '{"error":"Metadata dropped due to encoding error"}';
                 }
-            } else {
-                $metadata = [];
             }
 
             $recordDTO = new AuditTrailRecordDTO(

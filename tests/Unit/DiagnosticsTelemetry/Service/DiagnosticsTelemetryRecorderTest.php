@@ -85,10 +85,10 @@ final class DiagnosticsTelemetryRecorderTest extends TestCase
         $writer->expects($this->once())
             ->method('write')
             ->with($this->callback(function (DiagnosticsTelemetryRecordDTO $dto): bool {
-                return $dto->metadata === [
+                return $dto->metadata === json_encode([
                     'visible' => 'value',
                     'request' => ['cookie' => '[redacted]', 'duration' => 120],
-                ];
+                ], JSON_THROW_ON_ERROR);
             }));
 
         (new DiagnosticsTelemetryRecorder($writer, $clock))->record(
@@ -151,7 +151,7 @@ final class DiagnosticsTelemetryRecorderTest extends TestCase
         $writer->expects($this->once())
             ->method('write')
             ->with($this->callback(function (DiagnosticsTelemetryRecordDTO $dto) {
-                return $dto->metadata === ['error' => 'Metadata dropped due to size limit'];
+                return $dto->metadata === '{"error":"Metadata dropped due to size limit"}';
             }));
 
         $recorder = new DiagnosticsTelemetryRecorder($writer, $clock, $spyLogger);
@@ -179,7 +179,7 @@ final class DiagnosticsTelemetryRecorderTest extends TestCase
         $writer->expects($this->once())
             ->method('write')
             ->with($this->callback(function (DiagnosticsTelemetryRecordDTO $dto) {
-                return $dto->metadata === ['error' => 'Metadata dropped due to encoding error'];
+                return $dto->metadata === '{"error":"Metadata dropped due to encoding error"}';
             }));
 
         $recorder = new DiagnosticsTelemetryRecorder($writer, $clock, $spyLogger);

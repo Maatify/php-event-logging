@@ -31,7 +31,7 @@ class SecuritySignalsWriterMysqlRepositoryTest extends TestCase
             routeName: 'login',
             ipAddress: '127.0.0.1',
             userAgent: 'Browser',
-            metadata: ['reason' => 'bad_password'],
+            metadata: '{"reason":"bad_password"}',
             occurredAt: new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('UTC')),
         );
 
@@ -71,7 +71,7 @@ class SecuritySignalsWriterMysqlRepositoryTest extends TestCase
             routeName: null,
             ipAddress: null,
             userAgent: null,
-            metadata: [],
+            metadata: '[]',
             occurredAt: new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('UTC')),
         );
 

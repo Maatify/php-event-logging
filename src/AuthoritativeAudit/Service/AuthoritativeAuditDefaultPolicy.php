@@ -9,6 +9,9 @@ use Maatify\EventLogging\AuthoritativeAudit\Enum\AuthoritativeAuditActorTypeInte
 /** Default rules for authoritative audit events. */
 class AuthoritativeAuditDefaultPolicy implements AuthoritativeAuditPolicyInterface
 {
+    /** Nested levels that a MySQL JSON column accepts. */
+    private const int MAX_DEPTH = 100;
+
     /**
      * Uppercases the value. Hosts may use actor types beyond the package's own.
      */
@@ -24,7 +27,8 @@ class AuthoritativeAuditDefaultPolicy implements AuthoritativeAuditPolicyInterfa
     }
 
     /**
-     * Rejects a payload with `password`, `secret` or `token` in an array key, including keys of nested arrays.
+     * Rejects a payload with `password`, `secret` or `token` in an array key, including keys of nested arrays, and a
+     * payload whose arrays have more than 100 nested levels, as an array that contains itself always has.
      *
      * It does not inspect values or the properties of objects, so the host must not pass secrets there.
      *
@@ -32,16 +36,16 @@ class AuthoritativeAuditDefaultPolicy implements AuthoritativeAuditPolicyInterfa
      */
     public function validatePayload(array $payload): bool
     {
-        return $this->scanForSecrets($payload);
+        return $this->isAcceptable($payload, 1);
     }
 
-    /**
-     * Returns false when a key of the array or of a nested array looks like a secret.
-     *
-     * @param array<mixed> $data
-     */
-    private function scanForSecrets(array $data): bool
+    /** @param array<mixed> $data */
+    private function isAcceptable(array $data, int $depth): bool
     {
+        if ($depth > self::MAX_DEPTH) {
+            return false;
+        }
+
         foreach ($data as $key => $value) {
             if (is_string($key)) {
                 $lowerKey = strtolower($key);
@@ -51,12 +55,11 @@ class AuthoritativeAuditDefaultPolicy implements AuthoritativeAuditPolicyInterfa
                     return false;
                 }
             }
-            if (is_array($value)) {
-                if (!$this->scanForSecrets($value)) {
-                    return false;
-                }
+            if (is_array($value) && !$this->isAcceptable($value, $depth + 1)) {
+                return false;
             }
         }
+
         return true;
     }
 }

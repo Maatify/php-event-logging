@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\Tests\Unit\Common;
 
+use Closure;
+use JsonException;
 use Maatify\EventLogging\Common\MetadataSanitizer;
+use Maatify\EventLogging\Tests\Support\CyclicArrays;
+use PHPUnit\Framework\Attributes\DataProviderExternal;
 use PHPUnit\Framework\TestCase;
 
 class MetadataSanitizerTest extends TestCase
@@ -82,5 +86,63 @@ class MetadataSanitizerTest extends TestCase
         // 'password' is not in the custom list, so it shouldn't be redacted
         $this->assertSame('secret123', $sanitized['password']);
         $this->assertSame('[redacted]', $sanitized['custom_secret']);
+    }
+
+    public function testDoesNotChangeVariablesOfTheCallerThroughReferences(): void
+    {
+        $password = 'real';
+        $user = ['token' => 'real', 'name' => 'John'];
+
+        $sanitized = MetadataSanitizer::sanitize(['password' => &$password, 'user' => &$user]);
+
+        $this->assertSame(['password' => '[redacted]', 'user' => ['token' => '[redacted]', 'name' => 'John']], $sanitized);
+        $this->assertSame('real', $password);
+        $this->assertSame(['token' => 'real', 'name' => 'John'], $user);
+    }
+
+    public function testKeepsAnArrayThatIsReferencedTwiceWithoutRepeatingItself(): void
+    {
+        $shared = ['name' => 'John'];
+
+        $this->assertSame(
+            ['a' => ['name' => 'John'], 'b' => ['name' => 'John']],
+            MetadataSanitizer::sanitize(['a' => &$shared, 'b' => &$shared]),
+        );
+    }
+
+    /** @param Closure(): array<array-key, mixed> $create */
+    #[DataProviderExternal(CyclicArrays::class, 'all')]
+    public function testRejectsAnArrayThatContainsItself(Closure $create): void
+    {
+        $this->expectException(JsonException::class);
+        $this->expectExceptionMessage('contains itself');
+        MetadataSanitizer::sanitize($create());
+    }
+
+    public function testRejectsMoreLevelsThanMysqlCanStore(): void
+    {
+        $metadata = [];
+        for ($level = 1; $level < 100; $level++) {
+            $metadata = ['a' => $metadata];
+        }
+        $this->assertSame($metadata, MetadataSanitizer::sanitize($metadata));
+
+        $this->expectException(JsonException::class);
+        MetadataSanitizer::sanitize(['a' => $metadata]);
+    }
+
+    public function testRejectsMoreValuesThanTheLimitAcrossAllArrays(): void
+    {
+        $rows = array_fill(0, 50_000, ['x']);
+        $this->assertSame($rows, MetadataSanitizer::sanitize($rows));
+
+        $this->expectException(JsonException::class);
+        $this->expectExceptionMessage('100,000 values');
+        MetadataSanitizer::sanitize([...$rows, 1]);
+    }
+
+    public function testDoesNotFollowACycleUnderASensitiveKey(): void
+    {
+        $this->assertSame(['token' => '[redacted]'], MetadataSanitizer::sanitize(['token' => CyclicArrays::tree()]));
     }
 }

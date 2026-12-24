@@ -161,10 +161,10 @@ final class AuthoritativeAuditQueryMysqlRepositoryRegressionTest extends TestCas
         $expectedViewParams = [
             'id' => ['int', false, false],
             'eventId' => ['string', false, false],
-            'actorType' => ['string', true, false],
+            'actorType' => ['string', false, false],
             'actorId' => ['int', true, false],
             'action' => ['string', false, false],
-            'targetType' => ['string', true, false],
+            'targetType' => ['string', false, false],
             'targetId' => ['int', true, false],
             'ipAddress' => ['string', true, false],
             'userAgent' => ['string', true, false],

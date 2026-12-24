@@ -11,7 +11,6 @@ use Maatify\EventLogging\SecuritySignals\DTO\SecuritySignalRecordDTO;
 use Maatify\EventLogging\SecuritySignals\Exception\SecuritySignalsStorageException;
 use PDO;
 use PDOException;
-use JsonException;
 
 /** Writes security signals to the MySQL table `maa_event_logging_security_signals`. */
 final class SecuritySignalsWriterMysqlRepository implements SecuritySignalsWriterInterface
@@ -23,7 +22,7 @@ final class SecuritySignalsWriterMysqlRepository implements SecuritySignalsWrite
     /**
      * Inserts one row on the given connection. It never starts, commits or rolls back a transaction.
      *
-     * @throws SecuritySignalsStorageException When the row cannot be inserted or its JSON cannot be encoded.
+     * @throws SecuritySignalsStorageException When the row cannot be inserted.
      */
     public function write(SecuritySignalRecordDTO $record): void
     {
@@ -69,10 +68,10 @@ SQL;
                 'route_name' => $record->routeName,
                 'ip_address' => $record->ipAddress,
                 'user_agent' => $record->userAgent,
-                'metadata' => json_encode($record->metadata, JSON_THROW_ON_ERROR),
+                'metadata' => $record->metadata,
                 'occurred_at' => DateTimeFormat::toUtcStorage($record->occurredAt),
             ]);
-        } catch (PDOException|JsonException $e) {
+        } catch (PDOException $e) {
             throw new SecuritySignalsStorageException(
                 message: "Failed to persist security signal record: " . $e->getMessage(),
                 previous: $e,

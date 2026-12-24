@@ -38,7 +38,7 @@ class DeliveryOperationsWriterMysqlRepositoryTest extends TestCase
             providerMessageId: 'msg_1',
             errorCode: null,
             errorMessage: null,
-            metadata: ['subject' => 'Hello'],
+            metadata: '{"subject":"Hello"}',
             occurredAt: new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('UTC')),
         );
 
@@ -92,7 +92,7 @@ class DeliveryOperationsWriterMysqlRepositoryTest extends TestCase
             providerMessageId: null,
             errorCode: null,
             errorMessage: null,
-            metadata: null,
+            metadata: '{}',
             occurredAt: new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('UTC')),
         );
 

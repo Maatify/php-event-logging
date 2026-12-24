@@ -174,6 +174,67 @@ final class ReadBoundaryTest extends MysqlIntegrationTestCase
         ];
     }
 
+    /**
+     * @param Closure(PDO, string): int $find
+     * @param Closure(PDO, string): int $paginate
+     */
+    #[DataProvider('textFilters')]
+    public function testTextFiltersCompareTheWholeValueWithTheCollationOfTheTable(string $domain, Closure $find, Closure $paginate, string $text): void
+    {
+        $this->insertRows($domain, '1');
+        $pdo = $this->connection();
+        $accented = strtr($text, ['u' => 'ü', 'a' => 'á']);
+
+        foreach (['find' => $find, 'paginate' => $paginate] as $name => $count) {
+            $this->assertSame(1, $count($pdo, strtoupper($text)), "$name in uppercase");
+            $this->assertSame(1, $count($pdo, $text), "$name in lowercase");
+            $this->assertSame(1, $count($pdo, $accented), "$name with an accent");
+            $this->assertSame(1, $count($pdo, $text . ' '), "$name with a space at the end");
+            $this->assertSame(0, $count($pdo, substr($text, 0, -1)), "$name with a part of the value");
+        }
+    }
+
+    /** @return iterable<string, array{string, Closure(PDO, string): int, Closure(PDO, string): int, string}> */
+    public static function textFilters(): iterable
+    {
+        yield 'AuditTrail' => [
+            'AuditTrail',
+            static fn(PDO $pdo, string $text): int => count((new AuditTrailQueryMysqlRepository($pdo))->find(new AuditTrailQueryDTO(actorType: $text))),
+            static fn(PDO $pdo, string $text): int => (new AuditTrailAdminQueryMysqlRepository($pdo))->paginate(new AuditTrailAdminQueryRequestDTO(actorType: $text))->filtered,
+            'user',
+        ];
+        yield 'AuthoritativeAudit' => [
+            'AuthoritativeAudit',
+            static fn(PDO $pdo, string $text): int => count((new AuthoritativeAuditQueryMysqlRepository($pdo))->find(new AuthoritativeAuditQueryDTO(actorType: $text))),
+            static fn(PDO $pdo, string $text): int => (new AuthoritativeAuditAdminQueryMysqlRepository($pdo))->paginate(new AuthoritativeAuditAdminQueryRequestDTO(actorType: $text))->filtered,
+            'user',
+        ];
+        yield 'BehaviorTrace' => [
+            'BehaviorTrace',
+            static fn(PDO $pdo, string $text): int => count((new BehaviorTraceQueryMysqlRepository($pdo))->find(new BehaviorTraceQueryDTO(actorType: $text))),
+            static fn(PDO $pdo, string $text): int => (new BehaviorTraceAdminQueryMysqlRepository($pdo))->paginate(new BehaviorTraceAdminQueryRequestDTO(actorType: $text))->filtered,
+            'user',
+        ];
+        yield 'DeliveryOperations' => [
+            'DeliveryOperations',
+            static fn(PDO $pdo, string $text): int => count((new DeliveryOperationsQueryMysqlRepository($pdo))->find(new DeliveryOperationsQueryDTO(channel: $text))),
+            static fn(PDO $pdo, string $text): int => (new DeliveryOperationsAdminQueryMysqlRepository($pdo))->paginate(new DeliveryOperationsAdminQueryRequestDTO(channel: $text))->filtered,
+            'email',
+        ];
+        yield 'DiagnosticsTelemetry' => [
+            'DiagnosticsTelemetry',
+            static fn(PDO $pdo, string $text): int => count((new DiagnosticsTelemetryQueryMysqlRepository($pdo))->find(new DiagnosticsTelemetryQueryDTO(actorType: $text))),
+            static fn(PDO $pdo, string $text): int => (new DiagnosticsTelemetryAdminQueryMysqlRepository($pdo))->paginate(new DiagnosticsTelemetryAdminQueryRequestDTO(actorType: $text))->filtered,
+            'user',
+        ];
+        yield 'SecuritySignals' => [
+            'SecuritySignals',
+            static fn(PDO $pdo, string $text): int => count((new SecuritySignalsQueryMysqlRepository($pdo))->find(new SecuritySignalsQueryDTO(actorType: $text))),
+            static fn(PDO $pdo, string $text): int => (new SecuritySignalsAdminQueryMysqlRepository($pdo))->paginate(new SecuritySignalsAdminQueryRequestDTO(actorType: $text))->filtered,
+            'user',
+        ];
+    }
+
     public function testBehaviorTraceStoresAndReturnsWhatThePolicyGives(): void
     {
         $policy = new class extends BehaviorTraceDefaultPolicy {

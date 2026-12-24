@@ -60,7 +60,7 @@ final class AuditTrailQueryMysqlRepositoryTest extends TestCase
             routeName: 'api_doc_view',
             ipAddress: '127.0.0.1',
             userAgent: 'curl',
-            metadata: ['version' => '1.0'],
+            metadata: '{"version":"1.0"}',
             occurredAt: $occurredAt,
         ));
 
@@ -142,7 +142,7 @@ final class AuditTrailQueryMysqlRepositoryTest extends TestCase
             routeName: null,
             ipAddress: null,
             userAgent: null,
-            metadata: [],
+            metadata: '[]',
             occurredAt: new DateTimeImmutable($occurredAt, new DateTimeZone('UTC')),
         );
     }

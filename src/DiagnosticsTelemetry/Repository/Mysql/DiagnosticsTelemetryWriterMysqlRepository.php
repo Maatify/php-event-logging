@@ -11,7 +11,6 @@ use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryRecordDTO;
 use Maatify\EventLogging\DiagnosticsTelemetry\Exception\DiagnosticsTelemetryStorageException;
 use PDO;
 use PDOException;
-use JsonException;
 
 /** Writes diagnostics telemetry events to the MySQL table `maa_event_logging_diagnostics_telemetry`. */
 final class DiagnosticsTelemetryWriterMysqlRepository implements DiagnosticsTelemetryWriterInterface
@@ -25,7 +24,7 @@ final class DiagnosticsTelemetryWriterMysqlRepository implements DiagnosticsTele
     /**
      * Inserts one row on the given connection. It never starts, commits or rolls back a transaction.
      *
-     * @throws DiagnosticsTelemetryStorageException When the row cannot be inserted or its JSON cannot be encoded.
+     * @throws DiagnosticsTelemetryStorageException When the row cannot be inserted.
      */
     public function write(DiagnosticsTelemetryRecordDTO $dto): void
     {
@@ -63,8 +62,6 @@ final class DiagnosticsTelemetryWriterMysqlRepository implements DiagnosticsTele
         );
 
         try {
-            $metadataJson = $dto->metadata ? json_encode($dto->metadata, JSON_THROW_ON_ERROR) : null;
-
             StatementExecutor::execute($this->pdo, $sql, [
                 ':event_id' => $dto->eventId,
                 ':event_key' => $dto->eventKey,
@@ -77,13 +74,11 @@ final class DiagnosticsTelemetryWriterMysqlRepository implements DiagnosticsTele
                 ':ip_address' => $dto->ipAddress,
                 ':user_agent' => $dto->userAgent,
                 ':duration_ms' => $dto->durationMs,
-                ':metadata' => $metadataJson,
+                ':metadata' => $dto->metadata,
                 ':occurred_at' => DateTimeFormat::toUtcStorage($dto->occurredAt),
             ]);
         } catch (PDOException $e) {
             throw new DiagnosticsTelemetryStorageException('Failed to write telemetry log: ' . $e->getMessage(), 0, $e);
-        } catch (JsonException $e) {
-            throw new DiagnosticsTelemetryStorageException('Failed to encode metadata: ' . $e->getMessage(), 0, $e);
         }
     }
 }

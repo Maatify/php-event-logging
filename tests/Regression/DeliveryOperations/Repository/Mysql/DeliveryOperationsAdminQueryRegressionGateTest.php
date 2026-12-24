@@ -717,7 +717,7 @@ final class DeliveryOperationsAdminQueryRegressionGateTest extends TestCase
             providerMessageId: null,
             errorCode: null,
             errorMessage: null,
-            metadata: ['key' => 'value'],
+            metadata: '{"key":"value"}',
             occurredAt: new DateTimeImmutable('2023-01-01 00:00:00', new DateTimeZone('UTC')),
         ));
     }
@@ -758,7 +758,7 @@ final class DeliveryOperationsAdminQueryRegressionGateTest extends TestCase
                 providerMessageId: null,
                 errorCode: null,
                 errorMessage: null,
-                metadata: null,
+                metadata: '{}',
                 occurredAt: new DateTimeImmutable('2023-01-01 00:00:00', new DateTimeZone('UTC')),
             ));
             $this->fail('Expected DeliveryOperationsStorageException');

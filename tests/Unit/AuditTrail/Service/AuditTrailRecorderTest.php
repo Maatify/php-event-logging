@@ -116,10 +116,10 @@ final class AuditTrailRecorderTest extends TestCase
         $writer->expects($this->once())
             ->method('write')
             ->with($this->callback(function (AuditTrailRecordDTO $dto): bool {
-                return $dto->metadata === [
+                return $dto->metadata === json_encode([
                     'visible' => 'value',
                     'nested' => ['password' => '[redacted]', 'keep' => true],
-                ];
+                ], JSON_THROW_ON_ERROR);
             }));
 
         (new AuditTrailRecorder($writer, $clock))->record(
@@ -190,7 +190,7 @@ final class AuditTrailRecorderTest extends TestCase
         $writer->expects($this->once())
             ->method('write')
             ->with($this->callback(function (AuditTrailRecordDTO $dto) {
-                return $dto->metadata === ['error' => 'Metadata dropped due to size limit'];
+                return $dto->metadata === '{"error":"Metadata dropped due to size limit"}';
             }));
 
         $recorder = new AuditTrailRecorder($writer, $clock, $spyLogger);
@@ -220,7 +220,7 @@ final class AuditTrailRecorderTest extends TestCase
         $writer->expects($this->once())
             ->method('write')
             ->with($this->callback(function (AuditTrailRecordDTO $dto) {
-                return $dto->metadata === ['error' => 'Metadata dropped due to encoding error'];
+                return $dto->metadata === '{"error":"Metadata dropped due to encoding error"}';
             }));
 
         $recorder = new AuditTrailRecorder($writer, $clock, $spyLogger);

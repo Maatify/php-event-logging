@@ -24,7 +24,7 @@ class SecuritySignalRecordDTOTest extends TestCase
             'login',
             '127.0.0.1',
             'Mozilla',
-            ['foo' => 'bar'],
+            '{"foo":"bar"}',
             $date,
         );
 
@@ -39,7 +39,7 @@ class SecuritySignalRecordDTOTest extends TestCase
             'routeName' => 'login',
             'ipAddress' => '127.0.0.1',
             'userAgent' => 'Mozilla',
-            'metadata' => ['foo' => 'bar'],
+            'metadata' => '{"foo":"bar"}',
             'occurredAt' => $date->format("Y-m-d\\TH:i:s.uP"),
         ];
 
@@ -60,7 +60,7 @@ class SecuritySignalRecordDTOTest extends TestCase
             null,
             null,
             null,
-            [],
+            '[]',
             $date,
         );
 

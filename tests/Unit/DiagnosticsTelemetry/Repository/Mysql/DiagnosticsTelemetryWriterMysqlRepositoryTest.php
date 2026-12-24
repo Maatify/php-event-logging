@@ -33,7 +33,7 @@ class DiagnosticsTelemetryWriterMysqlRepositoryTest extends TestCase
             userAgent: 'curl',
             occurredAt: new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('UTC')),
             durationMs: 150,
-            metadata: ['query' => 'SELECT 1'],
+            metadata: '{"query":"SELECT 1"}',
         );
 
         $repository->write($dto);
@@ -57,7 +57,7 @@ class DiagnosticsTelemetryWriterMysqlRepositoryTest extends TestCase
         $this->assertEquals('2024-01-01 12:00:00.000000', $params[':occurred_at']);
     }
 
-    public function testWriteWithEmptyMetadataSetsNull(): void
+    public function testWriteWithEmptyMetadataStoresAnEmptyObject(): void
     {
         $pdo = new FakePdo();
         $repository = new DiagnosticsTelemetryWriterMysqlRepository($pdo);
@@ -75,14 +75,14 @@ class DiagnosticsTelemetryWriterMysqlRepositoryTest extends TestCase
             userAgent: null,
             occurredAt: new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('UTC')),
             durationMs: null,
-            metadata: [],
+            metadata: '{}',
         );
 
         $repository->write($dto);
 
         $this->assertNotNull($pdo->lastStatement);
         $params = $pdo->lastStatement->executedParams;
-        $this->assertNull($params[':metadata']);
+        $this->assertSame('{}', $params[':metadata']);
     }
 
     public function testWriteThrowsStorageExceptionOnPdoFailure(): void
@@ -103,7 +103,7 @@ class DiagnosticsTelemetryWriterMysqlRepositoryTest extends TestCase
             userAgent: null,
             occurredAt: new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('UTC')),
             durationMs: null,
-            metadata: [],
+            metadata: '{}',
         );
 
         $this->expectException(DiagnosticsTelemetryStorageException::class);

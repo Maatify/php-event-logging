@@ -54,7 +54,7 @@ class SecuritySignalsViewDTOTest extends TestCase
         $dto = new SecuritySignalsViewDTO(
             1,
             'evt-1',
-            null,
+            'USER',
             null,
             'LOGIN_FAILED',
             'HIGH',
@@ -67,7 +67,6 @@ class SecuritySignalsViewDTOTest extends TestCase
             $date,
         );
 
-        $this->assertNull($dto->actorType);
         $this->assertNull($dto->actorId);
         $this->assertNull($dto->correlationId);
         $this->assertNull($dto->requestId);

@@ -171,7 +171,7 @@ If you log a URL yourself, such as in metadata, pass it through `UrlSanitizer::s
 
 ### Notice lost events
 
-Pass a PSR-3 logger when you create the provider or the recorder. It receives an error for each event that was not stored, and a warning when metadata was replaced or a value was not supported. Without a logger, you cannot tell that an event was lost.
+Pass a PSR-3 logger when you create the provider or the recorder. It receives an error for each event that was not stored, and a warning when metadata was replaced, a SecuritySignals severity was not supported or a DiagnosticsTelemetry duration was out of range. Without a logger, you cannot tell that an event was lost.
 
 ## Read pages
 
@@ -262,7 +262,7 @@ Do not use cursor reads where every event must be processed exactly once.
 
 ## Use your own policy
 
-A policy decides which actor types and severities a domain records and how large metadata may be. Implement the domain's policy interface and pass it to the domain factory:
+A policy decides which actor types and severities a domain records and how large metadata may be, within the [fixed limits](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#metadata-and-secrets). Implement the domain's policy interface and pass it to the domain factory:
 
 ```php
 use Maatify\EventLogging\AuditTrail\Factory\AuditTrailFactory;
