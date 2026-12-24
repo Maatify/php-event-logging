@@ -19,7 +19,11 @@ The second effect was approved with the Admin Query contract of these domains, s
 ## Decision
 
 1. **Storing.** `{Domain}RecordDTO` holds the event to store, without an ID. The writer interface accepts it.
-2. **Reading.** `find()`, `read()` and `paginate()` return `{Domain}ViewDTO` with the stored actor type and severity as text. Reading uses no policy, so the query repositories and row mappers lose their policy parameter.
+2. **Reading.** Each returned event is a `{Domain}ViewDTO`. It has the stored actor type as text, and in DiagnosticsTelemetry also the stored severity. The return types of the methods do not change:
+   - `find()` returns an `array` and `read()` an `iterable`, now of `{Domain}ViewDTO`.
+   - `paginate()` returns `{Domain}AdminPageResultDTO` with the same page fields. Only the type of its `items` changes.
+
+   Reading uses no policy, so the query repositories and row mappers lose their policy parameter.
 3. **Shape.** `{Domain}ViewDTO` is flat, as in the other four domains. `{Domain}EventDTO` and `{Domain}ContextDTO` are removed.
 4. **Policies.** The policy methods keep their signatures and still return objects. Only the duty to accept their own stored results ends.
 5. **`read()` stays** in these two domains, with its direction, cursor, default limit and lazy reading. Only the type of the event it returns changes.

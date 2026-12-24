@@ -30,7 +30,7 @@ The Owner approved every recommendation on 2026-12-24. The Decision Records own 
 | ID | Decision | Record |
 |---|---|---|
 | C1-A | BehaviorTrace and DiagnosticsTelemetry use a separate type for the event to store | [EL-DEC-005](../decisions/EL-DEC-005-STORED-AND-RETURNED-EVENTS.md) |
-| C1-B | These two domains return the stored actor type and severity without applying the policy | EL-DEC-005 |
+| C1-B | These two domains return the stored actor type, and DiagnosticsTelemetry also the stored severity, without applying the policy | EL-DEC-005 |
 | C1-C | The returned event is flat, as in the other four domains | EL-DEC-005 |
 | C1-D | The policies of these two domains keep their methods and go on returning objects | EL-DEC-005 |
 | C2 | `read()` stays in these two domains. Only the type of the event it returns follows C1 | EL-DEC-005 |
@@ -50,9 +50,9 @@ The Owner approved every recommendation on 2026-12-24. The Decision Records own 
 
 The second behavior is not a defect against the current contract. The Package Reference and the [Admin Query architecture](../architecture/ADMIN_QUERY_API_ARCHITECTURE.md) describe it, and BehaviorTrace and DiagnosticsTelemetry were approved with it. C1-B therefore changes an approved rule.
 
-**C1-A, a separate type for storing.** `{Domain}RecordDTO` holds the event to store, without an ID, and the writer interface accepts it. Reading does not change: `find()`, `read()` and `paginate()` still return `{Domain}EventDTO` with its context, the same values and the same JSON. This solves only the first problem. Accepting C1-A alone is the smallest alternative.
+**C1-A, a separate type for storing.** `{Domain}RecordDTO` holds the event to store, without an ID, and the writer interface accepts it. Reading does not change: the events in the `array` of `find()`, in the `iterable` of `read()` and in the `items` of the page from `paginate()` are still `{Domain}EventDTO` objects with their context, the same values and the same JSON. This solves only the first problem. Accepting C1-A alone is the smallest alternative.
 
-**C1-B, reading without a policy.** It builds on C1-A. The returned event carries the stored text, so it needs a new type, `{Domain}ViewDTO`, in place of the `EventDTO`, whose context holds the actor type as an object of the write side. The query repositories and row mappers lose their policy parameter, so a policy exception can no longer come from reading. This solves the second problem.
+**C1-B, reading without a policy.** It builds on C1-A. The returned event carries the stored text, so the events need a new type, `{Domain}ViewDTO`, in place of the `EventDTO`, whose context holds the actor type as an object of the write side. Only the event type changes: the methods still return an `array`, an `iterable` and `{Domain}AdminPageResultDTO`. The query repositories and row mappers lose their policy parameter, so a policy exception can no longer come from reading. This solves the second problem.
 
 **C1-C, shape of the returned event.** It builds on C1-A and C1-B. It is a design choice that neither problem forces:
 
@@ -168,7 +168,7 @@ Namespaces: `Repository`, `Repository\Mysql`, `Criteria` and `DTO`. Contract: Pa
 | `AuthoritativeAuditViewDTO`, `AuditTrailViewDTO`, `SecuritySignalsViewDTO`, `DeliveryOperationsViewDTO` | Legacy | Row mapper, both ways to read | Stored event | KEEP |
 | `AuthoritativeAuditQueryMysqlRepository`, `SecuritySignalsQueryMysqlRepository`, `DeliveryOperationsQueryMysqlRepository` | Legacy | Bindings, host | MySQL reading | KEEP |
 | `AuditTrailQueryMysqlRepository` | Legacy | Bindings, example 11 | MySQL reading | REPLACE, C5 |
-| `BehaviorTraceQueryMysqlRepository`, `DiagnosticsTelemetryQueryMysqlRepository` | Legacy | Bindings. BehaviorTrace also in example 11 | MySQL reading with an optional policy | REPLACE, C1-B, C1-C and C5: no policy parameter, new returned type |
+| `BehaviorTraceQueryMysqlRepository`, `DiagnosticsTelemetryQueryMysqlRepository` | Legacy | Bindings. BehaviorTrace also in example 11 | MySQL reading with an optional policy | REPLACE, C1-B, C1-C and C5: no policy parameter, new type of the returned events |
 
 ### Admin Query
 
@@ -182,7 +182,7 @@ Namespaces as for cursor reads. Contract: Package Reference §9. Usage: Usage Gu
 | `AuthoritativeAuditAdminPageResultDTO`, `AuditTrailAdminPageResultDTO`, `SecuritySignalsAdminPageResultDTO`, `DeliveryOperationsAdminPageResultDTO` | New | Repository, host | Page owned by the package, so that no type of `maatify/php-persistence` is public | KEEP |
 | `BehaviorTraceAdminPageResultDTO`, `DiagnosticsTelemetryAdminPageResultDTO` | New | Repository, host | Same | REPLACE, C1-B and C1-C: type and JSON of `items`. The page fields stay |
 | `AuthoritativeAuditAdminQueryMysqlRepository`, `AuditTrailAdminQueryMysqlRepository`, `SecuritySignalsAdminQueryMysqlRepository`, `DeliveryOperationsAdminQueryMysqlRepository` | New | Host. Examples 09 and 10 | MySQL adapter | KEEP |
-| `BehaviorTraceAdminQueryMysqlRepository`, `DiagnosticsTelemetryAdminQueryMysqlRepository` | New | Host | The same with an optional policy | REPLACE, C1-B and C1-C: no policy parameter, new returned type |
+| `BehaviorTraceAdminQueryMysqlRepository`, `DiagnosticsTelemetryAdminQueryMysqlRepository` | New | Host | The same with an optional policy | REPLACE, C1-B and C1-C: no policy parameter, new type of the returned events |
 
 Review of the points that Step 4 of the Blueprint names:
 
