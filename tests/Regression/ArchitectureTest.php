@@ -342,6 +342,7 @@ class ArchitectureTest extends TestCase
         $this->assertTrue(interface_exists($interface));
         $this->assertSame(['write'], get_class_methods($interface));
         $this->assertTrue(is_subclass_of($implementation, $interface));
+        $this->assertSame(['__construct', 'write'], get_class_methods($implementation));
 
         $parameter = (new ReflectionMethod($recorder, '__construct'))->getParameters()[0];
         $this->assertSame(['writer', $interface], [$parameter->getName(), (string) $parameter->getType()]);
@@ -365,6 +366,34 @@ class ArchitectureTest extends TestCase
                 $namespace . '\\Repository\\Mysql\\' . $writer . 'MysqlRepository',
                 $namespace . '\\Service\\' . $domain . 'Recorder',
             ];
+        }
+    }
+
+    #[DataProvider('renamedWriters')]
+    public function testTheFormerWriterNamesDoNotExist(string $domain): void
+    {
+        $repository = 'Maatify\\EventLogging\\' . $domain . '\\Repository\\';
+        // Loading the current types first also runs an alias that is declared next to them.
+        $this->assertTrue(interface_exists($repository . $domain . 'WriterInterface'));
+        $this->assertTrue(class_exists($repository . 'Mysql\\' . $domain . 'WriterMysqlRepository'));
+
+        foreach ([$domain . 'LoggerInterface', 'Mysql\\' . $domain . 'LoggerMysqlRepository'] as $former) {
+            $this->assertFalse(interface_exists($repository . $former) || class_exists($repository . $former), $former);
+        }
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function renamedWriters(): iterable
+    {
+        foreach (['AuditTrail', 'SecuritySignals', 'DiagnosticsTelemetry', 'DeliveryOperations'] as $domain) {
+            yield $domain => [$domain];
+        }
+    }
+
+    public function testSourceDeclaresNoClassAlias(): void
+    {
+        foreach ($this->getSrcFiles() as $file) {
+            $this->assertStringNotContainsStringIgnoringCase('class_alias', (string) file_get_contents($file), $file);
         }
     }
 
