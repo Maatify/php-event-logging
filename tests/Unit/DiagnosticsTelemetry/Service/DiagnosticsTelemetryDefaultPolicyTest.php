@@ -52,6 +52,11 @@ class DiagnosticsTelemetryDefaultPolicyTest extends TestCase
         );
     }
 
+    public function testNormalizeActorTypeTruncatesToMax32(): void
+    {
+        $this->assertSame(str_repeat('A', 32), $this->policy->normalizeActorType(str_repeat('a', 33))->value());
+    }
+
     public function testNormalizeSeverityEnum(): void
     {
         $this->assertSame(

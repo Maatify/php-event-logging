@@ -1,0 +1,679 @@
+final class Adapter\EventLoggingBindings
+    static definitions(): array
+
+final readonly class AuditTrail\Command\RecordAuditTrailCommand
+    __construct(public string $eventKey, public AuditTrail\Enum\AuditTrailActorTypeEnum|string $actorType, public ?int $actorId, public string $entityType, public ?int $entityId, public ?string $subjectType = null, public ?int $subjectId = null, public ?array $metadata = null, public ?string $referrerRouteName = null, public ?string $referrerPath = null, public ?string $referrerHost = null, public ?string $correlationId = null, public ?string $requestId = null, public ?string $routeName = null, public ?string $ipAddress = null, public ?string $userAgent = null)
+
+final readonly class AuditTrail\Criteria\AuditTrailAdminQueryRequestDTO : JsonSerializable
+    public ?string $actorType
+    public ?int $actorId
+    public ?string $eventKey
+    public ?string $entityType
+    public ?int $entityId
+    public ?string $subjectType
+    public ?int $subjectId
+    public ?string $requestId
+    public ?string $correlationId
+    public ?DateTimeImmutable $after
+    public ?DateTimeImmutable $before
+    public string|int|null $page
+    public string|int|null $perPage
+    public ?string $sortBy
+    public ?string $sortDirection
+    __construct(?string $actorType = null, ?int $actorId = null, ?string $eventKey = null, ?string $entityType = null, ?int $entityId = null, ?string $subjectType = null, ?int $subjectId = null, ?string $requestId = null, ?string $correlationId = null, ?DateTimeImmutable $after = null, ?DateTimeImmutable $before = null, string|int|null $page = null, string|int|null $perPage = null, ?string $sortBy = null, ?string $sortDirection = null)
+    jsonSerialize(): array
+
+final readonly class AuditTrail\Criteria\AuditTrailQueryDTO : JsonSerializable
+    __construct(public ?string $actorType = null, public ?int $actorId = null, public ?string $eventKey = null, public ?string $entityType = null, public ?int $entityId = null, public ?string $subjectType = null, public ?int $subjectId = null, public ?string $requestId = null, public ?string $correlationId = null, public ?DateTimeImmutable $after = null, public ?DateTimeImmutable $before = null, public ?DateTimeImmutable $cursorOccurredAt = null, public ?int $cursorId = null, public int $limit = 50)
+    jsonSerialize(): mixed
+
+final readonly class AuditTrail\DTO\AuditTrailAdminPageResultDTO : IteratorAggregate, JsonSerializable, Traversable
+    __construct(public array $items, public int $page, public int $perPage, public int $total, public int $filtered, public int $totalPages, public bool $hasNext, public bool $hasPrevious, public string $sortBy, public string $sortDirection)
+    getIterator(): ArrayIterator
+    jsonSerialize(): array
+
+final readonly class AuditTrail\DTO\AuditTrailRecordDTO : JsonSerializable
+    __construct(public string $eventId, public string $actorType, public ?int $actorId, public string $eventKey, public string $entityType, public ?int $entityId, public ?string $subjectType, public ?int $subjectId, public ?string $referrerRouteName, public ?string $referrerPath, public ?string $referrerHost, public ?string $correlationId, public ?string $requestId, public ?string $routeName, public ?string $ipAddress, public ?string $userAgent, public array $metadata, public DateTimeImmutable $occurredAt)
+    jsonSerialize(): mixed
+
+final readonly class AuditTrail\DTO\AuditTrailViewDTO : JsonSerializable
+    __construct(public int $id, public string $eventId, public string $actorType, public ?int $actorId, public string $eventKey, public string $entityType, public ?int $entityId, public ?string $subjectType, public ?int $subjectId, public ?string $referrerRouteName, public ?string $referrerPath, public ?string $referrerHost, public ?string $correlationId, public ?string $requestId, public ?string $routeName, public ?string $ipAddress, public ?string $userAgent, public ?array $metadata, public DateTimeImmutable $occurredAt)
+    jsonSerialize(): mixed
+
+enum AuditTrail\Enum\AuditTrailActorTypeEnum : BackedEnum, UnitEnum
+    case SYSTEM = "SYSTEM"
+    case ADMIN = "ADMIN"
+    case USER = "USER"
+    case SERVICE = "SERVICE"
+    case API_CLIENT = "API_CLIENT"
+    case ANONYMOUS = "ANONYMOUS"
+
+final class AuditTrail\Exception\AuditTrailAdminQueryExecutionException extends Maatify\Exceptions\Exception\System\SystemMaatifyException : Exception\EventLoggingExceptionInterface
+    static executionFailed(Throwable $previous): AuditTrail\Exception\AuditTrailAdminQueryExecutionException
+
+final class AuditTrail\Exception\AuditTrailAdminQueryInvalidArgumentException extends Maatify\Exceptions\Exception\Validation\InvalidArgumentMaatifyException : Exception\EventLoggingExceptionInterface
+    static invalidId(string $field): AuditTrail\Exception\AuditTrailAdminQueryInvalidArgumentException
+    static invalidLength(string $field): AuditTrail\Exception\AuditTrailAdminQueryInvalidArgumentException
+    static invalidEncoding(string $field): AuditTrail\Exception\AuditTrailAdminQueryInvalidArgumentException
+    static invalidDateRange(): AuditTrail\Exception\AuditTrailAdminQueryInvalidArgumentException
+
+final class AuditTrail\Exception\AuditTrailInvalidArgumentException extends Maatify\Exceptions\Exception\Validation\InvalidArgumentMaatifyException : Exception\EventLoggingExceptionInterface
+    static incompleteCursor(): AuditTrail\Exception\AuditTrailInvalidArgumentException
+
+final class AuditTrail\Exception\AuditTrailStorageException extends Maatify\Exceptions\Exception\System\SystemMaatifyException : Exception\EventLoggingExceptionInterface
+
+final class AuditTrail\Factory\AuditTrailFactory
+    static create(PDO $pdo, Maatify\SharedCommon\Contracts\ClockInterface $clock, ?Psr\Log\LoggerInterface $psrLogger = null, ?AuditTrail\Service\AuditTrailPolicyInterface $policy = null): AuditTrail\Service\AuditTrailRecorder
+
+interface AuditTrail\Repository\AuditTrailAdminQueryInterface
+    paginate(AuditTrail\Criteria\AuditTrailAdminQueryRequestDTO $request): AuditTrail\DTO\AuditTrailAdminPageResultDTO
+
+interface AuditTrail\Repository\AuditTrailQueryInterface
+    find(AuditTrail\Criteria\AuditTrailQueryDTO $query): array
+
+interface AuditTrail\Repository\AuditTrailWriterInterface
+    write(AuditTrail\DTO\AuditTrailRecordDTO $record): void
+
+final class AuditTrail\Repository\Mysql\AuditTrailAdminQueryMysqlRepository : AuditTrail\Repository\AuditTrailAdminQueryInterface
+    __construct(PDO $pdo)
+    paginate(AuditTrail\Criteria\AuditTrailAdminQueryRequestDTO $request): AuditTrail\DTO\AuditTrailAdminPageResultDTO
+
+final class AuditTrail\Repository\Mysql\AuditTrailQueryMysqlRepository : AuditTrail\Repository\AuditTrailQueryInterface
+    __construct(PDO $pdo)
+    find(AuditTrail\Criteria\AuditTrailQueryDTO $query): array
+
+final class AuditTrail\Repository\Mysql\AuditTrailWriterMysqlRepository : AuditTrail\Repository\AuditTrailWriterInterface
+    __construct(PDO $pdo)
+    write(AuditTrail\DTO\AuditTrailRecordDTO $record): void
+
+class AuditTrail\Service\AuditTrailDefaultPolicy : AuditTrail\Service\AuditTrailPolicyInterface
+    normalizeActorType(AuditTrail\Enum\AuditTrailActorTypeEnum|string $actorType): string
+    validateMetadataSize(string $json): bool
+
+interface AuditTrail\Service\AuditTrailPolicyInterface
+    normalizeActorType(AuditTrail\Enum\AuditTrailActorTypeEnum|string $actorType): string
+    validateMetadataSize(string $json): bool
+
+class AuditTrail\Service\AuditTrailRecorder
+    __construct(AuditTrail\Repository\AuditTrailWriterInterface $writer, Maatify\SharedCommon\Contracts\ClockInterface $clock, ?Psr\Log\LoggerInterface $fallbackLogger = null, ?AuditTrail\Service\AuditTrailPolicyInterface $policy = null)
+    record(string $eventKey, AuditTrail\Enum\AuditTrailActorTypeEnum|string $actorType, ?int $actorId, string $entityType, ?int $entityId, ?string $subjectType = null, ?int $subjectId = null, ?array $metadata = null, ?string $referrerRouteName = null, ?string $referrerPath = null, ?string $referrerHost = null, ?string $correlationId = null, ?string $requestId = null, ?string $routeName = null, ?string $ipAddress = null, ?string $userAgent = null): void
+    recordCommand(AuditTrail\Command\RecordAuditTrailCommand $command): void
+
+final readonly class AuthoritativeAudit\Command\RecordAuthoritativeAuditCommand
+    __construct(public string $action, public string $targetType, public ?int $targetId, public AuthoritativeAudit\Enum\AuthoritativeAuditRiskLevelEnum|string $riskLevel, public AuthoritativeAudit\Enum\AuthoritativeAuditActorTypeInterface|string $actorType, public ?int $actorId, public array $payload, public string $correlationId)
+
+final readonly class AuthoritativeAudit\Criteria\AuthoritativeAuditAdminQueryRequestDTO : JsonSerializable
+    public ?string $eventId
+    public ?string $actorType
+    public ?int $actorId
+    public ?string $targetType
+    public ?int $targetId
+    public ?string $action
+    public ?string $correlationId
+    public ?DateTimeImmutable $after
+    public ?DateTimeImmutable $before
+    public string|int|null $page
+    public string|int|null $perPage
+    public ?string $sortBy
+    public ?string $sortDirection
+    __construct(?string $eventId = null, ?string $actorType = null, ?int $actorId = null, ?string $targetType = null, ?int $targetId = null, ?string $action = null, ?string $correlationId = null, ?DateTimeImmutable $after = null, ?DateTimeImmutable $before = null, string|int|null $page = null, string|int|null $perPage = null, ?string $sortBy = null, ?string $sortDirection = null)
+    jsonSerialize(): array
+
+final readonly class AuthoritativeAudit\Criteria\AuthoritativeAuditQueryDTO : JsonSerializable
+    __construct(public ?DateTimeImmutable $after = null, public ?DateTimeImmutable $before = null, public ?string $actorType = null, public ?int $actorId = null, public ?string $targetType = null, public ?int $targetId = null, public ?string $action = null, public ?string $correlationId = null, public ?DateTimeImmutable $cursorOccurredAt = null, public ?int $cursorId = null, public int $limit = 50)
+    jsonSerialize(): mixed
+
+final readonly class AuthoritativeAudit\DTO\AuthoritativeAuditAdminPageResultDTO : IteratorAggregate, JsonSerializable, Traversable
+    __construct(public array $items, public int $page, public int $perPage, public int $total, public int $filtered, public int $totalPages, public bool $hasNext, public bool $hasPrevious, public string $sortBy, public string $sortDirection)
+    getIterator(): ArrayIterator
+    jsonSerialize(): array
+
+final readonly class AuthoritativeAudit\DTO\AuthoritativeAuditOutboxWriteDTO : JsonSerializable
+    __construct(public string $eventId, public string $actorType, public ?int $actorId, public string $action, public string $targetType, public ?int $targetId, public string $riskLevel, public array $payload, public string $correlationId, public DateTimeImmutable $createdAt)
+    jsonSerialize(): mixed
+
+final readonly class AuthoritativeAudit\DTO\AuthoritativeAuditViewDTO : JsonSerializable
+    __construct(public int $id, public string $eventId, public ?string $actorType, public ?int $actorId, public string $action, public ?string $targetType, public ?int $targetId, public ?string $ipAddress, public ?string $userAgent, public ?string $correlationId, public ?array $changes, public DateTimeImmutable $occurredAt)
+    jsonSerialize(): mixed
+
+interface AuthoritativeAudit\Enum\AuthoritativeAuditActorTypeInterface
+    value(): string
+
+enum AuthoritativeAudit\Enum\AuthoritativeAuditRiskLevelEnum : BackedEnum, UnitEnum
+    case LOW = "LOW"
+    case MEDIUM = "MEDIUM"
+    case HIGH = "HIGH"
+    case CRITICAL = "CRITICAL"
+
+final class AuthoritativeAudit\Exception\AuthoritativeAuditAdminQueryExecutionException extends Maatify\Exceptions\Exception\System\SystemMaatifyException : Exception\EventLoggingExceptionInterface
+    static executionFailed(Throwable $previous): AuthoritativeAudit\Exception\AuthoritativeAuditAdminQueryExecutionException
+
+final class AuthoritativeAudit\Exception\AuthoritativeAuditAdminQueryInvalidArgumentException extends Maatify\Exceptions\Exception\Validation\InvalidArgumentMaatifyException : Exception\EventLoggingExceptionInterface
+    static invalidId(string $field): AuthoritativeAudit\Exception\AuthoritativeAuditAdminQueryInvalidArgumentException
+    static invalidLength(string $field): AuthoritativeAudit\Exception\AuthoritativeAuditAdminQueryInvalidArgumentException
+    static invalidEncoding(string $field): AuthoritativeAudit\Exception\AuthoritativeAuditAdminQueryInvalidArgumentException
+    static invalidDateRange(): AuthoritativeAudit\Exception\AuthoritativeAuditAdminQueryInvalidArgumentException
+
+final class AuthoritativeAudit\Exception\AuthoritativeAuditInvalidArgumentException extends Maatify\Exceptions\Exception\Validation\InvalidArgumentMaatifyException : Exception\EventLoggingExceptionInterface
+    static incompleteCursor(): AuthoritativeAudit\Exception\AuthoritativeAuditInvalidArgumentException
+
+final class AuthoritativeAudit\Exception\AuthoritativeAuditStorageException extends Maatify\Exceptions\Exception\System\SystemMaatifyException : Exception\EventLoggingExceptionInterface
+
+final class AuthoritativeAudit\Factory\AuthoritativeAuditFactory
+    static create(PDO $pdo, Maatify\SharedCommon\Contracts\ClockInterface $clock, ?AuthoritativeAudit\Service\AuthoritativeAuditPolicyInterface $policy = null): AuthoritativeAudit\Service\AuthoritativeAuditRecorder
+
+interface AuthoritativeAudit\Repository\AuthoritativeAuditAdminQueryInterface
+    paginate(AuthoritativeAudit\Criteria\AuthoritativeAuditAdminQueryRequestDTO $request): AuthoritativeAudit\DTO\AuthoritativeAuditAdminPageResultDTO
+
+interface AuthoritativeAudit\Repository\AuthoritativeAuditOutboxWriterInterface
+    write(AuthoritativeAudit\DTO\AuthoritativeAuditOutboxWriteDTO $dto): void
+
+interface AuthoritativeAudit\Repository\AuthoritativeAuditQueryInterface
+    find(AuthoritativeAudit\Criteria\AuthoritativeAuditQueryDTO $query): array
+
+final class AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditAdminQueryMysqlRepository : AuthoritativeAudit\Repository\AuthoritativeAuditAdminQueryInterface
+    __construct(PDO $pdo)
+    paginate(AuthoritativeAudit\Criteria\AuthoritativeAuditAdminQueryRequestDTO $request): AuthoritativeAudit\DTO\AuthoritativeAuditAdminPageResultDTO
+
+final class AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditOutboxWriterMysqlRepository : AuthoritativeAudit\Repository\AuthoritativeAuditOutboxWriterInterface
+    __construct(PDO $pdo)
+    write(AuthoritativeAudit\DTO\AuthoritativeAuditOutboxWriteDTO $dto): void
+
+final class AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditQueryMysqlRepository : AuthoritativeAudit\Repository\AuthoritativeAuditQueryInterface
+    __construct(PDO $pdo)
+    find(AuthoritativeAudit\Criteria\AuthoritativeAuditQueryDTO $query): array
+
+class AuthoritativeAudit\Service\AuthoritativeAuditDefaultPolicy : AuthoritativeAudit\Service\AuthoritativeAuditPolicyInterface
+    normalizeActorType(AuthoritativeAudit\Enum\AuthoritativeAuditActorTypeInterface|string $actorType): string
+    validatePayload(array $payload): bool
+
+interface AuthoritativeAudit\Service\AuthoritativeAuditPolicyInterface
+    normalizeActorType(AuthoritativeAudit\Enum\AuthoritativeAuditActorTypeInterface|string $actorType): string
+    validatePayload(array $payload): bool
+
+class AuthoritativeAudit\Service\AuthoritativeAuditRecorder
+    __construct(AuthoritativeAudit\Repository\AuthoritativeAuditOutboxWriterInterface $writer, Maatify\SharedCommon\Contracts\ClockInterface $clock, ?AuthoritativeAudit\Service\AuthoritativeAuditPolicyInterface $policy = null)
+    record(string $action, string $targetType, ?int $targetId, AuthoritativeAudit\Enum\AuthoritativeAuditRiskLevelEnum|string $riskLevel, AuthoritativeAudit\Enum\AuthoritativeAuditActorTypeInterface|string $actorType, ?int $actorId, array $payload, string $correlationId): void
+    recordCommand(AuthoritativeAudit\Command\RecordAuthoritativeAuditCommand $command): void
+
+final readonly class BehaviorTrace\Command\RecordBehaviorTraceCommand
+    __construct(public string $action, public BehaviorTrace\Enum\BehaviorTraceActorTypeInterface|string $actorType, public ?int $actorId = null, public ?string $entityType = null, public ?int $entityId = null, public ?string $correlationId = null, public ?string $requestId = null, public ?string $routeName = null, public ?string $ipAddress = null, public ?string $userAgent = null, public ?array $metadata = null)
+
+final readonly class BehaviorTrace\Criteria\BehaviorTraceAdminQueryRequestDTO : JsonSerializable
+    public ?string $actorType
+    public ?int $actorId
+    public ?string $action
+    public ?string $entityType
+    public ?int $entityId
+    public ?string $requestId
+    public ?string $correlationId
+    public ?DateTimeImmutable $after
+    public ?DateTimeImmutable $before
+    public string|int|null $page
+    public string|int|null $perPage
+    public ?string $sortBy
+    public ?string $sortDirection
+    __construct(?string $actorType = null, ?int $actorId = null, ?string $action = null, ?string $entityType = null, ?int $entityId = null, ?string $requestId = null, ?string $correlationId = null, ?DateTimeImmutable $after = null, ?DateTimeImmutable $before = null, string|int|null $page = null, string|int|null $perPage = null, ?string $sortBy = null, ?string $sortDirection = null)
+    jsonSerialize(): array
+
+final readonly class BehaviorTrace\Criteria\BehaviorTraceCursorDTO : JsonSerializable
+    __construct(public DateTimeImmutable $lastOccurredAt, public int $lastId)
+    jsonSerialize(): mixed
+
+final readonly class BehaviorTrace\Criteria\BehaviorTraceQueryDTO : JsonSerializable
+    __construct(public ?DateTimeImmutable $after = null, public ?DateTimeImmutable $before = null, public ?string $actorType = null, public ?int $actorId = null, public ?string $entityType = null, public ?int $entityId = null, public ?string $action = null, public ?string $requestId = null, public ?string $correlationId = null, public ?DateTimeImmutable $cursorOccurredAt = null, public ?int $cursorId = null, public int $limit = 50)
+    jsonSerialize(): mixed
+
+final readonly class BehaviorTrace\DTO\BehaviorTraceAdminPageResultDTO : IteratorAggregate, JsonSerializable, Traversable
+    __construct(public array $items, public int $page, public int $perPage, public int $total, public int $filtered, public int $totalPages, public bool $hasNext, public bool $hasPrevious, public string $sortBy, public string $sortDirection)
+    getIterator(): ArrayIterator
+    jsonSerialize(): array
+
+final readonly class BehaviorTrace\DTO\BehaviorTraceRecordDTO : JsonSerializable
+    __construct(public string $eventId, public string $action, public ?string $entityType, public ?int $entityId, public string $actorType, public ?int $actorId, public ?string $correlationId, public ?string $requestId, public ?string $routeName, public ?string $ipAddress, public ?string $userAgent, public ?array $metadata, public DateTimeImmutable $occurredAt)
+    jsonSerialize(): mixed
+
+final readonly class BehaviorTrace\DTO\BehaviorTraceViewDTO : JsonSerializable
+    __construct(public int $id, public string $eventId, public string $action, public ?string $entityType, public ?int $entityId, public string $actorType, public ?int $actorId, public ?string $correlationId, public ?string $requestId, public ?string $routeName, public ?string $ipAddress, public ?string $userAgent, public ?array $metadata, public DateTimeImmutable $occurredAt)
+    jsonSerialize(): mixed
+
+enum BehaviorTrace\Enum\BehaviorTraceActorTypeEnum : BackedEnum, BehaviorTrace\Enum\BehaviorTraceActorTypeInterface, UnitEnum
+    case SYSTEM = "SYSTEM"
+    case ADMIN = "ADMIN"
+    case USER = "USER"
+    case SERVICE = "SERVICE"
+    case API_CLIENT = "API_CLIENT"
+    case ANONYMOUS = "ANONYMOUS"
+    value(): string
+
+interface BehaviorTrace\Enum\BehaviorTraceActorTypeInterface
+    value(): string
+
+final class BehaviorTrace\Exception\BehaviorTraceAdminQueryExecutionException extends Maatify\Exceptions\Exception\System\SystemMaatifyException : Exception\EventLoggingExceptionInterface
+    static executionFailed(Throwable $previous): BehaviorTrace\Exception\BehaviorTraceAdminQueryExecutionException
+
+final class BehaviorTrace\Exception\BehaviorTraceAdminQueryInvalidArgumentException extends Maatify\Exceptions\Exception\Validation\InvalidArgumentMaatifyException : Exception\EventLoggingExceptionInterface
+    static invalidId(string $field): BehaviorTrace\Exception\BehaviorTraceAdminQueryInvalidArgumentException
+    static invalidLength(string $field): BehaviorTrace\Exception\BehaviorTraceAdminQueryInvalidArgumentException
+    static invalidEncoding(string $field): BehaviorTrace\Exception\BehaviorTraceAdminQueryInvalidArgumentException
+    static invalidDateRange(): BehaviorTrace\Exception\BehaviorTraceAdminQueryInvalidArgumentException
+
+final class BehaviorTrace\Exception\BehaviorTraceInvalidArgumentException extends Maatify\Exceptions\Exception\Validation\InvalidArgumentMaatifyException : Exception\EventLoggingExceptionInterface
+    static incompleteCursor(): BehaviorTrace\Exception\BehaviorTraceInvalidArgumentException
+
+final class BehaviorTrace\Exception\BehaviorTraceStorageException extends Maatify\Exceptions\Exception\System\SystemMaatifyException : Exception\EventLoggingExceptionInterface
+
+final class BehaviorTrace\Factory\BehaviorTraceFactory
+    static create(PDO $pdo, Maatify\SharedCommon\Contracts\ClockInterface $clock, ?Psr\Log\LoggerInterface $psrLogger = null, ?BehaviorTrace\Service\BehaviorTracePolicyInterface $policy = null): BehaviorTrace\Service\BehaviorTraceRecorder
+
+interface BehaviorTrace\Repository\BehaviorTraceAdminQueryInterface
+    paginate(BehaviorTrace\Criteria\BehaviorTraceAdminQueryRequestDTO $request): BehaviorTrace\DTO\BehaviorTraceAdminPageResultDTO
+
+interface BehaviorTrace\Repository\BehaviorTraceQueryInterface
+    find(BehaviorTrace\Criteria\BehaviorTraceQueryDTO $query): array
+    read(?BehaviorTrace\Criteria\BehaviorTraceCursorDTO $cursor, int $limit = 100): iterable
+
+interface BehaviorTrace\Repository\BehaviorTraceWriterInterface
+    write(BehaviorTrace\DTO\BehaviorTraceRecordDTO $dto): void
+
+final class BehaviorTrace\Repository\Mysql\BehaviorTraceAdminQueryMysqlRepository : BehaviorTrace\Repository\BehaviorTraceAdminQueryInterface
+    __construct(PDO $pdo)
+    paginate(BehaviorTrace\Criteria\BehaviorTraceAdminQueryRequestDTO $request): BehaviorTrace\DTO\BehaviorTraceAdminPageResultDTO
+
+final class BehaviorTrace\Repository\Mysql\BehaviorTraceQueryMysqlRepository : BehaviorTrace\Repository\BehaviorTraceQueryInterface
+    __construct(PDO $pdo)
+    find(BehaviorTrace\Criteria\BehaviorTraceQueryDTO $query): array
+    read(?BehaviorTrace\Criteria\BehaviorTraceCursorDTO $cursor, int $limit = 100): iterable
+
+final class BehaviorTrace\Repository\Mysql\BehaviorTraceWriterMysqlRepository : BehaviorTrace\Repository\BehaviorTraceWriterInterface
+    __construct(PDO $pdo)
+    write(BehaviorTrace\DTO\BehaviorTraceRecordDTO $dto): void
+
+class BehaviorTrace\Service\BehaviorTraceDefaultPolicy : BehaviorTrace\Service\BehaviorTracePolicyInterface
+    normalizeActorType(BehaviorTrace\Enum\BehaviorTraceActorTypeInterface|string $actorType): BehaviorTrace\Enum\BehaviorTraceActorTypeInterface
+    validateMetadataSize(string $json): bool
+
+interface BehaviorTrace\Service\BehaviorTracePolicyInterface
+    normalizeActorType(BehaviorTrace\Enum\BehaviorTraceActorTypeInterface|string $actorType): BehaviorTrace\Enum\BehaviorTraceActorTypeInterface
+    validateMetadataSize(string $json): bool
+
+class BehaviorTrace\Service\BehaviorTraceRecorder
+    __construct(BehaviorTrace\Repository\BehaviorTraceWriterInterface $writer, Maatify\SharedCommon\Contracts\ClockInterface $clock, ?Psr\Log\LoggerInterface $fallbackLogger = null, ?BehaviorTrace\Service\BehaviorTracePolicyInterface $policy = null)
+    record(string $action, BehaviorTrace\Enum\BehaviorTraceActorTypeInterface|string $actorType, ?int $actorId = null, ?string $entityType = null, ?int $entityId = null, ?string $correlationId = null, ?string $requestId = null, ?string $routeName = null, ?string $ipAddress = null, ?string $userAgent = null, ?array $metadata = null): void
+    recordCommand(BehaviorTrace\Command\RecordBehaviorTraceCommand $command): void
+
+final class Common\MetadataSanitizer
+    static sanitize(array $metadata, array $sensitiveKeys = ["password","token","secret","key","authorization","cookie"]): array
+
+final class Common\UrlSanitizer
+    static sanitize(string $url, array $sensitiveKeys = ["token","secret","password","key","signature"]): string
+    static sanitizePath(string $url, array $sensitiveKeys = ["token","secret","password","key","signature"]): string
+
+final readonly class DeliveryOperations\Command\RecordDeliveryOperationCommand
+    __construct(public DeliveryOperations\Enum\DeliveryChannelEnum|string $channel, public DeliveryOperations\Enum\DeliveryOperationTypeEnum|string $operationType, public DeliveryOperations\Enum\DeliveryStatusEnum|string $status, public int $attemptNo = 0, public DeliveryOperations\Enum\DeliveryActorTypeInterface|string|null $actorType = null, public ?int $actorId = null, public ?string $targetType = null, public ?int $targetId = null, public ?DateTimeImmutable $scheduledAt = null, public ?DateTimeImmutable $completedAt = null, public ?string $correlationId = null, public ?string $requestId = null, public ?string $provider = null, public ?string $providerMessageId = null, public ?string $errorCode = null, public ?string $errorMessage = null, public ?array $metadata = null)
+
+final readonly class DeliveryOperations\Criteria\DeliveryOperationsAdminQueryRequestDTO : JsonSerializable
+    public string|int|null $page
+    public string|int|null $perPage
+    public ?string $sortBy
+    public ?string $sortDirection
+    public ?int $id
+    public ?string $eventId
+    public ?string $channel
+    public ?string $operationType
+    public ?string $actorType
+    public ?int $actorId
+    public ?string $targetType
+    public ?int $targetId
+    public ?string $status
+    public ?int $attemptNoMin
+    public ?int $attemptNoMax
+    public ?string $correlationId
+    public ?string $requestId
+    public ?string $provider
+    public ?string $providerMessageId
+    public ?string $errorCode
+    public ?string $errorMessageLike
+    public ?array $metadataFilters
+    public ?DateTimeImmutable $scheduledAfter
+    public ?DateTimeImmutable $scheduledBefore
+    public ?DateTimeImmutable $completedAfter
+    public ?DateTimeImmutable $completedBefore
+    public ?DateTimeImmutable $after
+    public ?DateTimeImmutable $before
+    public ?array $nullStateFilters
+    __construct(string|int|null $page = null, string|int|null $perPage = null, ?string $sortBy = null, ?string $sortDirection = null, ?int $id = null, ?string $eventId = null, ?string $channel = null, ?string $operationType = null, ?string $actorType = null, ?int $actorId = null, ?string $targetType = null, ?int $targetId = null, ?string $status = null, ?int $attemptNoMin = null, ?int $attemptNoMax = null, ?string $correlationId = null, ?string $requestId = null, ?string $provider = null, ?string $providerMessageId = null, ?string $errorCode = null, ?string $errorMessageLike = null, ?array $metadataFilters = null, ?DateTimeImmutable $scheduledAfter = null, ?DateTimeImmutable $scheduledBefore = null, ?DateTimeImmutable $completedAfter = null, ?DateTimeImmutable $completedBefore = null, ?DateTimeImmutable $after = null, ?DateTimeImmutable $before = null, ?array $nullStateFilters = null)
+    jsonSerialize(): array
+
+final readonly class DeliveryOperations\Criteria\DeliveryOperationsQueryDTO : JsonSerializable
+    __construct(public ?DateTimeImmutable $after = null, public ?DateTimeImmutable $before = null, public ?string $actorType = null, public ?int $actorId = null, public ?string $targetType = null, public ?int $targetId = null, public ?string $channel = null, public ?string $operationType = null, public ?string $status = null, public ?string $requestId = null, public ?string $correlationId = null, public ?DateTimeImmutable $cursorOccurredAt = null, public ?int $cursorId = null, public int $limit = 50)
+    jsonSerialize(): mixed
+
+final readonly class DeliveryOperations\DTO\DeliveryOperationRecordDTO : JsonSerializable
+    __construct(public string $eventId, public string $channel, public string $operationType, public ?string $actorType, public ?int $actorId, public ?string $targetType, public ?int $targetId, public string $status, public int $attemptNo, public ?DateTimeImmutable $scheduledAt, public ?DateTimeImmutable $completedAt, public ?string $correlationId, public ?string $requestId, public ?string $provider, public ?string $providerMessageId, public ?string $errorCode, public ?string $errorMessage, public ?array $metadata, public DateTimeImmutable $occurredAt)
+    jsonSerialize(): mixed
+
+final readonly class DeliveryOperations\DTO\DeliveryOperationsAdminPageResultDTO : IteratorAggregate, JsonSerializable, Traversable
+    __construct(public array $items, public int $page, public int $perPage, public int $total, public int $filtered, public int $totalPages, public bool $hasNext, public bool $hasPrevious, public string $sortBy, public string $sortDirection)
+    getIterator(): ArrayIterator
+    jsonSerialize(): array
+
+final readonly class DeliveryOperations\DTO\DeliveryOperationsViewDTO : JsonSerializable
+    __construct(public int $id, public string $eventId, public string $channel, public string $operationType, public ?string $actorType, public ?int $actorId, public ?string $targetType, public ?int $targetId, public string $status, public int $attemptNo, public ?DateTimeImmutable $scheduledAt, public ?DateTimeImmutable $completedAt, public ?string $correlationId, public ?string $requestId, public ?string $provider, public ?string $providerMessageId, public ?string $errorCode, public ?string $errorMessage, public ?array $metadata, public DateTimeImmutable $occurredAt)
+    jsonSerialize(): mixed
+
+interface DeliveryOperations\Enum\DeliveryActorTypeInterface
+    value(): string
+
+enum DeliveryOperations\Enum\DeliveryChannelEnum : BackedEnum, UnitEnum
+    case EMAIL = "EMAIL"
+    case SMS = "SMS"
+    case PUSH = "PUSH"
+    case WEBHOOK = "WEBHOOK"
+    case QUEUE = "QUEUE"
+
+enum DeliveryOperations\Enum\DeliveryOperationTypeEnum : BackedEnum, UnitEnum
+    case NOTIFICATION = "NOTIFICATION"
+    case JOB = "JOB"
+    case EXPORT = "EXPORT"
+    case WEBHOOK_DISPATCH = "WEBHOOK_DISPATCH"
+    case IMPORT = "IMPORT"
+
+enum DeliveryOperations\Enum\DeliveryStatusEnum : BackedEnum, UnitEnum
+    case QUEUED = "QUEUED"
+    case SENT = "SENT"
+    case DELIVERED = "DELIVERED"
+    case FAILED = "FAILED"
+    case RETRYING = "RETRYING"
+    case FAILED_PERMANENT = "FAILED_PERMANENT"
+
+final class DeliveryOperations\Exception\DeliveryOperationsAdminQueryExecutionException extends Maatify\Exceptions\Exception\System\SystemMaatifyException : Exception\EventLoggingExceptionInterface
+    static executionFailed(Throwable $previous): DeliveryOperations\Exception\DeliveryOperationsAdminQueryExecutionException
+
+final class DeliveryOperations\Exception\DeliveryOperationsAdminQueryInvalidArgumentException extends Maatify\Exceptions\Exception\Validation\InvalidArgumentMaatifyException : Exception\EventLoggingExceptionInterface
+    static invalidId(string $field): DeliveryOperations\Exception\DeliveryOperationsAdminQueryInvalidArgumentException
+    static invalidRetryRange(): DeliveryOperations\Exception\DeliveryOperationsAdminQueryInvalidArgumentException
+    static invalidRetryValue(string $field): DeliveryOperations\Exception\DeliveryOperationsAdminQueryInvalidArgumentException
+    static invalidLength(string $field): DeliveryOperations\Exception\DeliveryOperationsAdminQueryInvalidArgumentException
+    static invalidEncoding(string $field): DeliveryOperations\Exception\DeliveryOperationsAdminQueryInvalidArgumentException
+    static invalidDateRange(string $rangeName): DeliveryOperations\Exception\DeliveryOperationsAdminQueryInvalidArgumentException
+    static invalidNullState(string $field): DeliveryOperations\Exception\DeliveryOperationsAdminQueryInvalidArgumentException
+    static invalidMetadataCount(): DeliveryOperations\Exception\DeliveryOperationsAdminQueryInvalidArgumentException
+    static invalidMetadataPath(): DeliveryOperations\Exception\DeliveryOperationsAdminQueryInvalidArgumentException
+    static invalidMetadataValue(): DeliveryOperations\Exception\DeliveryOperationsAdminQueryInvalidArgumentException
+
+final class DeliveryOperations\Exception\DeliveryOperationsInvalidArgumentException extends Maatify\Exceptions\Exception\Validation\InvalidArgumentMaatifyException : Exception\EventLoggingExceptionInterface
+    static incompleteCursor(): DeliveryOperations\Exception\DeliveryOperationsInvalidArgumentException
+
+final class DeliveryOperations\Exception\DeliveryOperationsStorageException extends Maatify\Exceptions\Exception\System\SystemMaatifyException : Exception\EventLoggingExceptionInterface
+
+final class DeliveryOperations\Factory\DeliveryOperationsFactory
+    static create(PDO $pdo, Maatify\SharedCommon\Contracts\ClockInterface $clock, ?Psr\Log\LoggerInterface $psrLogger = null, ?DeliveryOperations\Service\DeliveryOperationsPolicyInterface $policy = null): DeliveryOperations\Service\DeliveryOperationsRecorder
+
+interface DeliveryOperations\Repository\DeliveryOperationsAdminQueryInterface
+    paginate(DeliveryOperations\Criteria\DeliveryOperationsAdminQueryRequestDTO $request): DeliveryOperations\DTO\DeliveryOperationsAdminPageResultDTO
+
+interface DeliveryOperations\Repository\DeliveryOperationsQueryInterface
+    find(DeliveryOperations\Criteria\DeliveryOperationsQueryDTO $query): array
+
+interface DeliveryOperations\Repository\DeliveryOperationsWriterInterface
+    write(DeliveryOperations\DTO\DeliveryOperationRecordDTO $dto): void
+
+final class DeliveryOperations\Repository\Mysql\DeliveryOperationsAdminQueryMysqlRepository : DeliveryOperations\Repository\DeliveryOperationsAdminQueryInterface
+    __construct(PDO $pdo)
+    paginate(DeliveryOperations\Criteria\DeliveryOperationsAdminQueryRequestDTO $request): DeliveryOperations\DTO\DeliveryOperationsAdminPageResultDTO
+
+final class DeliveryOperations\Repository\Mysql\DeliveryOperationsQueryMysqlRepository : DeliveryOperations\Repository\DeliveryOperationsQueryInterface
+    __construct(PDO $pdo)
+    find(DeliveryOperations\Criteria\DeliveryOperationsQueryDTO $query): array
+
+final class DeliveryOperations\Repository\Mysql\DeliveryOperationsWriterMysqlRepository : DeliveryOperations\Repository\DeliveryOperationsWriterInterface
+    __construct(PDO $pdo)
+    write(DeliveryOperations\DTO\DeliveryOperationRecordDTO $dto): void
+
+class DeliveryOperations\Service\DeliveryOperationsDefaultPolicy : DeliveryOperations\Service\DeliveryOperationsPolicyInterface
+    normalizeActorType(DeliveryOperations\Enum\DeliveryActorTypeInterface|string $actorType): string
+    validateMetadataSize(string $json): bool
+
+interface DeliveryOperations\Service\DeliveryOperationsPolicyInterface
+    normalizeActorType(DeliveryOperations\Enum\DeliveryActorTypeInterface|string $actorType): string
+    validateMetadataSize(string $json): bool
+
+class DeliveryOperations\Service\DeliveryOperationsRecorder
+    __construct(DeliveryOperations\Repository\DeliveryOperationsWriterInterface $writer, Maatify\SharedCommon\Contracts\ClockInterface $clock, ?Psr\Log\LoggerInterface $fallbackLogger = null, ?DeliveryOperations\Service\DeliveryOperationsPolicyInterface $policy = null)
+    record(DeliveryOperations\Enum\DeliveryChannelEnum|string $channel, DeliveryOperations\Enum\DeliveryOperationTypeEnum|string $operationType, DeliveryOperations\Enum\DeliveryStatusEnum|string $status, int $attemptNo = 0, DeliveryOperations\Enum\DeliveryActorTypeInterface|string|null $actorType = null, ?int $actorId = null, ?string $targetType = null, ?int $targetId = null, ?DateTimeImmutable $scheduledAt = null, ?DateTimeImmutable $completedAt = null, ?string $correlationId = null, ?string $requestId = null, ?string $provider = null, ?string $providerMessageId = null, ?string $errorCode = null, ?string $errorMessage = null, ?array $metadata = null): void
+    recordCommand(DeliveryOperations\Command\RecordDeliveryOperationCommand $command): void
+
+final readonly class DiagnosticsTelemetry\Command\RecordDiagnosticsTelemetryCommand
+    __construct(public string $eventKey, public DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface|string $severity, public DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeInterface|string $actorType, public ?int $actorId = null, public ?string $correlationId = null, public ?string $requestId = null, public ?string $routeName = null, public ?string $ipAddress = null, public ?string $userAgent = null, public ?int $durationMs = null, public ?array $metadata = null)
+
+final readonly class DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryAdminQueryRequestDTO : JsonSerializable
+    public ?string $actorType
+    public ?int $actorId
+    public ?string $eventKey
+    public ?string $severity
+    public ?string $requestId
+    public ?string $correlationId
+    public ?DateTimeImmutable $after
+    public ?DateTimeImmutable $before
+    public string|int|null $page
+    public string|int|null $perPage
+    public ?string $sortBy
+    public ?string $sortDirection
+    __construct(?string $actorType = null, ?int $actorId = null, ?string $eventKey = null, ?string $severity = null, ?string $requestId = null, ?string $correlationId = null, ?DateTimeImmutable $after = null, ?DateTimeImmutable $before = null, string|int|null $page = null, string|int|null $perPage = null, ?string $sortBy = null, ?string $sortDirection = null)
+    jsonSerialize(): array
+
+final readonly class DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryCursorDTO : JsonSerializable
+    __construct(public DateTimeImmutable $lastOccurredAt, public int $lastId)
+    jsonSerialize(): mixed
+
+final readonly class DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryQueryDTO : JsonSerializable
+    __construct(public ?DateTimeImmutable $after = null, public ?DateTimeImmutable $before = null, public ?string $actorType = null, public ?int $actorId = null, public ?string $eventKey = null, public ?string $severity = null, public ?string $requestId = null, public ?string $correlationId = null, public ?DateTimeImmutable $cursorOccurredAt = null, public ?int $cursorId = null, public int $limit = 50)
+    jsonSerialize(): mixed
+
+final readonly class DiagnosticsTelemetry\DTO\DiagnosticsTelemetryAdminPageResultDTO : IteratorAggregate, JsonSerializable, Traversable
+    __construct(public array $items, public int $page, public int $perPage, public int $total, public int $filtered, public int $totalPages, public bool $hasNext, public bool $hasPrevious, public string $sortBy, public string $sortDirection)
+    getIterator(): ArrayIterator
+    jsonSerialize(): array
+
+final readonly class DiagnosticsTelemetry\DTO\DiagnosticsTelemetryRecordDTO : JsonSerializable
+    __construct(public string $eventId, public string $eventKey, public string $severity, public string $actorType, public ?int $actorId, public ?string $correlationId, public ?string $requestId, public ?string $routeName, public ?string $ipAddress, public ?string $userAgent, public ?int $durationMs, public ?array $metadata, public DateTimeImmutable $occurredAt)
+    jsonSerialize(): mixed
+
+final readonly class DiagnosticsTelemetry\DTO\DiagnosticsTelemetryViewDTO : JsonSerializable
+    __construct(public int $id, public string $eventId, public string $eventKey, public string $severity, public string $actorType, public ?int $actorId, public ?string $correlationId, public ?string $requestId, public ?string $routeName, public ?string $ipAddress, public ?string $userAgent, public ?int $durationMs, public ?array $metadata, public DateTimeImmutable $occurredAt)
+    jsonSerialize(): mixed
+
+enum DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeEnum : BackedEnum, DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeInterface, UnitEnum
+    case SYSTEM = "SYSTEM"
+    case ADMIN = "ADMIN"
+    case USER = "USER"
+    case SERVICE = "SERVICE"
+    case API_CLIENT = "API_CLIENT"
+    case ANONYMOUS = "ANONYMOUS"
+    value(): string
+
+interface DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeInterface
+    value(): string
+
+enum DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityEnum : BackedEnum, DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface, UnitEnum
+    case INFO = "INFO"
+    case WARNING = "WARNING"
+    case ERROR = "ERROR"
+    case CRITICAL = "CRITICAL"
+    value(): string
+
+interface DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface
+    value(): string
+
+final class DiagnosticsTelemetry\Exception\DiagnosticsTelemetryAdminQueryExecutionException extends Maatify\Exceptions\Exception\System\SystemMaatifyException : Exception\EventLoggingExceptionInterface
+    static executionFailed(Throwable $previous): DiagnosticsTelemetry\Exception\DiagnosticsTelemetryAdminQueryExecutionException
+
+final class DiagnosticsTelemetry\Exception\DiagnosticsTelemetryAdminQueryInvalidArgumentException extends Maatify\Exceptions\Exception\Validation\InvalidArgumentMaatifyException : Exception\EventLoggingExceptionInterface
+    static invalidId(string $field): DiagnosticsTelemetry\Exception\DiagnosticsTelemetryAdminQueryInvalidArgumentException
+    static invalidLength(string $field): DiagnosticsTelemetry\Exception\DiagnosticsTelemetryAdminQueryInvalidArgumentException
+    static invalidEncoding(string $field): DiagnosticsTelemetry\Exception\DiagnosticsTelemetryAdminQueryInvalidArgumentException
+    static invalidDateRange(): DiagnosticsTelemetry\Exception\DiagnosticsTelemetryAdminQueryInvalidArgumentException
+
+final class DiagnosticsTelemetry\Exception\DiagnosticsTelemetryInvalidArgumentException extends Maatify\Exceptions\Exception\Validation\InvalidArgumentMaatifyException : Exception\EventLoggingExceptionInterface
+    static incompleteCursor(): DiagnosticsTelemetry\Exception\DiagnosticsTelemetryInvalidArgumentException
+
+final class DiagnosticsTelemetry\Exception\DiagnosticsTelemetryStorageException extends Maatify\Exceptions\Exception\System\SystemMaatifyException : Exception\EventLoggingExceptionInterface
+
+final class DiagnosticsTelemetry\Factory\DiagnosticsTelemetryFactory
+    static create(PDO $pdo, Maatify\SharedCommon\Contracts\ClockInterface $clock, ?Psr\Log\LoggerInterface $psrLogger = null, ?DiagnosticsTelemetry\Service\DiagnosticsTelemetryPolicyInterface $policy = null): DiagnosticsTelemetry\Service\DiagnosticsTelemetryRecorder
+
+interface DiagnosticsTelemetry\Repository\DiagnosticsTelemetryAdminQueryInterface
+    paginate(DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryAdminQueryRequestDTO $request): DiagnosticsTelemetry\DTO\DiagnosticsTelemetryAdminPageResultDTO
+
+interface DiagnosticsTelemetry\Repository\DiagnosticsTelemetryQueryInterface
+    find(DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryQueryDTO $query): array
+    read(?DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryCursorDTO $cursor, int $limit = 100): iterable
+
+interface DiagnosticsTelemetry\Repository\DiagnosticsTelemetryWriterInterface
+    write(DiagnosticsTelemetry\DTO\DiagnosticsTelemetryRecordDTO $dto): void
+
+final class DiagnosticsTelemetry\Repository\Mysql\DiagnosticsTelemetryAdminQueryMysqlRepository : DiagnosticsTelemetry\Repository\DiagnosticsTelemetryAdminQueryInterface
+    __construct(PDO $pdo)
+    paginate(DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryAdminQueryRequestDTO $request): DiagnosticsTelemetry\DTO\DiagnosticsTelemetryAdminPageResultDTO
+
+final class DiagnosticsTelemetry\Repository\Mysql\DiagnosticsTelemetryQueryMysqlRepository : DiagnosticsTelemetry\Repository\DiagnosticsTelemetryQueryInterface
+    __construct(PDO $pdo)
+    find(DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryQueryDTO $query): array
+    read(?DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryCursorDTO $cursor, int $limit = 100): iterable
+
+final class DiagnosticsTelemetry\Repository\Mysql\DiagnosticsTelemetryWriterMysqlRepository : DiagnosticsTelemetry\Repository\DiagnosticsTelemetryWriterInterface
+    __construct(PDO $pdo)
+    write(DiagnosticsTelemetry\DTO\DiagnosticsTelemetryRecordDTO $dto): void
+
+class DiagnosticsTelemetry\Service\DiagnosticsTelemetryDefaultPolicy : DiagnosticsTelemetry\Service\DiagnosticsTelemetryPolicyInterface
+    normalizeActorType(DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeInterface|string $actorType): DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeInterface
+    normalizeSeverity(DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface|string $severity): DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface
+    validateMetadataSize(string $json): bool
+
+interface DiagnosticsTelemetry\Service\DiagnosticsTelemetryPolicyInterface
+    normalizeActorType(DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeInterface|string $actorType): DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeInterface
+    normalizeSeverity(DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface|string $severity): DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface
+    validateMetadataSize(string $json): bool
+
+class DiagnosticsTelemetry\Service\DiagnosticsTelemetryRecorder
+    __construct(DiagnosticsTelemetry\Repository\DiagnosticsTelemetryWriterInterface $writer, Maatify\SharedCommon\Contracts\ClockInterface $clock, ?Psr\Log\LoggerInterface $fallbackLogger = null, ?DiagnosticsTelemetry\Service\DiagnosticsTelemetryPolicyInterface $policy = null)
+    record(string $eventKey, DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface|string $severity, DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeInterface|string $actorType, ?int $actorId = null, ?string $correlationId = null, ?string $requestId = null, ?string $routeName = null, ?string $ipAddress = null, ?string $userAgent = null, ?int $durationMs = null, ?array $metadata = null): void
+    recordCommand(DiagnosticsTelemetry\Command\RecordDiagnosticsTelemetryCommand $command): void
+
+interface Exception\EventLoggingExceptionInterface : Stringable, Throwable
+
+final class Facade\EventLoggingProvider
+    __construct(AuthoritativeAudit\Service\AuthoritativeAuditRecorder $authoritativeAudit, AuditTrail\Service\AuditTrailRecorder $auditTrail, SecuritySignals\Service\SecuritySignalsRecorder $securitySignals, BehaviorTrace\Service\BehaviorTraceRecorder $behaviorTrace, DiagnosticsTelemetry\Service\DiagnosticsTelemetryRecorder $diagnosticsTelemetry, DeliveryOperations\Service\DeliveryOperationsRecorder $deliveryOperations)
+    authoritativeAudit(): AuthoritativeAudit\Service\AuthoritativeAuditRecorder
+    auditTrail(): AuditTrail\Service\AuditTrailRecorder
+    securitySignals(): SecuritySignals\Service\SecuritySignalsRecorder
+    behaviorTrace(): BehaviorTrace\Service\BehaviorTraceRecorder
+    diagnosticsTelemetry(): DiagnosticsTelemetry\Service\DiagnosticsTelemetryRecorder
+    deliveryOperations(): DeliveryOperations\Service\DeliveryOperationsRecorder
+
+final class Factory\EventLoggingProviderFactory
+    static createDefault(PDO $pdo, Maatify\SharedCommon\Contracts\ClockInterface $clock, ?Psr\Log\LoggerInterface $psrLogger = null): Facade\EventLoggingProvider
+
+final readonly class SecuritySignals\Command\RecordSecuritySignalCommand
+    __construct(public string $signalType, public SecuritySignals\Enum\SecuritySignalSeverityEnum|string $severity, public SecuritySignals\Enum\SecuritySignalActorTypeEnum|string $actorType, public ?int $actorId, public ?array $metadata = null, public ?string $correlationId = null, public ?string $requestId = null, public ?string $routeName = null, public ?string $ipAddress = null, public ?string $userAgent = null)
+
+final readonly class SecuritySignals\Criteria\SecuritySignalsAdminQueryRequestDTO : JsonSerializable
+    public ?string $actorType
+    public ?int $actorId
+    public ?string $signalType
+    public ?string $severity
+    public ?string $requestId
+    public ?string $correlationId
+    public ?DateTimeImmutable $after
+    public ?DateTimeImmutable $before
+    public string|int|null $page
+    public string|int|null $perPage
+    public ?string $sortBy
+    public ?string $sortDirection
+    __construct(?string $actorType = null, ?int $actorId = null, ?string $signalType = null, ?string $severity = null, ?string $requestId = null, ?string $correlationId = null, ?DateTimeImmutable $after = null, ?DateTimeImmutable $before = null, string|int|null $page = null, string|int|null $perPage = null, ?string $sortBy = null, ?string $sortDirection = null)
+    jsonSerialize(): array
+
+final readonly class SecuritySignals\Criteria\SecuritySignalsQueryDTO : JsonSerializable
+    __construct(public ?DateTimeImmutable $after = null, public ?DateTimeImmutable $before = null, public ?string $actorType = null, public ?int $actorId = null, public ?string $signalType = null, public ?string $severity = null, public ?string $requestId = null, public ?string $correlationId = null, public ?DateTimeImmutable $cursorOccurredAt = null, public ?int $cursorId = null, public int $limit = 50)
+    jsonSerialize(): mixed
+
+final readonly class SecuritySignals\DTO\SecuritySignalRecordDTO : JsonSerializable
+    __construct(public string $eventId, public string $actorType, public ?int $actorId, public string $signalType, public string $severity, public ?string $correlationId, public ?string $requestId, public ?string $routeName, public ?string $ipAddress, public ?string $userAgent, public array $metadata, public DateTimeImmutable $occurredAt)
+    jsonSerialize(): mixed
+
+final readonly class SecuritySignals\DTO\SecuritySignalsAdminPageResultDTO : IteratorAggregate, JsonSerializable, Traversable
+    __construct(public array $items, public int $page, public int $perPage, public int $total, public int $filtered, public int $totalPages, public bool $hasNext, public bool $hasPrevious, public string $sortBy, public string $sortDirection)
+    getIterator(): ArrayIterator
+    jsonSerialize(): array
+
+final readonly class SecuritySignals\DTO\SecuritySignalsViewDTO : JsonSerializable
+    __construct(public int $id, public string $eventId, public ?string $actorType, public ?int $actorId, public string $signalType, public string $severity, public ?string $correlationId, public ?string $requestId, public ?string $routeName, public ?string $ipAddress, public ?string $userAgent, public ?array $metadata, public DateTimeImmutable $occurredAt)
+    jsonSerialize(): mixed
+
+enum SecuritySignals\Enum\SecuritySignalActorTypeEnum : BackedEnum, UnitEnum
+    case SYSTEM = "SYSTEM"
+    case ADMIN = "ADMIN"
+    case USER = "USER"
+    case SERVICE = "SERVICE"
+    case API_CLIENT = "API_CLIENT"
+    case ANONYMOUS = "ANONYMOUS"
+
+enum SecuritySignals\Enum\SecuritySignalSeverityEnum : BackedEnum, UnitEnum
+    case INFO = "INFO"
+    case WARNING = "WARNING"
+    case ERROR = "ERROR"
+    case CRITICAL = "CRITICAL"
+
+final class SecuritySignals\Exception\SecuritySignalsAdminQueryExecutionException extends Maatify\Exceptions\Exception\System\SystemMaatifyException : Exception\EventLoggingExceptionInterface
+    static executionFailed(Throwable $previous): SecuritySignals\Exception\SecuritySignalsAdminQueryExecutionException
+
+final class SecuritySignals\Exception\SecuritySignalsAdminQueryInvalidArgumentException extends Maatify\Exceptions\Exception\Validation\InvalidArgumentMaatifyException : Exception\EventLoggingExceptionInterface
+    static invalidId(string $field): SecuritySignals\Exception\SecuritySignalsAdminQueryInvalidArgumentException
+    static invalidLength(string $field): SecuritySignals\Exception\SecuritySignalsAdminQueryInvalidArgumentException
+    static invalidEncoding(string $field): SecuritySignals\Exception\SecuritySignalsAdminQueryInvalidArgumentException
+    static invalidDateRange(): SecuritySignals\Exception\SecuritySignalsAdminQueryInvalidArgumentException
+
+final class SecuritySignals\Exception\SecuritySignalsInvalidArgumentException extends Maatify\Exceptions\Exception\Validation\InvalidArgumentMaatifyException : Exception\EventLoggingExceptionInterface
+    static incompleteCursor(): SecuritySignals\Exception\SecuritySignalsInvalidArgumentException
+
+final class SecuritySignals\Exception\SecuritySignalsStorageException extends Maatify\Exceptions\Exception\System\SystemMaatifyException : Exception\EventLoggingExceptionInterface
+
+final class SecuritySignals\Factory\SecuritySignalsFactory
+    static create(PDO $pdo, Maatify\SharedCommon\Contracts\ClockInterface $clock, ?Psr\Log\LoggerInterface $psrLogger = null, ?SecuritySignals\Service\SecuritySignalsPolicyInterface $policy = null): SecuritySignals\Service\SecuritySignalsRecorder
+
+final class SecuritySignals\Repository\Mysql\SecuritySignalsAdminQueryMysqlRepository : SecuritySignals\Repository\SecuritySignalsAdminQueryInterface
+    __construct(PDO $pdo)
+    paginate(SecuritySignals\Criteria\SecuritySignalsAdminQueryRequestDTO $request): SecuritySignals\DTO\SecuritySignalsAdminPageResultDTO
+
+final class SecuritySignals\Repository\Mysql\SecuritySignalsQueryMysqlRepository : SecuritySignals\Repository\SecuritySignalsQueryInterface
+    __construct(PDO $pdo)
+    find(SecuritySignals\Criteria\SecuritySignalsQueryDTO $query): array
+
+final class SecuritySignals\Repository\Mysql\SecuritySignalsWriterMysqlRepository : SecuritySignals\Repository\SecuritySignalsWriterInterface
+    __construct(PDO $pdo)
+    write(SecuritySignals\DTO\SecuritySignalRecordDTO $record): void
+
+interface SecuritySignals\Repository\SecuritySignalsAdminQueryInterface
+    paginate(SecuritySignals\Criteria\SecuritySignalsAdminQueryRequestDTO $request): SecuritySignals\DTO\SecuritySignalsAdminPageResultDTO
+
+interface SecuritySignals\Repository\SecuritySignalsQueryInterface
+    find(SecuritySignals\Criteria\SecuritySignalsQueryDTO $query): array
+
+interface SecuritySignals\Repository\SecuritySignalsWriterInterface
+    write(SecuritySignals\DTO\SecuritySignalRecordDTO $record): void
+
+class SecuritySignals\Service\SecuritySignalsDefaultPolicy : SecuritySignals\Service\SecuritySignalsPolicyInterface
+    normalizeActorType(SecuritySignals\Enum\SecuritySignalActorTypeEnum|string $actorType): string
+    normalizeSeverity(SecuritySignals\Enum\SecuritySignalSeverityEnum|string $severity): string
+    validateMetadataSize(string $json): bool
+
+interface SecuritySignals\Service\SecuritySignalsPolicyInterface
+    normalizeActorType(SecuritySignals\Enum\SecuritySignalActorTypeEnum|string $actorType): string
+    normalizeSeverity(SecuritySignals\Enum\SecuritySignalSeverityEnum|string $severity): string
+    validateMetadataSize(string $json): bool
+
+class SecuritySignals\Service\SecuritySignalsRecorder
+    __construct(SecuritySignals\Repository\SecuritySignalsWriterInterface $writer, Maatify\SharedCommon\Contracts\ClockInterface $clock, ?Psr\Log\LoggerInterface $fallbackLogger = null, ?SecuritySignals\Service\SecuritySignalsPolicyInterface $policy = null)
+    record(string $signalType, SecuritySignals\Enum\SecuritySignalSeverityEnum|string $severity, SecuritySignals\Enum\SecuritySignalActorTypeEnum|string $actorType, ?int $actorId, ?array $metadata = null, ?string $correlationId = null, ?string $requestId = null, ?string $routeName = null, ?string $ipAddress = null, ?string $userAgent = null): void
+    recordCommand(SecuritySignals\Command\RecordSecuritySignalCommand $command): void

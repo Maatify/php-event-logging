@@ -20,6 +20,7 @@ use Maatify\EventLogging\SecuritySignals\Repository\SecuritySignalsQueryInterfac
 use Maatify\EventLogging\SecuritySignals\Service\SecuritySignalsRecorder;
 use Maatify\EventLogging\Tests\Support\FakePdo;
 use Maatify\EventLogging\Tests\Support\FixedClock;
+use Maatify\EventLogging\Tests\Support\SpyLogger;
 use Maatify\SharedCommon\Contracts\ClockInterface;
 use LogicException;
 use PDO;
@@ -92,9 +93,28 @@ final class EventLoggingBindingsTest extends TestCase
         EventLoggingBindings::definitions()[EventLoggingProvider::class]($this->container(true));
     }
 
-    private function container(bool $hasLogger): BindingsContainer
+    public function testARegisteredLoggerReceivesTheReports(): void
     {
-        return new BindingsContainer($hasLogger);
+        $logger = new SpyLogger();
+        $container = $this->container(true, $logger);
+        $provider = EventLoggingBindings::definitions()[EventLoggingProvider::class]($container);
+        $this->assertInstanceOf(EventLoggingProvider::class, $provider);
+
+        $provider->behaviorTrace()->record('', 'USER');
+
+        $this->assertSame(['error'], array_column($logger->logs, 'level'));
+    }
+
+    public function testAnEntryThatIsNotALoggerIsIgnored(): void
+    {
+        $provider = EventLoggingBindings::definitions()[EventLoggingProvider::class]($this->container(true, new stdClass()));
+
+        $this->assertInstanceOf(EventLoggingProvider::class, $provider);
+    }
+
+    private function container(bool $hasLogger, ?object $logger = null): BindingsContainer
+    {
+        return new BindingsContainer($hasLogger, $logger);
     }
 }
 
@@ -103,7 +123,7 @@ final class BindingsContainer
     /** @var array<string, object> */
     private array $instances = [];
 
-    public function __construct(private readonly bool $hasLogger) {}
+    public function __construct(private readonly bool $hasLogger, private readonly ?object $logger = null) {}
 
     public function has(string $id): bool
     {
@@ -115,7 +135,7 @@ final class BindingsContainer
         return $this->instances[$id] ??= match ($id) {
             PDO::class => new FakePdo(),
             ClockInterface::class => new FixedClock(),
-            LoggerInterface::class => throw new RuntimeException('Logger is misconfigured'),
+            LoggerInterface::class => $this->logger ?? throw new RuntimeException('Logger is misconfigured'),
             default => (EventLoggingBindings::definitions()[$id] ?? throw new LogicException("No definition for $id"))($this),
         };
     }

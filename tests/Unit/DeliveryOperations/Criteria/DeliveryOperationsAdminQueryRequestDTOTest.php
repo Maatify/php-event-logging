@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\Tests\Unit\DeliveryOperations\Criteria;
 
+use Closure;
 use DateTimeImmutable;
 use DateTimeZone;
 use Maatify\EventLogging\DeliveryOperations\Criteria\DeliveryOperationsAdminQueryRequestDTO;
 use Maatify\EventLogging\DeliveryOperations\Exception\DeliveryOperationsAdminQueryInvalidArgumentException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 
@@ -310,5 +312,55 @@ final class DeliveryOperationsAdminQueryRequestDTOTest extends TestCase
 
         $dto2 = new DeliveryOperationsAdminQueryRequestDTO(sortDirection: 'foo');
         $this->assertNull($dto2->sortDirection);
+    }
+
+    public function testBlankTextMeansNoFilterAndNoSort(): void
+    {
+        $request = new DeliveryOperationsAdminQueryRequestDTO(sortBy: ' ', sortDirection: ' ', channel: ' ');
+
+        $this->assertNull($request->sortBy);
+        $this->assertNull($request->sortDirection);
+        $this->assertNull($request->channel);
+    }
+
+    /** @param Closure(): DeliveryOperationsAdminQueryRequestDTO $create */
+    #[DataProvider('unusableValues')]
+    public function testUnusableValuesAreRejected(Closure $create, string $message): void
+    {
+        $this->expectException(DeliveryOperationsAdminQueryInvalidArgumentException::class);
+        $this->expectExceptionMessage($message);
+
+        $create();
+    }
+
+    /** @return iterable<string, array{Closure(): DeliveryOperationsAdminQueryRequestDTO, string}> */
+    public static function unusableValues(): iterable
+    {
+        yield 'sort key that is not UTF-8' => [
+            static fn() => new DeliveryOperationsAdminQueryRequestDTO(sortBy: "\xB1"),
+            'sortBy',
+        ];
+        yield 'sort direction that is not UTF-8' => [
+            static fn() => new DeliveryOperationsAdminQueryRequestDTO(sortDirection: "\xB1"),
+            'sortDirection',
+        ];
+        yield 'metadata value that is not UTF-8' => [
+            static fn() => new DeliveryOperationsAdminQueryRequestDTO(metadataFilters: ['$.a' => "\xB1"]),
+            'value',
+        ];
+        yield 'metadata value without a JSON form' => [
+            static fn() => new DeliveryOperationsAdminQueryRequestDTO(metadataFilters: ['$.a' => INF]),
+            'value',
+        ];
+        yield 'metadata filters without paths' => [
+            /** @phpstan-ignore argument.type (a list breaks the documented string keys on purpose) */
+            static fn() => new DeliveryOperationsAdminQueryRequestDTO(metadataFilters: ['value']),
+            'path',
+        ];
+        yield 'null states without field names' => [
+            /** @phpstan-ignore argument.type (a list breaks the documented string keys on purpose) */
+            static fn() => new DeliveryOperationsAdminQueryRequestDTO(nullStateFilters: [true]),
+            '0',
+        ];
     }
 }
