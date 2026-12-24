@@ -126,9 +126,10 @@ final class BehaviorTraceRepositoryTest extends MysqlIntegrationTestCase
         if ($this->pdo === null) {
             $this->markTestSkipped('PDO not initialized.');
         }
+        $pdo = $this->pdo;
 
         // Find ID manually for cursor test
-        $stmt = $this->pdo->query("SELECT id FROM maa_event_logging_behavior_trace WHERE event_id = 'evt-3'");
+        $stmt = $pdo->query("SELECT id FROM maa_event_logging_behavior_trace WHERE event_id = 'evt-3'");
         if ($stmt === false) {
             $this->fail('Failed to execute PDO query.');
         }
@@ -143,7 +144,7 @@ final class BehaviorTraceRepositoryTest extends MysqlIntegrationTestCase
         $this->assertCount(1, $res2);
         $this->assertSame('evt-2', $res2[0]->eventId);
 
-        $stmt = $this->pdo->query("SELECT id FROM maa_event_logging_behavior_trace WHERE event_id = 'evt-2'");
+        $stmt = $pdo->query("SELECT id FROM maa_event_logging_behavior_trace WHERE event_id = 'evt-2'");
         if ($stmt === false) {
             $this->fail('Failed to execute PDO query.');
         }
