@@ -75,7 +75,7 @@ Stable consumer installation through `composer require maatify/php-event-logging
 Host applications provide their own dependencies (PDO, Clock, PSR-3 Logger) to instantiate the domain provider:
 
 ```php
-use Maatify\EventLogging\Provider\EventLoggingProviderFactory;
+use Maatify\EventLogging\Factory\EventLoggingProviderFactory;
 use Maatify\SharedCommon\Infrastructure\SystemClock;
 
 $pdo = new \PDO('mysql:host=localhost;dbname=mydb', 'user', 'pass');
@@ -89,7 +89,7 @@ $provider = EventLoggingProviderFactory::createDefault($pdo, $clock, $psrLogger)
 $auditTrail = $provider->auditTrail();
 ```
 
-*(See [`01-factory-provider.php`](examples/01-factory-provider.php) for manual factory/provider wiring. Hosts that prefer DI can also import the optional pure-PHP `Maatify\EventLogging\Bootstrap\EventLoggingBindings::definitions()` helper; this helper is not required and does not introduce framework-specific behavior.)*
+*(See [`01-factory-provider.php`](examples/01-factory-provider.php) for manual factory/provider wiring. Hosts that prefer DI can also import the optional pure-PHP `Maatify\EventLogging\Adapter\EventLoggingBindings::definitions()` helper; this helper is not required and does not introduce framework-specific behavior.)*
 
 ### Domain Recorder Usage
 

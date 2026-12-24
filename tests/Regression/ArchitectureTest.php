@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\Tests\Regression;
 
-use Maatify\EventLogging\BehaviorTrace\Contract\BehaviorTraceQueryInterface;
-use Maatify\EventLogging\DiagnosticsTelemetry\Contract\DiagnosticsTelemetryQueryInterface;
-use Maatify\EventLogging\Factory\AuthoritativeAuditFactory;
-use Maatify\EventLogging\Provider\EventLoggingProvider;
-use Maatify\EventLogging\Provider\EventLoggingProviderFactory;
+use Maatify\EventLogging\BehaviorTrace\Repository\BehaviorTraceQueryInterface;
+use Maatify\EventLogging\DiagnosticsTelemetry\Repository\DiagnosticsTelemetryQueryInterface;
+use Maatify\EventLogging\AuthoritativeAudit\Factory\AuthoritativeAuditFactory;
+use Maatify\EventLogging\Facade\EventLoggingProvider;
+use Maatify\EventLogging\Factory\EventLoggingProviderFactory;
 use Maatify\Exceptions\Exception\System\SystemMaatifyException;
 use Maatify\SharedCommon\Contracts\ClockInterface;
 use PHPUnit\Framework\TestCase;

@@ -5,8 +5,8 @@ declare(strict_types=1);
 require_once __DIR__ . '/00-bootstrap.php';
 example_requires_pdo($pdo);
 
-use Maatify\EventLogging\AuditTrail\Infrastructure\Mysql\AuditTrailQueryMysqlRepository;
-use Maatify\EventLogging\AuditTrail\DTO\AuditTrailQueryDTO;
+use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailQueryMysqlRepository;
+use Maatify\EventLogging\AuditTrail\Criteria\AuditTrailQueryDTO;
 
 /**
  * 11 - Protected Primitive Cursor Pagination

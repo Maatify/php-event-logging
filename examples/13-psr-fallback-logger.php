@@ -5,8 +5,8 @@ declare(strict_types=1);
 require_once __DIR__ . '/00-bootstrap.php';
 
 use Maatify\EventLogging\AuditTrail\Command\RecordAuditTrailCommand;
-use Maatify\EventLogging\AuditTrail\Infrastructure\Mysql\AuditTrailLoggerMysqlRepository;
-use Maatify\EventLogging\AuditTrail\Recorder\AuditTrailRecorder;
+use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailLoggerMysqlRepository;
+use Maatify\EventLogging\AuditTrail\Service\AuditTrailRecorder;
 use Maatify\SharedCommon\Infrastructure\SystemClock;
 use Psr\Log\AbstractLogger;
 

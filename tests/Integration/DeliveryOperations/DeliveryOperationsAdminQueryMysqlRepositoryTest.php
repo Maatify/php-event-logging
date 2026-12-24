@@ -6,9 +6,9 @@ namespace Maatify\EventLogging\Tests\Integration\DeliveryOperations;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use Maatify\EventLogging\DeliveryOperations\DTO\DeliveryOperationsAdminQueryRequestDTO;
+use Maatify\EventLogging\DeliveryOperations\Criteria\DeliveryOperationsAdminQueryRequestDTO;
 use Maatify\EventLogging\DeliveryOperations\Exception\DeliveryOperationsStorageException;
-use Maatify\EventLogging\DeliveryOperations\Infrastructure\Mysql\DeliveryOperationsAdminQueryMysqlRepository;
+use Maatify\EventLogging\DeliveryOperations\Repository\Mysql\DeliveryOperationsAdminQueryMysqlRepository;
 use PDO;
 use PDOException;
 use PHPUnit\Framework\Attributes\DataProvider;

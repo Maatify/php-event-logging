@@ -28,8 +28,8 @@ For any given domain, the general pattern is:
 ### Example: Querying the Audit Trail
 
 ```php
-use Maatify\EventLogging\AuditTrail\Infrastructure\Mysql\AuditTrailQueryMysqlRepository;
-use Maatify\EventLogging\AuditTrail\DTO\AuditTrailQueryDTO;
+use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailQueryMysqlRepository;
+use Maatify\EventLogging\AuditTrail\Criteria\AuditTrailQueryDTO;
 
 $repository = new AuditTrailQueryMysqlRepository($pdo);
 
@@ -61,8 +61,8 @@ The queries rigidly maintain a stable `ORDER BY occurred_at DESC, id DESC` to gu
 AuditTrail also exposes a separate public Admin Query contract for offset pagination:
 
 ```php
-use Maatify\EventLogging\AuditTrail\DTO\AuditTrailAdminQueryRequestDTO;
-use Maatify\EventLogging\AuditTrail\Infrastructure\Mysql\AuditTrailAdminQueryMysqlRepository;
+use Maatify\EventLogging\AuditTrail\Criteria\AuditTrailAdminQueryRequestDTO;
+use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailAdminQueryMysqlRepository;
 
 $repository = new AuditTrailAdminQueryMysqlRepository($pdo);
 
@@ -88,8 +88,8 @@ Admin Query validation errors throw `AuditTrailAdminQueryInvalidArgumentExceptio
 BehaviorTrace also exposes a separate public Admin Query contract for offset pagination:
 
 ```php
-use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceAdminQueryRequestDTO;
-use Maatify\EventLogging\BehaviorTrace\Infrastructure\Mysql\BehaviorTraceAdminQueryMysqlRepository;
+use Maatify\EventLogging\BehaviorTrace\Criteria\BehaviorTraceAdminQueryRequestDTO;
+use Maatify\EventLogging\BehaviorTrace\Repository\Mysql\BehaviorTraceAdminQueryMysqlRepository;
 
 $repository = new BehaviorTraceAdminQueryMysqlRepository($pdo);
 
@@ -117,8 +117,8 @@ Admin Query validation errors throw `BehaviorTraceAdminQueryInvalidArgumentExcep
 SecuritySignals also exposes a separate public Admin Query contract for offset pagination:
 
 ```php
-use Maatify\EventLogging\SecuritySignals\DTO\SecuritySignalsAdminQueryRequestDTO;
-use Maatify\EventLogging\SecuritySignals\Infrastructure\Mysql\SecuritySignalsAdminQueryMysqlRepository;
+use Maatify\EventLogging\SecuritySignals\Criteria\SecuritySignalsAdminQueryRequestDTO;
+use Maatify\EventLogging\SecuritySignals\Repository\Mysql\SecuritySignalsAdminQueryMysqlRepository;
 
 $repository = new SecuritySignalsAdminQueryMysqlRepository($pdo);
 
@@ -145,8 +145,8 @@ Admin Query validation errors throw `SecuritySignalsAdminQueryInvalidArgumentExc
 AuthoritativeAudit also exposes a separate public Admin Query contract for offset pagination:
 
 ```php
-use Maatify\EventLogging\AuthoritativeAudit\DTO\AuthoritativeAuditAdminQueryRequestDTO;
-use Maatify\EventLogging\AuthoritativeAudit\Infrastructure\Mysql\AuthoritativeAuditAdminQueryMysqlRepository;
+use Maatify\EventLogging\AuthoritativeAudit\Criteria\AuthoritativeAuditAdminQueryRequestDTO;
+use Maatify\EventLogging\AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditAdminQueryMysqlRepository;
 
 $repository = new AuthoritativeAuditAdminQueryMysqlRepository($pdo);
 
@@ -172,8 +172,8 @@ Admin Query validation errors throw `AuthoritativeAuditAdminQueryInvalidArgument
 DeliveryOperations also exposes a separate public Admin Query contract for offset pagination:
 
 ```php
-use Maatify\EventLogging\DeliveryOperations\DTO\DeliveryOperationsAdminQueryRequestDTO;
-use Maatify\EventLogging\DeliveryOperations\Infrastructure\Mysql\DeliveryOperationsAdminQueryMysqlRepository;
+use Maatify\EventLogging\DeliveryOperations\Criteria\DeliveryOperationsAdminQueryRequestDTO;
+use Maatify\EventLogging\DeliveryOperations\Repository\Mysql\DeliveryOperationsAdminQueryMysqlRepository;
 
 $repository = new DeliveryOperationsAdminQueryMysqlRepository($pdo);
 
@@ -199,8 +199,8 @@ Admin Query validation errors throw `DeliveryOperationsAdminQueryInvalidArgument
 DiagnosticsTelemetry also exposes a separate public Admin Query contract for offset pagination:
 
 ```php
-use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryAdminQueryRequestDTO;
-use Maatify\EventLogging\DiagnosticsTelemetry\Infrastructure\Mysql\DiagnosticsTelemetryAdminQueryMysqlRepository;
+use Maatify\EventLogging\DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryAdminQueryRequestDTO;
+use Maatify\EventLogging\DiagnosticsTelemetry\Repository\Mysql\DiagnosticsTelemetryAdminQueryMysqlRepository;
 
 $repository = new DiagnosticsTelemetryAdminQueryMysqlRepository($pdo);
 

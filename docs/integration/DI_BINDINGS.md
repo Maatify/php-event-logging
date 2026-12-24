@@ -26,7 +26,7 @@ The `AuthoritativeAudit` domain explicitly rejects the fallback logger to mainta
 Import the bindings and merge them into your container definitions:
 
 ```php
-use Maatify\EventLogging\Bootstrap\EventLoggingBindings;
+use Maatify\EventLogging\Adapter\EventLoggingBindings;
 use Maatify\SharedCommon\Contracts\ClockInterface;
 use Maatify\SharedCommon\Infrastructure\SystemClock;
 use Psr\Log\LoggerInterface;
@@ -57,7 +57,7 @@ $containerBuilder->addDefinitions($definitions);
 $container = $containerBuilder->build();
 
 // 4. Resolve a domain recorder directly
-$auditTrail = $container->get(\Maatify\EventLogging\AuditTrail\Recorder\AuditTrailRecorder::class);
+$auditTrail = $container->get(\Maatify\EventLogging\AuditTrail\Service\AuditTrailRecorder::class);
 ```
 
 For a plain PHP illustrative skeleton, see the [`14-di-bindings.php`](../../examples/14-di-bindings.php) example file.

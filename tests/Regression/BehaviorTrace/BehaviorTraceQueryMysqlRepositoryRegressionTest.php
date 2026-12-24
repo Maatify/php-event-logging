@@ -7,13 +7,13 @@ namespace Maatify\EventLogging\Tests\Regression\BehaviorTrace;
 use DateTimeImmutable;
 use DateTimeZone;
 use Exception;
-use Maatify\EventLogging\BehaviorTrace\Contract\BehaviorTracePolicyInterface;
-use Maatify\EventLogging\BehaviorTrace\Contract\BehaviorTraceQueryInterface;
-use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceCursorDTO;
-use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceQueryDTO;
+use Maatify\EventLogging\BehaviorTrace\Service\BehaviorTracePolicyInterface;
+use Maatify\EventLogging\BehaviorTrace\Repository\BehaviorTraceQueryInterface;
+use Maatify\EventLogging\BehaviorTrace\Criteria\BehaviorTraceCursorDTO;
+use Maatify\EventLogging\BehaviorTrace\Criteria\BehaviorTraceQueryDTO;
 use Maatify\EventLogging\BehaviorTrace\Enum\BehaviorTraceActorTypeInterface;
 use Maatify\EventLogging\BehaviorTrace\Exception\BehaviorTraceStorageException;
-use Maatify\EventLogging\BehaviorTrace\Infrastructure\Mysql\BehaviorTraceQueryMysqlRepository;
+use Maatify\EventLogging\BehaviorTrace\Repository\Mysql\BehaviorTraceQueryMysqlRepository;
 use Maatify\EventLogging\Tests\Support\FakePdo;
 use Maatify\EventLogging\Tests\Support\FakeStatement;
 use Maatify\EventLogging\Tests\Support\ThrowingPdo;
@@ -210,8 +210,8 @@ final class BehaviorTraceQueryMysqlRepositoryRegressionTest extends TestCase
     {
         $this->assertFalse(interface_exists('Maatify\EventLogging\Contract\AdminQueryInterface'));
         $this->assertFalse(class_exists('Maatify\EventLogging\Http\BehaviorTraceAdminQueryController'));
-        $this->assertTrue(interface_exists('Maatify\EventLogging\BehaviorTrace\Contract\BehaviorTraceAdminQueryInterface'));
-        $this->assertTrue(class_exists('Maatify\EventLogging\BehaviorTrace\Infrastructure\Mysql\BehaviorTraceAdminQueryMysqlRepository'));
+        $this->assertTrue(interface_exists('Maatify\EventLogging\BehaviorTrace\Repository\BehaviorTraceAdminQueryInterface'));
+        $this->assertTrue(class_exists('Maatify\EventLogging\BehaviorTrace\Repository\Mysql\BehaviorTraceAdminQueryMysqlRepository'));
 
         $schemaPath = __DIR__ . '/../../../schema/schema.maa_event_logging_behavior_trace.sql';
         $this->assertFileExists($schemaPath);

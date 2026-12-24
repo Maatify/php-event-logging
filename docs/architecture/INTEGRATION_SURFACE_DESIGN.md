@@ -6,11 +6,11 @@ The boundary between the `maatify/php-event-logging` library and host applicatio
 
 **Library owns:**
 *   Domain commands and input contracts (`Command\*`)
-*   Domain data transfer objects (`DTO\*`)
+*   Domain data transfer objects (`DTO\*`) and query input (`Criteria\*`)
 *   Domain policies and validation rules
-*   Domain recorders (`Recorder\*`)
-*   Persistence contracts (`Contract\*`)
-*   Domain repositories (`Infrastructure\Mysql\*`)
+*   Domain recorders and policies (`Service\*`)
+*   Persistence contracts (`Repository\*`)
+*   Domain repositories (`Repository\Mysql\*`)
 *   Optional framework-agnostic construction helpers (Factories and DI binding helpers)
 *   Domain-scoped Admin Query contracts for all six logging domains
 *   Admin Query request/result DTOs and package-owned MySQL adapters
@@ -48,7 +48,7 @@ This preserves domain-specific entry points and prevents the introduction of `Ge
 
 ## 3. Bootstrap / DI
 
-**Decision: The package may include optional, framework-agnostic `Bootstrap` helpers, but they are never mandatory runtime integration points.**
+**Decision: The package may include optional, framework-agnostic container-binding helpers, but they are never mandatory runtime integration points.**
 
 The core remains framework-agnostic: host applications still own PDO creation, clock selection, runtime configuration, and container setup. Hosts may wire the package manually through factories/providers, or they may import the optional pure-PHP binding helper when their DI container supports callable definitions.
 
@@ -65,9 +65,9 @@ framework wiring. Reporting and dashboard summary contracts remain future Phase 
 `DEFERRED_SCOPE.md` and the Admin Query architecture.
 
 *   `Command\*`: Public input structures for logging.
-*   `Contract\*`: Interfaces for recorders and writers, useful for testing or swapping infrastructure.
-*   `Recorder\*`: The primary interaction point for the application to record logs.
-*   `Infrastructure\Mysql\*`: The default PDO implementations.
+*   `Repository\*`: Interfaces for writers and queries, useful for testing or swapping storage.
+*   `Service\*`: The Recorder, which is the primary interaction point to record logs, and its policy.
+*   `Repository\Mysql\*`: The default PDO implementations.
 
 A new optional interface for the Provider/Service Map may be introduced, but it will be framework-agnostic.
 

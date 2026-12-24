@@ -6,8 +6,8 @@ namespace Maatify\EventLogging\Tests\Integration\AuditTrail;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use Maatify\EventLogging\AuditTrail\DTO\AuditTrailAdminQueryRequestDTO;
-use Maatify\EventLogging\AuditTrail\Infrastructure\Mysql\AuditTrailAdminQueryMysqlRepository;
+use Maatify\EventLogging\AuditTrail\Criteria\AuditTrailAdminQueryRequestDTO;
+use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailAdminQueryMysqlRepository;
 use PDO;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;

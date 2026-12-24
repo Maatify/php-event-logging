@@ -38,9 +38,9 @@ Reads target **exclusively** the materialized log table (`maa_event_logging_auth
 Use `AuthoritativeAuditAdminQueryInterface` (implemented by `AuthoritativeAuditAdminQueryMysqlRepository`) for fully-featured offset pagination supporting explicit filters and strict boundaries.
 
 ```php
-use Maatify\EventLogging\AuthoritativeAudit\DTO\AuthoritativeAuditAdminQueryRequestDTO;
+use Maatify\EventLogging\AuthoritativeAudit\Criteria\AuthoritativeAuditAdminQueryRequestDTO;
 use Maatify\EventLogging\AuthoritativeAudit\DTO\AuthoritativeAuditAdminPageResultDTO;
-use Maatify\EventLogging\AuthoritativeAudit\Infrastructure\Mysql\AuthoritativeAuditAdminQueryMysqlRepository;
+use Maatify\EventLogging\AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditAdminQueryMysqlRepository;
 
 $request = new AuthoritativeAuditAdminQueryRequestDTO(
     actorType: 'admin',
@@ -112,9 +112,9 @@ This file should be used to initialize the database table.
 ## Usage
 
 ```php
-use Maatify\EventLogging\AuthoritativeAudit\Recorder\AuthoritativeAuditRecorder;
+use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditRecorder;
 use Maatify\EventLogging\AuthoritativeAudit\Enum\AuthoritativeAuditRiskLevelEnum;
-use Maatify\EventLogging\AuthoritativeAudit\Infrastructure\Mysql\AuthoritativeAuditOutboxWriterMysqlRepository;
+use Maatify\EventLogging\AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditOutboxWriterMysqlRepository;
 use Maatify\SharedCommon\Infrastructure\SystemClock;
 
 // Dependencies (the PDO connection is host-provided)

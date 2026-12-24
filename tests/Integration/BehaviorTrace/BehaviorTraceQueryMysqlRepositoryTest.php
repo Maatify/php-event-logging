@@ -6,9 +6,9 @@ namespace Maatify\EventLogging\Tests\Integration\BehaviorTrace;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceCursorDTO;
-use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceQueryDTO;
-use Maatify\EventLogging\BehaviorTrace\Infrastructure\Mysql\BehaviorTraceQueryMysqlRepository;
+use Maatify\EventLogging\BehaviorTrace\Criteria\BehaviorTraceCursorDTO;
+use Maatify\EventLogging\BehaviorTrace\Criteria\BehaviorTraceQueryDTO;
+use Maatify\EventLogging\BehaviorTrace\Repository\Mysql\BehaviorTraceQueryMysqlRepository;
 use PDO;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;

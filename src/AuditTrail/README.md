@@ -11,10 +11,10 @@ Namespace: `Maatify\EventLogging\AuditTrail\`
 
 ### Recording an Event
 
-Inject `Maatify\EventLogging\AuditTrail\Recorder\AuditTrailRecorder` and call `record()`.
+Inject `Maatify\EventLogging\AuditTrail\Service\AuditTrailRecorder` and call `record()`.
 
 ```php
-use Maatify\EventLogging\AuditTrail\Recorder\AuditTrailRecorder;
+use Maatify\EventLogging\AuditTrail\Service\AuditTrailRecorder;
 use Maatify\EventLogging\AuditTrail\Enum\AuditTrailActorTypeEnum;
 
 class CustomerController {
@@ -39,12 +39,12 @@ class CustomerController {
 
 ### Querying Events
 
-Inject `Maatify\EventLogging\AuditTrail\Contract\AuditTrailQueryInterface`.
+Inject `Maatify\EventLogging\AuditTrail\Repository\AuditTrailQueryInterface`.
 
 ```php
-use Maatify\EventLogging\AuditTrail\Contract\AuditTrailQueryInterface;
-use Maatify\EventLogging\AuditTrail\DTO\AuditTrailQueryDTO;
-use Maatify\EventLogging\AuditTrail\Infrastructure\Mysql\AuditTrailQueryMysqlRepository;
+use Maatify\EventLogging\AuditTrail\Repository\AuditTrailQueryInterface;
+use Maatify\EventLogging\AuditTrail\Criteria\AuditTrailQueryDTO;
+use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailQueryMysqlRepository;
 
 // $pdo is a host-provided PDO instance.
 $queryRepo = new AuditTrailQueryMysqlRepository($pdo);
@@ -61,8 +61,8 @@ $logs = $queryRepo->find($query);
 For host-owned admin tables that need offset pagination, instantiate the separate Admin Query repository:
 
 ```php
-use Maatify\EventLogging\AuditTrail\DTO\AuditTrailAdminQueryRequestDTO;
-use Maatify\EventLogging\AuditTrail\Infrastructure\Mysql\AuditTrailAdminQueryMysqlRepository;
+use Maatify\EventLogging\AuditTrail\Criteria\AuditTrailAdminQueryRequestDTO;
+use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailAdminQueryMysqlRepository;
 
 // $pdo is a host-provided PDO instance.
 $adminQuery = new AuditTrailAdminQueryMysqlRepository($pdo);

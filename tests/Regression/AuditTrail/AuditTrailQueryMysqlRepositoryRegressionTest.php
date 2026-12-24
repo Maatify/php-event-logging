@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\Tests\Regression\AuditTrail;
 
-use Maatify\EventLogging\AuditTrail\Contract\AuditTrailQueryInterface;
-use Maatify\EventLogging\AuditTrail\DTO\AuditTrailQueryDTO;
+use Maatify\EventLogging\AuditTrail\Repository\AuditTrailQueryInterface;
+use Maatify\EventLogging\AuditTrail\Criteria\AuditTrailQueryDTO;
 use Maatify\EventLogging\AuditTrail\Exception\AuditTrailStorageException;
-use Maatify\EventLogging\AuditTrail\Infrastructure\Mysql\AuditTrailQueryMysqlRepository;
+use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailQueryMysqlRepository;
 use Maatify\EventLogging\Tests\Support\FakePdo;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;

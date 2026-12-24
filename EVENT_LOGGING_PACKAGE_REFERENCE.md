@@ -32,65 +32,52 @@ The package intentionally uses explicit runtime dependencies rather than hiding 
 
 The package exposes `Maatify\EventLogging\` via PSR-4 autoloading. The public runtime surface consists of the following namespaces and classes.
 
-### Domain namespace groups
+### Source topology
 
-- `Maatify\EventLogging\AuthoritativeAudit\Command\*`
-- `Maatify\EventLogging\AuthoritativeAudit\Contract\*`
-- `Maatify\EventLogging\AuthoritativeAudit\DTO\*`
-- `Maatify\EventLogging\AuthoritativeAudit\Enum\*`
-- `Maatify\EventLogging\AuthoritativeAudit\Exception\*`
-- `Maatify\EventLogging\AuthoritativeAudit\Infrastructure\Mysql\*`
-- `Maatify\EventLogging\AuthoritativeAudit\Recorder\*`
-- `Maatify\EventLogging\AuthoritativeAudit\Service\*`
-- `Maatify\EventLogging\AuditTrail\Command\*`
-- `Maatify\EventLogging\AuditTrail\Contract\*`
-- `Maatify\EventLogging\AuditTrail\DTO\*`
-- `Maatify\EventLogging\AuditTrail\Enum\*`
-- `Maatify\EventLogging\AuditTrail\Exception\*`
-- `Maatify\EventLogging\AuditTrail\Infrastructure\Mysql\*`
-- `Maatify\EventLogging\AuditTrail\Recorder\*`
-- `Maatify\EventLogging\SecuritySignals\Command\*`
-- `Maatify\EventLogging\SecuritySignals\Contract\*`
-- `Maatify\EventLogging\SecuritySignals\DTO\*`
-- `Maatify\EventLogging\SecuritySignals\Enum\*`
-- `Maatify\EventLogging\SecuritySignals\Exception\*`
-- `Maatify\EventLogging\SecuritySignals\Infrastructure\Mysql\*`
-- `Maatify\EventLogging\SecuritySignals\Recorder\*`
-- `Maatify\EventLogging\BehaviorTrace\Command\*`
-- `Maatify\EventLogging\BehaviorTrace\Contract\*`
-- `Maatify\EventLogging\BehaviorTrace\DTO\*`
-- `Maatify\EventLogging\BehaviorTrace\Enum\*`
-- `Maatify\EventLogging\BehaviorTrace\Exception\*`
-- `Maatify\EventLogging\BehaviorTrace\Infrastructure\Mysql\*`
-- `Maatify\EventLogging\BehaviorTrace\Recorder\*`
-- `Maatify\EventLogging\DiagnosticsTelemetry\Command\*`
-- `Maatify\EventLogging\DiagnosticsTelemetry\Contract\*`
-- `Maatify\EventLogging\DiagnosticsTelemetry\DTO\*`
-- `Maatify\EventLogging\DiagnosticsTelemetry\Enum\*`
-- `Maatify\EventLogging\DiagnosticsTelemetry\Exception\*`
-- `Maatify\EventLogging\DiagnosticsTelemetry\Infrastructure\Mysql\*`
-- `Maatify\EventLogging\DiagnosticsTelemetry\Recorder\*`
-- `Maatify\EventLogging\DeliveryOperations\Command\*`
-- `Maatify\EventLogging\DeliveryOperations\Contract\*`
-- `Maatify\EventLogging\DeliveryOperations\DTO\*`
-- `Maatify\EventLogging\DeliveryOperations\Enum\*`
-- `Maatify\EventLogging\DeliveryOperations\Exception\*`
-- `Maatify\EventLogging\DeliveryOperations\Infrastructure\Mysql\*`
-- `Maatify\EventLogging\DeliveryOperations\Recorder\*`
+```text
+Source Topology: Multi Capability
 
-### Shared, factory, provider, and bootstrap classes
+Capabilities:
+- AuthoritativeAudit
+- AuditTrail
+- SecuritySignals
+- BehaviorTrace
+- DiagnosticsTelemetry
+- DeliveryOperations
+```
+
+[EL-DEC-002](docs/decisions/EL-DEC-002-MULTI-CAPABILITY-SOURCE-TOPOLOGY.md) records this choice. This document calls each capability a logging domain.
+
+### Capability namespaces
+
+Each capability uses the same namespaces under `Maatify\EventLogging\{Capability}\`:
+
+| Namespace | Content |
+|---|---|
+| `Command\*` | Recording input |
+| `Criteria\*` | Query, Admin Query and cursor input |
+| `DTO\*` | Write data, view data and Admin Query page results |
+| `Enum\*` | Enums and actor-type or severity contracts |
+| `Exception\*` | Validation, Admin Query and storage exceptions |
+| `Factory\*` | The capability's factory |
+| `Repository\*` | Write, query and Admin Query interfaces |
+| `Repository\Mysql\*` | MySQL implementations of those interfaces |
+| `Service\*` | The Recorder, the policy interface and the default policy |
+| `Builder\*`, `Mapper\*` | `@internal` query building and row mapping |
+
+### Factories and package-wide classes
 
 - `Maatify\EventLogging\Common\UrlSanitizer`
 - `Maatify\EventLogging\Common\MetadataSanitizer`
-- `Maatify\EventLogging\Factory\AuthoritativeAuditFactory`
-- `Maatify\EventLogging\Factory\AuditTrailFactory`
-- `Maatify\EventLogging\Factory\SecuritySignalsFactory`
-- `Maatify\EventLogging\Factory\BehaviorTraceFactory`
-- `Maatify\EventLogging\Factory\DiagnosticsTelemetryFactory`
-- `Maatify\EventLogging\Factory\DeliveryOperationsFactory`
-- `Maatify\EventLogging\Provider\EventLoggingProvider`
-- `Maatify\EventLogging\Provider\EventLoggingProviderFactory`
-- `Maatify\EventLogging\Bootstrap\EventLoggingBindings`
+- `Maatify\EventLogging\AuthoritativeAudit\Factory\AuthoritativeAuditFactory`
+- `Maatify\EventLogging\AuditTrail\Factory\AuditTrailFactory`
+- `Maatify\EventLogging\SecuritySignals\Factory\SecuritySignalsFactory`
+- `Maatify\EventLogging\BehaviorTrace\Factory\BehaviorTraceFactory`
+- `Maatify\EventLogging\DiagnosticsTelemetry\Factory\DiagnosticsTelemetryFactory`
+- `Maatify\EventLogging\DeliveryOperations\Factory\DeliveryOperationsFactory`
+- `Maatify\EventLogging\Facade\EventLoggingProvider`
+- `Maatify\EventLogging\Factory\EventLoggingProviderFactory`
+- `Maatify\EventLogging\Adapter\EventLoggingBindings`
 - `Maatify\EventLogging\Exception\EventLoggingExceptionInterface`
 
 No `App\`, project DI/container, project helper, route, middleware, controller, permission, or host-application-specific configuration API is part of the exported package surface.
@@ -122,9 +109,9 @@ comes from `Maatify\SharedCommon\Infrastructure\SystemClock`. EventLogging owns 
 clock contract or implementation. Hosts may inject any compatible `ClockInterface`; when a
 concrete default is needed, construct the SharedCommon implementation with an explicit timezone.
 
-## 6. `Factory` public surface
+## 6. Factory public surface
 
-The factory layer provides explicit domain construction helpers:
+Each capability's `Factory` namespace provides its construction helper:
 
 - `AuthoritativeAuditFactory`
 - `AuditTrailFactory`
@@ -133,18 +120,18 @@ The factory layer provides explicit domain construction helpers:
 - `DiagnosticsTelemetryFactory`
 - `DeliveryOperationsFactory`
 
-Factories compose domain recorders with host-provided dependencies, domain policies, and infrastructure repositories. They are package-level convenience APIs, not a framework container.
+Factories compose domain recorders with host-provided dependencies, domain policies, and infrastructure repositories. They are convenience APIs, not a framework container.
 
-## 7. `Provider` public surface
+## 7. Provider public surface
 
-- `EventLoggingProvider` exposes typed accessors for the six domain recorders.
-- `EventLoggingProviderFactory` builds the default provider graph from host-provided `PDO`, `ClockInterface`, and optional `LoggerInterface`.
+- `EventLoggingProvider` exposes typed accessors for the six domain recorders. It lives in `Facade\`.
+- `EventLoggingProviderFactory` builds the default provider graph from host-provided `PDO`, `ClockInterface`, and optional `LoggerInterface`. It lives in `Factory\`.
 
 The provider is a convenience composition boundary. Application/business code should still depend on explicit domain contracts when possible.
 
-## 8. `Bootstrap\EventLoggingBindings`
+## 8. `Adapter\EventLoggingBindings`
 
-`Maatify\EventLogging\Bootstrap\EventLoggingBindings` is an existing public optional bootstrap helper. It:
+`Maatify\EventLogging\Adapter\EventLoggingBindings` is a public optional container-binding helper. It:
 
 - provides optional plain-PHP callable definitions through `definitions()`;
 - is framework-agnostic and does not depend on PHP-DI, Symfony, Laravel, or any mandatory container package;
@@ -200,9 +187,9 @@ AuthoritativeAudit, AuditTrail, BehaviorTrace, SecuritySignals, DiagnosticsTelem
 Public contract:
 
 ```php
-use Maatify\EventLogging\DeliveryOperations\Contract\DeliveryOperationsAdminQueryInterface;
-use Maatify\EventLogging\DeliveryOperations\DTO\DeliveryOperationsAdminQueryRequestDTO;
-use Maatify\EventLogging\DeliveryOperations\Infrastructure\Mysql\DeliveryOperationsAdminQueryMysqlRepository;
+use Maatify\EventLogging\DeliveryOperations\Repository\DeliveryOperationsAdminQueryInterface;
+use Maatify\EventLogging\DeliveryOperations\Criteria\DeliveryOperationsAdminQueryRequestDTO;
+use Maatify\EventLogging\DeliveryOperations\Repository\Mysql\DeliveryOperationsAdminQueryMysqlRepository;
 
 $query = new DeliveryOperationsAdminQueryMysqlRepository($pdo);
 
@@ -246,9 +233,9 @@ The package does not provide HTTP controllers, routes, authorization, middleware
 Public contract:
 
 ```php
-use Maatify\EventLogging\AuthoritativeAudit\Contract\AuthoritativeAuditAdminQueryInterface;
-use Maatify\EventLogging\AuthoritativeAudit\DTO\AuthoritativeAuditAdminQueryRequestDTO;
-use Maatify\EventLogging\AuthoritativeAudit\Infrastructure\Mysql\AuthoritativeAuditAdminQueryMysqlRepository;
+use Maatify\EventLogging\AuthoritativeAudit\Repository\AuthoritativeAuditAdminQueryInterface;
+use Maatify\EventLogging\AuthoritativeAudit\Criteria\AuthoritativeAuditAdminQueryRequestDTO;
+use Maatify\EventLogging\AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditAdminQueryMysqlRepository;
 
 $query = new AuthoritativeAuditAdminQueryMysqlRepository($pdo);
 
@@ -273,9 +260,9 @@ $page = $query->paginate(new AuthoritativeAuditAdminQueryRequestDTO(
 Public contract:
 
 ```php
-use Maatify\EventLogging\AuditTrail\Contract\AuditTrailAdminQueryInterface;
-use Maatify\EventLogging\AuditTrail\DTO\AuditTrailAdminQueryRequestDTO;
-use Maatify\EventLogging\AuditTrail\Infrastructure\Mysql\AuditTrailAdminQueryMysqlRepository;
+use Maatify\EventLogging\AuditTrail\Repository\AuditTrailAdminQueryInterface;
+use Maatify\EventLogging\AuditTrail\Criteria\AuditTrailAdminQueryRequestDTO;
+use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailAdminQueryMysqlRepository;
 
 $query = new AuditTrailAdminQueryMysqlRepository($pdo);
 
@@ -311,9 +298,9 @@ Admin Query exception boundaries:
 Public contract:
 
 ```php
-use Maatify\EventLogging\BehaviorTrace\Contract\BehaviorTraceAdminQueryInterface;
-use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceAdminQueryRequestDTO;
-use Maatify\EventLogging\BehaviorTrace\Infrastructure\Mysql\BehaviorTraceAdminQueryMysqlRepository;
+use Maatify\EventLogging\BehaviorTrace\Repository\BehaviorTraceAdminQueryInterface;
+use Maatify\EventLogging\BehaviorTrace\Criteria\BehaviorTraceAdminQueryRequestDTO;
+use Maatify\EventLogging\BehaviorTrace\Repository\Mysql\BehaviorTraceAdminQueryMysqlRepository;
 
 $query = new BehaviorTraceAdminQueryMysqlRepository($pdo);
 
@@ -351,9 +338,9 @@ BehaviorTrace Admin Query exception boundaries:
 Public contract:
 
 ```php
-use Maatify\EventLogging\SecuritySignals\Contract\SecuritySignalsAdminQueryInterface;
-use Maatify\EventLogging\SecuritySignals\DTO\SecuritySignalsAdminQueryRequestDTO;
-use Maatify\EventLogging\SecuritySignals\Infrastructure\Mysql\SecuritySignalsAdminQueryMysqlRepository;
+use Maatify\EventLogging\SecuritySignals\Repository\SecuritySignalsAdminQueryInterface;
+use Maatify\EventLogging\SecuritySignals\Criteria\SecuritySignalsAdminQueryRequestDTO;
+use Maatify\EventLogging\SecuritySignals\Repository\Mysql\SecuritySignalsAdminQueryMysqlRepository;
 
 $query = new SecuritySignalsAdminQueryMysqlRepository($pdo);
 
@@ -392,9 +379,9 @@ The package does not provide HTTP controllers, routes, authorization, middleware
 Public contract:
 
 ```php
-use Maatify\EventLogging\DiagnosticsTelemetry\Contract\DiagnosticsTelemetryAdminQueryInterface;
-use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryAdminQueryRequestDTO;
-use Maatify\EventLogging\DiagnosticsTelemetry\Infrastructure\Mysql\DiagnosticsTelemetryAdminQueryMysqlRepository;
+use Maatify\EventLogging\DiagnosticsTelemetry\Repository\DiagnosticsTelemetryAdminQueryInterface;
+use Maatify\EventLogging\DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryAdminQueryRequestDTO;
+use Maatify\EventLogging\DiagnosticsTelemetry\Repository\Mysql\DiagnosticsTelemetryAdminQueryMysqlRepository;
 
 $query = new DiagnosticsTelemetryAdminQueryMysqlRepository($pdo);
 
@@ -444,24 +431,24 @@ Advanced querying (UI-driven generic search, arbitrary filtering, complex host a
 
 ## 13. Public MySQL infrastructure adapters and composition-only status
 
-Classes in `Infrastructure\Mysql\*` namespaces are public infrastructure adapters strictly meant for package composition and wiring when they are repository or writer adapters. This includes domain write repositories, outbox writer repositories, logger repositories, and query repositories.
+Classes in `Repository\Mysql\*` namespaces are public infrastructure adapters strictly meant for package composition and wiring when they are repository or writer adapters. This includes domain write repositories, outbox writer repositories, logger repositories, and query repositories.
 
-Host composition roots or DI containers may instantiate these adapters and bind them to domain contracts. `AuditTrailAdminQueryMysqlRepository`, `BehaviorTraceAdminQueryMysqlRepository`, `SecuritySignalsAdminQueryMysqlRepository`, `AuthoritativeAuditAdminQueryMysqlRepository`, `DiagnosticsTelemetryAdminQueryMysqlRepository`, and `DeliveryOperationsAdminQueryMysqlRepository` remain the public MySQL adapters for their Admin Query APIs. Application and business code should prefer Admin Query interfaces and other `Contract\*` interfaces rather than concrete MySQL classes. Public adapter status does not make these classes the preferred application-layer API.
+Host composition roots or DI containers may instantiate these adapters and bind them to domain contracts. `AuditTrailAdminQueryMysqlRepository`, `BehaviorTraceAdminQueryMysqlRepository`, `SecuritySignalsAdminQueryMysqlRepository`, `AuthoritativeAuditAdminQueryMysqlRepository`, `DiagnosticsTelemetryAdminQueryMysqlRepository`, and `DeliveryOperationsAdminQueryMysqlRepository` remain the public MySQL adapters for their Admin Query APIs. Application and business code should prefer Admin Query interfaces and other `Repository\*` interfaces rather than concrete MySQL classes. Public adapter status does not make these classes the preferred application-layer API.
 
-Classes marked `@internal` under infrastructure namespaces are package implementation details, not stable public API. Hosts must not construct, type against, extend, or depend on them, and their signatures are not part of the stable compatibility contract. The Admin Query implementations explicitly exclude these internal classes from the stable public API:
+Classes marked `@internal` are package implementation details, not stable public API. Hosts must not construct, type against, extend, or depend on them, and their signatures are not part of the stable compatibility contract. The Admin Query implementations explicitly exclude these internal classes from the stable public API:
 
-- `Maatify\EventLogging\AuditTrail\Infrastructure\Mysql\AuditTrailRowMapper`
-- `Maatify\EventLogging\AuditTrail\Infrastructure\Mysql\Pagination\AuditTrailAdminQueryDescriptorBuilder`
-- `Maatify\EventLogging\AuthoritativeAudit\Infrastructure\Mysql\AuthoritativeAuditRowMapper`
-- `Maatify\EventLogging\AuthoritativeAudit\Infrastructure\Mysql\Pagination\AuthoritativeAuditAdminQueryDescriptorBuilder`
-- `Maatify\EventLogging\BehaviorTrace\Infrastructure\Mysql\BehaviorTraceRowMapper`
-- `Maatify\EventLogging\BehaviorTrace\Infrastructure\Mysql\Pagination\BehaviorTraceAdminQueryDescriptorBuilder`
-- `Maatify\EventLogging\DiagnosticsTelemetry\Infrastructure\Mysql\DiagnosticsTelemetryRowMapper`
-- `Maatify\EventLogging\DiagnosticsTelemetry\Infrastructure\Mysql\Pagination\DiagnosticsTelemetryAdminQueryDescriptorBuilder`
-- `Maatify\EventLogging\SecuritySignals\Infrastructure\Mysql\SecuritySignalsRowMapper`
-- `Maatify\EventLogging\SecuritySignals\Infrastructure\Mysql\Pagination\SecuritySignalsAdminQueryDescriptorBuilder`
-- `Maatify\EventLogging\DeliveryOperations\Infrastructure\Mysql\DeliveryOperationsRowMapper`
-- `Maatify\EventLogging\DeliveryOperations\Infrastructure\Mysql\Pagination\DeliveryOperationsAdminQueryDescriptorBuilder`
+- `Maatify\EventLogging\AuditTrail\Mapper\AuditTrailRowMapper`
+- `Maatify\EventLogging\AuditTrail\Builder\AuditTrailAdminQueryDescriptorBuilder`
+- `Maatify\EventLogging\AuthoritativeAudit\Mapper\AuthoritativeAuditRowMapper`
+- `Maatify\EventLogging\AuthoritativeAudit\Builder\AuthoritativeAuditAdminQueryDescriptorBuilder`
+- `Maatify\EventLogging\BehaviorTrace\Mapper\BehaviorTraceRowMapper`
+- `Maatify\EventLogging\BehaviorTrace\Builder\BehaviorTraceAdminQueryDescriptorBuilder`
+- `Maatify\EventLogging\DiagnosticsTelemetry\Mapper\DiagnosticsTelemetryRowMapper`
+- `Maatify\EventLogging\DiagnosticsTelemetry\Builder\DiagnosticsTelemetryAdminQueryDescriptorBuilder`
+- `Maatify\EventLogging\SecuritySignals\Mapper\SecuritySignalsRowMapper`
+- `Maatify\EventLogging\SecuritySignals\Builder\SecuritySignalsAdminQueryDescriptorBuilder`
+- `Maatify\EventLogging\DeliveryOperations\Mapper\DeliveryOperationsRowMapper`
+- `Maatify\EventLogging\DeliveryOperations\Builder\DeliveryOperationsAdminQueryDescriptorBuilder`
 
 ## 14. Failure and exception behavior
 
