@@ -1,69 +1,88 @@
 # Documentation Inventory
 
-> This inventory reflects the current tracked documentation tree. Documents retained by the Content Preservation Audit remain listed until their current, future, Owner, or unique information has a current authoritative home.
+This document lists every Markdown file that the package owns, what it is for, and whether it stays. It is the deliverable of Step 10 of the [Consolidation Blueprint](../blueprints/PRE_RC_CONTRACT_SURFACE_CONSOLIDATION_BLUEPRINT.md#step-10--repository-wide-markdown-documentation-rationalization-review). Every file was read in full at `main` commit `1ff0f0bf02a8108bd73512fb72de256207e96bb9`.
 
-The current consumer surface is domain-specific: six Recorders provide the write entry points, the
-five non-authoritative domains fail open at their Recorder boundaries with an optional PSR-3 fallback,
-and AuthoritativeAudit remains fail closed. Read consumers have both primitive cursor APIs
-and separate domain-owned Admin Query offset APIs; examples 09 and 10 demonstrate Admin Query while
-example 11 demonstrates the primitive cursor path. The Usage Guide owns usage, and the Package
-Reference owns the contract.
+The classes are those of the Blueprint:
 
-Current persistence remains MySQL-only with domain-isolated storage. Reporting/dashboard,
-archiving/retention, and outbox-consumer work remain deferred, with future archiving limited to the
-approved MySQL-to-MySQL Mode B scope. Host presentation and reporting remain host-owned, while
-package-owned domain-scoped Phase 5 contracts require separate Owner approval.
+- **KEEP — CURRENT:** needed to understand, use, operate, test, secure or maintain the package.
+- **KEEP — FUTURE:** holds approved work that is not implemented and has no other home.
+- **CONSOLIDATE:** holds lasting content that must move to another document before the file is deleted.
+- **DELETE — HISTORY:** holds only completed work, or content that is recorded elsewhere.
 
-The active pre-RC consolidation phase now also requires a repository-wide Markdown rationalization review. Completed roadmaps, audits, blueprints, review reports, and execution-history documents are not automatically permanent documentation. Each package-owned Markdown file must be content-audited and classified for retention, consolidation, deletion-as-history, or genuinely deferred/future value. Git/PR history is the normal source for execution chronology; the surviving documentation set should concentrate current decisions, architecture, domain purpose, interaction/usage, integration boundaries, and approved future scope.
+A disposition does not carry itself out. Step 11 makes the changes in the last column.
 
-| Path | Category | Status | Purpose | Notes / Required Action |
-|---|---|---|---|---|
-| `./AGENTS.md` | Repository Governance | Active | Operational contract for AI-assisted repository work | Defines documentation authority, scope boundaries, verification truthfulness, and Git/PR handling. |
-| `./CODE_OF_CONDUCT.md` | Repository Governance | Active | Community participation and conduct expectations | Governs respectful participation in the repository community. |
-| `./CONTRIBUTING.md` | Repository Governance | Active | Contributor workflow and contribution guidance | Provides the repository's contribution process and expectations, and asserts the Pre-Stable distribution status. |
-| `./CHANGELOG.md` | Root / Package Docs | Active | Tracks changes between releases | Contains the legacy v1.0.0 log as history, and records consumer-facing pre-stable changes. |
-| `./EVENT_LOGGING_PACKAGE_REFERENCE.md` | Core | Active | Current Runtime truth; primitive cursor contracts | Records Packagist registration without claiming a published exact SemVer, Stable, or RC release; stable consumer installation remains future Owner-approved work. |
-| `./LICENSE` | Root / Package Docs | Active | Package license | States proprietary licensing as per explicit Owner decision. |
-| `./README.md` | Root / Package Docs | Active — Current Runtime Overview | Main entry point and package overview | States proprietary licensing, Development / Pre-Stable status, Packagist registration, the absence of a claimed published exact SemVer/Stable/RC release, and the future Owner-approved stable consumer installation path. |
-| `./llms.txt` | Consumer Docs | Active | Entry point for AI consumers | Navigation only; not a Markdown path and not a contract. |
-| `./SECURITY.md` | Repository Governance | Active | Security reporting and vulnerability-handling guidance | Provides the repository's security disclosure and handling guidance, noting the Development / Pre-Stable status. |
-| `./docs/php-engineering-standards/STANDARDS_MANIFEST.md` | Standards Adoption | Active | Local resolver record for the pinned Engineering Standards adoption | Valid adoption at upstream `Maatify-ltd/php-engineering-standards@00b71f00231aaaca820703f40e429093cfebee2c`; records Profiles, Scopes, Control Set, and final applicable Standards. |
-| `./docs/php-engineering-standards/standards/STANDARDS_ADOPTION_STANDARD_AR.md` | Standards Adoption | Active / Pinned | Adoption and resolution contract | Pinned from the exact upstream adoption commit recorded in the Manifest. |
-| `./docs/php-engineering-standards/standards/profiles/COMPOSER_PACKAGE_PROFILE.md` | Standards Adoption | Active / Pinned Profile | Composer package composition manifest | Active on `/`; no inherited Profiles. |
-| `./docs/php-engineering-standards/standards/profiles/REPOSITORY_GOVERNANCE_PROFILE.md` | Standards Adoption | Active / Pinned Profile | Repository governance composition manifest | Active on `/`; no inherited Profiles. |
-| `./docs/php-engineering-standards/standards/packages/PACKAGE_BUILDING_STANDARD.md` | Standards / Architecture Docs | Active / Pinned | Standalone package runtime, structure, and persistence-conditional rules | Resolved applicable Standard; pinned to the exact upstream adoption commit. |
-| `./docs/php-engineering-standards/standards/packages/COMPOSER_PACKAGE_STANDARD.md` | Standards / Architecture Docs | Active / Pinned | Composer package metadata and distribution contract | Resolved applicable Standard; pinned to the exact upstream adoption commit. |
-| `./docs/php-engineering-standards/standards/packages/CI_WORKFLOW_STANDARD.md` | Standards / Architecture Docs | Active / Pinned | CI workflow and quality-gate execution | Resolved applicable Standard; pinned to the exact upstream adoption commit. |
-| `./docs/php-engineering-standards/standards/packages/LIBRARY_PRESENTATION_STANDARD.md` | Standards / Architecture Docs | Active / Pinned | Library presentation and release-facing documentation | Resolved applicable Standard; pinned to the exact upstream adoption commit. |
-| `./docs/php-engineering-standards/standards/testing/TESTING_STANDARD.md` | Standards / Architecture Docs | Active / Pinned | Testing layers and regression protection | Resolved applicable Standard; pinned to the exact upstream adoption commit. |
-| `./docs/php-engineering-standards/standards/php/PHP_SOURCE_DOCUMENTATION_STANDARD.md` | Standards / Architecture Docs | Active / Pinned | PHP source documentation coverage and quality | Resolved applicable Standard; pinned to the exact upstream adoption commit. |
-| `./docs/php-engineering-standards/standards/php/PHP_CODING_STYLE_STANDARD.md` | Standards / Architecture Docs | Active / Pinned | PHP coding style and formatting contract | Resolved applicable Standard; pinned to the exact upstream adoption commit. |
-| `./docs/php-engineering-standards/standards/contracts/PUBLIC_CONTRACT_EVOLUTION_STANDARD_AR.md` | Standards / Governance Docs | Active / Pinned | Public contract compatibility, deprecation, and retirement | Resolved applicable Standard; pinned to the exact upstream adoption commit. |
-| `./docs/php-engineering-standards/standards/governance/DOCUMENTATION_LIFECYCLE_STANDARD_AR.md` | Standards / Governance Docs | Active / Pinned | Documentation ownership, freshness, and retention | Resolved applicable Standard; pinned to the exact upstream adoption commit. |
-| `./docs/php-engineering-standards/standards/governance/DECISION_GOVERNANCE_STANDARD_AR.md` | Standards / Governance Docs | Active / Pinned | Durable engineering decision recording and discovery | Resolved applicable Standard; pinned to the exact upstream adoption commit. |
-| `./docs/php-engineering-standards/standards/ai/AI_COLLABORATION_WORKFLOW_AR.md` | Standards / Governance Docs | Active / Pinned | AI collaboration and execution governance | Resolved through the active `repository-governance` Profile; pinned to the exact upstream adoption commit. |
-| `./docs/php-engineering-standards/standards/GITHUB_PHASE_STACK_WORKFLOW_AR.md` | Standards / Governance Docs | Active / Pinned | Phase Draft, Work Unit, and GitHub integration workflow | Resolved through the active `repository-governance` Profile; pinned to the exact upstream adoption commit. |
-| `./docs/decisions/DECISIONS_INDEX.md` | Repository Governance | Active | Canonical discovery surface for durable engineering decisions | Registers the EL-DEC decisions and links the architecture documents that hold earlier Owner decisions. |
-| `./docs/decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md` | Decision Record | Active | Owner decision allowing contract changes before the first versioned release | Ends at the first versioned release. |
-| `./docs/decisions/EL-DEC-002-MULTI-CAPABILITY-SOURCE-TOPOLOGY.md` | Decision Record | Active | Multi Capability source topology | Owner decision on the layout and namespaces of `src/`. |
-| `./docs/decisions/EL-DEC-003-INCREMENTAL-INTEGRATION-INTO-MAIN.md` | Decision Record | Superseded by EL-DEC-004 | Delivery of the pre-RC work to `main` in separate pull requests | Closes the scope of PR #23 and removes PR #6 as an integration step. |
-| `./docs/decisions/EL-DEC-004-SQUASH-DELIVERY-TO-MAIN.md` | Decision Record | Active | Squash merges and separate pull requests for the pre-RC work | Supersedes EL-DEC-003. |
-| `./docs/decisions/EL-DEC-005-STORED-AND-RETURNED-EVENTS.md` | Decision Record | Active | Event types and reading contract of BehaviorTrace and DiagnosticsTelemetry | Decides C1 and C2 of the classification matrix. |
-| `./docs/decisions/EL-DEC-006-STORAGE-WRITER-CONTRACT.md` | Decision Record | Active | Name and construction of the storage writers | Decides C3 and C4 of the classification matrix. |
-| `./docs/decisions/EL-DEC-007-EXTENSIBLE-CLASSES.md` | Decision Record | Active | Inheritance of the public classes | Decides C5 of the classification matrix. |
-| `./TESTING_STRATEGY.md` | Root / Package Docs | Active | Package-wide testing strategy | Lists every gate with its local command and CI job, what the tests must prove, the gate before the first release and its open requirement, the disposable MySQL lifecycle, the Consumer Verification Harness and the tested PHP versions. |
-| `./docs/blueprints/PRE_RC_CONTRACT_CLASSIFICATION_MATRIX.md` | Active Phase Blueprint | Active — approved, all changes implemented | KEEP/REMOVE/REPLACE classification of every public type, and the plan of the approved changes | Companion of the Consolidation Blueprint. Retire it when the phase ends and the Package Reference describes the result. |
-| `./docs/blueprints/PRE_RC_CONTRACT_SURFACE_CONSOLIDATION_BLUEPRINT.md` | Active Phase Blueprint | Active — Standards Remediation in Progress / Documentation Rationalization Required | Durable restart point and ordered contract/documentation consolidation plan, delivered under EL-DEC-004 | Governs KEEP/REMOVE/REPLACE Runtime classification and the mandatory repository-wide Markdown retention review. Completed process/history docs are candidates for removal only after content-level preservation review. |
-| `./docs/blueprints/PRE_RC_RELEASE_CLOSURE_SEQUENCE.md` | Release Closure Program | Active — Future Mandatory Sequence | Durable post-consolidation sequence for Standards Adoption refresh, fresh standards review/remediation, roadmap/deferred commitment closure, zero-open-commitment audit, and final release-readiness certification | Explicitly points future Adoption work to the central `standards/STANDARDS_ADOPTION_STANDARD_AR.md` procedure and blocks release until current-release roadmap/standards commitments are closed. Reassess retention after the first release closure is complete and its durable rules have an authoritative home. |
-| `./docs/architecture/AUTHORITATIVE_AUDIT_PIPELINE.md` | Architecture Docs | Active | The two AuthoritativeAudit tables and the requirements for a worker | Only owner of the outbox and log design. |
-| `./docs/architecture/LOGGING_ARCHITECTURE.md` | Architecture Docs | Active | Internal design rules: responsibilities, construction, isolation and where a failure stops | Only owner of the layer rules and of the design of factories, provider and container definitions. |
-| `./docs/architecture/LOGGING_DOMAIN_RULES.md` | Architecture Docs | Active | How to classify an event and what a host may put in it | Only owner of domain classification and host data-safety rules. |
-| `./docs/architecture/STORAGE_AND_SCHEMA.md` | Architecture Docs | Active | Design rules for storage | The SQL files own table policies; the schema index lists the tables. |
-| `./docs/architecture/PRIMITIVE_READ_QUERY_SUPPORT_DESIGN.md` | Architecture Docs | Active | Design of cursor reads | The Package Reference owns the filters and the contract. |
-| `./docs/architecture/ADMIN_QUERY_API_ARCHITECTURE.md` | Architecture Docs | Active | How Admin Query is designed, and the Owner decisions behind it | Only owner of the durable content of the six domain blueprints and the SecuritySignals retirement decision. |
-| `./docs/architecture/DEFERRED_SCOPE.md` | Architecture Docs | Active | Work that is not implemented, and permanent host responsibilities | Only owner of the archiving design, retention starting points, reporting deferral and optional test measurements. |
-| `./docs/roadmap/ADMIN_QUERY_API_ROADMAP.md` | Roadmap Docs | Active | The Admin Query work that remains: Phases 5 and 6 | Phase D of the release closure sequence decides both phases. |
-| `./docs/audits/ADMIN_QUERY_PHASE_1_RUNTIME_COMPATIBILITY_INVENTORY.md` | Retained Preservation Evidence | Historical | Historical Admin Query compatibility inventory | Not current Runtime truth. Required while the active pre-RC contract classification still depends on it; reassess after that decision is closed. |
-| `./docs/audits/DOCUMENTATION_INVENTORY.md` | Active Audit Docs | Active | Current Markdown documentation inventory and rationalization working index | Lists tracked Markdown paths with their current purpose/status and supports the active retention/consolidation/deletion review. The final version should describe the surviving documentation system, not act as an archive of deleted history. |
-| `./docs/guides/USAGE_GUIDE.md` | Consumer Docs | Active | How to install, wire, record, read and customize | Owns usage guidance. It replaced the five integration guides, the examples plan and the six domain READMEs; the contract stays in the Package Reference. |
-| `./schema/README.md` | Standards / Architecture Docs | Active | Index of the six domain-owned MySQL schema files in `schema/` and canonical table names | Links each domain to its SQL file without duplicating SQL or implying a shared generic log table. |
+## Files that stay
+
+| Path | Class | What it owns | Change in Step 11 |
+|---|---|---|---|
+| `./README.md` | KEEP — CURRENT | Overview and entry point | None |
+| `./EVENT_LOGGING_PACKAGE_REFERENCE.md` | KEEP — CURRENT | The public contract | None |
+| `./docs/guides/USAGE_GUIDE.md` | KEEP — CURRENT | How to use the package | None |
+| `./schema/README.md` | KEEP — CURRENT | Index of the SQL files and tables | None |
+| `./CHANGELOG.md` | KEEP — CURRENT | Changes that affect a consumer, and what to do about them | Remove entries that only describe internal document changes |
+| `./SECURITY.md` | KEEP — CURRENT | How to report a vulnerability | None. The contact address is a pending Owner decision |
+| `./CONTRIBUTING.md` | KEEP — CURRENT | How to contribute, and the rules for examples | Its architectural rules repeat the logging architecture and the Package Reference: replace them with links. The contact address is the same pending decision |
+| `./CODE_OF_CONDUCT.md` | KEEP — CURRENT | Community conduct | None. The contact address is the same pending decision |
+| `./AGENTS.md` | KEEP — CURRENT | Rules for review and execution | None. Its rules about audits also apply to later ones |
+| `./TESTING_STRATEGY.md` | KEEP — CURRENT | Gates, what the tests must prove, and the open requirement about one-time codes | None |
+| `./docs/architecture/LOGGING_ARCHITECTURE.md` | KEEP — CURRENT | Responsibilities, construction, isolation, and where a failure stops | None |
+| `./docs/architecture/LOGGING_DOMAIN_RULES.md` | KEEP — CURRENT | How to choose a domain, and what an event may contain | None |
+| `./docs/architecture/AUTHORITATIVE_AUDIT_PIPELINE.md` | KEEP — CURRENT | The outbox and the log, and the requirements for a worker | None |
+| `./docs/architecture/STORAGE_AND_SCHEMA.md` | KEEP — CURRENT | Design rules for storage | None. The minimum MySQL version is a pending decision |
+| `./docs/architecture/PRIMITIVE_READ_QUERY_SUPPORT_DESIGN.md` | KEEP — CURRENT | Design of cursor reads | Receives one fact from the classification matrix, see below |
+| `./docs/architecture/ADMIN_QUERY_API_ARCHITECTURE.md` | KEEP — CURRENT | Design of Admin Query and its Owner decisions | Receives one fact from the classification matrix, see below |
+| `./docs/decisions/DECISIONS_INDEX.md` | KEEP — CURRENT | Index of the Decision Records | Name an owner that remains after the Blueprint is deleted |
+| `./docs/decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md` | KEEP — CURRENT | Contracts may change until the first release | None |
+| `./docs/decisions/EL-DEC-002-MULTI-CAPABILITY-SOURCE-TOPOLOGY.md` | KEEP — CURRENT | Layout of `src/` | None |
+| `./docs/decisions/EL-DEC-003-INCREMENTAL-INTEGRATION-INTO-MAIN.md` | KEEP — CURRENT | Superseded decision about delivery. A Decision Record stays when it is superseded, and EL-DEC-004 keeps parts of it in force | Same as the index |
+| `./docs/decisions/EL-DEC-004-SQUASH-DELIVERY-TO-MAIN.md` | KEEP — CURRENT | Squash merges and separate pull requests | Same as the index |
+| `./docs/decisions/EL-DEC-005-STORED-AND-RETURNED-EVENTS.md` | KEEP — CURRENT | Event types and reading in BehaviorTrace and DiagnosticsTelemetry | Its header says that the change is not implemented yet: correct it |
+| `./docs/decisions/EL-DEC-006-STORAGE-WRITER-CONTRACT.md` | KEEP — CURRENT | Name and construction of the storage writers | Same correction |
+| `./docs/decisions/EL-DEC-007-EXTENSIBLE-CLASSES.md` | KEEP — CURRENT | Which classes a host can extend | Same correction |
+| `./docs/audits/DOCUMENTATION_INVENTORY.md` | KEEP — CURRENT | This list, which `AGENTS.md` §2.7 requires | Reduce it to the documents that remain |
+| `./docs/architecture/DEFERRED_SCOPE.md` | KEEP — FUTURE | Capabilities that may come later, and what always belongs to the host | None |
+| `./docs/roadmap/ADMIN_QUERY_API_ROADMAP.md` | KEEP — FUTURE | Phases 5 and 6 of Admin Query. Neither is implemented | None. Phase D of the closure sequence decides both |
+| `./docs/blueprints/PRE_RC_RELEASE_CLOSURE_SEQUENCE.md` | KEEP — FUTURE | The mandatory work between this phase and the first release | Shorten the record of Phase B, which is complete. Delete the file after the first release |
+
+## Files that go away
+
+| Path | Class | When |
+|---|---|---|
+| `./docs/audits/ADMIN_QUERY_PHASE_1_RUNTIME_COMPATIBILITY_INVENTORY.md` | DELETE — HISTORY | Step 11 |
+| `./docs/blueprints/PRE_RC_CONTRACT_CLASSIFICATION_MATRIX.md` | CONSOLIDATE | Step 11, after the two facts below have moved |
+| `./docs/blueprints/PRE_RC_CONTRACT_SURFACE_CONSOLIDATION_BLUEPRINT.md` | DELETE — HISTORY | When the phase closes. Until then it is the active plan |
+
+### Phase 1 compatibility inventory
+
+It was kept because the contract classification depended on it. The Owner approved the classification, and every change is in `main`, so that reason is gone.
+
+| Content | Where it is recorded |
+|---|---|
+| Tables, columns and 38 index names | `schema/*.sql`, which still has every index that the file names |
+| Signatures of the cursor queries and their DTOs | `src/`, where every parameter it lists still exists, and the [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#8-cursor-reads). The legacy code is in Git at `9f15eab7840940898e420bffde9e491e8d800139` |
+| Cost of an ID filter without its type filter | [Admin Query architecture](../architecture/ADMIN_QUERY_API_ARCHITECTURE.md#id-filters-without-a-type-filter) |
+| Agreement between counts and events, one row mapper, translation of exceptions, result type | [Admin Query architecture](../architecture/ADMIN_QUERY_API_ARCHITECTURE.md#design-rules) |
+| The removed pagination wrapper | [Admin Query architecture](../architecture/ADMIN_QUERY_API_ARCHITECTURE.md#the-earlier-pagination-wrapper-stays-removed) |
+| API of `maatify/persistence` `v1.1.0` | Obsolete. The package now uses `maatify/php-persistence`, which owns its own contract |
+| Choice of the first domain, conditions for Phase 2, verdict | Completed work, recorded in Git |
+
+The Consolidation Blueprint names this file as its baseline in sections 2, 7 and 12. Step 11 changes those passages when it deletes the file.
+
+### Contract classification matrix
+
+It sets its own condition for retirement: every change must have reached the Package Reference, the architecture and `CHANGELOG.md`. All four changes have. The [Decision Records](../decisions/DECISIONS_INDEX.md) hold the decisions, their reasons and the rejected alternatives, and [`public-contract.txt`](../../tests/Fixtures/public-contract.txt) protects the result.
+
+Two facts are recorded only there and must move first:
+
+1. **To the cursor read design:** adding `read()` to another domain adds a method to a public interface. Callers are not affected, but a host that implements the interface is, so it is cheaper before the first release.
+2. **To the Admin Query architecture:** an invalid Admin Query request has its own exception, separate from the one for commands and cursor queries, so that a host can answer a wrong filter without also catching recording errors.
+
+### Consolidation Blueprint
+
+It governs Steps 11 to 15 and is still needed. The [closure sequence](../blueprints/PRE_RC_RELEASE_CLOSURE_SEQUENCE.md) owns the work after it, the Decision Records own its decisions, and its lasting constraints are rules of the architecture documents. Before it is deleted, the links to it in the roadmap, the closure sequence and the decision records must change.
+
+## Outside this review
+
+- **Pinned engineering standards:** everything under `docs/php-engineering-standards/`. The [Manifest](../php-engineering-standards/STANDARDS_MANIFEST.md) lists the files, and only an adoption or upgrade may change them.
+- **`./llms.txt`:** entry point for AI consumers. It is not Markdown and is not a contract. It stays.
+- **`./LICENSE`:** proprietary license. Its final text is a pending Owner decision.

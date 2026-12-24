@@ -404,6 +404,8 @@ Do not retain a roadmap or audit solely so future reviewers can reconstruct hist
 
 **Deliverable:** a complete Markdown retention matrix in `docs/audits/DOCUMENTATION_INVENTORY.md` or a replacement working inventory, with an evidence-based disposition for every package-owned Markdown file.
 
+**Result:** the [Documentation Inventory](../audits/DOCUMENTATION_INVENTORY.md) holds the matrix and lists the changes that Step 11 makes.
+
 ### Step 11 — Documentation Consolidation Sweep
 
 Only after Runtime truth is stable and the Markdown rationalization review is complete:
