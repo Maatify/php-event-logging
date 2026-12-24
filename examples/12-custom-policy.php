@@ -3,22 +3,17 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/00-bootstrap.php';
-example_requires_pdo($pdo);
 
-use Maatify\EventLogging\AuditTrail\Contract\AuditTrailPolicyInterface;
+use Maatify\EventLogging\AuditTrail\Service\AuditTrailPolicyInterface;
 use Maatify\EventLogging\AuditTrail\Enum\AuditTrailActorTypeEnum;
-use Maatify\EventLogging\AuditTrail\Infrastructure\Mysql\AuditTrailLoggerMysqlRepository;
-use Maatify\EventLogging\AuditTrail\Recorder\AuditTrailRecorder;
+use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailLoggerMysqlRepository;
+use Maatify\EventLogging\AuditTrail\Service\AuditTrailRecorder;
 
 /**
  * 12 - Custom Policy
  *
  * Show how to create and inject a custom policy.
  */
-
-// We assume $pdo and $clock are available from 00-bootstrap.php.
-// @var \PDO $pdo
-// @var \Maatify\SharedCommon\Contracts\ClockInterface $clock
 
 class MyCustomAuditTrailPolicy implements AuditTrailPolicyInterface
 {
@@ -36,14 +31,14 @@ class MyCustomAuditTrailPolicy implements AuditTrailPolicyInterface
     }
 }
 
-$repository = new AuditTrailLoggerMysqlRepository($pdo);
+$repository = new AuditTrailLoggerMysqlRepository(example_pdo());
 $customPolicy = new MyCustomAuditTrailPolicy();
 
 $recorder = new AuditTrailRecorder(
     logger: $repository,
-    clock: $clock,
+    clock: example_clock(),
     fallbackLogger: null,
-    policy: $customPolicy
+    policy: $customPolicy,
 );
 
 echo "Instantiated AuditTrailRecorder with custom policy.\n";

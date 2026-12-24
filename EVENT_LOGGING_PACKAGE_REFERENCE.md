@@ -1,580 +1,448 @@
 # Event Logging Package Reference
 
-`maatify/php-event-logging` is the canonical successor framework-agnostic Composer package for Maatify event logging. This document is the single root package-reference source of truth for the package contract, public runtime API, infrastructure adapters, schema ownership, and package-specific standards decisions.
+This is the only canonical reference for the public API and behavior of `maatify/php-event-logging`. The [Usage Guide](docs/guides/USAGE_GUIDE.md) shows how to use it, and `composer.json` owns the package metadata and version constraints.
 
-The legacy `maatify/event-logging` `v1.0.0` release remains historical evidence from before this successor package identity was adopted. This repository does not claim that `maatify/php-event-logging` has a published Stable release.
+## 1. Package status
 
-## 1. Package identity and stable contract
+The package is in **Development / Pre-Stable**. Its name is registered on [Packagist](https://packagist.org/packages/maatify/php-event-logging), but no version has been published. Until the first versioned release, contracts may change under [EL-DEC-001](docs/decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md). `maatify/event-logging` `v1.0.0` is the package's predecessor and not a compatibility target.
 
-- Composer package: `maatify/php-event-logging`.
-- PHP namespace root: `Maatify\EventLogging\`.
-- Package type: standalone, framework-agnostic Composer library.
-- Persistence model: host-provided `PDO` with domain-owned MySQL repositories and schemas.
-- Runtime model: host applications provide identifiers, context, `PDO`, clock, and optional fallback logger; the package does not manage host runtime lifecycles.
-- Public contract model: domain-specific commands, contracts, DTOs, enums, exceptions, recorders, factories, provider services, optional binding definitions, and MySQL composition adapters.
-- Boundary model: each logging domain owns its own write contract, read contract, schema, storage exception, policies, DTOs, and recorder behavior.
+The package is a framework-agnostic library. It records events in six separate logging domains, stores them in MySQL and reads them back. The host supplies the database connection, the clock, the identifiers and, optionally, a PSR-3 logger.
 
-The final repository has exactly one canonical root Package Reference: this file, `EVENT_LOGGING_PACKAGE_REFERENCE.md`.
+## 2. Runtime dependencies
 
-## 2. External runtime dependencies
+`composer.json` declares the versions. Each dependency has one purpose here:
 
-The package intentionally uses explicit runtime dependencies rather than hiding host or framework assumptions:
+| Dependency | Purpose |
+|---|---|
+| `ext-json`, `ext-mbstring`, `ext-pdo` | Metadata encoding, text limits in characters, database access |
+| `maatify/exceptions` | Base classes of the package exceptions |
+| `maatify/php-persistence` | Admin Query pagination. It also requires `ext-pdo_mysql` |
+| `maatify/shared-common` | `ClockInterface` and `SystemClock` |
+| `psr/log` | The optional fallback logger |
+| `ramsey/uuid` | Event IDs (UUID version 4) |
 
-- PHP `^8.2`.
-- PHP extensions: `ext-json`, `ext-pdo`.
-- `maatify/exceptions`.
-- `maatify/persistence` for AuditTrail, BehaviorTrace, SecuritySignals, AuthoritativeAudit, DiagnosticsTelemetry, and DeliveryOperations Admin Query offset pagination mechanics.
-- `maatify/shared-common` for shared contracts such as `ClockInterface`.
-- `psr/log` for optional fail-open fallback logging.
-- `ramsey/uuid` for UUID generation; the package does not provide an internal UUID fallback generator.
+Classes of `maatify/php-persistence` do not appear in the public signatures of this package.
 
-## 3. Complete public Runtime API inventory
+## 3. Public Runtime API inventory
 
-The package exposes `Maatify\EventLogging\` via PSR-4 autoloading. The public runtime surface consists of the following namespaces and classes.
-
-### Domain namespace groups
-
-- `Maatify\EventLogging\AuthoritativeAudit\Command\*`
-- `Maatify\EventLogging\AuthoritativeAudit\Contract\*`
-- `Maatify\EventLogging\AuthoritativeAudit\DTO\*`
-- `Maatify\EventLogging\AuthoritativeAudit\Enum\*`
-- `Maatify\EventLogging\AuthoritativeAudit\Exception\*`
-- `Maatify\EventLogging\AuthoritativeAudit\Infrastructure\Mysql\*`
-- `Maatify\EventLogging\AuthoritativeAudit\Recorder\*`
-- `Maatify\EventLogging\AuthoritativeAudit\Service\*`
-- `Maatify\EventLogging\AuditTrail\Command\*`
-- `Maatify\EventLogging\AuditTrail\Contract\*`
-- `Maatify\EventLogging\AuditTrail\DTO\*`
-- `Maatify\EventLogging\AuditTrail\Enum\*`
-- `Maatify\EventLogging\AuditTrail\Exception\*`
-- `Maatify\EventLogging\AuditTrail\Infrastructure\Mysql\*`
-- `Maatify\EventLogging\AuditTrail\Recorder\*`
-- `Maatify\EventLogging\SecuritySignals\Command\*`
-- `Maatify\EventLogging\SecuritySignals\Contract\*`
-- `Maatify\EventLogging\SecuritySignals\DTO\*`
-- `Maatify\EventLogging\SecuritySignals\Enum\*`
-- `Maatify\EventLogging\SecuritySignals\Exception\*`
-- `Maatify\EventLogging\SecuritySignals\Infrastructure\Mysql\*`
-- `Maatify\EventLogging\SecuritySignals\Recorder\*`
-- `Maatify\EventLogging\BehaviorTrace\Command\*`
-- `Maatify\EventLogging\BehaviorTrace\Contract\*`
-- `Maatify\EventLogging\BehaviorTrace\DTO\*`
-- `Maatify\EventLogging\BehaviorTrace\Enum\*`
-- `Maatify\EventLogging\BehaviorTrace\Exception\*`
-- `Maatify\EventLogging\BehaviorTrace\Infrastructure\Mysql\*`
-- `Maatify\EventLogging\BehaviorTrace\Recorder\*`
-- `Maatify\EventLogging\DiagnosticsTelemetry\Command\*`
-- `Maatify\EventLogging\DiagnosticsTelemetry\Contract\*`
-- `Maatify\EventLogging\DiagnosticsTelemetry\DTO\*`
-- `Maatify\EventLogging\DiagnosticsTelemetry\Enum\*`
-- `Maatify\EventLogging\DiagnosticsTelemetry\Exception\*`
-- `Maatify\EventLogging\DiagnosticsTelemetry\Infrastructure\Mysql\*`
-- `Maatify\EventLogging\DiagnosticsTelemetry\Recorder\*`
-- `Maatify\EventLogging\DeliveryOperations\Command\*`
-- `Maatify\EventLogging\DeliveryOperations\Contract\*`
-- `Maatify\EventLogging\DeliveryOperations\DTO\*`
-- `Maatify\EventLogging\DeliveryOperations\Enum\*`
-- `Maatify\EventLogging\DeliveryOperations\Exception\*`
-- `Maatify\EventLogging\DeliveryOperations\Infrastructure\Mysql\*`
-- `Maatify\EventLogging\DeliveryOperations\Recorder\*`
-
-### Shared, factory, provider, and bootstrap classes
-
-- `Maatify\EventLogging\Common\SystemClock`
-- `Maatify\EventLogging\Common\UrlSanitizer`
-- `Maatify\EventLogging\Common\MetadataSanitizer`
-- `Maatify\EventLogging\Factory\AuthoritativeAuditFactory`
-- `Maatify\EventLogging\Factory\AuditTrailFactory`
-- `Maatify\EventLogging\Factory\SecuritySignalsFactory`
-- `Maatify\EventLogging\Factory\BehaviorTraceFactory`
-- `Maatify\EventLogging\Factory\DiagnosticsTelemetryFactory`
-- `Maatify\EventLogging\Factory\DeliveryOperationsFactory`
-- `Maatify\EventLogging\Provider\EventLoggingProvider`
-- `Maatify\EventLogging\Provider\EventLoggingProviderFactory`
-- `Maatify\EventLogging\Bootstrap\EventLoggingBindings`
-- `Maatify\EventLogging\Exception\EventLoggingExceptionInterface`
-
-No `App\`, project DI/container, project helper, route, middleware, controller, permission, or host-application-specific configuration API is part of the exported package surface.
-
-## 4. Six logging domains
-
-1. **AuthoritativeAudit** — authoritative governance and security posture events that must be durably queued or fail closed.
-2. **AuditTrail** — read-side and visibility events such as views, exports, navigation, and audit queries.
-3. **SecuritySignals** — authentication, authorization, abuse, and anomaly signals.
-4. **BehaviorTrace** — mutation-oriented operational behavior trace events.
-5. **DiagnosticsTelemetry** — technical observability, diagnostics, and performance telemetry.
-6. **DeliveryOperations** — asynchronous jobs, notifications, webhooks, provider delivery attempts, and lifecycle transitions.
-
-Each domain is isolated. Cross-domain helpers are limited to neutral utilities and must not become cross-domain writers or repositories.
-
-## 5. `Common` public primitives
-
-`Common` contains framework-neutral primitives only:
-
-- `SystemClock`: package clock implementation for hosts that want a default `ClockInterface` implementation.
-- `UrlSanitizer`: URL normalization/sanitization helper for logging-safe values.
-- `MetadataSanitizer`: metadata sanitization helper for safe structural metadata.
-
-`Common` is not a shared logging domain and does not own logging policy or persistence.
-
-## 6. `Factory` public surface
-
-The factory layer provides explicit domain construction helpers:
-
-- `AuthoritativeAuditFactory`
-- `AuditTrailFactory`
-- `SecuritySignalsFactory`
-- `BehaviorTraceFactory`
-- `DiagnosticsTelemetryFactory`
-- `DeliveryOperationsFactory`
-
-Factories compose domain recorders with host-provided dependencies, domain policies, and infrastructure repositories. They are package-level convenience APIs, not a framework container.
-
-## 7. `Provider` public surface
-
-- `EventLoggingProvider` exposes typed accessors for the six domain recorders.
-- `EventLoggingProviderFactory` builds the default provider graph from host-provided `PDO`, `ClockInterface`, and optional `LoggerInterface`.
-
-The provider is a convenience composition boundary. Application/business code should still depend on explicit domain contracts when possible.
-
-## 8. `Bootstrap\EventLoggingBindings`
-
-`Maatify\EventLogging\Bootstrap\EventLoggingBindings` is an existing public optional bootstrap helper. It:
-
-- provides optional plain-PHP callable definitions through `definitions()`;
-- is framework-agnostic and does not depend on PHP-DI, Symfony, Laravel, or any mandatory container package;
-- requires the host container/composition root to provide `PDO` and `Maatify\SharedCommon\Contracts\ClockInterface`;
-- optionally consumes `Psr\Log\LoggerInterface` for fail-open fallback logging;
-- binds `EventLoggingProvider`, all six recorders, and the six primitive query interfaces to MySQL query repositories;
-- expects only a container-like object with `get(string $id)` and optionally `has(string $id)`; and
-- does not introduce a mandatory container dependency or framework runtime wiring.
-
-## 9. Commands, write DTOs, view DTOs, and query DTOs
-
-Commands are the public mutation input contracts for recording events. Each domain has its own command object under `Maatify\EventLogging\<Domain>\Command`; commands are `final readonly` and perform boundary validation such as required strings, non-negative attempt numbers, and positive host-provided identifiers when present. Hosts may construct commands and pass them to `recordCommand()` or call a recorder's primitive `record()` convenience method.
-
-Write DTOs are domain-specific recorder-to-writer transfer objects. They are built by recorders after command validation, policy normalization, metadata handling, timestamp assignment, and event-id generation. Normal host recording should not require manually constructing write DTOs.
-
-View DTOs are read/output models returned by primitive query interfaces and read repositories. Query DTOs are immutable primitive filter carriers for read-side operations. Cursor/page DTOs model cursor pagination where present.
-
-## 10. Recorder, writer, and repository responsibilities
-
-Recorders own public recording behavior. They validate command input, apply domain policies, generate event identifiers, normalize metadata, assign timestamps, construct write DTOs, call domain writers/repositories, and enforce each domain's fail-open or fail-closed boundary.
-
-Writers and repositories persist already-structured DTOs only. They do not apply policy, generate event ids, normalize actor/severity values, or decide fail-open/fail-closed behavior. Storage failures are wrapped in domain-specific storage exceptions.
-
-Query repositories read stored rows and hydrate view DTOs. They are primitive read adapters, not generic readers, report builders, controllers, or UI-grid backends.
-
-## 11. Primitive cursor-based read/query contracts
-
-The package exposes only domain-specific primitive query contracts, DTOs, and MySQL repositories for host-owned admin viewing foundations. It does not provide generic readers, admin controllers, routes, middleware, permissions, exports, analytics, CRUD APIs, joins, aggregations, or arbitrary filtering.
-
-- Authoritative audit: `AuthoritativeAuditQueryInterface`, `AuthoritativeAuditQueryDTO`, `AuthoritativeAuditViewDTO`, and `AuthoritativeAuditQueryMysqlRepository` query `maa_event_logging_authoritative_audit_log` with actor, target, action, correlation, date-range, cursor, and limit filters. There is intentionally no `requestId` filter because the authoritative audit log table does not store `request_id`.
-- Audit trail: `AuditTrailQueryInterface`, `AuditTrailQueryDTO`, `AuditTrailViewDTO`, and `AuditTrailQueryMysqlRepository` support actor, event key, entity, subject, request, correlation, date-range, cursor, and limit filters.
-- Security signals: `SecuritySignalsQueryInterface`, `SecuritySignalsQueryDTO`, `SecuritySignalsViewDTO`, and `SecuritySignalsQueryMysqlRepository` support actor, signal type, severity, request, correlation, date-range, cursor, and limit filters.
-- Behavior trace: `BehaviorTraceQueryInterface::find(BehaviorTraceQueryDTO $query)`, `BehaviorTraceQueryDTO`, `BehaviorTraceEventDTO`, and `BehaviorTraceQueryMysqlRepository` support actor, entity, action, request, correlation, date-range, cursor, and limit filters. The legacy cursor `read(?BehaviorTraceCursorDTO $cursor, int $limit = 100)` method remains for backward compatibility.
-- Diagnostics telemetry: `DiagnosticsTelemetryQueryInterface::find(DiagnosticsTelemetryQueryDTO $query)`, `DiagnosticsTelemetryQueryDTO`, `DiagnosticsTelemetryEventDTO`, and `DiagnosticsTelemetryQueryMysqlRepository` support actor, event key, severity, request, correlation, date-range, cursor, and limit filters. The legacy cursor `read(?DiagnosticsTelemetryCursorDTO $cursor, int $limit = 100)` method remains for backward compatibility.
-- Delivery operations: `DeliveryOperationsQueryInterface`, `DeliveryOperationsQueryDTO`, `DeliveryOperationsViewDTO`, and `DeliveryOperationsQueryMysqlRepository` support actor, target, channel, operation type, status, request, correlation, date-range, cursor, and limit filters.
-
-All primitive query repositories order results by `occurred_at DESC, id DESC`, apply descending cursor pagination with `cursorOccurredAt` and `cursorId`, safely decode JSON payload/metadata fields to arrays, return `null` for corrupt JSON, wrap read/storage failures in the domain-specific storage exception, and provide fail-safe hydration by gracefully handling invalid persisted enum-like values through sanitizing or fallback behavior rather than throwing from hydration.
-
-The primitive read side is designed for archiving, sequential processing, export jobs, and migration jobs.
-
-## 12. Admin Query APIs
-
-AuthoritativeAudit, AuditTrail, BehaviorTrace, SecuritySignals, DiagnosticsTelemetry, and DeliveryOperations additionally expose separate Admin Query APIs for host-owned administrative screens that need deterministic offset pagination. These APIs are additive and do not replace primitive cursor-based query interfaces.
-
-### DeliveryOperations
-
-Public contract:
-
-```php
-use Maatify\EventLogging\DeliveryOperations\Contract\DeliveryOperationsAdminQueryInterface;
-use Maatify\EventLogging\DeliveryOperations\DTO\DeliveryOperationsAdminQueryRequestDTO;
-use Maatify\EventLogging\DeliveryOperations\Infrastructure\Mysql\DeliveryOperationsAdminQueryMysqlRepository;
-
-$query = new DeliveryOperationsAdminQueryMysqlRepository($pdo);
-
-$page = $query->paginate(new DeliveryOperationsAdminQueryRequestDTO(
-    channel: 'EMAIL',
-    operationType: 'notification_send',
-    status: 'SENT',
-    page: 1,
-    perPage: 20,
-    sortBy: 'occurred_at',
-    sortDirection: 'DESC'
-));
-```
-
-Supported filters are `id`, `eventId`, `channel`, `operationType`, `actorType`, `actorId`, `targetType`, `targetId`, `status`, `attemptNoMin`, `attemptNoMax`, `after`, `before`, `completedAfter`, `completedBefore`, `scheduledAfter`, `scheduledBefore`, `correlationId`, `requestId`, `provider`, `providerMessageId`, `errorCode`, `errorMessageLike`, plus null-state filters for `actorType`, `actorId`, `targetType`, `targetId`, `correlationId`, `requestId`, `provider`, `providerMessageId`, `errorCode`, `errorMessage`, `scheduledAt`, and `completedAt`, and a `metadataFilters` associative array mapping JSON paths to expected values. `id`, `actorId`, and `targetId` must be greater than zero. `attemptNoMin` and `attemptNoMax` accept zero and above. `metadataFilters` maps dot-notation JSON paths (e.g. `$.key`) to `string|int|float|bool|null` values. SQL placeholder names `meta_path_exists_N`, `meta_path_value_N`, and `meta_value_N` are internal implementation details of the descriptor builder, not public DTO properties. Numeric filters accept only positive integers unless stated otherwise. Equal date boundaries are valid; date filters are inclusive.
-
-Result DTO fields:
+### Source topology
 
 ```text
-items, page, perPage, total, filtered, totalPages, hasNext, hasPrevious, sortBy, sortDirection
+Source Topology: Multi Capability
+
+Capabilities:
+- AuthoritativeAudit
+- AuditTrail
+- SecuritySignals
+- BehaviorTrace
+- DiagnosticsTelemetry
+- DeliveryOperations
 ```
 
-Each item is a `DeliveryOperationsViewDTO` with fields: `id`, `eventId`, `channel`, `operationType`, `actorType`, `actorId`, `targetType`, `targetId`, `status`, `attemptNo`, `scheduledAt`, `completedAt`, `correlationId`, `requestId`, `provider`, `providerMessageId`, `errorCode`, `errorMessage`, `metadata`, `occurredAt`.
+[EL-DEC-002](docs/decisions/EL-DEC-002-MULTI-CAPABILITY-SOURCE-TOPOLOGY.md) records this choice. This document calls each capability a logging domain.
+
+### Package-wide classes
+
+| Class under `Maatify\EventLogging\` | Purpose |
+|---|---|
+| `Factory\EventLoggingProviderFactory` | Builds the provider |
+| `Facade\EventLoggingProvider` | Gives access to the six recorders |
+| `Adapter\EventLoggingBindings` | Optional container definitions |
+| `Common\MetadataSanitizer` | Redacts array values by the name of their key |
+| `Common\UrlSanitizer` | Redacts credentials and sensitive values in URLs and paths |
+| `Exception\EventLoggingExceptionInterface` | Implemented by every exception of this package |
+
+### Domain classes
+
+Each domain has its own namespace, `Maatify\EventLogging\{Domain}\`.
+
+#### AuthoritativeAudit
+
+| Namespace | Public types |
+|---|---|
+| `Factory` | `AuthoritativeAuditFactory` |
+| `Command` | `RecordAuthoritativeAuditCommand` |
+| `Service` | `AuthoritativeAuditDefaultPolicy`, `AuthoritativeAuditPolicyInterface`, `AuthoritativeAuditRecorder` |
+| `Repository` | `AuthoritativeAuditAdminQueryInterface`, `AuthoritativeAuditOutboxWriterInterface`, `AuthoritativeAuditQueryInterface` |
+| `Repository\Mysql` | `AuthoritativeAuditAdminQueryMysqlRepository`, `AuthoritativeAuditOutboxWriterMysqlRepository`, `AuthoritativeAuditQueryMysqlRepository` |
+| `Criteria` | `AuthoritativeAuditAdminQueryRequestDTO`, `AuthoritativeAuditQueryDTO` |
+| `DTO` | `AuthoritativeAuditAdminPageResultDTO`, `AuthoritativeAuditOutboxWriteDTO`, `AuthoritativeAuditViewDTO` |
+| `Enum` | `AuthoritativeAuditActorTypeInterface`, `AuthoritativeAuditRiskLevelEnum` |
+| `Exception` | `AuthoritativeAuditAdminQueryExecutionException`, `AuthoritativeAuditAdminQueryInvalidArgumentException`, `AuthoritativeAuditInvalidArgumentException`, `AuthoritativeAuditStorageException` |
+
+#### AuditTrail
+
+| Namespace | Public types |
+|---|---|
+| `Factory` | `AuditTrailFactory` |
+| `Command` | `RecordAuditTrailCommand` |
+| `Service` | `AuditTrailDefaultPolicy`, `AuditTrailPolicyInterface`, `AuditTrailRecorder` |
+| `Repository` | `AuditTrailAdminQueryInterface`, `AuditTrailLoggerInterface`, `AuditTrailQueryInterface` |
+| `Repository\Mysql` | `AuditTrailAdminQueryMysqlRepository`, `AuditTrailLoggerMysqlRepository`, `AuditTrailQueryMysqlRepository` |
+| `Criteria` | `AuditTrailAdminQueryRequestDTO`, `AuditTrailQueryDTO` |
+| `DTO` | `AuditTrailAdminPageResultDTO`, `AuditTrailRecordDTO`, `AuditTrailViewDTO` |
+| `Enum` | `AuditTrailActorTypeEnum` |
+| `Exception` | `AuditTrailAdminQueryExecutionException`, `AuditTrailAdminQueryInvalidArgumentException`, `AuditTrailInvalidArgumentException`, `AuditTrailStorageException` |
+
+#### SecuritySignals
+
+| Namespace | Public types |
+|---|---|
+| `Factory` | `SecuritySignalsFactory` |
+| `Command` | `RecordSecuritySignalCommand` |
+| `Service` | `SecuritySignalsDefaultPolicy`, `SecuritySignalsPolicyInterface`, `SecuritySignalsRecorder` |
+| `Repository` | `SecuritySignalsAdminQueryInterface`, `SecuritySignalsLoggerInterface`, `SecuritySignalsQueryInterface` |
+| `Repository\Mysql` | `SecuritySignalsAdminQueryMysqlRepository`, `SecuritySignalsLoggerMysqlRepository`, `SecuritySignalsQueryMysqlRepository` |
+| `Criteria` | `SecuritySignalsAdminQueryRequestDTO`, `SecuritySignalsQueryDTO` |
+| `DTO` | `SecuritySignalRecordDTO`, `SecuritySignalsAdminPageResultDTO`, `SecuritySignalsViewDTO` |
+| `Enum` | `SecuritySignalActorTypeEnum`, `SecuritySignalSeverityEnum` |
+| `Exception` | `SecuritySignalsAdminQueryExecutionException`, `SecuritySignalsAdminQueryInvalidArgumentException`, `SecuritySignalsInvalidArgumentException`, `SecuritySignalsStorageException` |
+
+#### BehaviorTrace
+
+| Namespace | Public types |
+|---|---|
+| `Factory` | `BehaviorTraceFactory` |
+| `Command` | `RecordBehaviorTraceCommand` |
+| `Service` | `BehaviorTraceDefaultPolicy`, `BehaviorTracePolicyInterface`, `BehaviorTraceRecorder` |
+| `Repository` | `BehaviorTraceAdminQueryInterface`, `BehaviorTraceQueryInterface`, `BehaviorTraceWriterInterface` |
+| `Repository\Mysql` | `BehaviorTraceAdminQueryMysqlRepository`, `BehaviorTraceQueryMysqlRepository`, `BehaviorTraceWriterMysqlRepository` |
+| `Criteria` | `BehaviorTraceAdminQueryRequestDTO`, `BehaviorTraceCursorDTO`, `BehaviorTraceQueryDTO` |
+| `DTO` | `BehaviorTraceAdminPageResultDTO`, `BehaviorTraceContextDTO`, `BehaviorTraceEventDTO` |
+| `Enum` | `BehaviorTraceActorTypeEnum`, `BehaviorTraceActorTypeInterface` |
+| `Exception` | `BehaviorTraceAdminQueryExecutionException`, `BehaviorTraceAdminQueryInvalidArgumentException`, `BehaviorTraceInvalidArgumentException`, `BehaviorTraceStorageException` |
+
+#### DiagnosticsTelemetry
+
+| Namespace | Public types |
+|---|---|
+| `Factory` | `DiagnosticsTelemetryFactory` |
+| `Command` | `RecordDiagnosticsTelemetryCommand` |
+| `Service` | `DiagnosticsTelemetryDefaultPolicy`, `DiagnosticsTelemetryPolicyInterface`, `DiagnosticsTelemetryRecorder` |
+| `Repository` | `DiagnosticsTelemetryAdminQueryInterface`, `DiagnosticsTelemetryLoggerInterface`, `DiagnosticsTelemetryQueryInterface` |
+| `Repository\Mysql` | `DiagnosticsTelemetryAdminQueryMysqlRepository`, `DiagnosticsTelemetryLoggerMysqlRepository`, `DiagnosticsTelemetryQueryMysqlRepository` |
+| `Criteria` | `DiagnosticsTelemetryAdminQueryRequestDTO`, `DiagnosticsTelemetryCursorDTO`, `DiagnosticsTelemetryQueryDTO` |
+| `DTO` | `DiagnosticsTelemetryAdminPageResultDTO`, `DiagnosticsTelemetryContextDTO`, `DiagnosticsTelemetryEventDTO` |
+| `Enum` | `DiagnosticsTelemetryActorTypeEnum`, `DiagnosticsTelemetryActorTypeInterface`, `DiagnosticsTelemetrySeverityEnum`, `DiagnosticsTelemetrySeverityInterface` |
+| `Exception` | `DiagnosticsTelemetryAdminQueryExecutionException`, `DiagnosticsTelemetryAdminQueryInvalidArgumentException`, `DiagnosticsTelemetryInvalidArgumentException`, `DiagnosticsTelemetryStorageException` |
+
+#### DeliveryOperations
+
+| Namespace | Public types |
+|---|---|
+| `Factory` | `DeliveryOperationsFactory` |
+| `Command` | `RecordDeliveryOperationCommand` |
+| `Service` | `DeliveryOperationsDefaultPolicy`, `DeliveryOperationsPolicyInterface`, `DeliveryOperationsRecorder` |
+| `Repository` | `DeliveryOperationsAdminQueryInterface`, `DeliveryOperationsLoggerInterface`, `DeliveryOperationsQueryInterface` |
+| `Repository\Mysql` | `DeliveryOperationsAdminQueryMysqlRepository`, `DeliveryOperationsLoggerMysqlRepository`, `DeliveryOperationsQueryMysqlRepository` |
+| `Criteria` | `DeliveryOperationsAdminQueryRequestDTO`, `DeliveryOperationsQueryDTO` |
+| `DTO` | `DeliveryOperationRecordDTO`, `DeliveryOperationsAdminPageResultDTO`, `DeliveryOperationsViewDTO` |
+| `Enum` | `DeliveryActorTypeInterface`, `DeliveryChannelEnum`, `DeliveryOperationTypeEnum`, `DeliveryStatusEnum` |
+| `Exception` | `DeliveryOperationsAdminQueryExecutionException`, `DeliveryOperationsAdminQueryInvalidArgumentException`, `DeliveryOperationsInvalidArgumentException`, `DeliveryOperationsStorageException` |
+
+### URL and metadata sanitizers
 
-Caller-selectable sorting is limited to `occurred_at`; `id` is used only as the internal deterministic tie-breaker. Pagination normalization, clamping, offset calculation, count execution, and ordering mechanics are delegated to `maatify/persistence`. The public EventLogging API does not expose persistence package classes.
+The recorders call the sanitizers where section 6 says so. The host can also call them directly:
 
-EventLogging is responsible for domain filters, trusted SQL construction, selected columns, parameter binding, mapper behavior, and exception translation. The `maatify/persistence` package owns generic page normalization, per-page clamping, offset calculation, ordering mechanics, count execution, `LIMIT`, `OFFSET`, and pagination metadata.
+| Method | Result |
+|---|---|
+| `MetadataSanitizer::sanitize(array $metadata, array $sensitiveKeys = …)` | The array with `[redacted]` in place of every value whose key contains a sensitive part, including keys of nested arrays. Default parts: `password`, `token`, `secret`, `key`, `authorization`, `cookie` |
+| `UrlSanitizer::sanitize(string $url, array $sensitiveKeys = …)` | The URL without its fragment. Credentials and the values of query keys that contain a sensitive part, including nested keys, become `[redacted]`. The query is encoded again. The path is not changed |
+| `UrlSanitizer::sanitizePath(string $url, array $sensitiveKeys = …)` | Only the path. The segment after a marker segment becomes `[redacted]` |
 
-Invalid-argument boundaries:
+- Both URL methods use `token`, `secret`, `password`, `key` and `signature` by default. They return `[redacted]` for a URL that PHP cannot parse.
+- All matching ignores letter case. `sanitize()` finds a part anywhere in a key, so `monkey` contains `key`. `sanitizePath()` finds a marker only as a whole word between `-`, `_`, `.` and the ends of a segment: `/reset-token/abc` becomes `/reset-token/[redacted]`, but `/tokens/abc` stays as it is.
+- Only the one segment after a marker is redacted. A secret elsewhere in a path, under another key or in free text is not recognized.
 
-- `DeliveryOperationsAdminQueryInvalidArgumentException` for invalid request filters and ranges.
-- `DeliveryOperationsAdminQueryExecutionException` for invalid pagination configuration or descriptor construction.
-- `DeliveryOperationsStorageException` for PDO and pagination execution failures, using the existing `Failed to query DeliveryOperations records: ...` message pattern.
+### Internal classes
 
-The repository does not manage caller transactions: `beginTransaction`, `commit`, and `rollBack` are never called on the PDO instance. Temporary-table shadowing for integration isolation is the caller's responsibility.
+A type marked `@internal` is not public API, and its signature can change in any release. This covers every class in `{Domain}\Builder` and `{Domain}\Mapper`, `Exception\RowHydrationException`, and everything in `Common` except the two sanitizers.
 
-The package does not provide HTTP controllers, routes, authorization, middleware, UI, exports, localization, dashboards, free-text search, arbitrary SQL, joins, caching, or approximate counts for Admin Query. Hosts own those concerns.
+The MySQL classes in `Repository\Mysql` are public so that the host can construct them in its composition root. Application code should depend on the interfaces in `Repository`.
 
-### AuthoritativeAudit
+## 4. Logging domains
 
-Public contract:
+| Domain | Records | When recording fails | Tables |
+|---|---|---|---|
+| AuthoritativeAudit | Security and governance changes, such as role assignments | Throws | `maa_event_logging_authoritative_audit_outbox`, `maa_event_logging_authoritative_audit_log` |
+| AuditTrail | Who viewed, searched or exported which data | Reports and returns | `maa_event_logging_audit_trail` |
+| SecuritySignals | Suspicious or denied activity, such as failed logins | Reports and returns | `maa_event_logging_security_signals` |
+| BehaviorTrace | Operational changes: create, update and delete | Reports and returns | `maa_event_logging_behavior_trace` |
+| DiagnosticsTelemetry | Technical conditions, such as errors and slow operations | Reports and returns | `maa_event_logging_diagnostics_telemetry` |
+| DeliveryOperations | The states of asynchronous work: notifications, jobs and webhooks | Reports and returns | `maa_event_logging_delivery_operations` |
 
-```php
-use Maatify\EventLogging\AuthoritativeAudit\Contract\AuthoritativeAuditAdminQueryInterface;
-use Maatify\EventLogging\AuthoritativeAudit\DTO\AuthoritativeAuditAdminQueryRequestDTO;
-use Maatify\EventLogging\AuthoritativeAudit\Infrastructure\Mysql\AuthoritativeAuditAdminQueryMysqlRepository;
+The host chooses the domain. No class routes an event by a domain name, and no domain writes to another domain's tables.
 
-$query = new AuthoritativeAuditAdminQueryMysqlRepository($pdo);
+## 5. Construction
 
-$page = $query->paginate(new AuthoritativeAuditAdminQueryRequestDTO(
-    actorType: 'admin',
-    actorId: 123,
-    action: 'role.assign',
-    page: 1,
-    perPage: 20,
-    sortBy: 'occurred_at',
-    sortDirection: 'DESC'
-));
-```
+| Entry point | Result |
+|---|---|
+| `EventLoggingProviderFactory::createDefault(PDO $pdo, ClockInterface $clock, ?LoggerInterface $psrLogger = null)` | A provider with MySQL storage and default policies |
+| `{Domain}Factory::create(PDO $pdo, ClockInterface $clock, ?LoggerInterface $psrLogger = null, ?{Domain}PolicyInterface $policy = null)` | One recorder. `AuthoritativeAuditFactory::create()` has no logger parameter |
+| `EventLoggingBindings::definitions()` | One closure per service, for a dependency injection container |
+| `{Domain}Factory::createWriter(PDO $pdo)` in AuthoritativeAudit and BehaviorTrace, `createLogger(PDO $pdo)` in the other domains | The domain's MySQL writer, without a recorder |
+| The recorder constructor | One recorder with a storage implementation chosen by the host |
 
-- **Filters:** `eventId`, `actorType`, `actorId`, `targetType`, `targetId`, `action`, `correlationId`, `after`, `before`.
-- **Validation Exceptions:** `AuthoritativeAuditAdminQueryInvalidArgumentException`
-- **Execution Exceptions:** `AuthoritativeAuditAdminQueryExecutionException`
-- **Storage Exceptions:** `AuthoritativeAuditStorageException`
+The provider's accessors are `authoritativeAudit()`, `auditTrail()`, `securitySignals()`, `behaviorTrace()`, `diagnosticsTelemetry()` and `deliveryOperations()`.
 
-### AuditTrail
+`EventLoggingBindings::definitions()` covers the provider, the six recorders and the six cursor query interfaces. It does not cover the Admin Query interfaces. The container must provide `PDO` and `Maatify\SharedCommon\Contracts\ClockInterface`. It may lack `Psr\Log\LoggerInterface` when its `has()` method reports that; a container without `has()` is always asked for the logger. Exceptions of the container reach the host unchanged. A closure that receives anything without a `get()` method throws `LogicException`.
 
-Public contract:
+## 6. Recording
 
-```php
-use Maatify\EventLogging\AuditTrail\Contract\AuditTrailAdminQueryInterface;
-use Maatify\EventLogging\AuditTrail\DTO\AuditTrailAdminQueryRequestDTO;
-use Maatify\EventLogging\AuditTrail\Infrastructure\Mysql\AuditTrailAdminQueryMysqlRepository;
+Every recorder has two methods with the same behavior: `record()` takes separate arguments, and `recordCommand()` takes the domain's command object. The recorder assigns the event ID and takes the event time from the clock.
 
-$query = new AuditTrailAdminQueryMysqlRepository($pdo);
+### Input rules
 
-$page = $query->paginate(new AuditTrailAdminQueryRequestDTO(
-    actorType: 'admin',
-    actorId: 123,
-    eventKey: 'customer.view',
-    page: 1,
-    perPage: 20,
-    sortBy: 'occurred_at',
-    sortDirection: 'DESC'
-));
-```
+A command constructor throws `{Domain}InvalidArgumentException` when:
 
-Supported filters are `actorType`, `actorId`, `eventKey`, `entityType`, `entityId`, `subjectType`, `subjectId`, `requestId`, `correlationId`, `after`, and `before`. Type-only filters are valid. An ID without its corresponding type is rejected. Empty strings are normalized to `null`, IDs must be positive, equal date boundaries are valid, and date filters are inclusive.
+- an ID is below 1;
+- a required text is blank: the action, target type and correlation ID in AuthoritativeAudit; the event key and entity type in AuditTrail; the signal type in SecuritySignals; the action in BehaviorTrace; the event key in DiagnosticsTelemetry; the channel, operation type and status in DeliveryOperations;
+- a DeliveryOperations attempt number is negative.
 
-The result DTO serializes as:
+In the five fail-open domains `record()` catches this exception. Code that constructs a command itself receives it.
 
-```text
-items, page, perPage, total, filtered, totalPages, hasNext, hasPrevious, sortBy, sortDirection
-```
+### Text limits
 
-Caller-selectable sorting is limited to `occurred_at`; `id` is used only as the internal deterministic tie-breaker. Pagination normalization, clamping, offset calculation, count execution, and ordering mechanics are delegated to `maatify/persistence`. The public EventLogging API does not expose persistence package classes.
+Text is cut to its column size, counted in characters:
 
-Admin Query exception boundaries:
+| Text | Characters |
+|---|---|
+| Actor type | 32 |
+| Correlation ID | 36 |
+| Request ID | 64 |
+| Route name | 255 |
+| IP address | 45 |
+| User agent | 512 |
+| Entity, subject and target type | 64 |
+| AuthoritativeAudit and BehaviorTrace action | 128 |
+| AuditTrail and DiagnosticsTelemetry event key | 255 |
+| AuditTrail referrer route name and host | 255 |
+| AuditTrail referrer path | 1024 |
+| SecuritySignals signal type | 100 |
+| SecuritySignals and DiagnosticsTelemetry severity | 16 |
+| DeliveryOperations channel, status | 32 |
+| DeliveryOperations operation type, provider, error code | 64 |
+| DeliveryOperations provider message ID | 128 |
+| DeliveryOperations error message | 16,383 |
 
-- `AuditTrailAdminQueryInvalidArgumentException` for invalid request filters and ranges.
-- `AuditTrailAdminQueryExecutionException` for invalid pagination configuration or descriptor construction.
-- `AuditTrailStorageException` for PDO and pagination execution failures, using the existing `Failed to query audit trail: ...` message pattern.
+- The five fail-open recorders replace invalid UTF-8.
+- AuthoritativeAudit does not repair text. MySQL in strict SQL mode rejects invalid UTF-8 that remains after the cut, and the storage exception reaches the caller. It rejects a blank or longer actor type instead of cutting it.
+- The BehaviorTrace and DiagnosticsTelemetry recorders store the actor type and severity exactly as the policy returns them. The default policies fit them to their columns, and a custom policy must do the same.
 
-### BehaviorTrace
+### Actor types, severities and risk levels
 
-Public contract:
+Under the default policies:
 
-```php
-use Maatify\EventLogging\BehaviorTrace\Contract\BehaviorTraceAdminQueryInterface;
-use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceAdminQueryRequestDTO;
-use Maatify\EventLogging\BehaviorTrace\Infrastructure\Mysql\BehaviorTraceAdminQueryMysqlRepository;
+| Value | Domains | Unlisted value |
+|---|---|---|
+| Actor type | AuditTrail, SecuritySignals | Recorded as `ANONYMOUS` |
+| Actor type | BehaviorTrace, DiagnosticsTelemetry | Kept. It is uppercased, and characters other than `A-Z`, `0-9`, `_`, `.`, `:` and `-` become `_`. An empty value becomes `ANONYMOUS` |
+| Actor type | AuthoritativeAudit, DeliveryOperations | Kept and uppercased. An empty DeliveryOperations actor type is recorded as null |
+| Severity | SecuritySignals | Recorded as `INFO` and reported to the fallback logger |
+| Severity | DiagnosticsTelemetry | Kept. Text is uppercased; the value of a severity object keeps its letter case |
+| Risk level | AuthoritativeAudit | Rejected. Only `LOW`, `MEDIUM`, `HIGH` and `CRITICAL` are supported, in any letter case |
 
-$query = new BehaviorTraceAdminQueryMysqlRepository($pdo);
+DeliveryOperations stores the channel, operation type and status as given. Its enums list common values and do not restrict text.
 
-$page = $query->paginate(new BehaviorTraceAdminQueryRequestDTO(
-    actorType: 'admin',
-    actorId: 123,
-    action: 'user.update',
-    entityType: 'user',
-    entityId: 456,
-    page: 1,
-    perPage: 20,
-    sortBy: 'occurred_at',
-    sortDirection: 'DESC'
-));
-```
+A negative DiagnosticsTelemetry duration is recorded as null and reported to the fallback logger.
 
-Supported filters are `actorType`, `actorId`, `action`, `entityType`, `entityId`, `requestId`, `correlationId`, `after`, and `before`. Type-only filters are valid. An ID without its corresponding type is rejected. Empty strings are normalized to `null`, IDs must be positive, equal date boundaries are valid, and date filters are inclusive.
+### Metadata and secrets
 
-The result DTO serializes as:
+The host must not pass secrets. The package recognizes them only by array key, including the keys of nested arrays. It does not inspect other values or free text, and it leaves objects unchanged, although JSON encoding can include their properties.
 
-```text
-items, page, perPage, total, filtered, totalPages, hasNext, hasPrevious, sortBy, sortDirection
-```
+- **The five fail-open domains** replace a value with `[redacted]` when its key contains `password`, `token`, `secret`, `key`, `authorization` or `cookie`, in any letter case.
+- **AuthoritativeAudit** stores the payload as given. Its default policy rejects a payload when a key contains `password`, `secret` or `token`.
 
-Caller-selectable sorting is limited to `occurred_at`; `id` is used only as the internal deterministic tie-breaker. Pagination normalization, clamping, offset calculation, count execution, and ordering mechanics are delegated to `maatify/persistence`. The public EventLogging API does not expose persistence package classes.
+The default policies accept up to 65,535 bytes of encoded metadata in AuditTrail and SecuritySignals, and 65,536 bytes in BehaviorTrace, DiagnosticsTelemetry and DeliveryOperations. Metadata that is larger or cannot be encoded is replaced with an array that has an `error` key. The event is still recorded, and the fallback logger receives a warning. AuthoritativeAudit has no size limit of its own.
 
-BehaviorTrace Admin Query exception boundaries:
+AuditTrail passes `referrerPath` through `UrlSanitizer::sanitizePath()` with the default markers.
 
-- `BehaviorTraceAdminQueryInvalidArgumentException` for invalid request filters and ranges.
-- `BehaviorTraceAdminQueryExecutionException` for invalid pagination configuration or descriptor construction.
-- `BehaviorTraceStorageException` for PDO and pagination execution failures, using the existing `Failed to query BehaviorTrace records: ...` message pattern.
+## 7. Failure behavior
 
-### SecuritySignals
+**AuthoritativeAudit fails closed.** Every failure reaches the caller, and there is no fallback logger. An exception from a custom policy, writer or clock arrives unchanged.
 
-Public contract:
+The host must record inside the transaction of the audited change, on the same connection, and roll back when recording throws. The event is then stored only if the change is. The package never starts, commits or rolls back a transaction.
 
-```php
-use Maatify\EventLogging\SecuritySignals\Contract\SecuritySignalsAdminQueryInterface;
-use Maatify\EventLogging\SecuritySignals\DTO\SecuritySignalsAdminQueryRequestDTO;
-use Maatify\EventLogging\SecuritySignals\Infrastructure\Mysql\SecuritySignalsAdminQueryMysqlRepository;
+**The other five domains fail open.** `record()` and `recordCommand()` never throw. When an event cannot be stored, they return normally and report the reason to the fallback logger as an error. Without a logger, the event is lost silently. A failure of the logger itself is ignored.
 
-$query = new SecuritySignalsAdminQueryMysqlRepository($pdo);
+Fail-open behavior belongs to the recorder. The writers and all read methods throw.
 
-$page = $query->paginate(new SecuritySignalsAdminQueryRequestDTO(
-    actorType: 'admin',
-    actorId: 123,
-    signalType: 'login_failed',
-    severity: 'HIGH',
-    page: 1,
-    perPage: 20,
-    sortBy: 'occurred_at',
-    sortDirection: 'DESC'
-));
-```
+### Writers
 
-Supported filters are `actorType`, `actorId`, `signalType`, `severity`, `requestId`, `correlationId`, `after`, and `before`. `actorType` and `actorId` are independent filters: type-only, ID-only, both, and neither are all valid. Empty strings are normalized to `null`, IDs must be positive, equal date boundaries are valid, and date filters are inclusive.
+A writer is an implementation of the domain's storage interface: `AuthoritativeAuditOutboxWriterInterface`, `BehaviorTraceWriterInterface` or `{Domain}LoggerInterface`. Its only method stores one DTO that the recorder has already prepared. The method is `write()`, except in DeliveryOperations, where it is `log()`.
 
-The result DTO serializes as:
+- The MySQL writers do not create event IDs, cut or repair text, apply the policy, redact secrets or limit metadata. A host that calls a writer directly must do this itself.
+- They convert dates to UTC and encode metadata as JSON.
+- They throw `{Domain}StorageException` when the database fails or the metadata cannot be encoded. This includes the writers of the fail-open domains: only the recorder catches the exception and reports it.
 
-```text
-items, page, perPage, total, filtered, totalPages, hasNext, hasPrevious, sortBy, sortDirection
-```
+## 8. Cursor reads
 
-Caller-selectable sorting is limited to `occurred_at`; `id` is used only as the internal deterministic tie-breaker. Pagination normalization, clamping, offset calculation, count execution, and ordering mechanics are delegated to `maatify/persistence`. The public EventLogging API does not expose persistence package classes.
+`{Domain}QueryInterface::find({Domain}QueryDTO $query)` returns an array of events, newest first (`occurred_at DESC, id DESC`). It suits exports, archiving and other sequential work.
 
-SecuritySignals Admin Query exception boundaries:
+| Domain | Filters | Item |
+|---|---|---|
+| AuthoritativeAudit | actor, target, `action`, `correlationId` | `AuthoritativeAuditViewDTO` |
+| AuditTrail | actor, `eventKey`, entity, subject, `requestId`, `correlationId` | `AuditTrailViewDTO` |
+| SecuritySignals | actor, `signalType`, `severity`, `requestId`, `correlationId` | `SecuritySignalsViewDTO` |
+| BehaviorTrace | actor, `action`, entity, `requestId`, `correlationId` | `BehaviorTraceEventDTO` |
+| DiagnosticsTelemetry | actor, `eventKey`, `severity`, `requestId`, `correlationId` | `DiagnosticsTelemetryEventDTO` |
+| DeliveryOperations | actor, target, `channel`, `operationType`, `status`, `requestId`, `correlationId` | `DeliveryOperationsViewDTO` |
 
-- `SecuritySignalsAdminQueryInvalidArgumentException` for invalid request filters and ranges.
-- `SecuritySignalsAdminQueryExecutionException` for invalid pagination configuration or descriptor construction.
-- `SecuritySignalsStorageException` for PDO and pagination execution failures, using the existing `Failed to query SecuritySignals records: ...` message pattern.
+- Actor, entity, subject and target each have a type filter and an ID filter, such as `actorType` and `actorId`.
+- Every query also accepts `after` and `before`, which are inclusive. Filters match exactly and are combined with AND.
+- To continue with older events, pass the time and ID of the last event as `cursorOccurredAt` and `cursorId`. A query with only one of them throws `{Domain}InvalidArgumentException`.
+- The default `limit` is 50. A limit below 1 becomes 1, and there is no upper limit.
 
-The package does not provide HTTP controllers, routes, authorization, middleware, UI, exports, localization, dashboards, free-text search, metadata search, joins, caching, or approximate counts for Admin Query. Hosts own those concerns.
+BehaviorTrace and DiagnosticsTelemetry also have `read(?{Domain}CursorDTO $cursor, int $limit = 100)`. It returns events oldest first (`occurred_at ASC, id ASC`), starting after the cursor or at the oldest event. The query runs while the result is iterated, so a failure can also appear there.
 
-### DiagnosticsTelemetry
+### Consistency of cursor reads
 
-Public contract:
+The order is deterministic. Over events that do not change, following the cursor returns each matching event once.
 
-```php
-use Maatify\EventLogging\DiagnosticsTelemetry\Contract\DiagnosticsTelemetryAdminQueryInterface;
-use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryAdminQueryRequestDTO;
-use Maatify\EventLogging\DiagnosticsTelemetry\Infrastructure\Mysql\DiagnosticsTelemetryAdminQueryMysqlRepository;
+A cursor is a position in time, not a record of what was read. The event time comes from the host's clock before the event is stored, so events do not become visible in time order: a transaction can commit late, and the clocks of two servers can differ. Therefore, while events are being written:
 
-$query = new DiagnosticsTelemetryAdminQueryMysqlRepository($pdo);
+- a traversal can miss an event that appears at a position it has already passed, and can include one that appears ahead of it;
+- `read()` with a saved cursor never returns an event that appears later with a time at or before that cursor, unless it has the same time and a higher ID.
 
-$page = $query->paginate(new DiagnosticsTelemetryAdminQueryRequestDTO(
-    actorType: 'sys',
-    actorId: 42,
-    eventKey: 'http.request',
-    severity: 'INFO',
-    page: 1,
-    perPage: 20,
-    sortBy: 'occurred_at',
-    sortDirection: 'DESC'
-));
-```
+Cursor reads are therefore not exactly-once processing or complete incremental delivery. For one consistent traversal, the host can run all its reads in one `REPEATABLE READ` transaction. Between runs, the host owns the checkpoint, the overlap with the previous run and the detection of repeated events by event ID.
 
-Supported filters are `actorType`, `actorId`, `eventKey`, `severity`, `requestId`, `correlationId`, `after`, and `before`. `actorType` and `actorId` are independent filters: type-only, ID-only, both, and neither are all valid. Empty strings are normalized to `null`, IDs must be positive, equal date boundaries are valid, and date filters are inclusive.
+## 9. Admin Query
 
-The result DTO serializes as:
+`{Domain}AdminQueryInterface::paginate({Domain}AdminQueryRequestDTO $request)` returns one page of events with totals. It suits administrative screens.
 
-```text
-items, page, perPage, total, filtered, totalPages, hasNext, hasPrevious, sortBy, sortDirection
-```
+### Request
 
-Caller-selectable sorting is limited to `occurred_at`; `id` is used only as the internal deterministic tie-breaker. Pagination normalization, clamping, offset calculation, count execution, and ordering mechanics are delegated to `maatify/persistence`. The public EventLogging API does not expose persistence package classes.
+| Domain | Filters |
+|---|---|
+| AuthoritativeAudit | `eventId`, `actorType`, `actorId`, `targetType`, `targetId`, `action`, `correlationId`, `after`, `before` |
+| AuditTrail | `actorType`, `actorId`, `eventKey`, `entityType`, `entityId`, `subjectType`, `subjectId`, `requestId`, `correlationId`, `after`, `before` |
+| SecuritySignals | `actorType`, `actorId`, `signalType`, `severity`, `requestId`, `correlationId`, `after`, `before` |
+| BehaviorTrace | `actorType`, `actorId`, `action`, `entityType`, `entityId`, `requestId`, `correlationId`, `after`, `before` |
+| DiagnosticsTelemetry | `actorType`, `actorId`, `eventKey`, `severity`, `requestId`, `correlationId`, `after`, `before` |
+| DeliveryOperations | `id`, `eventId`, `channel`, `operationType`, `actorType`, `actorId`, `targetType`, `targetId`, `status`, `correlationId`, `requestId`, `provider`, `providerMessageId`, `errorCode`, `after`, `before`, and the filters below |
 
-DiagnosticsTelemetry Admin Query exception boundaries:
+The constructor of the request throws `{Domain}AdminQueryInvalidArgumentException` for invalid filters:
 
-- `DiagnosticsTelemetryAdminQueryInvalidArgumentException` for invalid request filters and ranges.
-- `DiagnosticsTelemetryAdminQueryExecutionException` for invalid pagination configuration or descriptor construction.
-- `DiagnosticsTelemetryStorageException` for PDO and pagination execution failures, using the existing `Failed to query DiagnosticsTelemetry records: ...` message pattern.
+- Text is trimmed, and blank text means no filter. Text that is longer than its column or not valid UTF-8 is rejected.
+- An ID below 1 and a reversed range are rejected. `after` and `before` are inclusive and may be equal.
+- In AuditTrail and BehaviorTrace, an ID filter requires its type filter. In the other domains the two are independent.
 
-The package does not provide HTTP controllers, routes, authorization, middleware, UI, exports, localization, dashboards, free-text search, metadata search, arbitrary SQL, joins, caching, or approximate counts for Admin Query. Event ID, route name, duration, and metadata filtering are explicitly unsupported. Hosts own those concerns.
+DeliveryOperations has these additional filters:
 
-### Superseded Post-Legacy-v1 Pagination Artifacts
+| Filter | Meaning |
+|---|---|
+| `attemptNoMin`, `attemptNoMax` | Inclusive range of attempt numbers. A negative number and a reversed range are rejected |
+| `scheduledAfter`, `scheduledBefore`, `completedAfter`, `completedBefore` | Inclusive date ranges. A reversed range is rejected |
+| `errorMessageLike` | Text of up to 128 characters that the error message contains. `%` and `_` have no special meaning |
+| `metadataFilters` | Array of up to five entries, from JSON path to the value to match |
+| `nullStateFilters` | Array from field name to `true`, which requires SQL `NULL`, or `false`, which requires a stored value. Another field or a value that is not a boolean is rejected. Fields: `actorType`, `actorId`, `targetType`, `targetId`, `scheduledAt`, `completedAt`, `correlationId`, `requestId`, `provider`, `providerMessageId`, `errorCode`, `errorMessage` |
 
-The following pagination artifacts were added after the legacy `maatify/event-logging` `v1.0.0` release and are superseded post-legacy-v1 experiments, not current API. The four remediation-domain variants were replaced and removed when their approved Admin Query implementations completed; this artifact family must not be used or extended:
+Rules for `metadataFilters`:
 
-- `*PaginatedQueryInterface`
-- `*QueryCursorDTO`
-- `*QueryPageDTO`
-- `*PaginatedQueryService`
+- A path is `$` followed by one to five keys, each written as `.` and then letters `A-Z` or `a-z`, digits or `_`, such as `$.order.id`. It has at most 64 bytes. Every part is an object key, so array positions, wildcards and keys such as `a-b` are not supported.
+- The value is a string, integer, float, boolean or null that can be encoded as JSON. Arrays, objects, invalid UTF-8, `INF` and `NAN` are rejected.
+- The path must exist, and its value must contain the filter value in the sense of MySQL's `JSON_CONTAINS()`. A scalar matches an equal scalar, or an array that has it as an element. The text `'1'` does not match the number `1`, but `1.0` does. Text does not match a part of a longer string.
+- The value null matches a JSON `null` that is stored at the path. It does not match a missing path or an event without metadata. SQL `NULL` in a column is a different state, which only `nullStateFilters` tests.
 
-The AuditTrail, BehaviorTrace, SecuritySignals, and AuthoritativeAudit versions of these artifacts have been removed by their Admin Query implementations because they were unreleased post-legacy-v1 experiments, not protected contracts of legacy `maatify/event-logging` `v1.0.0`. Remaining domains must not use these artifacts as the architecture for new integrations or extend them to additional domains. Advanced domain-scoped Admin Query and reporting contracts remain governed by the approved architecture and roadmap.
+Some of these columns have no index. The host decides who may run such a query on a large table.
 
-Advanced querying (UI-driven generic search, arbitrary filtering, complex host analytics) remains the responsibility of the host application outside this package.
+### Page and order
 
+| Field | Rule |
+|---|---|
+| `page` | A missing, invalid or lower value becomes 1. A page after the last one returns the first |
+| `perPage` | A missing or invalid value becomes 20. Other values are limited to 1 to 200 |
+| `sortBy` | Only `occurred_at` is supported. Another key is replaced by it |
+| `sortDirection` | `ASC` or `DESC`. Another value becomes `DESC` |
 
-## 13. Public MySQL infrastructure adapters and composition-only status
+`sortBy` and `sortDirection` fall back separately, so an unsupported key with `ASC` returns the oldest events first. A sort key of more than 64 characters, a direction of more than 4, and invalid UTF-8 are rejected. Events with the same time are ordered by `id DESC`.
 
-Classes in `Infrastructure\Mysql\*` namespaces are public infrastructure adapters strictly meant for package composition and wiring when they are repository or writer adapters. This includes domain write repositories, outbox writer repositories, logger repositories, and query repositories.
+### Result
 
-Host composition roots or DI containers may instantiate these adapters and bind them to domain contracts. `AuditTrailAdminQueryMysqlRepository`, `BehaviorTraceAdminQueryMysqlRepository`, `SecuritySignalsAdminQueryMysqlRepository`, `AuthoritativeAuditAdminQueryMysqlRepository`, `DiagnosticsTelemetryAdminQueryMysqlRepository`, and `DeliveryOperationsAdminQueryMysqlRepository` remain the public MySQL adapters for their Admin Query APIs. Application and business code should prefer Admin Query interfaces and other `Contract\*` interfaces rather than concrete MySQL classes. Public adapter status does not make these classes the preferred application-layer API.
+`{Domain}AdminPageResultDTO` has these fields, in this order: `items`, `page`, `perPage`, `total`, `filtered`, `totalPages`, `hasNext`, `hasPrevious`, `sortBy`, `sortDirection`. Its items have the same type as in cursor reads. `total` counts the whole table and `filtered` counts the matching events. Without matches, `page` is 1 and `totalPages` is 0.
 
-Classes marked `@internal` under infrastructure namespaces are package implementation details, not stable public API. Hosts must not construct, type against, extend, or depend on them, and their signatures are not part of the stable compatibility contract. The Admin Query implementations explicitly exclude these internal classes from the stable public API:
+The counts and the events are separate reads, so concurrent writes can make them disagree. When they must agree, the host must call `paginate()` in a transaction whose isolation level gives all reads one snapshot, such as `REPEATABLE READ`. An open transaction alone does not guarantee that.
 
-- `Maatify\EventLogging\AuditTrail\Infrastructure\Mysql\AuditTrailRowMapper`
-- `Maatify\EventLogging\AuditTrail\Infrastructure\Mysql\Pagination\AuditTrailAdminQueryDescriptorBuilder`
-- `Maatify\EventLogging\AuthoritativeAudit\Infrastructure\Mysql\AuthoritativeAuditRowMapper`
-- `Maatify\EventLogging\AuthoritativeAudit\Infrastructure\Mysql\Pagination\AuthoritativeAuditAdminQueryDescriptorBuilder`
-- `Maatify\EventLogging\BehaviorTrace\Infrastructure\Mysql\BehaviorTraceRowMapper`
-- `Maatify\EventLogging\BehaviorTrace\Infrastructure\Mysql\Pagination\BehaviorTraceAdminQueryDescriptorBuilder`
-- `Maatify\EventLogging\DiagnosticsTelemetry\Infrastructure\Mysql\DiagnosticsTelemetryRowMapper`
-- `Maatify\EventLogging\DiagnosticsTelemetry\Infrastructure\Mysql\Pagination\DiagnosticsTelemetryAdminQueryDescriptorBuilder`
-- `Maatify\EventLogging\SecuritySignals\Infrastructure\Mysql\SecuritySignalsRowMapper`
-- `Maatify\EventLogging\SecuritySignals\Infrastructure\Mysql\Pagination\SecuritySignalsAdminQueryDescriptorBuilder`
-- `Maatify\EventLogging\DeliveryOperations\Infrastructure\Mysql\DeliveryOperationsRowMapper`
-- `Maatify\EventLogging\DeliveryOperations\Infrastructure\Mysql\Pagination\DeliveryOperationsAdminQueryDescriptorBuilder`
+## 10. Stored events
 
-## 14. Failure and exception behavior
+**AuthoritativeAudit reads only `maa_event_logging_authoritative_audit_log`.** The recorder writes only to the outbox, and the package does not copy events from the outbox to the log. The outbox is the authoritative record. Until the host fills the log, both read methods return no events. The log has no risk level column, and the payload belongs in its `changes` column.
 
-Validation belongs at domain boundaries. Commands validate public input; recorders apply policies and construct already-structured write DTOs; repositories enforce storage-specific failures without applying recording policy.
+Dates are stored, filtered and compared in UTC, whatever timezone they carry.
 
-Each domain exposes a domain-specific storage exception. Repository-level storage/read failures are wrapped in the domain-specific exception so hosts can choose their own reliability posture when bypassing recorders.
+Reading a row follows these rules:
 
-Every package-defined EventLogging exception implements `Maatify\EventLogging\Exception\EventLoggingExceptionInterface` directly or indirectly. The six currently existing storage exceptions implement it directly:
+- A missing required value, an integer that does not fit a PHP `int`, or a date that does not exist raises the domain's storage exception. The value is never replaced.
+- JSON objects and lists become arrays. Scalar or corrupt JSON becomes null.
+- BehaviorTrace passes the stored actor type through the policy, and DiagnosticsTelemetry the actor type and severity. A policy must therefore accept its own results. Its exceptions reach the caller of `find()`, `read()` or `paginate()` unchanged.
 
-- `Maatify\EventLogging\AuditTrail\Exception\AuditTrailStorageException`
-- `Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditStorageException`
-- `Maatify\EventLogging\BehaviorTrace\Exception\BehaviorTraceStorageException`
-- `Maatify\EventLogging\DeliveryOperations\Exception\DeliveryOperationsStorageException`
-- `Maatify\EventLogging\DiagnosticsTelemetry\Exception\DiagnosticsTelemetryStorageException`
-- `Maatify\EventLogging\SecuritySignals\Exception\SecuritySignalsStorageException`
+### DTOs
 
-Hosts may catch the package marker when they intentionally need a package-wide EventLogging exception boundary. Each domain-specific exception remains the preferred narrow catch boundary. The marker does not change existing fail-open or fail-closed policies, and external `PDOException` or other propagated external throwables do not implement the marker. Existing constructors, messages, error codes, previous throwables, and failure behavior remain unchanged.
+The domains use separate types for the event to store and the event that was read, except BehaviorTrace and DiagnosticsTelemetry, whose `{Domain}EventDTO` has both roles. Its `id` is 0 until the event is stored.
 
-## 15. Fail-open and fail-closed domain boundaries
+DTOs are immutable and implement `JsonSerializable`:
 
-- **Fail-closed:** `AuthoritativeAudit` is governance/security critical. Its recorder does not accept fallback logger behavior as a substitute for durable persistence and may throw validation or storage exceptions.
-- **Fail-open at recorder boundary:** `AuditTrail`, `SecuritySignals`, `BehaviorTrace`, `DiagnosticsTelemetry`, and `DeliveryOperations` catch `Throwable` across the full recording flow, including primitive command construction, validation, policy normalization, DTO construction, repository calls, and fallback logger failures. These domains may accept an optional PSR-3 fallback logger for best-effort reporting before swallowing recorder-boundary failures.
+- Stored values are kept as they are. Nested DTOs are serialized through their own `jsonSerialize()`.
+- Actor types and severities that are objects become their `value()`.
+- Dates become ISO 8601 with microseconds and offset (`Y-m-d\TH:i:s.uP`), so a cursor can be rebuilt from them.
+- No labels, translations, HTML, links or other display fields are added.
 
-Fail-open behavior applies to recorder boundaries only. Concrete repositories still expose storage exceptions when used directly.
+## 11. Exceptions
 
-## 15. DTO serialization rules
+| Exception | Raised when |
+|---|---|
+| `{Domain}InvalidArgumentException` | A command or a cursor query is invalid. In AuthoritativeAudit also when the recorder rejects the payload, the risk level or the actor type |
+| `{Domain}StorageException` | The database fails, including during pagination, a stored row is invalid, or a writer cannot encode the metadata |
+| `{Domain}AdminQueryInvalidArgumentException` | An Admin Query request is invalid |
+| `{Domain}AdminQueryExecutionException` | `maatify/php-persistence` rejects the pagination configuration or the query definition, before the database is involved |
 
-DTOs are immutable `final readonly` value objects where possible. Package DTOs implement `JsonSerializable` when serialization is safe, structural, and non-display-oriented.
+All of them implement `EventLoggingExceptionInterface`. The storage and execution exceptions keep the original failure as `getPrevious()`: a `PDOException`, a `JsonException`, or an exception of the pagination library or the row mapper.
 
-Serialization preserves stored values, formats date-time values with `DATE_ATOM`, serializes domain enum interfaces through their `value()` method, and serializes nested DTOs through their own structural serializer. DTO serialization must not add display labels, translated strings, HTML, route generation, authorization-dependent fields, or host-specific derived data.
+The package does not wrap what the host's own code throws, such as a policy, clock, writer or container. Where such a throwable reaches the caller, it arrives as the same object. It implements the interface only if the host chose such a type, so code that must handle every failure cannot rely on the interface alone.
 
-No current package DTO is intentionally excluded from `JsonSerializable`. If a future DTO carries a non-serializable resource, closure, stream, lazy host object, or display-oriented view model, that exception must be documented here instead of adding unsafe serialization.
+Database failures become storage exceptions under every PDO error mode, including a fetch that fails part-way. Storage exceptions use the `MAATIFY_ERROR` code, because the cause is not always the connection. Their message includes the database error, so the host should not show it to end users.
 
-## 16. Schema ownership and canonical table inventory
+## 12. Database schema
 
-The authoritative SQL files are owned by each logging domain:
+The package supports MySQL only. It has one SQL file per domain in `schema/`; the [schema index](schema/README.md) lists the files and tables. The host applies them with its own migration tool, because the package never changes the database structure. The connection must use the `utf8mb4` character set.
 
-- `src/AuthoritativeAudit/Database/schema.maa_event_logging_authoritative_audit.sql`
-- `src/AuditTrail/Database/schema.maa_event_logging_audit_trail.sql`
-- `src/SecuritySignals/Database/schema.maa_event_logging_security_signals.sql`
-- `src/BehaviorTrace/Database/schema.maa_event_logging_behavior_trace.sql`
-- `src/DiagnosticsTelemetry/Database/schema.maa_event_logging_diagnostics_telemetry.sql`
-- `src/DeliveryOperations/Database/schema.maa_event_logging_delivery_operations.sql`
+Actor, target, entity and subject IDs come from the host and have no foreign keys.
 
-The package-level `schema/README.md` indexes these locations instead of duplicating SQL files.
+## 13. Extension points
 
-Canonical table inventory:
+| Extension | Domains |
+|---|---|
+| `{Domain}PolicyInterface` | All six |
+| `AuthoritativeAuditActorTypeInterface`, `BehaviorTraceActorTypeInterface`, `DiagnosticsTelemetryActorTypeInterface`, `DeliveryActorTypeInterface` | The matching domain |
+| `DiagnosticsTelemetrySeverityInterface` | DiagnosticsTelemetry |
+| The storage and query interfaces in `Repository` | All six |
 
-- `maa_event_logging_authoritative_audit_outbox`
-- `maa_event_logging_authoritative_audit_log`
-- `maa_event_logging_audit_trail`
-- `maa_event_logging_security_signals`
-- `maa_event_logging_behavior_trace`
-- `maa_event_logging_diagnostics_telemetry`
-- `maa_event_logging_delivery_operations`
+A custom writer must throw when it cannot store the event, in every domain. In a fail-open domain, a writer that hides its failure also hides it from the fallback logger. An AuthoritativeAudit writer must also write inside the caller's transaction.
 
-## 17. Framework-agnostic DI binding contract
+## 14. Package boundaries
 
-The package supports framework-agnostic integration by constructor wiring, factories, `EventLoggingProviderFactory`, and optional `EventLoggingBindings::definitions()`.
+The package does not provide:
 
-The DI binding contract is intentionally minimal:
+- a generic logger, recorder, repository or table, or anything that works across domains;
+- controllers, routes, permissions, user interfaces, exports, translated text or the names behind actor IDs;
+- reports, dashboards, free-text search or arbitrary filters;
+- archiving, retention, or a worker that copies AuthoritativeAudit events from the outbox to the log.
 
-- host provides `PDO`;
-- host provides `ClockInterface`;
-- host may provide `LoggerInterface`;
-- package definitions return plain PHP callables;
-- no package code requires a framework container package; and
-- no route, middleware, controller, HTTP, console-kernel, or application runtime binding is part of this package.
+[Deferred scope](docs/architecture/DEFERRED_SCOPE.md) records which of these may come later.
 
-### Extensibility contract
+## 15. Package-specific decisions
 
-Hosts may customize supported domain behavior through explicit domain-specific extension points only. The stable extension points are the public policy interfaces and enum interfaces exposed by each domain.
+- The six logging domains are the public boundary, so there is no Admin and Customer split.
+- Every domain keeps its own exceptions instead of one shared hierarchy, because their failure behavior differs.
+- Container definitions are optional plain closures.
+- No SQL file lives under `src/`.
 
-Supported customization includes:
+## 16. Supporting documentation
 
-- domain-specific policy interfaces such as `AuthoritativeAuditPolicyInterface`, `AuditTrailPolicyInterface`, `SecuritySignalsPolicyInterface`, `BehaviorTracePolicyInterface`, `DiagnosticsTelemetryPolicyInterface`, and `DeliveryOperationsPolicyInterface`;
-- enum interfaces where the current domain exposes them, such as authoritative audit actor types, behavior-trace actor types, diagnostics-telemetry actor types and severities, and delivery actor types;
-- custom actor types, severities, validation rules, and metadata normalization policies where the relevant domain contract supports those values; and
-- factory and recorder injection of documented policy interfaces where supported by the current constructors and factory `create()` methods.
-
-Extensibility remains domain-specific. Custom implementations must preserve the owning domain's command, DTO, writer/repository, schema, and failure-boundary contracts. Extensibility must not introduce a generic logger, generic DTO, generic recorder, generic table, shared cross-domain policy, or cross-domain write/read behavior.
-
-## 18. Package boundaries and explicit non-goals
-
-The package must not introduce:
-
-- `GenericLogger`
-- `GenericLogDTO`
-- `GenericRecorder`
-- a generic log table
-- a cross-domain writer or repository
-- admin/customer application folders
-- controllers, routes, middleware, permissions, UI screens, exports, analytics, dashboards, or CRUD APIs
-- generic search or arbitrary filtering
-- host-specific configuration helpers under `App\` or project namespaces
-
-These non-goals preserve independent failure semantics, retention policies, schema designs, and review paths for each logging domain.
-
-## 19. Package-specific standard decisions
-
-- **Canonical root reference:** `EVENT_LOGGING_PACKAGE_REFERENCE.md` is the only root Package Reference.
-- **Admin/Customer split:** Not applicable; logging domains are the correct public boundary.
-- **Bootstrap bindings:** Present and optional as framework-agnostic callable definitions; not mandatory runtime wiring.
-- **Package-level SQL files:** The root `schema/README.md` indexes domain-owned SQL files; authoritative schema remains domain-local.
-- **Single module exception hierarchy:** Domain-specific storage exceptions are retained to preserve independent failure semantics.
-- **MySQL adapter status:** MySQL classes are public composition adapters, not preferred business APIs.
-- **Read-side scope:** Primitive cursor-based domain reads only; advanced querying belongs outside the package.
-
-## 20. Index of detailed supporting documentation
-
-- [README](README.md) — package overview and links.
-- [Schema index](schema/README.md) — schema index and table ownership.
-- [Testing strategy](TESTING_STRATEGY.md) — package testing strategy.
-- [Logging architecture](docs/architecture/LOGGING_ARCHITECTURE.md) — architecture overview.
-- [Logging domain rules](docs/architecture/LOGGING_DOMAIN_RULES.md) — domain isolation rules.
-- [Storage and schema](docs/architecture/STORAGE_AND_SCHEMA.md) — storage and schema guarantees.
-- [Authoritative audit pipeline](docs/architecture/AUTHORITATIVE_AUDIT_PIPELINE.md) — authoritative audit outbox pipeline.
-- [Integration surface design](docs/architecture/INTEGRATION_SURFACE_DESIGN.md) — integration surface design.
-- [Primitive read/query support design](docs/architecture/PRIMITIVE_READ_QUERY_SUPPORT_DESIGN.md) — primitive read/query design.
-- [Installation guide](docs/integration/INSTALLATION.md) — installation guide.
-- [Factory usage](docs/integration/FACTORY_USAGE.md) — factory/provider usage.
-- [Manual wiring](docs/integration/MANUAL_WIRING.md) — manual wiring guide.
-- [DI bindings](docs/integration/DI_BINDINGS.md) — optional DI binding guide.
-- [Admin read usage](docs/integration/ADMIN_READ_USAGE.md) — admin read usage.
-- [Admin query API roadmap](docs/roadmap/ADMIN_QUERY_API_ROADMAP.md) — admin query roadmap.
-- [Admin query API architecture](docs/architecture/ADMIN_QUERY_API_ARCHITECTURE.md) — admin query architecture.
-- [Package building standard](docs/standards/PACKAGE_BUILDING_STANDARD.md) — generic package-reference standard using `{PACKAGE_NAME}_PACKAGE_REFERENCE.md`.
+- [README](README.md): overview.
+- [Usage Guide](docs/guides/USAGE_GUIDE.md) and [examples](examples/): how to use the package.
+- [Schema index](schema/README.md): SQL files and tables.
+- [Logging domain rules](docs/architecture/LOGGING_DOMAIN_RULES.md): how to classify an event.
+- [Authoritative audit pipeline](docs/architecture/AUTHORITATIVE_AUDIT_PIPELINE.md): the outbox and the log.
+- [Storage and schema](docs/architecture/STORAGE_AND_SCHEMA.md), [logging architecture](docs/architecture/LOGGING_ARCHITECTURE.md), [integration surface](docs/architecture/INTEGRATION_SURFACE_DESIGN.md), [cursor read design](docs/architecture/PRIMITIVE_READ_QUERY_SUPPORT_DESIGN.md) and [Admin Query architecture](docs/architecture/ADMIN_QUERY_API_ARCHITECTURE.md): design background.
+- [Admin Query roadmap](docs/roadmap/ADMIN_QUERY_API_ROADMAP.md): planned work.
+- [Testing strategy](TESTING_STRATEGY.md): quality gates.

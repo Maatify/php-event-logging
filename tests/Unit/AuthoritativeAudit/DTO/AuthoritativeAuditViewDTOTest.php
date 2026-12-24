@@ -25,7 +25,7 @@ class AuthoritativeAuditViewDTOTest extends TestCase
             'Mozilla',
             'corr-1',
             ['foo' => 'bar'],
-            $date
+            $date,
         );
 
         $expected = [
@@ -40,7 +40,7 @@ class AuthoritativeAuditViewDTOTest extends TestCase
             'userAgent' => 'Mozilla',
             'correlationId' => 'corr-1',
             'changes' => ['foo' => 'bar'],
-            'occurredAt' => $date->format(DATE_ATOM),
+            'occurredAt' => $date->format("Y-m-d\\TH:i:s.uP"),
         ];
 
         $this->assertSame($expected, $dto->jsonSerialize());
@@ -61,7 +61,7 @@ class AuthoritativeAuditViewDTOTest extends TestCase
             null,
             null,
             null,
-            $date
+            $date,
         );
 
         $this->assertNull($dto->actorType);

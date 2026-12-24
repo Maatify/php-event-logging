@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\Tests\Regression\AuditTrail;
 
-use Maatify\EventLogging\AuditTrail\Contract\AuditTrailQueryInterface;
-use Maatify\EventLogging\AuditTrail\DTO\AuditTrailQueryDTO;
+use Maatify\EventLogging\AuditTrail\Repository\AuditTrailQueryInterface;
+use Maatify\EventLogging\AuditTrail\Criteria\AuditTrailQueryDTO;
 use Maatify\EventLogging\AuditTrail\Exception\AuditTrailStorageException;
-use Maatify\EventLogging\AuditTrail\Infrastructure\Mysql\AuditTrailQueryMysqlRepository;
+use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailQueryMysqlRepository;
 use Maatify\EventLogging\Tests\Support\FakePdo;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
@@ -44,7 +44,7 @@ final class AuditTrailQueryMysqlRepositoryRegressionTest extends TestCase
             'cursorOccurredAt',
             'cursorId',
             'limit',
-        ], array_map(static fn (\ReflectionParameter $parameter): string => $parameter->getName(), $constructor->getParameters()));
+        ], array_map(static fn(\ReflectionParameter $parameter): string => $parameter->getName(), $constructor->getParameters()));
 
         $query = new AuditTrailQueryDTO();
         $this->assertNull($query->cursorOccurredAt);
@@ -77,9 +77,9 @@ final class AuditTrailQueryMysqlRepositoryRegressionTest extends TestCase
     {
         $this->assertFalse(interface_exists('Maatify\EventLogging\Contract\AdminQueryInterface'));
         $this->assertFalse(class_exists('Maatify\EventLogging\Http\AuditTrailAdminQueryController'));
-        $this->assertFileExists(__DIR__ . '/../../../src/AuditTrail/Database/schema.maa_event_logging_audit_trail.sql');
+        $this->assertFileExists(__DIR__ . '/../../../schema/schema.maa_event_logging_audit_trail.sql');
 
-        $schema = (string) file_get_contents(__DIR__ . '/../../../src/AuditTrail/Database/schema.maa_event_logging_audit_trail.sql');
+        $schema = (string) file_get_contents(__DIR__ . '/../../../schema/schema.maa_event_logging_audit_trail.sql');
         $this->assertStringContainsString('CREATE TABLE maa_event_logging_audit_trail', $schema);
     }
 }

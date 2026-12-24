@@ -5,7 +5,13 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\SecuritySignals\DTO;
 
 use DateTimeImmutable;
+use Maatify\EventLogging\Common\DateTimeFormat;
 
+/**
+ * One security signal ready to store.
+ *
+ * The recorder normalized the text, limited it to the column sizes, and sanitized the metadata.
+ */
 final readonly class SecuritySignalRecordDTO implements \JsonSerializable
 {
     /**
@@ -23,10 +29,11 @@ final readonly class SecuritySignalRecordDTO implements \JsonSerializable
         public ?string $ipAddress,
         public ?string $userAgent,
         public array $metadata,
-        public DateTimeImmutable $occurredAt
-    ) {
-    }
+        public DateTimeImmutable $occurredAt,
+    ) {}
     /**
+     * Dates use ISO 8601 with microseconds and offset.
+     *
      * @return array<string, mixed>
      */
     public function jsonSerialize(): mixed
@@ -43,7 +50,7 @@ final readonly class SecuritySignalRecordDTO implements \JsonSerializable
             'ipAddress' => $this->ipAddress,
             'userAgent' => $this->userAgent,
             'metadata' => $this->metadata,
-            'occurredAt' => $this->occurredAt->format(DATE_ATOM),
+            'occurredAt' => $this->occurredAt->format(DateTimeFormat::SERIALIZED),
         ];
     }
 

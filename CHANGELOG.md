@@ -10,65 +10,59 @@ The `1.0.0` entry below is a historical record of the legacy `maatify/event-logg
 ## [Unreleased]
 
 ### Added
-- Added the separate DeliveryOperations Admin Query public API with package-owned request/result DTOs and MySQL repository.
-- Added Unit, Regression, and strict real-MySQL Integration coverage for DeliveryOperations Admin Query API.
-- Added the separate DiagnosticsTelemetry Admin Query public API with package-owned request/result DTOs and MySQL repository.
-- Added Unit, Regression, and strict real-MySQL Integration coverage for DiagnosticsTelemetry Admin Query pagination and primitive find()/read() compatibility.
-- Added the separate AuthoritativeAudit Admin Query public API with package-owned request/result DTOs and MySQL repository.
-- Added Unit, Regression, and strict real-MySQL Integration coverage for AuthoritativeAudit Admin Query pagination and primitive cursor compatibility.
-- Added the separate AuditTrail Admin Query public API with package-owned request/result DTOs and MySQL repository.
-- Added the separate BehaviorTrace Admin Query public API with package-owned request/result DTOs and MySQL repository.
-- Added the separate SecuritySignals Admin Query public API with package-owned request/result DTOs and MySQL repository.
-- Added `maatify/persistence` for deterministic offset pagination mechanics.
-- Added Unit, Regression, and MySQL Integration coverage for AuditTrail Admin Query pagination.
-- Added Unit, Regression, and MySQL Integration coverage for BehaviorTrace Admin Query pagination and primitive cursor compatibility.
-- Added Unit, Regression, and strict MySQL Integration coverage for SecuritySignals Admin Query pagination and primitive cursor compatibility.
-
-### Changed
-- Extracted DiagnosticsTelemetry policy-aware row hydration into a shared internal mapper while preserving primitive find() and legacy read() behavior.
-- Corrected DiagnosticsTelemetry primitive find() cursor placeholders for native PDO prepared statements without changing cursor semantics.
-- Updated DiagnosticsTelemetry Admin Query blueprint, roadmap, package reference, domain README, integration guide, and documentation inventory to implementation status.
-- Corrected AuthoritativeAudit primitive `find()` cursor placeholders for native PDO prepared statements without changing legacy `maatify/event-logging` `v1.0.0` semantics.
-- Updated internal mapper, descriptor, repository, and documentation states for AuthoritativeAudit Admin Query.
-- Extracted AuditTrail row hydration into a shared internal mapper while preserving primitive query behavior.
-- Extracted BehaviorTrace policy-aware row hydration into a shared internal mapper while preserving primitive query behavior.
-- Extracted SecuritySignals row hydration into a policy-free shared internal mapper while preserving primitive query behavior.
-- Corrected BehaviorTrace primitive `find()` cursor placeholders for native PDO prepared statements without changing cursor semantics.
-- Corrected SecuritySignals primitive `find()` cursor placeholders for native PDO prepared statements without changing cursor semantics.
-- Updated AuditTrail Admin Query blueprint, roadmap, package reference, and integration documentation to implementation status.
-- Updated BehaviorTrace Admin Query blueprint, package reference, module README, and integration documentation to implementation status.
-- Updated SecuritySignals Admin Query blueprint, roadmap, package reference, module README, and integration documentation to implementation status after completing the follow-up verification contract.
-
-### Removed
-- Removed the exactly seven superseded AuthoritativeAudit post-legacy-v1 pagination wrapper artifacts.
-- Removed superseded AuditTrail post-legacy-v1 pagination wrapper artifacts that were not protected contracts of the legacy `maatify/event-logging` `v1.0.0` compatibility baseline.
-- Removed superseded BehaviorTrace post-legacy-v1 pagination wrapper artifacts that were not protected contracts of the legacy `maatify/event-logging` `v1.0.0` compatibility baseline.
-- Removed superseded SecuritySignals post-legacy-v1 pagination wrapper artifacts that were not protected contracts of the legacy `maatify/event-logging` `v1.0.0` compatibility baseline.
-
-### Documentation
-- Drafted AuditTrail Admin Query POC blueprint (`ADMIN_QUERY_AUDIT_TRAIL_POC_BLUEPRINT.md`) defining the proposed replacement architecture. No Runtime, Composer, schema, or test behavior changed.
-
-### Added
+- Added Admin Query public API with package-owned request/result DTOs and MySQL repository for all six domains (DeliveryOperations, DiagnosticsTelemetry, AuthoritativeAudit, AuditTrail, BehaviorTrace, SecuritySignals).
+- Added `maatify/php-persistence` for deterministic offset pagination mechanics.
+- Added `llms.txt`, an entry point for AI consumers of the package.
 - Added optional pure-PHP DI binding helper for host applications that want convenience container wiring without a mandatory DI dependency.
 
 ### Changed
+- Moved `maatify/php-event-logging` to Proprietary licensing for the pre-stable successor package line (the historical `maatify/event-logging v1.0.0` record remains historical and is not rewritten).
+- Replaced the abandoned `maatify/persistence` dependency with `maatify/php-persistence` `^1.0`. The `getPrevious()` type of wrapped pagination failures changes accordingly.
+- Reorganized `src/` into the Multi Capability topology. Class names are unchanged and old namespaces have no aliases:
+  - `{Domain}\Contract\*` moved to `{Domain}\Repository\*`, and policy interfaces to `{Domain}\Service\*`.
+  - `{Domain}\Recorder\*` moved to `{Domain}\Service\*`.
+  - `{Domain}\Infrastructure\Mysql\*` moved to `{Domain}\Repository\Mysql\*`, with internal mappers and builders in `Mapper` and `Builder`.
+  - Query, Admin Query request and cursor DTOs moved from `{Domain}\DTO\*` to `{Domain}\Criteria\*`.
+  - `Factory\{Domain}Factory` moved to `{Domain}\Factory\{Domain}Factory`.
+  - `Provider\EventLoggingProvider` moved to `Facade\`, `Provider\EventLoggingProviderFactory` to `Factory\`, and `Bootstrap\EventLoggingBindings` to `Adapter\`.
+- Moved the SQL schema files from `src/{Domain}/Database/` to the package-root `schema/` directory. File names and table definitions are unchanged.
+- Excluded `AGENTS.md`, the pinned engineering standards, GitHub configuration and local development files from distributed archives.
+- The examples run on their own, take their connection from `DB_DSN`, `DB_USER` and `DB_PASSWORD`, and exit with an error when a step fails.
+- Rewrote the Package Reference as one complete contract without repeated sections. It now states that the package does not copy AuthoritativeAudit events from the outbox to the log, so its reads return nothing until the host does.
+- Replaced the integration guides, the examples plan and the domain READMEs with one Usage Guide, `docs/guides/USAGE_GUIDE.md`.
+- Documented the contract of every class, interface and enum in `src/`, and corrected `@throws`: the package raises the Admin Query argument exceptions only in the request DTO constructors, not in `paginate()`.
+- Declared `ext-mbstring`, which the Recorders already used. `maatify/php-persistence` also requires `ext-pdo_mysql`.
+- Raised the minimum supported PHP contract from `^8.2` to `^8.4` and aligned the Composer platform baseline and CI matrix.
+- Extracted domain-specific shared internal row hydration mappers, including policy-aware mapping where required, while preserving primitive `find()` and `read()` behavior.
+- Corrected primitive `find()` cursor placeholders for native PDO prepared statements without changing cursor semantics in affected domains.
+- Updated blueprints and package references to reflect the current post-legacy-v1 Admin Query architecture.
 - Polished Composer metadata (`composer.json`) to accurately reflect package scope, requirements, and dependencies.
+- Replaced the local `SystemClock` implementation with a direct dependency on `maatify/shared-common` `ClockInterface`.
+- Enforced path-safe referrer sanitization in the AuditTrail domain.
+- Enforced structural metadata sanitization before persistence in the five non-authoritative domains.
 
-### Documentation
-- Removed superseded Admin Query cursor-wrapper audit documents.
-- Removed partial domain `PUBLIC_API.md` files.
-- Aligned current Runtime, primitive-read, integration, and roadmap documentation with the approved post-legacy-v1 architecture inherited from the legacy `maatify/event-logging` `v1.0.0` compatibility baseline.
-- Confirmed that this documentation cleanup introduces no Runtime, Composer, schema, or test behavior change.
+- Dates are stored, filtered and compared in UTC in every domain, whatever timezone the host clock or query uses.
+- DTO dates serialize as ISO 8601 with microseconds instead of `DATE_ATOM`.
+- Commands and query DTOs throw `{Domain}InvalidArgumentException` instead of the native `InvalidArgumentException`. A query DTO with only one of the two cursor values is now rejected.
+- `AuthoritativeAudit` rejects unknown risk levels and unusable actor types.
+- Hydration raises the domain storage exception for a missing required value, an integer that PHP cannot represent, or a date that does not exist, instead of inventing or coercing it. Policy normalization of actor types and severities during reads is unchanged. JSON lists are returned instead of `null`.
+- Exceptions from a host policy propagate unchanged from `find()`, `read()` and `paginate()`, even when the policy throws a `PDOException` or a pagination exception.
+- Storage exceptions use the `MAATIFY_ERROR` code instead of `DATABASE_CONNECTION_FAILED`, and their `defaultErrorCode()` is now `protected`. Call `getErrorCode()` instead.
+- A negative `DiagnosticsTelemetry` duration is recorded as null instead of 0, and an unsupported `SecuritySignals` severity is reported to the fallback logger.
+- `EventLoggingBindings` propagates a container failure while resolving a registered logger instead of ignoring it.
 
-- Completed Phase 1 Admin Query Runtime and persistence compatibility inventory (strictly documentation and audit).
-- Unified future Admin Query API architecture (`ADMIN_QUERY_API_ARCHITECTURE.md`) and roadmap.
-- Documented explicit separation between current primitive read APIs and the target Admin pagination.
-- Recorded future dependency on `maatify/persistence` for standardized pagination mechanics while explicitly deferring implementation until owner approval.
-- Added `DI_BINDINGS.md` integration guide and `14-di-bindings.php` example to document optional DI container wiring.
-- Clarified that framework-agnostic core wiring can be manual or use optional convenience DI bindings.
-- Applied professional release-grade polish to `README.md`.
-- Completed final documentation audit and instituted documentation quality gate.
-- Standardized package structure and wording across examples, schema index, module references, and integration guides for release readiness.
+### Fixed
+- Storage failures are detected under every PDO error mode, not only `ERRMODE_EXCEPTION`. This includes a fetch that fails part-way, which used to look like the end of the result.
+- `AuditTrail` `paginate()` reports an invalid stored row as `AuditTrailStorageException` instead of an internal exception.
+- In the five non-authoritative domains, text longer than its column or with invalid UTF-8 no longer loses the event. This includes a `DiagnosticsTelemetry` severity under the default policy.
+- `AuthoritativeAudit` cuts long text by UTF-8 characters whatever the host's default encoding is. Invalid UTF-8 that remains after the cut is still rejected by MySQL in strict SQL mode.
+- A failing fallback logger no longer drops an event whose metadata was rejected.
+- `DeliveryOperations` metadata filters accept keys that start with a digit.
+- Limits below 1 no longer produce invalid SQL in `AuditTrail` `find()` and in both `read()` methods.
+- `UrlSanitizer::sanitize()` redacts nested keys, credentials, and URLs it cannot parse, and drops fragments.
+
+### Removed
+- Removed superseded pagination wrapper artifacts that were not protected contracts of the legacy `maatify/event-logging` `v1.0.0` compatibility baseline.
 
 ### Security
 - Added `SECURITY.md` for explicit security policies and vulnerability reporting guidelines.

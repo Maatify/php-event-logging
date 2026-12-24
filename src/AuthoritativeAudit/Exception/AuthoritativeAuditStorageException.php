@@ -9,10 +9,15 @@ use Maatify\Exceptions\Contracts\ErrorCodeInterface;
 use Maatify\Exceptions\Enum\ErrorCodeEnum;
 use Maatify\Exceptions\Exception\System\SystemMaatifyException;
 
+/**
+ * An authoritative audit event could not be written or read.
+ *
+ * The recorder lets it reach the caller, so the audited change can be rolled back.
+ */
 class AuthoritativeAuditStorageException extends SystemMaatifyException implements EventLoggingExceptionInterface
 {
-    public function defaultErrorCode(): ErrorCodeInterface
+    protected function defaultErrorCode(): ErrorCodeInterface
     {
-        return ErrorCodeEnum::DATABASE_CONNECTION_FAILED;
+        return ErrorCodeEnum::MAATIFY_ERROR;
     }
 }

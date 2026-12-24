@@ -5,14 +5,19 @@
 This document defines the complete approved architecture for replacing the superseded post-legacy-v1 AuthoritativeAudit pagination wrapper with a package-owned Admin Query API.
 
 > **Identity and release-state note:** All references below to `v1.0.0`, the first release, or post-v1 work refer to the inherited compatibility/runtime baseline of legacy `maatify/event-logging` `v1.0.0`. They do not claim a published Stable release for `maatify/php-event-logging`.
+>
+> **Current compatibility rule:** [EL-DEC-001](../decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md) governs. Statements below that freeze or protect the legacy `v1.0.0` surface were requirements of this completed implementation. They do not restrict later changes made under that decision. Source paths and namespaces below predate [EL-DEC-002](../decisions/EL-DEC-002-MULTI-CAPABILITY-SOURCE-TOPOLOGY.md); the Package Reference §3 has the current ones. Paths and namespaces below are those of the completed implementation; [EL-DEC-002](../decisions/EL-DEC-002-MULTI-CAPABILITY-SOURCE-TOPOLOGY.md) and Package Reference §3 define the current ones.
 
-It establishes the blueprint for the final remediation phase, ensuring strict fail-closed behavior, protected transaction boundaries, and separation from outbox semantics. PR #118 implemented the approved Runtime contract. The primitive placeholder correction, strict Unit/Regression/live-MySQL coverage, and atomic seven-file retirement are complete.
+It establishes the approved current contract for strict fail-closed behavior, protected
+transaction boundaries, and separation from outbox semantics. The primitive placeholder
+correction, strict Unit/Regression/live-MySQL coverage, and atomic seven-file retirement are
+complete.
 
 ## Owner Decision
 
 - **Owner approval date:** `2026-07-16`
 - The full contract defined in this Blueprint is approved exactly as written.
-- The approved Runtime implementation task/PR is complete.
+- The approved Runtime implementation is complete.
 - The completed Runtime PR:
   - Preserved the contracts protected by legacy `maatify/event-logging` `v1.0.0` completely.
   - Implemented the Admin Query API exactly as documented here.
@@ -20,15 +25,15 @@ It establishes the blueprint for the final remediation phase, ensuring strict fa
   - Provided full coverage (Unit, Regression, and strict real-MySQL Integration).
   - Deleted the 7 superseded Runtime/test artifacts atomically.
   - Updated the final documentation states.
-- **Historical disclaimer:** This approval document did not execute the Runtime implementation itself; the approved Runtime PR did.
+- This approval document defines the contract and does not itself authorize a new Runtime change.
 - **Prohibited Actions:** No tagging, release, schema changes, Composer changes, CI changes, or host wiring are permitted in the documentation PR.
 
 ---
 
-## 1. Audited Baseline
+## 1. Current and Protected Contract
 
-- **Exact audited main SHA:** `fc590f53687935d1f02d5b96782f2349de7e931a`
-- **Purpose:** Rebuild the post-legacy-v1 pagination experiment into Admin Query API architecture.
+- **Purpose:** Preserve the protected primitive contract and define the current
+  AuthoritativeAudit Admin Query API.
 
 ### 1.1 Protected Legacy `maatify/event-logging` `v1.0.0` Contract
 
@@ -154,7 +159,7 @@ The following exactly 7 files were superseded post-legacy-v1 artifacts and were 
 
 ### 1.3 Exact Schema/Index Contract
 
-Database operations strictly abide by the schema defined in `src/AuthoritativeAudit/Database/schema.maa_event_logging_authoritative_audit.sql`:
+Database operations strictly abide by the schema defined in `schema/schema.maa_event_logging_authoritative_audit.sql`:
 - **maa_event_logging_authoritative_audit_outbox** (InnoDB):
   - `id` BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY
   - `event_id` CHAR(36) NOT NULL

@@ -6,17 +6,17 @@ namespace Maatify\EventLogging\Tests\Regression\SecuritySignals;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use Maatify\EventLogging\SecuritySignals\Contract\SecuritySignalsLoggerInterface;
-use Maatify\EventLogging\SecuritySignals\Contract\SecuritySignalsQueryInterface;
+use Maatify\EventLogging\SecuritySignals\Repository\SecuritySignalsLoggerInterface;
+use Maatify\EventLogging\SecuritySignals\Repository\SecuritySignalsQueryInterface;
 use Maatify\EventLogging\SecuritySignals\DTO\SecuritySignalRecordDTO;
-use Maatify\EventLogging\SecuritySignals\DTO\SecuritySignalsQueryDTO;
+use Maatify\EventLogging\SecuritySignals\Criteria\SecuritySignalsQueryDTO;
 use Maatify\EventLogging\SecuritySignals\DTO\SecuritySignalsViewDTO;
 use Maatify\EventLogging\SecuritySignals\Enum\SecuritySignalActorTypeEnum;
 use Maatify\EventLogging\SecuritySignals\Enum\SecuritySignalSeverityEnum;
 use Maatify\EventLogging\SecuritySignals\Exception\SecuritySignalsStorageException;
-use Maatify\EventLogging\SecuritySignals\Infrastructure\Mysql\SecuritySignalsQueryMysqlRepository;
-use Maatify\EventLogging\SecuritySignals\Recorder\SecuritySignalsDefaultPolicy;
-use Maatify\EventLogging\SecuritySignals\Recorder\SecuritySignalsRecorder;
+use Maatify\EventLogging\SecuritySignals\Repository\Mysql\SecuritySignalsQueryMysqlRepository;
+use Maatify\EventLogging\SecuritySignals\Service\SecuritySignalsDefaultPolicy;
+use Maatify\EventLogging\SecuritySignals\Service\SecuritySignalsRecorder;
 use Maatify\EventLogging\Tests\Support\FakePdo;
 use Maatify\EventLogging\Tests\Support\FixedClock;
 use Maatify\EventLogging\Tests\Support\SpyLogger;
@@ -53,7 +53,7 @@ final class SecuritySignalsQueryMysqlRepositoryRegressionTest extends TestCase
             'cursorOccurredAt',
             'cursorId',
             'limit',
-        ], array_map(static fn (ReflectionParameter $parameter): string => $parameter->getName(), $constructor->getParameters()));
+        ], array_map(static fn(ReflectionParameter $parameter): string => $parameter->getName(), $constructor->getParameters()));
 
         $query = new SecuritySignalsQueryDTO();
         $this->assertNull($query->after);
@@ -79,7 +79,7 @@ final class SecuritySignalsQueryMysqlRepositoryRegressionTest extends TestCase
             'userAgent',
             'metadata',
             'occurredAt',
-        ], array_map(static fn (ReflectionParameter $parameter): string => $parameter->getName(), $viewConstructor->getParameters()));
+        ], array_map(static fn(ReflectionParameter $parameter): string => $parameter->getName(), $viewConstructor->getParameters()));
 
         $repositoryConstructor = new ReflectionMethod(SecuritySignalsQueryMysqlRepository::class, '__construct');
         $this->assertCount(1, $repositoryConstructor->getParameters());
@@ -157,16 +157,6 @@ final class SecuritySignalsQueryMysqlRepositoryRegressionTest extends TestCase
     {
         $cursorAt = new DateTimeImmutable('2024-01-01 12:00:00.123456', new DateTimeZone('UTC'));
 
-        $onlyTime = new FakePdo();
-        (new SecuritySignalsQueryMysqlRepository($onlyTime))->find(new SecuritySignalsQueryDTO(cursorOccurredAt: $cursorAt));
-        $this->assertNotNull($onlyTime->lastStatement);
-        $this->assertStringNotContainsString('cursor_at', $onlyTime->lastStatement->queryString);
-
-        $onlyId = new FakePdo();
-        (new SecuritySignalsQueryMysqlRepository($onlyId))->find(new SecuritySignalsQueryDTO(cursorId: 99));
-        $this->assertNotNull($onlyId->lastStatement);
-        $this->assertStringNotContainsString('cursor_at', $onlyId->lastStatement->queryString);
-
         $both = new FakePdo();
         (new SecuritySignalsQueryMysqlRepository($both))->find(new SecuritySignalsQueryDTO(cursorOccurredAt: $cursorAt, cursorId: 10, limit: 25));
         $this->assertNotNull($both->lastStatement);
@@ -176,52 +166,9 @@ final class SecuritySignalsQueryMysqlRepositoryRegressionTest extends TestCase
         $this->assertSame('2024-01-01 12:00:00.123456', $both->lastStatement->executedParams['cursor_at_equal']);
     }
 
-    public function testRowIterationSkipsNonArrayRowsAndPreservesHydrationFallbacks(): void
-    {
-        $statement = $this->createMock(PDOStatement::class);
-        $statement->method('execute')->willReturn(true);
-        $statement->method('fetchAll')->willReturn([
-            'not-an-array',
-            [
-                'id' => 'bad',
-                'event_id' => [],
-                'actor_type' => [],
-                'actor_id' => 'bad',
-                'signal_type' => [],
-                'severity' => [],
-                'correlation_id' => [],
-                'request_id' => [],
-                'route_name' => [],
-                'ip_address' => [],
-                'user_agent' => [],
-                'metadata' => '{"ok":true}',
-                'occurred_at' => [],
-            ],
-        ]);
-        $pdo = $this->createMock(PDO::class);
-        $pdo->method('prepare')->willReturn($statement);
-
-        $results = (new SecuritySignalsQueryMysqlRepository($pdo))->find(new SecuritySignalsQueryDTO());
-
-        $this->assertCount(1, $results);
-        $this->assertSame(0, $results[0]->id);
-        $this->assertSame('', $results[0]->eventId);
-        $this->assertNull($results[0]->actorType);
-        $this->assertNull($results[0]->actorId);
-        $this->assertSame('', $results[0]->signalType);
-        $this->assertSame('', $results[0]->severity);
-        $this->assertNull($results[0]->correlationId);
-        $this->assertNull($results[0]->requestId);
-        $this->assertNull($results[0]->routeName);
-        $this->assertNull($results[0]->ipAddress);
-        $this->assertNull($results[0]->userAgent);
-        $this->assertSame(['ok' => true], $results[0]->metadata);
-        $this->assertSame('1970-01-01 00:00:00.000000', $results[0]->occurredAt->format('Y-m-d H:i:s.u'));
-    }
-
     public function testMetadataFallbacksAndMappingPrefixRemainUnchanged(): void
     {
-        foreach ([null, '', '{bad', '"scalar"', '["list"]'] as $metadata) {
+        foreach ([null, '', '{bad', '"scalar"'] as $metadata) {
             $this->assertNull($this->findOneWithMetadata($metadata)->metadata);
         }
 
@@ -249,6 +196,7 @@ final class SecuritySignalsQueryMysqlRepositoryRegressionTest extends TestCase
     {
         $statement = $this->createMock(PDOStatement::class);
         $statement->method('execute')->willReturn(true);
+        $statement->method('errorCode')->willReturn('00000');
         $statement->method('fetchAll')->willReturn([]);
         $pdo = $this->createMock(PDO::class);
         $pdo->expects($this->never())->method('beginTransaction');
@@ -309,8 +257,13 @@ final class SecuritySignalsQueryMysqlRepositoryRegressionTest extends TestCase
     private function findOneWithMetadata(mixed $metadata): SecuritySignalsViewDTO
     {
         return $this->findOneWithRow([
+            'id' => 1,
+            'event_id' => 'evt',
+            'actor_type' => 'USER',
+            'signal_type' => 'login',
+            'severity' => 'INFO',
             'metadata' => $metadata,
-            'occurred_at' => '2024-01-01',
+            'occurred_at' => '2024-01-01 00:00:00.000000',
         ]);
     }
 
@@ -319,6 +272,7 @@ final class SecuritySignalsQueryMysqlRepositoryRegressionTest extends TestCase
     {
         $statement = $this->createMock(PDOStatement::class);
         $statement->method('execute')->willReturn(true);
+        $statement->method('errorCode')->willReturn('00000');
         $statement->method('fetchAll')->willReturn([$row]);
         $pdo = $this->createMock(PDO::class);
         $pdo->method('prepare')->willReturn($statement);

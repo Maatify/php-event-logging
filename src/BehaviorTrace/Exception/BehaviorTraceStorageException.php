@@ -9,10 +9,15 @@ use Maatify\Exceptions\Contracts\ErrorCodeInterface;
 use Maatify\Exceptions\Enum\ErrorCodeEnum;
 use Maatify\Exceptions\Exception\System\SystemMaatifyException;
 
+/**
+ * A behavior trace event could not be written or read.
+ *
+ * The recorder catches it. Queries let it reach the caller.
+ */
 class BehaviorTraceStorageException extends SystemMaatifyException implements EventLoggingExceptionInterface
 {
-    public function defaultErrorCode(): ErrorCodeInterface
+    protected function defaultErrorCode(): ErrorCodeInterface
     {
-        return ErrorCodeEnum::DATABASE_CONNECTION_FAILED;
+        return ErrorCodeEnum::MAATIFY_ERROR;
     }
 }

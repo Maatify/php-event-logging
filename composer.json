@@ -1,23 +1,23 @@
 {
   "name": "maatify/php-event-logging",
-  "description": "Framework-agnostic standalone event logging library containing isolated Maatify logging domains. Depends only on explicit Composer/runtime dependencies.",
+  "description": "Records audit, access, security, behavior, diagnostics and delivery events in isolated MySQL logging domains",
   "keywords": [
-    "audit",
-    "audit-trail",
-    "behavior-trace",
-    "delivery-operations",
-    "diagnostics-telemetry",
     "event-logging",
     "logging",
-    "maatify",
-    "mysql",
     "pdo",
+    "mysql",
+    "audit",
+    "audit-trail",
+    "security-signals",
+    "behavior-trace",
+    "diagnostics-telemetry",
+    "delivery-operations",
     "php",
-    "security-signals"
+    "maatify"
   ],
   "homepage": "https://github.com/Maatify/php-event-logging",
   "type": "library",
-  "license": "MIT",
+  "license": "proprietary",
   "authors": [
     {
       "name": "Maatify",
@@ -41,34 +41,69 @@
   },
   "require": {
     "ext-json": "*",
+    "ext-mbstring": "*",
     "ext-pdo": "*",
     "maatify/exceptions": "^1.1",
-    "maatify/persistence": "^1.1.0",
+    "maatify/php-persistence": "^1.0",
     "maatify/shared-common": "^1.0",
-    "php": "^8.2",
+    "php": "^8.4",
     "psr/log": "^3.0",
     "ramsey/uuid": "^4.9"
   },
   "require-dev": {
+    "composer/semver": "^3.4",
+    "friendsofphp/php-cs-fixer": "^3.95",
     "phpstan/phpstan": "^2.2",
     "phpunit/phpunit": "^10.0 || ^11.0"
   },
   "suggest": {
-    "php-di/php-di": "Optional DI container integration for wiring maatify/php-event-logging bindings."
+    "php-di/php-di": "Optional container that can load the EventLoggingBindings::definitions() closures. Factories, the provider and manual wiring do not need it."
   },
   "scripts": {
-    "analyse": "phpstan analyse src tests --level=max",
-    "test": "phpunit",
+    "analyse": "phpstan analyse --memory-limit=1G",
+    "format": "php-cs-fixer fix",
+    "format:check": "php-cs-fixer fix --dry-run --diff",
+    "test": [
+      "@test:unit",
+      "@test:regression",
+      "@test:integration"
+    ],
+    "test:consumer": [
+      "Composer\\Config::disableProcessTimeout",
+      "bash tests/ConsumerVerificationHarness/run.sh"
+    ],
     "test:unit": "phpunit --testsuite Unit",
     "test:regression": "phpunit --testsuite Regression",
-    "test:integration": "phpunit --testsuite Integration"
+    "test:integration": [
+      "Composer\\Config::disableProcessTimeout",
+      "bash tests/Infrastructure/with-mysql.sh vendor/bin/phpunit --testsuite Integration"
+    ]
   },
   "config": {
     "optimize-autoloader": true,
     "platform": {
-      "php": "8.2.0"
+      "php": "8.4.0"
     },
     "sort-packages": true
+  },
+  "archive": {
+    "exclude": [
+      "/.*",
+      "/AGENTS.md",
+      "/docs/php-engineering-standards",
+      "/vendor",
+      "*.patch",
+      "*.tmp",
+      ".DS_Store",
+      ".env",
+      ".env.testing.local",
+      ".idea",
+      ".phpstan.cache",
+      ".phpunit.cache",
+      ".phpunit.result.cache",
+      ".vscode",
+      "composer.lock"
+    ]
   },
   "minimum-stability": "stable",
   "prefer-stable": true

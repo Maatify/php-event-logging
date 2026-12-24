@@ -10,6 +10,7 @@ This matrix provides a high-level overview of the intended test coverage spread 
 | Policy Enforcement/Sanitization| ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | N/A |
 | Recorder Behavior Path | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | N/A |
 | Clock & Sanitizer Usage | N/A | N/A | N/A | N/A | N/A | N/A | ✅ |
+| Factory, Provider & Binding Wiring | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | N/A |
 | Mocked PDO Repository Logic | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | N/A |
 | **Failure Semantics** | | | | | | | |
 | Fail-Closed Storage Throw | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | N/A |
@@ -18,7 +19,7 @@ This matrix provides a high-level overview of the intended test coverage spread 
 | **Integration Tests (MySQL)**| | | | | | | |
 | Schema Creation & DB Init | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | N/A |
 | Insert & Query Roundtrip | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | N/A |
-| Legacy `maatify/event-logging` v1.0.0 Primitive Cursor Pagination (DESC) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | N/A |
+| Primitive Cursor Pagination (DESC) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | N/A |
 | Date Filters (`after`, `before`) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | N/A |
 | Actor Filters | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | N/A |
 | Request/Correlation Filters | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | N/A |
@@ -26,4 +27,4 @@ This matrix provides a high-level overview of the intended test coverage spread 
 | **Regression Tests** | | | | | | | |
 | No Generic Classes | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | No App/Framework Coupling | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Legacy Read Methods BC | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | N/A |
+| `read()` Methods | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | N/A |

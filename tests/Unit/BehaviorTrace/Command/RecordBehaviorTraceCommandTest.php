@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\Tests\Unit\BehaviorTrace\Command;
 
-use InvalidArgumentException;
+use Maatify\EventLogging\BehaviorTrace\Exception\BehaviorTraceInvalidArgumentException;
 use Maatify\EventLogging\BehaviorTrace\Command\RecordBehaviorTraceCommand;
 use Maatify\EventLogging\BehaviorTrace\Enum\BehaviorTraceActorTypeEnum;
 use PHPUnit\Framework\TestCase;
@@ -24,7 +24,7 @@ class RecordBehaviorTraceCommandTest extends TestCase
             'page.view',
             '127.0.0.1',
             'Mozilla',
-            ['foo' => 'bar']
+            ['foo' => 'bar'],
         );
 
         $this->assertSame('VIEW', $command->action);
@@ -44,7 +44,7 @@ class RecordBehaviorTraceCommandTest extends TestCase
     {
         $command = new RecordBehaviorTraceCommand(
             'CLICK',
-            BehaviorTraceActorTypeEnum::USER
+            BehaviorTraceActorTypeEnum::USER,
         );
 
         $this->assertSame(BehaviorTraceActorTypeEnum::USER, $command->actorType);
@@ -54,7 +54,7 @@ class RecordBehaviorTraceCommandTest extends TestCase
     {
         $command = new RecordBehaviorTraceCommand(
             'SCROLL',
-            'ANONYMOUS'
+            'ANONYMOUS',
         );
 
         $this->assertNull($command->actorId);
@@ -65,30 +65,30 @@ class RecordBehaviorTraceCommandTest extends TestCase
 
     public function testThrowsOnEmptyAction(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(BehaviorTraceInvalidArgumentException::class);
         $this->expectExceptionMessage('Behavior trace action must not be empty.');
 
         new RecordBehaviorTraceCommand(
             '   ',
-            'USER'
+            'USER',
         );
     }
 
     public function testThrowsOnInvalidActorId(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(BehaviorTraceInvalidArgumentException::class);
         $this->expectExceptionMessage('Behavior trace actorId must be a positive integer when provided.');
 
         new RecordBehaviorTraceCommand(
             'VIEW',
             'USER',
-            0
+            0,
         );
     }
 
     public function testThrowsOnInvalidEntityId(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(BehaviorTraceInvalidArgumentException::class);
         $this->expectExceptionMessage('Behavior trace entityId must be a positive integer when provided.');
 
         new RecordBehaviorTraceCommand(
@@ -96,7 +96,7 @@ class RecordBehaviorTraceCommandTest extends TestCase
             'USER',
             1,
             'PAGE',
-            -1
+            -1,
         );
     }
 }

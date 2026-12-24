@@ -7,18 +7,18 @@ namespace Maatify\EventLogging\Tests\Integration\AuthoritativeAudit;
 use DateTimeImmutable;
 use DateTimeZone;
 use Maatify\EventLogging\AuthoritativeAudit\DTO\AuthoritativeAuditOutboxWriteDTO;
-use Maatify\EventLogging\AuthoritativeAudit\DTO\AuthoritativeAuditQueryDTO;
-use Maatify\EventLogging\AuthoritativeAudit\Infrastructure\Mysql\AuthoritativeAuditOutboxWriterMysqlRepository;
-use Maatify\EventLogging\AuthoritativeAudit\Infrastructure\Mysql\AuthoritativeAuditQueryMysqlRepository;
+use Maatify\EventLogging\AuthoritativeAudit\Criteria\AuthoritativeAuditQueryDTO;
+use Maatify\EventLogging\AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditOutboxWriterMysqlRepository;
+use Maatify\EventLogging\AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditQueryMysqlRepository;
+use Maatify\EventLogging\Tests\Integration\Support\MysqlTestDatabase;
 use PDO;
 use PDOException;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
-/**
- * @covers \Maatify\EventLogging\AuthoritativeAudit\Infrastructure\Mysql\AuthoritativeAuditOutboxWriterMysqlRepository
- * @covers \Maatify\EventLogging\AuthoritativeAudit\Infrastructure\Mysql\AuthoritativeAuditQueryMysqlRepository
- */
+#[CoversClass(AuthoritativeAuditOutboxWriterMysqlRepository::class)]
+#[CoversClass(AuthoritativeAuditQueryMysqlRepository::class)]
 final class AuthoritativeAuditRepositoryTest extends TestCase
 {
     private PDO $pdo;
@@ -29,30 +29,24 @@ final class AuthoritativeAuditRepositoryTest extends TestCase
     {
         parent::setUp();
 
-        $dsn = getenv('EVENT_LOGGING_TEST_MYSQL_DSN');
-        if (! is_string($dsn) || $dsn === '') {
-            throw new RuntimeException('EVENT_LOGGING_TEST_MYSQL_DSN is required for AuthoritativeAudit integration tests.');
-        }
-
-        $this->pdo = new PDO(
-            $dsn,
-            getenv('EVENT_LOGGING_TEST_MYSQL_USER') ?: 'root',
-            getenv('EVENT_LOGGING_TEST_MYSQL_PASSWORD') ?: '',
-            [
-                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                PDO::ATTR_EMULATE_PREPARES => false,
-            ],
-        );
+        $this->pdo = MysqlTestDatabase::connect();
 
         $this->resetSchema();
         $this->writer = new AuthoritativeAuditOutboxWriterMysqlRepository($this->pdo);
         $this->query = new AuthoritativeAuditQueryMysqlRepository($this->pdo);
     }
 
+    protected function tearDown(): void
+    {
+        if (isset($this->pdo)) {
+            MysqlTestDatabase::dropTables($this->pdo);
+        }
+        parent::tearDown();
+    }
+
     private function resetSchema(): void
     {
-        $schema = file_get_contents(__DIR__ . '/../../../src/AuthoritativeAudit/Database/schema.maa_event_logging_authoritative_audit.sql');
+        $schema = file_get_contents(__DIR__ . '/../../../schema/schema.maa_event_logging_authoritative_audit.sql');
         if (! is_string($schema) || $schema === '') {
             throw new RuntimeException('Failed to read AuthoritativeAudit schema.');
         }
@@ -76,7 +70,7 @@ final class AuthoritativeAuditRepositoryTest extends TestCase
             riskLevel: 'HIGH',
             payload: ['old_name' => 'John', 'new_name' => 'Jane'],
             correlationId: 'corr-xyz',
-            createdAt: $now
+            createdAt: $now,
         );
 
         $this->writer->write($writeDto);
@@ -87,7 +81,7 @@ final class AuthoritativeAuditRepositoryTest extends TestCase
         $queryDto = new AuthoritativeAuditQueryDTO(
             actorType: 'admin',
             actorId: 42,
-            action: 'update_user'
+            action: 'update_user',
         );
 
         $results = $this->query->find($queryDto);
@@ -126,11 +120,11 @@ final class AuthoritativeAuditRepositoryTest extends TestCase
             'target',
             2,
             'corr-1',
-            $now->format('Y-m-d H:i:s.u')
+            $now->format('Y-m-d H:i:s.u'),
         ]);
 
         $queryDto = new AuthoritativeAuditQueryDTO(
-            action: 'test_action'
+            action: 'test_action',
         );
 
         $results = $this->query->find($queryDto);
@@ -164,7 +158,7 @@ final class AuthoritativeAuditRepositoryTest extends TestCase
         $query2 = new AuthoritativeAuditQueryDTO(
             cursorOccurredAt: $res1[0]->occurredAt,
             cursorId: $res1[0]->id,
-            limit: 1
+            limit: 1,
         );
         $res2 = $this->query->find($query2);
         $this->assertCount(1, $res2);
@@ -174,7 +168,7 @@ final class AuthoritativeAuditRepositoryTest extends TestCase
         $query3 = new AuthoritativeAuditQueryDTO(
             cursorOccurredAt: $res2[0]->occurredAt,
             cursorId: $res2[0]->id,
-            limit: 1
+            limit: 1,
         );
         $res3 = $this->query->find($query3);
         $this->assertCount(1, $res3);
@@ -212,7 +206,7 @@ final class AuthoritativeAuditRepositoryTest extends TestCase
             $dto->targetId,
             json_encode($dto->payload),
             $dto->correlationId,
-            $dto->createdAt->format('Y-m-d H:i:s.u')
+            $dto->createdAt->format('Y-m-d H:i:s.u'),
         ]);
     }
 }

@@ -6,11 +6,11 @@ namespace Maatify\EventLogging\Tests\Integration\AuditTrail;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use Maatify\EventLogging\AuditTrail\DTO\AuditTrailAdminQueryRequestDTO;
-use Maatify\EventLogging\AuditTrail\Infrastructure\Mysql\AuditTrailAdminQueryMysqlRepository;
+use Maatify\EventLogging\AuditTrail\Criteria\AuditTrailAdminQueryRequestDTO;
+use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailAdminQueryMysqlRepository;
+use Maatify\EventLogging\Tests\Integration\Support\MysqlTestDatabase;
 use PDO;
 use PHPUnit\Framework\TestCase;
-use RuntimeException;
 
 final class AuditTrailAdminQueryMysqlRepositoryTest extends TestCase
 {
@@ -21,21 +21,7 @@ final class AuditTrailAdminQueryMysqlRepositoryTest extends TestCase
     {
         parent::setUp();
 
-        $dsn = getenv('EVENT_LOGGING_TEST_MYSQL_DSN');
-        if (! is_string($dsn) || $dsn === '') {
-            throw new RuntimeException('EVENT_LOGGING_TEST_MYSQL_DSN is required for AuditTrail Admin Query integration tests.');
-        }
-
-        $this->pdo = new PDO(
-            $dsn,
-            getenv('EVENT_LOGGING_TEST_MYSQL_USER') ?: 'root',
-            getenv('EVENT_LOGGING_TEST_MYSQL_PASSWORD') ?: '',
-            [
-                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                PDO::ATTR_EMULATE_PREPARES => false,
-            ]
-        );
+        $this->pdo = MysqlTestDatabase::connect();
 
         $this->resetSchema();
         $this->repository = new AuditTrailAdminQueryMysqlRepository($this->pdo);
@@ -43,11 +29,8 @@ final class AuditTrailAdminQueryMysqlRepositoryTest extends TestCase
 
     protected function tearDown(): void
     {
-        if (isset($this->pdo) && $this->pdo->inTransaction()) {
-            $this->pdo->rollBack();
-        }
         if (isset($this->pdo)) {
-            $this->pdo->exec('TRUNCATE TABLE maa_event_logging_audit_trail');
+            MysqlTestDatabase::dropTables($this->pdo);
         }
         parent::tearDown();
     }
@@ -90,7 +73,7 @@ final class AuditTrailAdminQueryMysqlRepositoryTest extends TestCase
             subjectType: 'account',
             subjectId: 500,
             requestId: 'req-5',
-            correlationId: '00000000-0000-0000-0000-000000000005'
+            correlationId: '00000000-0000-0000-0000-000000000005',
         )));
     }
 
@@ -100,16 +83,16 @@ final class AuditTrailAdminQueryMysqlRepositoryTest extends TestCase
 
         $this->assertSame(['evt-3', 'evt-5', 'evt-4'], $this->eventIds(new AuditTrailAdminQueryRequestDTO(
             after: new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('UTC')),
-            sortDirection: 'ASC'
+            sortDirection: 'ASC',
         )));
         $this->assertSame(['evt-1', 'evt-2'], $this->eventIds(new AuditTrailAdminQueryRequestDTO(
             before: new DateTimeImmutable('2024-01-01 11:00:00', new DateTimeZone('UTC')),
-            sortDirection: 'ASC'
+            sortDirection: 'ASC',
         )));
         $this->assertSame(['evt-2'], $this->eventIds(new AuditTrailAdminQueryRequestDTO(
             after: new DateTimeImmutable('2024-01-01 11:00:00', new DateTimeZone('UTC')),
             before: new DateTimeImmutable('2024-01-01 11:00:00', new DateTimeZone('UTC')),
-            sortDirection: 'ASC'
+            sortDirection: 'ASC',
         )));
     }
 
@@ -134,13 +117,13 @@ final class AuditTrailAdminQueryMysqlRepositoryTest extends TestCase
         $this->seedDefaultRows();
 
         $first = $this->repository->paginate(new AuditTrailAdminQueryRequestDTO(page: 1, perPage: 2, sortBy: 'occurred_at', sortDirection: 'ASC'));
-        $this->assertSame(['evt-1', 'evt-2'], array_map(static fn ($item): string => $item->eventId, $first->items));
+        $this->assertSame(['evt-1', 'evt-2'], array_map(static fn($item): string => $item->eventId, $first->items));
         $this->assertTrue($first->hasNext);
         $this->assertFalse($first->hasPrevious);
         $this->assertSame('ASC', $first->sortDirection);
 
         $second = $this->repository->paginate(new AuditTrailAdminQueryRequestDTO(page: 2, perPage: 2, sortBy: 'occurred_at', sortDirection: 'ASC'));
-        $this->assertSame(['evt-3', 'evt-5'], array_map(static fn ($item): string => $item->eventId, $second->items));
+        $this->assertSame(['evt-3', 'evt-5'], array_map(static fn($item): string => $item->eventId, $second->items));
         $this->assertTrue($second->hasNext);
         $this->assertTrue($second->hasPrevious);
 
@@ -185,8 +168,8 @@ final class AuditTrailAdminQueryMysqlRepositoryTest extends TestCase
     private function eventIds(AuditTrailAdminQueryRequestDTO $request): array
     {
         return array_map(
-            static fn ($item): string => $item->eventId,
-            $this->repository->paginate($request)->items
+            static fn($item): string => $item->eventId,
+            $this->repository->paginate($request)->items,
         );
     }
 
@@ -201,7 +184,7 @@ final class AuditTrailAdminQueryMysqlRepositoryTest extends TestCase
 
     private function resetSchema(): void
     {
-        $schema = (string) file_get_contents(__DIR__ . '/../../../src/AuditTrail/Database/schema.maa_event_logging_audit_trail.sql');
+        $schema = (string) file_get_contents(__DIR__ . '/../../../schema/schema.maa_event_logging_audit_trail.sql');
         $this->pdo->exec('DROP TABLE IF EXISTS maa_event_logging_audit_trail');
         $this->pdo->exec($schema);
         $this->pdo->exec('TRUNCATE TABLE maa_event_logging_audit_trail');
@@ -228,7 +211,7 @@ final class AuditTrailAdminQueryMysqlRepositoryTest extends TestCase
         ?string $ipAddress,
         ?string $userAgent,
         array $metadata,
-        string $occurredAt
+        string $occurredAt,
     ): void {
         $stmt = $this->pdo->prepare(
             'INSERT INTO maa_event_logging_audit_trail (
@@ -239,7 +222,7 @@ final class AuditTrailAdminQueryMysqlRepositoryTest extends TestCase
                 :event_id, :actor_type, :actor_id, :event_key, :entity_type, :entity_id,
                 :subject_type, :subject_id, :referrer_route_name, :referrer_path, :referrer_host,
                 :correlation_id, :request_id, :route_name, :ip_address, :user_agent, :metadata, :occurred_at
-            )'
+            )',
         );
         $stmt->execute([
             'event_id' => $eventId,

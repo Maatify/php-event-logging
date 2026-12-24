@@ -6,13 +6,13 @@ namespace Maatify\EventLogging\Tests\Integration\SecuritySignals;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use Maatify\EventLogging\SecuritySignals\DTO\SecuritySignalsAdminQueryRequestDTO;
-use Maatify\EventLogging\SecuritySignals\DTO\SecuritySignalsQueryDTO;
-use Maatify\EventLogging\SecuritySignals\Infrastructure\Mysql\SecuritySignalsAdminQueryMysqlRepository;
-use Maatify\EventLogging\SecuritySignals\Infrastructure\Mysql\SecuritySignalsQueryMysqlRepository;
+use Maatify\EventLogging\SecuritySignals\Criteria\SecuritySignalsAdminQueryRequestDTO;
+use Maatify\EventLogging\SecuritySignals\Criteria\SecuritySignalsQueryDTO;
+use Maatify\EventLogging\SecuritySignals\Repository\Mysql\SecuritySignalsAdminQueryMysqlRepository;
+use Maatify\EventLogging\SecuritySignals\Repository\Mysql\SecuritySignalsQueryMysqlRepository;
+use Maatify\EventLogging\Tests\Integration\Support\MysqlTestDatabase;
 use PDO;
 use PHPUnit\Framework\TestCase;
-use RuntimeException;
 
 final class SecuritySignalsAdminQueryMysqlRepositoryTest extends TestCase
 {
@@ -23,21 +23,7 @@ final class SecuritySignalsAdminQueryMysqlRepositoryTest extends TestCase
     {
         parent::setUp();
 
-        $dsn = getenv('EVENT_LOGGING_TEST_MYSQL_DSN');
-        if (! is_string($dsn) || $dsn === '') {
-            throw new RuntimeException('EVENT_LOGGING_TEST_MYSQL_DSN is required for SecuritySignals Admin Query integration tests.');
-        }
-
-        $this->pdo = new PDO(
-            $dsn,
-            getenv('EVENT_LOGGING_TEST_MYSQL_USER') ?: 'root',
-            getenv('EVENT_LOGGING_TEST_MYSQL_PASSWORD') ?: '',
-            [
-                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                PDO::ATTR_EMULATE_PREPARES => false,
-            ],
-        );
+        $this->pdo = MysqlTestDatabase::connect();
 
         $this->resetSchema();
         $this->repository = new SecuritySignalsAdminQueryMysqlRepository($this->pdo);
@@ -45,11 +31,8 @@ final class SecuritySignalsAdminQueryMysqlRepositoryTest extends TestCase
 
     protected function tearDown(): void
     {
-        if (isset($this->pdo) && $this->pdo->inTransaction()) {
-            $this->pdo->rollBack();
-        }
         if (isset($this->pdo)) {
-            $this->pdo->exec('TRUNCATE TABLE maa_event_logging_security_signals');
+            MysqlTestDatabase::dropTables($this->pdo);
         }
         parent::tearDown();
     }
@@ -111,7 +94,7 @@ final class SecuritySignalsAdminQueryMysqlRepositoryTest extends TestCase
         $this->assertSame(0, $zero->totalPages);
 
         $first = $this->repository->paginate(new SecuritySignalsAdminQueryRequestDTO(page: 1, perPage: 2, sortDirection: 'ASC'));
-        $this->assertSame(['evt-1', 'evt-2'], array_map(static fn ($item): string => $item->eventId, $first->items));
+        $this->assertSame(['evt-1', 'evt-2'], array_map(static fn($item): string => $item->eventId, $first->items));
 
         $clamped = $this->repository->paginate(new SecuritySignalsAdminQueryRequestDTO(perPage: 999, sortBy: 'id', sortDirection: 'bad'));
         $this->assertSame(200, $clamped->perPage);
@@ -139,7 +122,7 @@ final class SecuritySignalsAdminQueryMysqlRepositoryTest extends TestCase
             before: new DateTimeImmutable('2024-01-01 11:00:00', new DateTimeZone('UTC')),
             sortDirection: 'ASC',
         ));
-        $this->assertSame(['evt-1', 'evt-2'], array_map(static fn ($item): string => $item->eventId, $before->items));
+        $this->assertSame(['evt-1', 'evt-2'], array_map(static fn($item): string => $item->eventId, $before->items));
 
         $pageTwo = $this->repository->paginate(new SecuritySignalsAdminQueryRequestDTO(
             page: 2,
@@ -147,7 +130,7 @@ final class SecuritySignalsAdminQueryMysqlRepositoryTest extends TestCase
             sortDirection: 'ASC',
         ));
         $this->assertSame(2, $pageTwo->page);
-        $this->assertSame(['evt-3', 'evt-5'], array_map(static fn ($item): string => $item->eventId, $pageTwo->items));
+        $this->assertSame(['evt-3', 'evt-5'], array_map(static fn($item): string => $item->eventId, $pageTwo->items));
         $this->assertTrue($pageTwo->hasNext);
         $this->assertTrue($pageTwo->hasPrevious);
     }
@@ -167,7 +150,7 @@ final class SecuritySignalsAdminQueryMysqlRepositoryTest extends TestCase
         ));
         $primitive = new SecuritySignalsQueryMysqlRepository($this->pdo);
         $primitiveIds = array_map(
-            static fn ($item): string => $item->eventId,
+            static fn($item): string => $item->eventId,
             $primitive->find(new SecuritySignalsQueryDTO(
                 actorType: 'user',
                 signalType: 'login_failed',
@@ -182,7 +165,7 @@ final class SecuritySignalsAdminQueryMysqlRepositoryTest extends TestCase
     private function eventIds(SecuritySignalsAdminQueryRequestDTO $request): array
     {
         return array_map(
-            static fn ($item): string => $item->eventId,
+            static fn($item): string => $item->eventId,
             $this->repository->paginate($request)->items,
         );
     }
@@ -198,7 +181,7 @@ final class SecuritySignalsAdminQueryMysqlRepositoryTest extends TestCase
 
     private function resetSchema(): void
     {
-        $schema = (string) file_get_contents(__DIR__ . '/../../../src/SecuritySignals/Database/schema.maa_event_logging_security_signals.sql');
+        $schema = (string) file_get_contents(__DIR__ . '/../../../schema/schema.maa_event_logging_security_signals.sql');
         $this->pdo->exec('DROP TABLE IF EXISTS maa_event_logging_security_signals');
         $this->pdo->exec($schema);
         $this->pdo->exec('TRUNCATE TABLE maa_event_logging_security_signals');

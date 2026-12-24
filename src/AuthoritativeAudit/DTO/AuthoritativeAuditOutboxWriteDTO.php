@@ -5,7 +5,13 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\AuthoritativeAudit\DTO;
 
 use DateTimeImmutable;
+use Maatify\EventLogging\Common\DateTimeFormat;
 
+/**
+ * One authoritative audit event ready for the outbox.
+ *
+ * The recorder normalized the text and limited it to the column sizes. The payload is what the host supplied.
+ */
 final readonly class AuthoritativeAuditOutboxWriteDTO implements \JsonSerializable
 {
     /**
@@ -30,10 +36,11 @@ final readonly class AuthoritativeAuditOutboxWriteDTO implements \JsonSerializab
         public string $riskLevel,
         public array $payload,
         public string $correlationId,
-        public DateTimeImmutable $createdAt
-    ) {
-    }
+        public DateTimeImmutable $createdAt,
+    ) {}
     /**
+     * The date uses ISO 8601 with microseconds and offset.
+     *
      * @return array<string, mixed>
      */
     public function jsonSerialize(): mixed
@@ -48,7 +55,7 @@ final readonly class AuthoritativeAuditOutboxWriteDTO implements \JsonSerializab
             'riskLevel' => $this->riskLevel,
             'payload' => $this->payload,
             'correlationId' => $this->correlationId,
-            'createdAt' => $this->createdAt->format(DATE_ATOM),
+            'createdAt' => $this->createdAt->format(DateTimeFormat::SERIALIZED),
         ];
     }
 

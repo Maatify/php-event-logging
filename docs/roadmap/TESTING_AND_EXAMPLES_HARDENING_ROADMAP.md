@@ -6,7 +6,7 @@
 
 **Recommended Test Tooling:**
 - **Framework:** **PHPUnit** is recommended over Pest. This is a framework-agnostic package meant for wide compatibility, and PHPUnit is the standard for low-level library testing. It provides strict class-based testing which aligns well with the strict domain isolation architecture.
-- **Composer dev dependencies:** `phpunit/phpunit` (v10 or v11 depending on PHP 8.2 support).
+- **Composer dev dependencies:** `phpunit/phpunit` (v10 or v11 depending on PHP 8.4 support).
 - **Autoload-dev setup:**
   ```json
   "autoload-dev": {
@@ -83,7 +83,9 @@ Explicit coverage of failure boundaries for each domain type.
 **B. Non-authoritative domains (AuditTrail, SecuritySignals, BehaviorTrace, DiagnosticsTelemetry, DeliveryOperations)**
 - Fail-open behavior validation.
 - Recorder MUST catch `Throwable` at the boundary.
-- Fallback logger is called when storage fails.
+- When an optional fallback logger is supplied, storage and recording failure
+  tests verify the expected diagnostic behavior. Absence of a fallback logger
+  is valid and must preserve fail-open behavior.
 - Fallback logger failure does not leak back to the caller.
 - Repository exceptions are NOT swallowed by the repository itself (only by the recorder).
 - Direct repository usage (bypassing recorder) still throws.
@@ -107,7 +109,7 @@ Using mocked PDO / fake PDO wrappers where reasonable to test logic without DB o
 Define integration test strategy using a disposable MySQL database.
 
 **Coverage:**
-- Schema creation from actual `src/{Domain}/Database/*.sql` files.
+- Schema creation from actual `schema/*.sql` files.
 - Insert and query roundtrip per domain.
 - All six write tables.
 - All six query repositories.
@@ -124,10 +126,9 @@ Define integration test strategy using a disposable MySQL database.
 - Storage failures throw domain-specific exceptions.
 
 **Implementation:**
-- GitHub Actions MySQL service container.
-- Local Docker optional only for running tests locally.
-- Environment variables for test DSN (e.g., `DB_DSN`).
-- Skip integration tests dynamically if DB env is missing, OR separate them into a distinct CI job.
+- Local and CI runs share one disposable MySQL lifecycle, described in [TESTING_STRATEGY.md](../../TESTING_STRATEGY.md).
+- When persistence verification is required, real MySQL Integration is a required gate. Missing MySQL is a failure,
+  never a skip or a pass.
 
 ## 6. Regression Tests
 
@@ -147,16 +148,11 @@ Must protect architecture boundaries against future changes:
 - Provider has no generic log/record/dispatch/route method.
 - `AuthoritativeAudit` factory does not accept PSR logger.
 - Non-authoritative factories may accept optional PSR logger.
-- `BehaviorTrace` and `DiagnosticsTelemetry` legacy read methods remain for backward compatibility.
+- `BehaviorTrace` and `DiagnosticsTelemetry` `read()` methods stay covered while they exist; their future is a classification decision.
 
 ## 7. Static Analysis / Quality Gates
 
-Required CI gates:
-- `composer validate`
-- PHP lint (`find src -name "*.php" -exec php -l {} \;`)
-- PHPStan max (`vendor/bin/phpstan analyse -c phpstan.neon`)
-- PHPUnit unit tests (`vendor/bin/phpunit --testsuite Unit`)
-- PHPUnit integration tests (if DB available, `--testsuite Integration`)
+Required CI gates are listed in [TESTING_STRATEGY.md](../../TESTING_STRATEGY.md). Optional additions:
 - Infection/mutation testing as optional future hardening.
 - Test coverage report as optional target.
 
@@ -175,10 +171,12 @@ Required CI gates:
 - Oversized metadata handling.
 - No recursive fallback logging loops.
 
-## 9. Backward Compatibility Tests
+## 9. Contract Regression Tests
 
-- Public API constructors/signatures remain intact.
-- Legacy `read()` methods for `BehaviorTrace` and `DiagnosticsTelemetry` remain.
+Until the first versioned release, these tests describe the current contract. An approved change under [EL-DEC-001](../decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md) updates them in the same change. After that release they protect the released contract.
+
+- Public API constructors/signatures change only intentionally.
+- `read()` methods for `BehaviorTrace` and `DiagnosticsTelemetry` are covered while they exist.
 - Factory method names are consistent.
 - Provider typed accessor names remain standard.
 - Expected exception classes are thrown as documented.
@@ -186,15 +184,15 @@ Required CI gates:
 
 ## 10. Examples Coverage Plan
 
-A complete examples plan is documented in [EXAMPLES_COVERAGE_PLAN.md](../examples/EXAMPLES_COVERAGE_PLAN.md).
+The [Usage Guide](../guides/USAGE_GUIDE.md) maps each capability to its example, and [CONTRIBUTING.md](../../CONTRIBUTING.md#examples) lists the rules for examples.
 
 ## 11. Examples Validation
 
 How examples should be validated:
-- Syntax check examples (`php -l examples/*.php`).
-- Static analysis on examples if possible (add `examples` to `phpstan.neon` paths).
+- The Consumer Verification Harness runs every example and checks its result.
+- PHPStan analyses `examples` with the rest of the package.
 - README links to examples are valid.
-- Examples must not contradict integration docs.
+- Examples must not contradict the Usage Guide.
 - Examples must not introduce framework assumptions.
 - Examples must not include real DB credentials.
 
@@ -258,22 +256,26 @@ How examples should be validated:
 
 **Phase I — Final Testing Hardening Audit**
 - **Goal:** Final review of coverage.
-- **Files:** `docs/audits/TESTING_HARDENING_AUDIT.md`.
-- **Validation:** All tests, CI pass.
+- **Record:** Keep the completion review in the corresponding Git and PR history; do not add a historical audit artifact to the current package tree.
+- **Validation:** All required tests and CI gates pass. Completion evidence is
+  recorded in Git and PR history; no historical final-audit document is added
+  to the current package tree.
 - **Out of scope:** Feature additions.
-- **Commit:** `docs(audit): finalize testing hardening audit`
+- **Commit:** `docs(audit): record testing hardening completion`
 
 ## 13. Final Hardening Gate
 
 Gate before the first Stable release under the new package identity:
 - All unit tests pass.
-- Integration tests pass (or are documented as optional CI job).
-- Examples syntax pass.
+- Required real-MySQL Integration tests pass; missing infrastructure is a
+  failure.
+- Every example runs successfully.
 - PHPStan max pass.
 - No architecture regression.
 - Docs updated.
 - No public API drift.
-- Final audit doc created.
+- Completion evidence is recorded in Git and PR history; no final audit
+  document is required in the current tree.
 
 *Important architecture rules maintained throughout:*
 - Do not propose adding framework-specific examples.
@@ -289,6 +291,7 @@ Gate before the first Stable release under the new package identity:
 ## Required Recommendation
 
 The testing and examples hardening described in this roadmap are:
-- **NOT required** for current Integration Release Readiness (the package is already ready for integration).
+- **Not a release authorization:** this roadmap does not declare a Stable or RC
+  release and does not authorize release action.
 - **Recommended** before the first Stable release under the new package identity.
-- **Required** before the first public Stable release under the new package identity.
+- **Required** before the first public Stable release under the new package identity, including the applicable real-MySQL Integration gate.

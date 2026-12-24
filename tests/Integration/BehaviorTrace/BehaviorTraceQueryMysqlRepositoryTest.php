@@ -6,12 +6,12 @@ namespace Maatify\EventLogging\Tests\Integration\BehaviorTrace;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceCursorDTO;
-use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceQueryDTO;
-use Maatify\EventLogging\BehaviorTrace\Infrastructure\Mysql\BehaviorTraceQueryMysqlRepository;
+use Maatify\EventLogging\BehaviorTrace\Criteria\BehaviorTraceCursorDTO;
+use Maatify\EventLogging\BehaviorTrace\Criteria\BehaviorTraceQueryDTO;
+use Maatify\EventLogging\BehaviorTrace\Repository\Mysql\BehaviorTraceQueryMysqlRepository;
+use Maatify\EventLogging\Tests\Integration\Support\MysqlTestDatabase;
 use PDO;
 use PHPUnit\Framework\TestCase;
-use RuntimeException;
 
 final class BehaviorTraceQueryMysqlRepositoryTest extends TestCase
 {
@@ -22,23 +22,9 @@ final class BehaviorTraceQueryMysqlRepositoryTest extends TestCase
     {
         parent::setUp();
 
-        $dsn = getenv('EVENT_LOGGING_TEST_MYSQL_DSN');
-        if (! is_string($dsn) || $dsn === '') {
-            throw new RuntimeException('EVENT_LOGGING_TEST_MYSQL_DSN is required for BehaviorTrace primitive query integration tests.');
-        }
+        $this->pdo = MysqlTestDatabase::connect();
 
-        $this->pdo = new PDO(
-            $dsn,
-            getenv('EVENT_LOGGING_TEST_MYSQL_USER') ?: 'root',
-            getenv('EVENT_LOGGING_TEST_MYSQL_PASSWORD') ?: '',
-            [
-                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                PDO::ATTR_EMULATE_PREPARES => false,
-            ],
-        );
-
-        $schema = (string) file_get_contents(__DIR__ . '/../../../src/BehaviorTrace/Database/schema.maa_event_logging_behavior_trace.sql');
+        $schema = (string) file_get_contents(__DIR__ . '/../../../schema/schema.maa_event_logging_behavior_trace.sql');
         $this->pdo->exec('DROP TABLE IF EXISTS maa_event_logging_behavior_trace');
         $this->pdo->exec($schema);
         $this->repository = new BehaviorTraceQueryMysqlRepository($this->pdo);
@@ -48,7 +34,7 @@ final class BehaviorTraceQueryMysqlRepositoryTest extends TestCase
     protected function tearDown(): void
     {
         if (isset($this->pdo)) {
-            $this->pdo->exec('TRUNCATE TABLE maa_event_logging_behavior_trace');
+            MysqlTestDatabase::dropTables($this->pdo);
         }
         parent::tearDown();
     }
@@ -62,7 +48,7 @@ final class BehaviorTraceQueryMysqlRepositoryTest extends TestCase
         ));
 
         $this->assertFalse((bool) $this->pdo->getAttribute(PDO::ATTR_EMULATE_PREPARES));
-        $this->assertSame(['evt-3', 'evt-2', 'evt-1'], array_map(static fn ($item): string => $item->eventId, $result));
+        $this->assertSame(['evt-3', 'evt-2', 'evt-1'], array_map(static fn($item): string => $item->eventId, $result));
     }
 
     public function testReadAscendingStreamBehaviorWithNativePreparedStatements(): void
@@ -72,7 +58,7 @@ final class BehaviorTraceQueryMysqlRepositoryTest extends TestCase
             lastId: 2,
         ), 10));
 
-        $this->assertSame(['evt-3', 'evt-4', 'evt-5'], array_map(static fn ($item): string => $item->eventId, $items));
+        $this->assertSame(['evt-3', 'evt-4', 'evt-5'], array_map(static fn($item): string => $item->eventId, $items));
     }
 
     private function seedRows(): void

@@ -19,9 +19,7 @@ class ThrowingStatement extends PDOStatement
 
 class ThrowingStatementPdo extends PDO
 {
-    public function __construct()
-    {
-    }
+    public function __construct() {}
 
     /** @param array<int, mixed> $options */
     public function prepare(string $query, array $options = []): PDOStatement|false

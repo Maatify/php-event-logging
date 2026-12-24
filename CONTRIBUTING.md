@@ -21,46 +21,31 @@ When navigating the project, you will encounter the following directories:
 
 * `src/` — Contains all the production source code.
 * `tests/` — Contains Unit, Integration, and Regression tests.
-* `docs/` — Contains detailed architectural and integration documentation.
-* `examples/` — Contains illustrative, standalone example scripts.
-* `schema/` — Contains the SQL schema files required for the package to function.
+* `docs/` — Contains the Usage Guide and architecture documents.
+* `examples/` — Contains standalone example scripts that CI runs. [Examples](#examples) lists their rules.
+* `schema/` — Contains one SQL schema file per domain and an index of them.
 
-## Running Tests
+## Local Verification Before a Pull Request
 
-Before submitting a Pull Request, please ensure all tests and static analysis checks pass.
+[`TESTING_STRATEGY.md`](TESTING_STRATEGY.md) lists every gate, its local command and its CI job. Before opening a
+pull request, run at least:
 
-1. Install dependencies:
-   ```bash
-   composer install
-   ```
+```bash
+composer update --no-interaction --prefer-dist --no-progress
+composer validate --strict
+composer format:check
+composer analyse
+composer test
+composer test:consumer
+```
 
-2. Validate composer configuration:
-   ```bash
-   composer validate --strict
-   ```
+`composer test` and `composer test:consumer` start and remove their own MySQL server, so they need Docker.
 
-3. Run static analysis:
-   ```bash
-   composer analyse
-   ```
+`composer format` fixes the PHP style.
 
-4. Run tests:
-   You can run all tests, or specific suites:
-   ```bash
-   composer test:unit
-   composer test:regression
-   composer test:integration
-   composer test
-   ```
+## Package Distribution Status
 
-   **Note on Integration Tests**:
-   Integration tests require a real MySQL database. `EVENT_LOGGING_TEST_MYSQL_DSN` must be set; otherwise the real-MySQL Integration gate is unavailable: shared integration fixtures may be skipped, while strict repository integration tests fail fast with a configuration error. This must not be reported as a passing Integration result. For example, to match the GitHub Actions environment, you might use:
-   ```bash
-   EVENT_LOGGING_TEST_MYSQL_DSN="mysql:host=127.0.0.1;port=3306;dbname=event_logging_test"
-   EVENT_LOGGING_TEST_MYSQL_USER="root"
-   EVENT_LOGGING_TEST_MYSQL_PASSWORD="root"
-   ```
-   Contributors should export or provide these environment variables in their local execution environment.
+This package is in **Development / Pre-Stable**. `maatify/php-event-logging` is registered on [Packagist](https://packagist.org/packages/maatify/php-event-logging), but no Stable or RC release, or other published exact SemVer version, is claimed under this package identity. Stable consumer installation remains tied to a future Owner-approved release.
 
 ## Architectural Rules
 
@@ -70,13 +55,37 @@ To maintain the integrity and standalone nature of this package, all contributio
 * **No host app namespaces:** Code must not reference `App`, `Athar`, `EP4N`, or any project-specific namespaces.
 * **No generic logger API:** The package does not expose a catch-all logging API, generic recorder, or domain-string-routed logger. PSR-3 is only accepted as an optional fallback logger for fail-open domains.
 * **No generic recorder/repository:** Each domain has its own dedicated recorder and repository.
-* **No shared generic `logs` or `event_logs` table:** Each domain corresponds to a specific `maa_event_logging_*` table.
+* **No shared generic `logs` or `event_logs` table:** Storage is
+  domain-isolated; a domain may own more than one package table when its
+  approved architecture requires it. `AuthoritativeAudit` owns its
+  authoritative outbox and materialized read log. There is no universal
+  one-table-per-domain rule.
 * **MySQL/PDO only:** We strictly support MySQL-backed repositories.
 * **Host provides PDO:** The consuming application is responsible for passing an active PDO connection.
 * **No controllers/routes/UI/permissions:** This package does not provide admin screens, API routes, or UI components.
 * **AuthoritativeAudit remains fail-closed:** Storage failures in the AuthoritativeAudit domain must throw exceptions and must not be swallowed.
 * **Fail-open behavior stays at recorder boundary:** For non-authoritative domains, failure swallowing (fail-open) occurs only at the recorder layer, with optional fallback logging.
-* **PSR-3 is an optional fallback:** A PSR-3 `LoggerInterface` is only used as a fallback mechanism for fail-open domains when database storage fails.
+* **PSR-3 is an optional fallback diagnostic sink:** In the five
+  non-authoritative domains, an injected `LoggerInterface` MAY receive
+  diagnostics for recording failures, including domain-specific metadata-size
+  or encoding handling where the current recording path uses it. If no logger
+  is supplied, there is no mandatory fallback or reporting channel and the
+  fail-open recorder contract remains in effect. `AuthoritativeAudit` does not
+  use fallback logging and remains fail-closed.
+
+## Examples
+
+Every script in `examples/` must:
+
+* be plain PHP that uses only the public API and no framework;
+* read its connection from `DB_DSN`, `DB_USER` and `DB_PASSWORD`, and contain no credentials or secrets;
+* run on its own and exit with an error when a step fails;
+* have an entry in `tests/ConsumerVerificationHarness/examples.php`, which checks its output and stored rows;
+* be linked from the capability table of the [Usage Guide](docs/guides/USAGE_GUIDE.md).
+
+## Documentation
+
+Each fact has one owner. The [Package Reference](EVENT_LOGGING_PACKAGE_REFERENCE.md) owns the contract, the [Usage Guide](docs/guides/USAGE_GUIDE.md) owns the way to use it, and other documents link to them.
 
 ## Pull Request Guidelines
 

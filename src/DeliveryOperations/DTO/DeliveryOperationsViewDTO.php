@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\DeliveryOperations\DTO;
 
+use Maatify\EventLogging\Common\DateTimeFormat;
+
+/** One stored delivery operation. */
 final readonly class DeliveryOperationsViewDTO implements \JsonSerializable
 {
-    /** @param array<string, mixed>|null $metadata */
+    /** @param array<mixed>|null $metadata Null when the stored value is not a JSON object or list. */
     public function __construct(
         public int $id,
         public string $eventId,
@@ -27,11 +30,14 @@ final readonly class DeliveryOperationsViewDTO implements \JsonSerializable
         public ?string $errorCode,
         public ?string $errorMessage,
         public ?array $metadata,
-        public \DateTimeImmutable $occurredAt
-    ) {
-    }
+        public \DateTimeImmutable $occurredAt,
+    ) {}
 
-    /** @return array<string, mixed> */
+    /**
+     * Dates use ISO 8601 with microseconds and offset.
+     *
+     * @return array<string, mixed>
+     */
     public function jsonSerialize(): mixed
     {
         return [
@@ -45,8 +51,8 @@ final readonly class DeliveryOperationsViewDTO implements \JsonSerializable
             'targetId' => $this->targetId,
             'status' => $this->status,
             'attemptNo' => $this->attemptNo,
-            'scheduledAt' => $this->scheduledAt?->format(DATE_ATOM),
-            'completedAt' => $this->completedAt?->format(DATE_ATOM),
+            'scheduledAt' => $this->scheduledAt?->format(DateTimeFormat::SERIALIZED),
+            'completedAt' => $this->completedAt?->format(DateTimeFormat::SERIALIZED),
             'correlationId' => $this->correlationId,
             'requestId' => $this->requestId,
             'provider' => $this->provider,
@@ -54,7 +60,7 @@ final readonly class DeliveryOperationsViewDTO implements \JsonSerializable
             'errorCode' => $this->errorCode,
             'errorMessage' => $this->errorMessage,
             'metadata' => $this->metadata,
-            'occurredAt' => $this->occurredAt->format(DATE_ATOM),
+            'occurredAt' => $this->occurredAt->format(DateTimeFormat::SERIALIZED),
         ];
     }
 }

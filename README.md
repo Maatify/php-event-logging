@@ -8,22 +8,23 @@
   <img alt="Maatify.dev" src="https://www.maatify.dev/company-profile/maatify_logo_dark.svg">
 </picture>
 
-[![PHPStan](https://img.shields.io/badge/PHPStan-Level%20Max-4E8CAE)](https://github.com/Maatify/php-event-logging)
+[![Status](https://img.shields.io/badge/Status-Development-blue)](README.md)
+[![PHP](https://img.shields.io/badge/PHP-%5E8.4-8892BF)](composer.json)
+[![License](https://img.shields.io/badge/License-Proprietary-green)](LICENSE)
+[![PHPStan](https://img.shields.io/badge/PHPStan-Level%20Max-4E8CAE)](phpstan.neon)
 
-[![Maatify Ecosystem](https://img.shields.io/badge/Maatify-Ecosystem-blueviolet)](https://github.com/Maatify)
+[![Maatify Ecosystem](https://img.shields.io/badge/Maatify-Ecosystem-blueviolet)](https://github.com/Maatify-ltd)
 
-[![Changelog](https://img.shields.io/badge/Changelog-View-blue.svg)](CHANGELOG.md)
-[![Package Reference](https://img.shields.io/badge/Reference-Read-blue.svg)](EVENT_LOGGING_PACKAGE_REFERENCE.md)
-[![Security Policy](https://img.shields.io/badge/Security-Policy-blue.svg)](SECURITY.md)
-[![Contributing Guide](https://img.shields.io/badge/Contributing-Guide-blue.svg)](CONTRIBUTING.md)
+[![Usage Guide](https://img.shields.io/badge/Usage-Guide-blue)](docs/guides/USAGE_GUIDE.md)
+[![Examples](https://img.shields.io/badge/Examples-View-blue)](examples/)
+[![Package Reference](https://img.shields.io/badge/Reference-Read-blue)](EVENT_LOGGING_PACKAGE_REFERENCE.md)
+[![Changelog](https://img.shields.io/badge/Changelog-View-blue)](CHANGELOG.md)
+[![Security Policy](https://img.shields.io/badge/Security-Policy-blue)](SECURITY.md)
+[![Contributing Guide](https://img.shields.io/badge/Contributing-Guide-blue)](CONTRIBUTING.md)
 
-`maatify/php-event-logging` is a framework-agnostic standalone Composer package for registering event logging domains within the Maatify ecosystem.
+**Status:** Development / Pre-Stable. The name is registered on [Packagist](https://packagist.org/packages/maatify/php-event-logging), but no version has been published yet.
 
-Repository: [Maatify/php-event-logging](https://github.com/Maatify/php-event-logging)
-
-**Publication status:** Development. `maatify/php-event-logging` is not yet published on Packagist and has no Stable release under this identity.
-
-This package provides strict domain isolation, MySQL persistence, and fail-open/fail-closed semantics without mandatory framework bindings. It intentionally relies on explicit Composer and runtime dependencies to operate autonomously from host applications and frameworks.
+`maatify/php-event-logging` is a framework-agnostic PHP library. It records events in six separate logging domains, stores them in MySQL and reads them back for administrators, exports and investigations.
 
 </div>
 
@@ -31,27 +32,24 @@ This package provides strict domain isolation, MySQL persistence, and fail-open/
 
 ## 🚀 Key Features
 
-* **Six Isolated Logging Domains**: Explicit boundaries for audit, tracing, signals, and operations.
-* **Domain-Specific Recorders**: Tailored commands, DTOs, and repositories per domain.
-* **MySQL-Only Persistence**: Direct database persistence through domain-owned repositories.
-* **AuthoritativeAudit Semantics**: Fail-closed governance logging.
-* **Fail-Open Boundaries**: Non-authoritative domains can accept a PSR-3 fallback logger.
-* **Optional Framework-Agnostic Provider and Bindings**: Built-in optional factories and pure-PHP DI binding helpers for wiring dependencies.
-* **Primitive Cursor-Based Read APIs**: Dedicated, stable read/query capabilities.
-* **No Mandatory Framework Bindings**: Optional bindings are pure PHP convenience helpers and do not add framework runtime dependencies.
-* **No Generic Logging API**: Excludes shared generic loggers, generic log tables, or unified repositories.
+* **Six separate domains**, each with its own recorder, tables and rules.
+* **Fail-closed authoritative audit**: the audit event and the change it describes are stored together or not at all.
+* **Fail-open recording in the other domains**: a logging problem never interrupts the host and can be reported to a PSR-3 logger.
+* **Two ways to read**: numbered pages with totals, and cursors for sequential work.
+* **No framework required**: use the factories, optional container definitions or your own wiring.
 
 ---
 
 ## 📋 Requirements
 
-* PHP `^8.2`
-* `ext-json`
-* `ext-pdo`
+* PHP `^8.4`
+* `ext-json`, `ext-mbstring`, `ext-pdo` and `ext-pdo_mysql`
+* MySQL
 
-**Composer/Runtime Dependencies:**
+Composer also installs these libraries, with the versions in [`composer.json`](composer.json):
+
 * `maatify/exceptions`
-* `maatify/persistence`
+* `maatify/php-persistence`, which requires `ext-pdo_mysql`
 * `maatify/shared-common`
 * `psr/log`
 * `ramsey/uuid`
@@ -60,7 +58,7 @@ This package provides strict domain isolation, MySQL persistence, and fail-open/
 
 ## 📦 Installation
 
-This repository is currently under Development and is not published on Packagist. To work on the package from its source repository:
+No version has been released yet, so `composer require maatify/php-event-logging` finds only development branches. To try the package, use its repository:
 
 ```bash
 git clone https://github.com/Maatify/php-event-logging.git
@@ -68,131 +66,95 @@ cd php-event-logging
 composer install
 ```
 
-Consumer installation through `composer require maatify/php-event-logging` is not available until an Owner-approved release is published.
+Then create the tables from the SQL files in [`schema/`](schema/README.md). The package does not run migrations.
 
 ---
 
-## 📖 Usage
+## 📖 Quick Usage
 
-### Factory / Provider Wiring
-
-Host applications provide their own dependencies (PDO, Clock, PSR-3 Logger) to instantiate the domain provider:
+The host supplies the database connection, a clock and, optionally, a PSR-3 logger:
 
 ```php
-use Maatify\EventLogging\Provider\EventLoggingProviderFactory;
-use Maatify\EventLogging\Common\SystemClock;
+use Maatify\EventLogging\Factory\EventLoggingProviderFactory;
+use Maatify\SharedCommon\Infrastructure\SystemClock;
 
-$pdo = new \PDO('mysql:host=localhost;dbname=mydb', 'user', 'pass');
-$clock = new SystemClock();
-$psrLogger = new \Monolog\Logger('event-logging-fallback'); // Optional for fail-open domains
+$provider = EventLoggingProviderFactory::createDefault(
+    $pdo,
+    new SystemClock(new DateTimeZone('UTC')),
+    $psrLogger,
+);
 
-// Create the provider service map
-$provider = EventLoggingProviderFactory::createDefault($pdo, $clock, $psrLogger);
-
-// Typed accessors enforce strict domain API boundaries
-$auditTrail = $provider->auditTrail();
-```
-
-*(See [`01-factory-provider.php`](examples/01-factory-provider.php) for manual factory/provider wiring. Hosts that prefer DI can also import the optional pure-PHP `Maatify\EventLogging\Bootstrap\EventLoggingBindings::definitions()` helper; this helper is not required and does not introduce framework-specific behavior.)*
-
-### Domain Recorder Usage
-
-Recording an authoritative audit (fail-closed, requires robust persistence):
-
-```php
-$authoritativeAudit = $provider->authoritativeAudit();
-
-// Using the primitive convenience record method
-$authoritativeAudit->record(
-    action: 'update_permissions',
-    targetType: 'user',
-    targetId: 123,
-    riskLevel: 'HIGH',
+$provider->auditTrail()->record(
+    eventKey: 'customer.view',
     actorType: 'admin',
-    actorId: 1,
-    payload: ['role' => 'superuser'],
-    correlationId: 'abc-123'
+    actorId: 123,
+    entityType: 'customer',
+    entityId: 456,
 );
 ```
 
-*(See [`03-authoritative-audit-record.php`](examples/03-authoritative-audit-record.php) and [`04-audit-trail-record.php`](examples/04-audit-trail-record.php) for broader examples.)*
+The [Usage Guide](docs/guides/USAGE_GUIDE.md) continues with authoritative audit events, reading, containers and custom policies. The [examples](examples/) are runnable scripts.
 
 ---
 
-## 🏗️ Logging Domains
+## 🧩 Public Runtime API
 
-The package maintains six separated event domains:
+| Domain | Records | Recorder |
+|---|---|---|
+| AuthoritativeAudit | Security and governance changes | `AuthoritativeAuditRecorder` |
+| AuditTrail | Who viewed, searched or exported which data | `AuditTrailRecorder` |
+| SecuritySignals | Suspicious or denied activity | `SecuritySignalsRecorder` |
+| BehaviorTrace | Operational changes | `BehaviorTraceRecorder` |
+| DiagnosticsTelemetry | Technical conditions | `DiagnosticsTelemetryRecorder` |
+| DeliveryOperations | The states of notifications, jobs and webhooks | `DeliveryOperationsRecorder` |
 
-1. **AuthoritativeAudit** — Governance/security posture logging with fail-closed semantics.
-2. **AuditTrail** — Reads, views, exports, and navigation visibility events.
-3. **SecuritySignals** — Authentication and security anomaly signals.
-4. **BehaviorTrace** — Operational activity and mutation-only behavior events.
-5. **DiagnosticsTelemetry** — Technical observability and diagnostic events.
-6. **DeliveryOperations** — Async jobs, notifications, webhooks, and delivery lifecycle events.
+* **Record:** `record()` or `recordCommand()` on a recorder. `EventLoggingProvider` gives access to all six.
+* **Read numbered pages:** `{Domain}AdminQueryInterface::paginate()`.
+* **Read by cursor:** `{Domain}QueryInterface::find()`, newest first. BehaviorTrace and DiagnosticsTelemetry also have `read()`, oldest first.
+* **Construct:** `EventLoggingProviderFactory`, one factory per domain, or `EventLoggingBindings::definitions()` for a container.
+* **Customize:** one policy interface per domain.
 
----
-
-## 🛡️ Architecture Guarantees
-
-* **Framework-Agnostic**: Operates without any dependency on external framework containers or routes.
-* **Standalone Execution**: Complete isolation from host application codebases.
-* **Domain Isolation**: Every logging domain has exclusive ownership over its DTOs, tables, and policies.
-* **Host-Provided PDO**: Database connections must be injected; the package does not manage connection lifecycles.
-* **MySQL-Only**: Relies purely on MySQL schema without SQLite fallback support.
-* **Explicit Dependencies Only**: Avoids zero-dependency assumptions; explicit runtime requirements ensure robustness.
-* **No Generic Paradigms**: The package does not expose a catch-all logger, generic recorder, generic repository, or shared generic log table. PSR-3 is used only as an optional fallback logger for fail-open domains.
+The [Package Reference](EVENT_LOGGING_PACKAGE_REFERENCE.md) has the complete inventory and contract.
 
 ---
 
-## 🧪 Examples
+## ⚠️ Critical Runtime Behavior
 
-The `examples/` directory contains plain PHP illustrative skeletons covering integration scenarios. See the [Examples Coverage Plan](docs/examples/EXAMPLES_COVERAGE_PLAN.md) for full context.
-
-* [`01-factory-provider.php`](examples/01-factory-provider.php)
-* [`02-manual-wiring.php`](examples/02-manual-wiring.php)
-* [`03-authoritative-audit-record.php`](examples/03-authoritative-audit-record.php)
-* [`09-admin-read-audit-trail.php`](examples/09-admin-read-audit-trail.php)
-* [`11-cursor-pagination.php`](examples/11-cursor-pagination.php)
-* [`13-psr-fallback-logger.php`](examples/13-psr-fallback-logger.php)
+* **AuthoritativeAudit throws when it cannot store an event.** Record on the same `PDO` connection and inside the transaction of the change, and roll back on failure. The package never starts, commits or rolls back a transaction.
+* **The other recorders never throw.** Without a PSR-3 logger, a lost event leaves no trace.
+* **Reads throw on failure.** A database failure or an invalid stored row raises the domain's storage exception. Other failures have other types, which the [Package Reference](EVENT_LOGGING_PACKAGE_REFERENCE.md#11-exceptions) lists. Every exception that the package creates implements `EventLoggingExceptionInterface`.
+* **Exceptions of your own policy, clock or writer are not wrapped.** They reach you unchanged from AuthoritativeAudit recording and, for a policy, from BehaviorTrace and DiagnosticsTelemetry reads.
+* **Cursor reads are not exactly-once delivery.** An event that is stored late can lie behind the cursor and be missed. The [Usage Guide](docs/guides/USAGE_GUIDE.md#read-while-events-are-being-written) explains how to handle this.
+* **Authoritative audit events are not readable until the host copies them.** The recorder writes to an outbox table, the read methods use a log table, and the package does not move events between them.
+* **Do not pass secrets.** The package recognizes them only by the name of an array key.
 
 ---
 
 ## 📚 Documentation
 
-* [Event Logging Package Reference](EVENT_LOGGING_PACKAGE_REFERENCE.md)
-* [Schema Layout](schema/README.md)
-* [Testing Strategy](TESTING_STRATEGY.md)
-
-### Architecture
-* [Unified Logging Architecture](docs/architecture/LOGGING_ARCHITECTURE.md)
-* [Logging Domain Rules](docs/architecture/LOGGING_DOMAIN_RULES.md)
-* [CI Workflow Standard](docs/standards/CI_WORKFLOW_STANDARD.md)
-* [Storage & Schema Guarantees](docs/architecture/STORAGE_AND_SCHEMA.md)
-* [Deferred Scope & Future Considerations](docs/architecture/DEFERRED_SCOPE.md)
-* [Authoritative Audit Pipeline](docs/architecture/AUTHORITATIVE_AUDIT_PIPELINE.md)
-* [Admin Query API Roadmap](docs/roadmap/ADMIN_QUERY_API_ROADMAP.md)
-
-### Integration Guides
-* [Installation Guide](docs/integration/INSTALLATION.md)
-* [Factory Usage](docs/integration/FACTORY_USAGE.md)
-* [Manual Wiring](docs/integration/MANUAL_WIRING.md)
-* [DI Bindings](docs/integration/DI_BINDINGS.md)
-* [Admin Read Usage](docs/integration/ADMIN_READ_USAGE.md)
+* [Usage Guide](docs/guides/USAGE_GUIDE.md)
+* [Examples](examples/)
+* [Package Reference](EVENT_LOGGING_PACKAGE_REFERENCE.md)
+* [Schema index](schema/README.md)
+* [Changelog](CHANGELOG.md)
+* [Security Policy](SECURITY.md)
+* [Contributing Guide](CONTRIBUTING.md)
 
 ---
 
 ## ✅ Quality Status
 
-* PHP 8.2+
-* PHPStan Level Max
-* PHPUnit testing available
-* GitHub Actions CI validated
+* PHPStan at level `max`
+* Unit, Regression and MySQL Integration tests on every supported PHP version
+* A Consumer Verification Harness that installs the package and runs every example
+
+[Testing Strategy](TESTING_STRATEGY.md) lists every quality gate.
 
 ---
 
 ## 🪪 License
 
-This package is licensed under the MIT License.
+This software is proprietary to Maatify.
 See the [LICENSE](LICENSE) file for details.
 
 ---

@@ -6,11 +6,11 @@ namespace Maatify\EventLogging\Tests\Integration\BehaviorTrace;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceAdminQueryRequestDTO;
-use Maatify\EventLogging\BehaviorTrace\Infrastructure\Mysql\BehaviorTraceAdminQueryMysqlRepository;
+use Maatify\EventLogging\BehaviorTrace\Criteria\BehaviorTraceAdminQueryRequestDTO;
+use Maatify\EventLogging\BehaviorTrace\Repository\Mysql\BehaviorTraceAdminQueryMysqlRepository;
+use Maatify\EventLogging\Tests\Integration\Support\MysqlTestDatabase;
 use PDO;
 use PHPUnit\Framework\TestCase;
-use RuntimeException;
 
 final class BehaviorTraceAdminQueryMysqlRepositoryTest extends TestCase
 {
@@ -21,21 +21,7 @@ final class BehaviorTraceAdminQueryMysqlRepositoryTest extends TestCase
     {
         parent::setUp();
 
-        $dsn = getenv('EVENT_LOGGING_TEST_MYSQL_DSN');
-        if (! is_string($dsn) || $dsn === '') {
-            throw new RuntimeException('EVENT_LOGGING_TEST_MYSQL_DSN is required for BehaviorTrace Admin Query integration tests.');
-        }
-
-        $this->pdo = new PDO(
-            $dsn,
-            getenv('EVENT_LOGGING_TEST_MYSQL_USER') ?: 'root',
-            getenv('EVENT_LOGGING_TEST_MYSQL_PASSWORD') ?: '',
-            [
-                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                PDO::ATTR_EMULATE_PREPARES => false,
-            ],
-        );
+        $this->pdo = MysqlTestDatabase::connect();
 
         $this->resetSchema();
         $this->repository = new BehaviorTraceAdminQueryMysqlRepository($this->pdo);
@@ -43,11 +29,8 @@ final class BehaviorTraceAdminQueryMysqlRepositoryTest extends TestCase
 
     protected function tearDown(): void
     {
-        if (isset($this->pdo) && $this->pdo->inTransaction()) {
-            $this->pdo->rollBack();
-        }
         if (isset($this->pdo)) {
-            $this->pdo->exec('TRUNCATE TABLE maa_event_logging_behavior_trace');
+            MysqlTestDatabase::dropTables($this->pdo);
         }
         parent::tearDown();
     }
@@ -121,12 +104,12 @@ final class BehaviorTraceAdminQueryMysqlRepositoryTest extends TestCase
         $this->assertSame([], $zero->items);
 
         $first = $this->repository->paginate(new BehaviorTraceAdminQueryRequestDTO(page: 1, perPage: 2, sortBy: 'occurred_at', sortDirection: 'ASC'));
-        $this->assertSame(['evt-1', 'evt-2'], array_map(static fn ($item): string => $item->eventId, $first->items));
+        $this->assertSame(['evt-1', 'evt-2'], array_map(static fn($item): string => $item->eventId, $first->items));
         $this->assertTrue($first->hasNext);
         $this->assertFalse($first->hasPrevious);
 
         $second = $this->repository->paginate(new BehaviorTraceAdminQueryRequestDTO(page: 2, perPage: 2, sortBy: 'occurred_at', sortDirection: 'ASC'));
-        $this->assertSame(['evt-3', 'evt-5'], array_map(static fn ($item): string => $item->eventId, $second->items));
+        $this->assertSame(['evt-3', 'evt-5'], array_map(static fn($item): string => $item->eventId, $second->items));
         $this->assertTrue($second->hasNext);
         $this->assertTrue($second->hasPrevious);
 
@@ -169,7 +152,7 @@ final class BehaviorTraceAdminQueryMysqlRepositoryTest extends TestCase
     private function eventIds(BehaviorTraceAdminQueryRequestDTO $request): array
     {
         return array_map(
-            static fn ($item): string => $item->eventId,
+            static fn($item): string => $item->eventId,
             $this->repository->paginate($request)->items,
         );
     }
@@ -185,7 +168,7 @@ final class BehaviorTraceAdminQueryMysqlRepositoryTest extends TestCase
 
     private function resetSchema(): void
     {
-        $schema = (string) file_get_contents(__DIR__ . '/../../../src/BehaviorTrace/Database/schema.maa_event_logging_behavior_trace.sql');
+        $schema = (string) file_get_contents(__DIR__ . '/../../../schema/schema.maa_event_logging_behavior_trace.sql');
         $this->pdo->exec('DROP TABLE IF EXISTS maa_event_logging_behavior_trace');
         $this->pdo->exec($schema);
         $this->pdo->exec('TRUNCATE TABLE maa_event_logging_behavior_trace');

@@ -1,7 +1,7 @@
 # Code of Conduct — maatify/php-event-logging
 
 [![Maatify Event Logging](https://img.shields.io/badge/Maatify-EVENT--LOGGING-blue?style=for-the-badge)](https://github.com/Maatify/php-event-logging)
-[![Maatify Ecosystem](https://img.shields.io/badge/Maatify-Ecosystem-9C27B0?style=for-the-badge)](https://github.com/Maatify)
+[![Maatify Ecosystem](https://img.shields.io/badge/Maatify-Ecosystem-9C27B0?style=for-the-badge)](https://github.com/Maatify-ltd)
 
 ## Our Pledge
 
@@ -71,4 +71,4 @@ Community Impact Guidelines were inspired by [Mozilla's code of conduct enforcem
 
 ## Thank You
 
-Thank you to everyone who contributes to the Maatify Ecosystem. Your commitment to a respectful and inclusive environment ensures a healthy and collaborative open-source community.
+Thank you to everyone who contributes to the Maatify Ecosystem. Your commitment to a respectful and inclusive environment supports a healthy and collaborative Maatify community.

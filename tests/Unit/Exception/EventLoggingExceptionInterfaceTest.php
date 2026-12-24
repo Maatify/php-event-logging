@@ -43,7 +43,7 @@ final class EventLoggingExceptionInterfaceTest extends TestCase
         );
 
         self::assertSame(
-            ErrorCodeEnum::DATABASE_CONNECTION_FAILED,
+            ErrorCodeEnum::MAATIFY_ERROR,
             $exception->getErrorCode(),
         );
 

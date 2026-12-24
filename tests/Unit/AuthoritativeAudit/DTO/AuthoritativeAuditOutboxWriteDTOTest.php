@@ -23,7 +23,7 @@ class AuthoritativeAuditOutboxWriteDTOTest extends TestCase
             'HIGH',
             ['key' => 'value'],
             'corr-1',
-            $date
+            $date,
         );
 
         $expected = [
@@ -36,7 +36,7 @@ class AuthoritativeAuditOutboxWriteDTOTest extends TestCase
             'riskLevel' => 'HIGH',
             'payload' => ['key' => 'value'],
             'correlationId' => 'corr-1',
-            'createdAt' => $date->format(DATE_ATOM),
+            'createdAt' => $date->format("Y-m-d\\TH:i:s.uP"),
         ];
 
         $this->assertSame($expected, $dto->jsonSerialize());
@@ -55,7 +55,7 @@ class AuthoritativeAuditOutboxWriteDTOTest extends TestCase
             'LOW',
             [],
             'corr-1',
-            $date
+            $date,
         );
 
         $this->assertNull($dto->actorId);

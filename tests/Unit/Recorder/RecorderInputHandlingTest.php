@@ -1,0 +1,181 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Maatify\EventLogging\Tests\Unit\Recorder;
+
+use DateTimeImmutable;
+use Maatify\EventLogging\AuditTrail\Repository\AuditTrailLoggerInterface;
+use Maatify\EventLogging\AuditTrail\Criteria\AuditTrailQueryDTO;
+use Maatify\EventLogging\AuditTrail\DTO\AuditTrailRecordDTO;
+use Maatify\EventLogging\AuditTrail\Service\AuditTrailRecorder;
+use Maatify\EventLogging\AuthoritativeAudit\Repository\AuthoritativeAuditOutboxWriterInterface;
+use Maatify\EventLogging\AuthoritativeAudit\DTO\AuthoritativeAuditOutboxWriteDTO;
+use Maatify\EventLogging\AuthoritativeAudit\Criteria\AuthoritativeAuditQueryDTO;
+use Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditInvalidArgumentException;
+use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditRecorder;
+use Maatify\EventLogging\BehaviorTrace\Repository\BehaviorTraceWriterInterface;
+use Maatify\EventLogging\BehaviorTrace\Criteria\BehaviorTraceQueryDTO;
+use Maatify\EventLogging\BehaviorTrace\Service\BehaviorTraceRecorder;
+use Maatify\EventLogging\DeliveryOperations\Repository\DeliveryOperationsLoggerInterface;
+use Maatify\EventLogging\DeliveryOperations\DTO\DeliveryOperationRecordDTO;
+use Maatify\EventLogging\DeliveryOperations\Criteria\DeliveryOperationsQueryDTO;
+use Maatify\EventLogging\DeliveryOperations\Service\DeliveryOperationsRecorder;
+use Maatify\EventLogging\DiagnosticsTelemetry\Repository\DiagnosticsTelemetryLoggerInterface;
+use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryEventDTO;
+use Maatify\EventLogging\DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryQueryDTO;
+use Maatify\EventLogging\DiagnosticsTelemetry\Service\DiagnosticsTelemetryRecorder;
+use Maatify\EventLogging\Exception\EventLoggingExceptionInterface;
+use Maatify\EventLogging\SecuritySignals\Repository\SecuritySignalsLoggerInterface;
+use Maatify\EventLogging\SecuritySignals\DTO\SecuritySignalRecordDTO;
+use Maatify\EventLogging\SecuritySignals\Criteria\SecuritySignalsQueryDTO;
+use Maatify\EventLogging\SecuritySignals\Service\SecuritySignalsRecorder;
+use Maatify\EventLogging\Tests\Support\FixedClock;
+use Maatify\EventLogging\Tests\Support\SpyLogger;
+use Maatify\EventLogging\Tests\Support\ThrowingLogger;
+use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+#[CoversNothing]
+final class RecorderInputHandlingTest extends TestCase
+{
+    public function testAFailingFallbackLoggerDoesNotDropTheEvent(): void
+    {
+        $tooLarge = ['note' => str_repeat('x', 70000)];
+        $clock = new FixedClock();
+        $logger = new ThrowingLogger();
+
+        $audit = $this->createMock(AuditTrailLoggerInterface::class);
+        $audit->expects($this->once())->method('write');
+        (new AuditTrailRecorder($audit, $clock, $logger))->record('view', 'USER', 1, 'doc', 1, metadata: $tooLarge);
+
+        $signals = $this->createMock(SecuritySignalsLoggerInterface::class);
+        $signals->expects($this->once())->method('write');
+        (new SecuritySignalsRecorder($signals, $clock, $logger))->record('login', 'INFO', 'USER', 1, metadata: $tooLarge);
+
+        $behavior = $this->createMock(BehaviorTraceWriterInterface::class);
+        $behavior->expects($this->once())->method('write');
+        (new BehaviorTraceRecorder($behavior, $clock, $logger))->record('update', 'USER', metadata: $tooLarge);
+
+        $telemetry = $this->createMock(DiagnosticsTelemetryLoggerInterface::class);
+        $telemetry->expects($this->once())->method('write');
+        (new DiagnosticsTelemetryRecorder($telemetry, $clock, $logger))->record('boot', 'INFO', 'USER', metadata: $tooLarge);
+
+        $delivery = $this->createMock(DeliveryOperationsLoggerInterface::class);
+        $delivery->expects($this->once())->method('log');
+        (new DeliveryOperationsRecorder($delivery, $clock, $logger))->record('email', 'send', 'sent', metadata: $tooLarge);
+    }
+
+    public function testUnsupportedSignalSeverityIsReportedAndStillRecorded(): void
+    {
+        $logger = new SpyLogger();
+        $writer = $this->createMock(SecuritySignalsLoggerInterface::class);
+        $writer->expects($this->once())->method('write')
+            ->with($this->callback(static fn(SecuritySignalRecordDTO $record): bool => $record->severity === 'INFO'));
+
+        (new SecuritySignalsRecorder($writer, new FixedClock(), $logger))->record('login', 'HIGH', 'USER', 1);
+
+        $this->assertCount(1, $logger->logs);
+        $this->assertSame('warning', $logger->logs[0]['level']);
+        $this->assertSame('HIGH', $logger->logs[0]['context']['severity']);
+    }
+
+    public function testNegativeDurationIsRecordedAsUnknown(): void
+    {
+        $logger = new SpyLogger();
+        $writer = $this->createMock(DiagnosticsTelemetryLoggerInterface::class);
+        $writer->expects($this->once())->method('write')
+            ->with($this->callback(static fn(DiagnosticsTelemetryEventDTO $event): bool => $event->durationMs === null));
+
+        (new DiagnosticsTelemetryRecorder($writer, new FixedClock(), $logger))->record('boot', 'INFO', 'USER', durationMs: -1);
+
+        $this->assertCount(1, $logger->logs);
+    }
+
+    public function testZeroTextIsNotLost(): void
+    {
+        $writer = $this->createMock(SecuritySignalsLoggerInterface::class);
+        $writer->expects($this->once())->method('write')
+            ->with($this->callback(static fn(SecuritySignalRecordDTO $record): bool => $record->requestId === '0'));
+
+        (new SecuritySignalsRecorder($writer, new FixedClock()))->record('login', 'INFO', 'USER', 1, requestId: '0');
+    }
+
+    public function testInvalidUtf8AndLongTextFitTheirColumns(): void
+    {
+        $audit = $this->createMock(AuditTrailLoggerInterface::class);
+        $audit->expects($this->once())->method('write')->with($this->callback(
+            static fn(AuditTrailRecordDTO $record): bool => $record->entityType === 'a?b'
+                && $record->eventKey === str_repeat('ع', 255),
+        ));
+        (new AuditTrailRecorder($audit, new FixedClock()))->record(str_repeat('ع', 300), 'USER', 1, "a\xFFb", 1);
+
+        $delivery = $this->createMock(DeliveryOperationsLoggerInterface::class);
+        $delivery->expects($this->once())->method('log')->with($this->callback(
+            static fn(DeliveryOperationRecordDTO $record): bool => strlen((string) $record->errorMessage) <= 65535
+                && mb_strlen((string) $record->actorType) === 32,
+        ));
+        (new DeliveryOperationsRecorder($delivery, new FixedClock()))->record(
+            'email',
+            'send',
+            'failed',
+            actorType: str_repeat('A', 40),
+            errorMessage: str_repeat('😀', 70000),
+        );
+    }
+
+    #[DataProvider('invalidAuthoritativeValues')]
+    public function testAuthoritativeAuditRejectsUnusableValues(string $riskLevel, string $actorType): void
+    {
+        $writer = $this->createMock(AuthoritativeAuditOutboxWriterInterface::class);
+        $writer->expects($this->never())->method('write');
+
+        $this->expectException(AuthoritativeAuditInvalidArgumentException::class);
+        (new AuthoritativeAuditRecorder($writer, new FixedClock()))->record('update', 'doc', 1, $riskLevel, $actorType, 1, [], 'corr');
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function invalidAuthoritativeValues(): iterable
+    {
+        yield 'empty risk level' => ['', 'USER'];
+        yield 'unknown risk level' => ['SEVERE', 'USER'];
+        yield 'empty actor type' => ['LOW', ' '];
+        yield 'actor type longer than its column' => ['LOW', str_repeat('A', 33)];
+    }
+
+    public function testAuthoritativeAuditNormalizesAcceptedValues(): void
+    {
+        $writer = $this->createMock(AuthoritativeAuditOutboxWriterInterface::class);
+        $writer->expects($this->once())->method('write')->with($this->callback(
+            static fn(AuthoritativeAuditOutboxWriteDTO $record): bool => $record->riskLevel === 'HIGH' && $record->actorType === 'HOST_ROLE',
+        ));
+
+        (new AuthoritativeAuditRecorder($writer, new FixedClock()))->record('update', 'doc', 1, 'high', 'host_role', 1, [], 'corr');
+    }
+
+    /** @param class-string $queryClass */
+    #[DataProvider('queryClasses')]
+    public function testHalfACursorIsRejected(string $queryClass): void
+    {
+        foreach ([['cursorOccurredAt' => new DateTimeImmutable('2024-01-01')], ['cursorId' => 1]] as $arguments) {
+            try {
+                new $queryClass(...$arguments);
+                $this->fail('Expected the incomplete cursor to be rejected.');
+            } catch (EventLoggingExceptionInterface $exception) {
+                $this->assertStringContainsString('cursorOccurredAt and cursorId', $exception->getMessage());
+            }
+        }
+    }
+
+    /** @return iterable<string, array{class-string}> */
+    public static function queryClasses(): iterable
+    {
+        yield 'AuditTrail' => [AuditTrailQueryDTO::class];
+        yield 'AuthoritativeAudit' => [AuthoritativeAuditQueryDTO::class];
+        yield 'BehaviorTrace' => [BehaviorTraceQueryDTO::class];
+        yield 'DeliveryOperations' => [DeliveryOperationsQueryDTO::class];
+        yield 'DiagnosticsTelemetry' => [DiagnosticsTelemetryQueryDTO::class];
+        yield 'SecuritySignals' => [SecuritySignalsQueryDTO::class];
+    }
+}

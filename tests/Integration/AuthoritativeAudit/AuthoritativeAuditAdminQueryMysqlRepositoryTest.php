@@ -6,16 +6,16 @@ namespace Maatify\EventLogging\Tests\Integration\AuthoritativeAudit;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use Maatify\EventLogging\AuthoritativeAudit\DTO\AuthoritativeAuditAdminQueryRequestDTO;
+use Maatify\EventLogging\AuthoritativeAudit\Criteria\AuthoritativeAuditAdminQueryRequestDTO;
 use Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditStorageException;
-use Maatify\EventLogging\AuthoritativeAudit\Infrastructure\Mysql\AuthoritativeAuditAdminQueryMysqlRepository;
+use Maatify\EventLogging\AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditAdminQueryMysqlRepository;
+use Maatify\EventLogging\Tests\Integration\Support\MysqlTestDatabase;
 use PDO;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
-/**
- * @covers \Maatify\EventLogging\AuthoritativeAudit\Infrastructure\Mysql\AuthoritativeAuditAdminQueryMysqlRepository
- */
+#[CoversClass(AuthoritativeAuditAdminQueryMysqlRepository::class)]
 final class AuthoritativeAuditAdminQueryMysqlRepositoryTest extends TestCase
 {
     private PDO $pdo;
@@ -25,29 +25,23 @@ final class AuthoritativeAuditAdminQueryMysqlRepositoryTest extends TestCase
     {
         parent::setUp();
 
-        $dsn = getenv('EVENT_LOGGING_TEST_MYSQL_DSN');
-        if (! is_string($dsn) || $dsn === '') {
-            throw new RuntimeException('EVENT_LOGGING_TEST_MYSQL_DSN is required for AuthoritativeAudit integration tests.');
-        }
-
-        $this->pdo = new PDO(
-            $dsn,
-            getenv('EVENT_LOGGING_TEST_MYSQL_USER') ?: 'root',
-            getenv('EVENT_LOGGING_TEST_MYSQL_PASSWORD') ?: '',
-            [
-                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                PDO::ATTR_EMULATE_PREPARES => false,
-            ],
-        );
+        $this->pdo = MysqlTestDatabase::connect();
 
         $this->resetSchema();
         $this->repository = new AuthoritativeAuditAdminQueryMysqlRepository($this->pdo);
     }
 
+    protected function tearDown(): void
+    {
+        if (isset($this->pdo)) {
+            MysqlTestDatabase::dropTables($this->pdo);
+        }
+        parent::tearDown();
+    }
+
     private function resetSchema(): void
     {
-        $schema = file_get_contents(__DIR__ . '/../../../src/AuthoritativeAudit/Database/schema.maa_event_logging_authoritative_audit.sql');
+        $schema = file_get_contents(__DIR__ . '/../../../schema/schema.maa_event_logging_authoritative_audit.sql');
         if (! is_string($schema) || $schema === '') {
             throw new RuntimeException('Failed to read AuthoritativeAudit schema.');
         }
@@ -66,7 +60,7 @@ final class AuthoritativeAuditAdminQueryMysqlRepositoryTest extends TestCase
         int $targetId = 456,
         ?string $changes = null,
         ?string $correlationId = null,
-        string $occurredAt = '2025-01-01 10:00:00.000000'
+        string $occurredAt = '2025-01-01 10:00:00.000000',
     ): void {
         $stmt = $this->pdo->prepare("
             INSERT INTO maa_event_logging_authoritative_audit_log
@@ -90,7 +84,7 @@ final class AuthoritativeAuditAdminQueryMysqlRepositoryTest extends TestCase
     {
         $this->assertFalse(
             (bool) $this->pdo->getAttribute(PDO::ATTR_EMULATE_PREPARES),
-            'Native prepared statements must strictly be active for Admin Queries.'
+            'Native prepared statements must strictly be active for Admin Queries.',
         );
     }
 
@@ -146,7 +140,7 @@ final class AuthoritativeAuditAdminQueryMysqlRepositoryTest extends TestCase
         $reqAfter = new AuthoritativeAuditAdminQueryRequestDTO(
             after: new DateTimeImmutable('2025-01-01 09:59:59.999999', new DateTimeZone('America/New_York')),
             sortBy: 'occurred_at',
-            sortDirection: 'ASC'
+            sortDirection: 'ASC',
         );
         $resAfter = $this->repository->paginate($reqAfter);
         $this->assertCount(3, $resAfter->items);
@@ -158,7 +152,7 @@ final class AuthoritativeAuditAdminQueryMysqlRepositoryTest extends TestCase
         $reqBefore = new AuthoritativeAuditAdminQueryRequestDTO(
             before: new DateTimeImmutable('2025-01-01 11:00:00.123456', new DateTimeZone('America/New_York')),
             sortBy: 'occurred_at',
-            sortDirection: 'ASC'
+            sortDirection: 'ASC',
         );
         $resBefore = $this->repository->paginate($reqBefore);
         $this->assertCount(3, $resBefore->items);
@@ -171,7 +165,7 @@ final class AuthoritativeAuditAdminQueryMysqlRepositoryTest extends TestCase
             after: new DateTimeImmutable('2025-01-01 09:59:59.999999', new DateTimeZone('America/New_York')),
             before: new DateTimeImmutable('2025-01-01 11:00:00.123456', new DateTimeZone('America/New_York')),
             sortBy: 'occurred_at',
-            sortDirection: 'ASC'
+            sortDirection: 'ASC',
         );
         $resCombined = $this->repository->paginate($reqCombined);
         $this->assertCount(2, $resCombined->items);
@@ -181,7 +175,7 @@ final class AuthoritativeAuditAdminQueryMysqlRepositoryTest extends TestCase
         // Page Normalization & clamping
         $this->pdo->exec('TRUNCATE TABLE maa_event_logging_authoritative_audit_log');
         for ($i = 1; $i <= 205; $i++) {
-            $this->insertLog('evt-'.$i, occurredAt: '2025-01-01 15:00:00.000000');
+            $this->insertLog('evt-' . $i, occurredAt: '2025-01-01 15:00:00.000000');
         }
 
         $reqClampMin = new AuthoritativeAuditAdminQueryRequestDTO(page: 0, perPage: 0, sortDirection: 'ASC');
@@ -274,7 +268,7 @@ final class AuthoritativeAuditAdminQueryMysqlRepositoryTest extends TestCase
             null,
             null,
             null,
-            '2025-01-01 10:00:00.123456'
+            '2025-01-01 10:00:00.123456',
         ]);
 
         $res = $this->repository->paginate(new AuthoritativeAuditAdminQueryRequestDTO());

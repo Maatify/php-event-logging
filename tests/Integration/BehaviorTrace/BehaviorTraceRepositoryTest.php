@@ -8,16 +8,15 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceContextDTO;
 use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceEventDTO;
-use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceQueryDTO;
+use Maatify\EventLogging\BehaviorTrace\Criteria\BehaviorTraceQueryDTO;
 use Maatify\EventLogging\BehaviorTrace\Enum\BehaviorTraceActorTypeInterface;
-use Maatify\EventLogging\BehaviorTrace\Infrastructure\Mysql\BehaviorTraceWriterMysqlRepository;
-use Maatify\EventLogging\BehaviorTrace\Infrastructure\Mysql\BehaviorTraceQueryMysqlRepository;
+use Maatify\EventLogging\BehaviorTrace\Repository\Mysql\BehaviorTraceWriterMysqlRepository;
+use Maatify\EventLogging\BehaviorTrace\Repository\Mysql\BehaviorTraceQueryMysqlRepository;
 use Maatify\EventLogging\Tests\Integration\Support\MysqlIntegrationTestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
 
-/**
- * @covers \Maatify\EventLogging\BehaviorTrace\Infrastructure\Mysql\BehaviorTraceWriterMysqlRepository
- * @covers \Maatify\EventLogging\BehaviorTrace\Infrastructure\Mysql\BehaviorTraceQueryMysqlRepository
- */
+#[CoversClass(BehaviorTraceWriterMysqlRepository::class)]
+#[CoversClass(BehaviorTraceQueryMysqlRepository::class)]
 final class BehaviorTraceRepositoryTest extends MysqlIntegrationTestCase
 {
     private BehaviorTraceWriterMysqlRepository $writer;
@@ -34,7 +33,7 @@ final class BehaviorTraceRepositoryTest extends MysqlIntegrationTestCase
 
     protected function getDomainSchemaFile(): string
     {
-        return 'src/BehaviorTrace/Database/schema.maa_event_logging_behavior_trace.sql';
+        return 'schema/schema.maa_event_logging_behavior_trace.sql';
     }
 
     /**
@@ -52,7 +51,10 @@ final class BehaviorTraceRepositoryTest extends MysqlIntegrationTestCase
         $now = new DateTimeImmutable('2024-01-01 10:00:00', new DateTimeZone('UTC'));
 
         $actorType = new class implements BehaviorTraceActorTypeInterface {
-            public function value(): string { return 'SYSTEM'; }
+            public function value(): string
+            {
+                return 'SYSTEM';
+            }
         };
 
         $context = new BehaviorTraceContextDTO(
@@ -63,7 +65,7 @@ final class BehaviorTraceRepositoryTest extends MysqlIntegrationTestCase
             routeName: 'post_create',
             ipAddress: '10.0.0.1',
             userAgent: 'Chrome',
-            occurredAt: $now
+            occurredAt: $now,
         );
 
         $recordDto = new BehaviorTraceEventDTO(
@@ -73,7 +75,7 @@ final class BehaviorTraceRepositoryTest extends MysqlIntegrationTestCase
             entityType: 'post',
             entityId: 10,
             context: $context,
-            metadata: ['status' => 'published']
+            metadata: ['status' => 'published'],
         );
 
         $this->writer->write($recordDto);
@@ -81,7 +83,7 @@ final class BehaviorTraceRepositoryTest extends MysqlIntegrationTestCase
         $queryDto = new BehaviorTraceQueryDTO(
             actorType: 'SYSTEM',
             actorId: 2,
-            action: 'create_record'
+            action: 'create_record',
         );
 
         $results = $this->query->find($queryDto);
@@ -105,7 +107,10 @@ final class BehaviorTraceRepositoryTest extends MysqlIntegrationTestCase
         $now2 = new DateTimeImmutable('2024-01-01 11:00:00', new DateTimeZone('UTC'));
 
         $actorType = new class implements BehaviorTraceActorTypeInterface {
-            public function value(): string { return 'SYSTEM'; }
+            public function value(): string
+            {
+                return 'SYSTEM';
+            }
         };
 
         $c1 = new BehaviorTraceContextDTO($actorType, 1, null, null, null, null, null, $now1);
@@ -125,39 +130,36 @@ final class BehaviorTraceRepositoryTest extends MysqlIntegrationTestCase
         $this->assertSame('evt-3', $res1[0]->eventId);
 
         if ($this->pdo === null) {
-            $this->markTestSkipped('PDO not initialized.');
+            $this->fail('PDO not initialized.');
         }
+        $pdo = $this->pdo;
 
         // Find ID manually for cursor test
-        $stmt = $this->pdo->query("SELECT id FROM maa_event_logging_behavior_trace WHERE event_id = 'evt-3'");
+        $stmt = $pdo->query("SELECT id FROM maa_event_logging_behavior_trace WHERE event_id = 'evt-3'");
         if ($stmt === false) {
             $this->fail('Failed to execute PDO query.');
         }
-        $evt3Id = (int)$stmt->fetchColumn();
+        $evt3Id = (int) $stmt->fetchColumn();
 
         $query2 = new BehaviorTraceQueryDTO(
             cursorOccurredAt: $res1[0]->context->occurredAt,
             cursorId: $evt3Id,
-            limit: 1
+            limit: 1,
         );
         $res2 = $this->query->find($query2);
         $this->assertCount(1, $res2);
         $this->assertSame('evt-2', $res2[0]->eventId);
 
-        if ($this->pdo === null) {
-            $this->markTestSkipped('PDO not initialized.');
-        }
-
-        $stmt = $this->pdo->query("SELECT id FROM maa_event_logging_behavior_trace WHERE event_id = 'evt-2'");
+        $stmt = $pdo->query("SELECT id FROM maa_event_logging_behavior_trace WHERE event_id = 'evt-2'");
         if ($stmt === false) {
             $this->fail('Failed to execute PDO query.');
         }
-        $evt2Id = (int)$stmt->fetchColumn();
+        $evt2Id = (int) $stmt->fetchColumn();
 
         $query3 = new BehaviorTraceQueryDTO(
             cursorOccurredAt: $res2[0]->context->occurredAt,
             cursorId: $evt2Id,
-            limit: 1
+            limit: 1,
         );
         $res3 = $this->query->find($query3);
         $this->assertCount(1, $res3);

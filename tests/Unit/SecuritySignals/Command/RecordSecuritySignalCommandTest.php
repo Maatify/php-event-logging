@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\Tests\Unit\SecuritySignals\Command;
 
-use InvalidArgumentException;
+use Maatify\EventLogging\SecuritySignals\Exception\SecuritySignalsInvalidArgumentException;
 use Maatify\EventLogging\SecuritySignals\Command\RecordSecuritySignalCommand;
 use Maatify\EventLogging\SecuritySignals\Enum\SecuritySignalActorTypeEnum;
 use Maatify\EventLogging\SecuritySignals\Enum\SecuritySignalSeverityEnum;
@@ -24,7 +24,7 @@ class RecordSecuritySignalCommandTest extends TestCase
             'req',
             'login',
             '127.0.0.1',
-            'Mozilla'
+            'Mozilla',
         );
 
         $this->assertSame('LOGIN_FAILED', $command->signalType);
@@ -45,7 +45,7 @@ class RecordSecuritySignalCommandTest extends TestCase
             'LOGOUT',
             SecuritySignalSeverityEnum::WARNING,
             SecuritySignalActorTypeEnum::ADMIN,
-            123
+            123,
         );
 
         $this->assertSame(SecuritySignalSeverityEnum::WARNING, $command->severity);
@@ -58,7 +58,7 @@ class RecordSecuritySignalCommandTest extends TestCase
             'LOGIN',
             'LOW',
             'SYSTEM',
-            null
+            null,
         );
 
         $this->assertNull($command->actorId);
@@ -69,27 +69,27 @@ class RecordSecuritySignalCommandTest extends TestCase
 
     public function testThrowsOnEmptySignalType(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(SecuritySignalsInvalidArgumentException::class);
         $this->expectExceptionMessage('Security signal type must not be empty.');
 
         new RecordSecuritySignalCommand(
             '  ',
             'LOW',
             'ADMIN',
-            1
+            1,
         );
     }
 
     public function testThrowsOnInvalidActorId(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(SecuritySignalsInvalidArgumentException::class);
         $this->expectExceptionMessage('Security signal actor id must be a positive integer when provided.');
 
         new RecordSecuritySignalCommand(
             'LOGIN',
             'LOW',
             'ADMIN',
-            0
+            0,
         );
     }
 }

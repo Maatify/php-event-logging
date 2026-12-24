@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\DiagnosticsTelemetry\DTO;
 
 use Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeInterface;
+use Maatify\EventLogging\Common\DateTimeFormat;
 use DateTimeImmutable;
 
+/** Who caused a diagnostics telemetry event, in which request, and when. */
 final readonly class DiagnosticsTelemetryContextDTO implements \JsonSerializable
 {
     public function __construct(
@@ -17,10 +19,11 @@ final readonly class DiagnosticsTelemetryContextDTO implements \JsonSerializable
         public ?string $routeName,
         public ?string $ipAddress,
         public ?string $userAgent,
-        public DateTimeImmutable $occurredAt
-    ) {
-    }
+        public DateTimeImmutable $occurredAt,
+    ) {}
     /**
+     * Dates use ISO 8601 with microseconds and offset.
+     *
      * @return array<string, mixed>
      */
     public function jsonSerialize(): mixed
@@ -33,7 +36,7 @@ final readonly class DiagnosticsTelemetryContextDTO implements \JsonSerializable
             'routeName' => $this->routeName,
             'ipAddress' => $this->ipAddress,
             'userAgent' => $this->userAgent,
-            'occurredAt' => $this->occurredAt->format(DATE_ATOM),
+            'occurredAt' => $this->occurredAt->format(DateTimeFormat::SERIALIZED),
         ];
     }
 

@@ -9,12 +9,25 @@ use Maatify\EventLogging\DeliveryOperations\Enum\DeliveryActorTypeInterface;
 use Maatify\EventLogging\DeliveryOperations\Enum\DeliveryChannelEnum;
 use Maatify\EventLogging\DeliveryOperations\Enum\DeliveryOperationTypeEnum;
 use Maatify\EventLogging\DeliveryOperations\Enum\DeliveryStatusEnum;
-use InvalidArgumentException;
+use Maatify\EventLogging\DeliveryOperations\Exception\DeliveryOperationsInvalidArgumentException;
 
+/**
+ * One delivery operation to record, as the host supplies it.
+ *
+ * Delivery operations follow asynchronous work, such as notifications, jobs and webhooks, through its states. The
+ * recorder shortens long text, redacts metadata under sensitive array keys, and adds the event ID and time.
+ */
 final readonly class RecordDeliveryOperationCommand
 {
     /**
-     * @param array<mixed>|null $metadata
+     * @param int $attemptNo Number of this attempt; 0 when nothing was attempted yet.
+     * @param DateTimeImmutable|null $scheduledAt When the work is due.
+     * @param DateTimeImmutable|null $completedAt When the work ended.
+     * @param string|null $provider External service that delivers, and its own identifier in `$providerMessageId`.
+     * @param array<mixed>|null $metadata Extra details. Must not contain secrets; redaction finds them only by array
+     *     key, not in other values or objects.
+     * @throws DeliveryOperationsInvalidArgumentException When the channel, operation type or status is blank, an ID
+     *     is below 1, or the attempt number is negative.
      */
     public function __construct(
         public DeliveryChannelEnum|string $channel,
@@ -33,23 +46,23 @@ final readonly class RecordDeliveryOperationCommand
         public ?string $providerMessageId = null,
         public ?string $errorCode = null,
         public ?string $errorMessage = null,
-        public ?array $metadata = null
+        public ?array $metadata = null,
     ) {
         if (is_string($this->channel) && trim($this->channel) === '') {
-            throw new InvalidArgumentException('Delivery operation channel must not be empty.');
+            throw new DeliveryOperationsInvalidArgumentException('Delivery operation channel must not be empty.');
         }
         if (is_string($this->operationType) && trim($this->operationType) === '') {
-            throw new InvalidArgumentException('Delivery operation type must not be empty.');
+            throw new DeliveryOperationsInvalidArgumentException('Delivery operation type must not be empty.');
         }
         if (is_string($this->status) && trim($this->status) === '') {
-            throw new InvalidArgumentException('Delivery operation status must not be empty.');
+            throw new DeliveryOperationsInvalidArgumentException('Delivery operation status must not be empty.');
         }
         if ($this->attemptNo < 0) {
-            throw new InvalidArgumentException('Delivery operation attempt number must be zero or greater.');
+            throw new DeliveryOperationsInvalidArgumentException('Delivery operation attempt number must be zero or greater.');
         }
         foreach (['actorId' => $this->actorId, 'targetId' => $this->targetId] as $field => $value) {
             if ($value !== null && $value < 1) {
-                throw new InvalidArgumentException(sprintf('Delivery operation %s must be a positive integer when provided.', $field));
+                throw new DeliveryOperationsInvalidArgumentException(sprintf('Delivery operation %s must be a positive integer when provided.', $field));
             }
         }
     }

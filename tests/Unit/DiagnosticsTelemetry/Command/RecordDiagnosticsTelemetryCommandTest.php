@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\Tests\Unit\DiagnosticsTelemetry\Command;
 
-use InvalidArgumentException;
+use Maatify\EventLogging\DiagnosticsTelemetry\Exception\DiagnosticsTelemetryInvalidArgumentException;
 use Maatify\EventLogging\DiagnosticsTelemetry\Command\RecordDiagnosticsTelemetryCommand;
 use Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeEnum;
 use Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityEnum;
@@ -25,7 +25,7 @@ class RecordDiagnosticsTelemetryCommandTest extends TestCase
             '127.0.0.1',
             'Mozilla',
             150,
-            ['foo' => 'bar']
+            ['foo' => 'bar'],
         );
 
         $this->assertSame('API_LATENCY', $command->eventKey);
@@ -46,7 +46,7 @@ class RecordDiagnosticsTelemetryCommandTest extends TestCase
         $command = new RecordDiagnosticsTelemetryCommand(
             'CRASH',
             DiagnosticsTelemetrySeverityEnum::CRITICAL,
-            DiagnosticsTelemetryActorTypeEnum::SYSTEM
+            DiagnosticsTelemetryActorTypeEnum::SYSTEM,
         );
 
         $this->assertSame(DiagnosticsTelemetrySeverityEnum::CRITICAL, $command->severity);
@@ -58,7 +58,7 @@ class RecordDiagnosticsTelemetryCommandTest extends TestCase
         $command = new RecordDiagnosticsTelemetryCommand(
             'STARTUP',
             'INFO',
-            'SYSTEM'
+            'SYSTEM',
         );
 
         $this->assertNull($command->actorId);
@@ -68,26 +68,26 @@ class RecordDiagnosticsTelemetryCommandTest extends TestCase
 
     public function testThrowsOnEmptyEventKey(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(DiagnosticsTelemetryInvalidArgumentException::class);
         $this->expectExceptionMessage('Diagnostics telemetry event key must not be empty.');
 
         new RecordDiagnosticsTelemetryCommand(
             '   ',
             'INFO',
-            'SYSTEM'
+            'SYSTEM',
         );
     }
 
     public function testThrowsOnInvalidActorId(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(DiagnosticsTelemetryInvalidArgumentException::class);
         $this->expectExceptionMessage('Diagnostics telemetry actor id must be a positive integer when provided.');
 
         new RecordDiagnosticsTelemetryCommand(
             'STARTUP',
             'INFO',
             'SYSTEM',
-            0
+            0,
         );
     }
 }

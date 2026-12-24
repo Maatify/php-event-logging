@@ -5,7 +5,13 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\DeliveryOperations\DTO;
 
 use DateTimeImmutable;
+use Maatify\EventLogging\Common\DateTimeFormat;
 
+/**
+ * One delivery operation ready to store.
+ *
+ * The recorder normalized the text, limited it to the column sizes, and sanitized the metadata.
+ */
 final readonly class DeliveryOperationRecordDTO implements \JsonSerializable
 {
     /**
@@ -48,10 +54,11 @@ final readonly class DeliveryOperationRecordDTO implements \JsonSerializable
         public ?string $errorCode,
         public ?string $errorMessage,
         public ?array $metadata,
-        public DateTimeImmutable $occurredAt
-    ) {
-    }
+        public DateTimeImmutable $occurredAt,
+    ) {}
     /**
+     * Dates use ISO 8601 with microseconds and offset.
+     *
      * @return array<string, mixed>
      */
     public function jsonSerialize(): mixed
@@ -66,8 +73,8 @@ final readonly class DeliveryOperationRecordDTO implements \JsonSerializable
             'targetId' => $this->targetId,
             'status' => $this->status,
             'attemptNo' => $this->attemptNo,
-            'scheduledAt' => $this->scheduledAt?->format(DATE_ATOM),
-            'completedAt' => $this->completedAt?->format(DATE_ATOM),
+            'scheduledAt' => $this->scheduledAt?->format(DateTimeFormat::SERIALIZED),
+            'completedAt' => $this->completedAt?->format(DateTimeFormat::SERIALIZED),
             'correlationId' => $this->correlationId,
             'requestId' => $this->requestId,
             'provider' => $this->provider,
@@ -75,7 +82,7 @@ final readonly class DeliveryOperationRecordDTO implements \JsonSerializable
             'errorCode' => $this->errorCode,
             'errorMessage' => $this->errorMessage,
             'metadata' => $this->metadata,
-            'occurredAt' => $this->occurredAt->format(DATE_ATOM),
+            'occurredAt' => $this->occurredAt->format(DateTimeFormat::SERIALIZED),
         ];
     }
 

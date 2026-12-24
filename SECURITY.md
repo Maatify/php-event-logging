@@ -1,11 +1,11 @@
 # Security Policy
 
 [![Maatify Event Logging](https://img.shields.io/badge/Maatify-EVENT--LOGGING-blue?style=for-the-badge)](https://github.com/Maatify/php-event-logging)
-[![Maatify Ecosystem](https://img.shields.io/badge/Maatify-Ecosystem-9C27B0?style=for-the-badge)](https://github.com/Maatify)
+[![Maatify Ecosystem](https://img.shields.io/badge/Maatify-Ecosystem-9C27B0?style=for-the-badge)](https://github.com/Maatify-ltd)
 
 ## Supported Versions
 
-No Stable release of `maatify/php-event-logging` has been published yet. The project is in Development and currently has no supported Stable release line.
+No Stable release of `maatify/php-event-logging` has been published yet. The project is in Development / Pre-Stable and currently has no supported Stable release line.
 
 ---
 

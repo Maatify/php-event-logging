@@ -31,7 +31,7 @@ class AuditTrailRecordDTOTest extends TestCase
             'ip',
             'ua',
             ['k' => 'v'],
-            $date
+            $date,
         );
 
         $expected = [
@@ -52,7 +52,7 @@ class AuditTrailRecordDTOTest extends TestCase
             'ipAddress' => 'ip',
             'userAgent' => 'ua',
             'metadata' => ['k' => 'v'],
-            'occurredAt' => $date->format(DATE_ATOM),
+            'occurredAt' => $date->format("Y-m-d\\TH:i:s.uP"),
         ];
 
         $this->assertSame($expected, $dto->jsonSerialize());
@@ -79,7 +79,7 @@ class AuditTrailRecordDTOTest extends TestCase
             null,
             null,
             [],
-            $date
+            $date,
         );
 
         $this->assertNull($dto->actorId);

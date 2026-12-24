@@ -36,7 +36,7 @@ class DeliveryOperationsViewDTOTest extends TestCase
             'err',
             'msg_err',
             ['foo' => 'bar'],
-            $occ
+            $occ,
         );
 
         $expected = [
@@ -50,8 +50,8 @@ class DeliveryOperationsViewDTOTest extends TestCase
             'targetId' => 456,
             'status' => 'SUCCESS',
             'attemptNo' => 1,
-            'scheduledAt' => $sched->format(DATE_ATOM),
-            'completedAt' => $comp->format(DATE_ATOM),
+            'scheduledAt' => $sched->format("Y-m-d\\TH:i:s.uP"),
+            'completedAt' => $comp->format("Y-m-d\\TH:i:s.uP"),
             'correlationId' => 'corr',
             'requestId' => 'req',
             'provider' => 'smtp',
@@ -59,7 +59,7 @@ class DeliveryOperationsViewDTOTest extends TestCase
             'errorCode' => 'err',
             'errorMessage' => 'msg_err',
             'metadata' => ['foo' => 'bar'],
-            'occurredAt' => $occ->format(DATE_ATOM),
+            'occurredAt' => $occ->format("Y-m-d\\TH:i:s.uP"),
         ];
 
         $this->assertSame($expected, $dto->jsonSerialize());
@@ -89,7 +89,7 @@ class DeliveryOperationsViewDTOTest extends TestCase
             null,
             null,
             null,
-            $occ
+            $occ,
         );
 
         $this->assertNull($dto->actorType);

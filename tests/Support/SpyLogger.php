@@ -18,7 +18,7 @@ class SpyLogger extends AbstractLogger
     {
         $this->logs[] = [
             'level' => $level,
-            'message' => (string)$message,
+            'message' => (string) $message,
             'context' => $context,
         ];
     }

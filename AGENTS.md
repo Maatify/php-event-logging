@@ -67,13 +67,15 @@ If current code contradicts the published stable contract, treat that as a defec
 
 ### 2.4 Repository standards
 
-Documents under:
+Documents under the local pinned standards root:
 
 ```text
-docs/standards/
+docs/php-engineering-standards/
 ```
 
-govern new code, unpublished APIs, package construction, Composer configuration, CI, naming, DTO shape, persistence use, testing, and presentation.
+The local `STANDARDS_MANIFEST.md` is the resolver record for the active Profiles, Scopes, and final Resolved Applicable Standards Set. The pinned Adoption Standard and Profile manifests under `docs/php-engineering-standards/standards/` govern how that set is resolved; the copied Engineering Standards govern new code, unpublished APIs, package construction, Composer configuration, CI, naming, DTO shape, persistence use, testing, and presentation.
+
+Before planning, execution, or review, resolve the governing sources from this file, the Manifest, and the applicable Owner decisions, starting from `docs/decisions/DECISIONS_INDEX.md`. Read the core role and authority rules, the applicability contracts, and every section that applies to the task from the local pinned files in their full meaning; a summary does not replace them. Normal tasks use the recorded result under Adoption Standard §10.1 and do not re-resolve it or fetch upstream. Only an authorized Adoption, Upgrade, or Manifest Validation follows §10.2 and §16.6. There are no additional path-specific `AGENTS.md` files.
 
 Standards govern how new work is built. They do not retroactively erase published compatibility guarantees. A documented legacy exception remains protected for its approved major line until separately changed.
 
@@ -103,7 +105,7 @@ define sequencing, status, dependencies, and future work.
 
 A roadmap does not redefine a stable public contract and does not override an approved architecture contract.
 
-### 2.7 Audits and inventories
+### 2.7 Historical audits and inventories
 
 Documents under:
 
@@ -111,9 +113,11 @@ Documents under:
 docs/audits/
 ```
 
-record evidence, snapshots, file inventories, compatibility findings, and review history.
+record evidence, snapshots, file inventories, compatibility findings, and review history. `docs/audits/DOCUMENTATION_INVENTORY.md` is an Active working inventory and must be updated whenever active documentation or retained preservation documents are added, removed, or materially changed.
 
-They are evidence sources, not independent design authorities. Their dates and audited SHAs must be checked before use.
+Historical audits, archive indexes, compatibility findings, and review snapshots may be removed from the current package tree only when their complete content is limited to implemented/represented behavior, superseded material, or historical evidence. Before deleting any such document, perform a complete Content Preservation Audit over the entire file. If any part contains a current authoritative rule, future/deferred scope, Owner decision or constraint, or unique information without a current authoritative home, retain the file until that content is moved without changing its meaning.
+
+They are evidence sources, not independent design authorities. Their dates and audited SHAs must be checked before use. Git and PR history remain the source for implementation history and past review evidence. Retained preservation documents are evidence only, not independent design authorities, and must never silently redefine the current contract.
 
 ### 2.8 Integration guides, domain READMEs, and examples
 
@@ -148,6 +152,7 @@ When active sources conflict:
    - Owner-decision document;
    - roadmap;
    - documentation inventory;
+   - current documentation references;
    - canonical Package Reference when the stable public contract changes;
    - integration documentation when usage changes.
 7. Archive or explicitly mark obsolete documents instead of leaving two active sources of truth.
@@ -159,6 +164,8 @@ When active sources conflict:
 Every rebuild must separate three categories.
 
 ### 4.1 Protected published contract
+
+`maatify/php-event-logging` has no versioned release yet. Until its first one, [EL-DEC-001](docs/decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md) allows its contracts to change, and `maatify/event-logging` `v1.0.0` is not a compatibility target. The rules below apply to this package from that first release.
 
 Protect the released contract, including every applicable:
 
@@ -231,10 +238,10 @@ Maintained host repositories must be searched and any discovered usage migrated.
 
 For package-owned Admin Query work:
 
-- Keep the Admin Query API separate from protected primitive read/query interfaces.
+- Keep the Admin Query API separate from primitive read/query interfaces.
 - Public interfaces and DTOs must be package-owned.
-- Do not expose `maatify/persistence` classes through the public EventLogging API.
-- Delegate generic page normalization, per-page clamping, offset calculation, ordering mechanics, count execution, `LIMIT`, `OFFSET`, and pagination metadata to the stable `maatify/persistence` API.
+- Do not expose `maatify/php-persistence` classes through the public EventLogging API.
+- Delegate generic page normalization, per-page clamping, offset calculation, ordering mechanics, count execution, `LIMIT`, `OFFSET`, and pagination metadata to the stable `maatify/php-persistence` API.
 - Keep domain filters, trusted SQL, selected columns, parameter construction, mapper behavior, and exception translation inside the domain package boundary.
 - Use one shared source of truth for filtered-count and data filters and parameters.
 - Do not create a generic cross-domain repository or accept arbitrary column names or SQL expressions.
@@ -247,13 +254,14 @@ For package-owned Admin Query work:
 ## 7. Documentation Rules
 
 - The root Package Reference is the only canonical stable package reference.
-- New active documents must be registered in `docs/audits/DOCUMENTATION_INVENTORY.md` when they are part of the documented repository architecture.
+- New active documents must be registered in `docs/audits/DOCUMENTATION_INVENTORY.md` and linked from the relevant current Package Reference, architecture, integration, or roadmap document when they are part of the documented repository architecture.
 - A blueprint must contain the complete coherent contract needed for implementation; do not scatter required rules across comments or PR descriptions.
 - A separate Owner-decision document may clarify a decision, but the affected blueprint must also be aligned before approval.
 - Temporary PR numbers, branch names, SHAs, Draft states, and stacked-merge steps must be identified as snapshots. Before merging, remove or update lifecycle instructions that have become false.
 - PR descriptions are review aids, not long-term canonical documentation.
 - Documentation-only PRs must not claim Runtime implementation, deletion, release, or Integration success.
 - Historical documents must be archived or clearly marked historical.
+- Retained documents identified by Content Preservation Audit as carrying current, future, Owner, or unique information must remain clearly classified and must not be deleted until their preserved content has a current authoritative home.
 
 ---
 
@@ -347,7 +355,7 @@ Do not describe a PR as correct merely because it is mergeable or because docume
 
 1. `AGENTS.md`
 2. `EVENT_LOGGING_PACKAGE_REFERENCE.md`
-3. `docs/standards/PACKAGE_BUILDING_STANDARD.md`
+3. `docs/php-engineering-standards/STANDARDS_MANIFEST.md`, then the applicable pinned Package Building Standard recorded there
 4. `docs/architecture/ADMIN_QUERY_API_ARCHITECTURE.md`
 5. relevant domain rebuild blueprint
 6. relevant domain Owner-decision documents

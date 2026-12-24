@@ -24,7 +24,7 @@ class DiagnosticsTelemetryEventDTOTest extends TestCase
             'route',
             '127.0.0.1',
             'Mozilla',
-            $date
+            $date,
         );
 
         $dto = new DiagnosticsTelemetryEventDTO(
@@ -34,7 +34,7 @@ class DiagnosticsTelemetryEventDTOTest extends TestCase
             DiagnosticsTelemetrySeverityEnum::INFO,
             $context,
             150,
-            ['foo' => 'bar']
+            ['foo' => 'bar'],
         );
 
         $expected = [
@@ -61,7 +61,7 @@ class DiagnosticsTelemetryEventDTOTest extends TestCase
             null,
             null,
             null,
-            $date
+            $date,
         );
 
         $dto = new DiagnosticsTelemetryEventDTO(
@@ -71,7 +71,7 @@ class DiagnosticsTelemetryEventDTOTest extends TestCase
             DiagnosticsTelemetrySeverityEnum::WARNING,
             $context,
             null,
-            null
+            null,
         );
 
         $this->assertNull($dto->durationMs);

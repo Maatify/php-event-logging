@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\Tests\Unit\DeliveryOperations\Command;
 
 use DateTimeImmutable;
-use InvalidArgumentException;
+use Maatify\EventLogging\DeliveryOperations\Exception\DeliveryOperationsInvalidArgumentException;
 use Maatify\EventLogging\DeliveryOperations\Command\RecordDeliveryOperationCommand;
 use PHPUnit\Framework\TestCase;
 
@@ -33,7 +33,7 @@ class RecordDeliveryOperationCommandTest extends TestCase
             'msg-1',
             'err-0',
             'None',
-            ['foo' => 'bar']
+            ['foo' => 'bar'],
         );
 
         $this->assertSame('EMAIL', $command->channel);
@@ -60,7 +60,7 @@ class RecordDeliveryOperationCommandTest extends TestCase
         $command = new RecordDeliveryOperationCommand(
             'SMS',
             'SEND',
-            'PENDING'
+            'PENDING',
         );
 
         $this->assertSame(0, $command->attemptNo);
@@ -74,56 +74,56 @@ class RecordDeliveryOperationCommandTest extends TestCase
 
     public function testThrowsOnEmptyChannel(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(DeliveryOperationsInvalidArgumentException::class);
         $this->expectExceptionMessage('Delivery operation channel must not be empty.');
 
         new RecordDeliveryOperationCommand(
             '   ',
             'SEND',
-            'SUCCESS'
+            'SUCCESS',
         );
     }
 
     public function testThrowsOnEmptyOperationType(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(DeliveryOperationsInvalidArgumentException::class);
         $this->expectExceptionMessage('Delivery operation type must not be empty.');
 
         new RecordDeliveryOperationCommand(
             'EMAIL',
             '   ',
-            'SUCCESS'
+            'SUCCESS',
         );
     }
 
     public function testThrowsOnEmptyStatus(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(DeliveryOperationsInvalidArgumentException::class);
         $this->expectExceptionMessage('Delivery operation status must not be empty.');
 
         new RecordDeliveryOperationCommand(
             'EMAIL',
             'SEND',
-            ''
+            '',
         );
     }
 
     public function testThrowsOnInvalidAttemptNo(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(DeliveryOperationsInvalidArgumentException::class);
         $this->expectExceptionMessage('Delivery operation attempt number must be zero or greater.');
 
         new RecordDeliveryOperationCommand(
             'EMAIL',
             'SEND',
             'FAILED',
-            -1
+            -1,
         );
     }
 
     public function testThrowsOnInvalidActorId(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(DeliveryOperationsInvalidArgumentException::class);
         $this->expectExceptionMessage('Delivery operation actorId must be a positive integer when provided.');
 
         new RecordDeliveryOperationCommand(
@@ -132,13 +132,13 @@ class RecordDeliveryOperationCommandTest extends TestCase
             'SUCCESS',
             0,
             'SYSTEM',
-            0
+            0,
         );
     }
 
     public function testThrowsOnInvalidTargetId(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(DeliveryOperationsInvalidArgumentException::class);
         $this->expectExceptionMessage('Delivery operation targetId must be a positive integer when provided.');
 
         new RecordDeliveryOperationCommand(
@@ -149,7 +149,7 @@ class RecordDeliveryOperationCommandTest extends TestCase
             'SYSTEM',
             1,
             'USER',
-            -1
+            -1,
         );
     }
 }

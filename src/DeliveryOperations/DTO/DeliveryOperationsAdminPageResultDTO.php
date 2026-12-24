@@ -5,12 +5,19 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\DeliveryOperations\DTO;
 
 /**
+ * One admin page of delivery operations with its totals. Iterating it yields the events of the page.
+ *
  * @implements \IteratorAggregate<int, DeliveryOperationsViewDTO>
  */
 final readonly class DeliveryOperationsAdminPageResultDTO implements \JsonSerializable, \IteratorAggregate
 {
     /**
      * @param list<DeliveryOperationsViewDTO> $items
+     * @param int $page Page that was returned, after normalization.
+     * @param int $perPage Page size that was used, after normalization.
+     * @param int $total All events in the table, without filters.
+     * @param int $filtered Events that match the filters.
+     * @param int $totalPages Pages of matching events.
      */
     public function __construct(
         public array $items,
@@ -22,7 +29,7 @@ final readonly class DeliveryOperationsAdminPageResultDTO implements \JsonSerial
         public bool $hasNext,
         public bool $hasPrevious,
         public string $sortBy,
-        public string $sortDirection
+        public string $sortDirection,
     ) {}
 
     /**

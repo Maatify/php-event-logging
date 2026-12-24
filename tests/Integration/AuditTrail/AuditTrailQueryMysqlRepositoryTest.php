@@ -6,13 +6,13 @@ namespace Maatify\EventLogging\Tests\Integration\AuditTrail;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use Maatify\EventLogging\AuditTrail\DTO\AuditTrailQueryDTO;
+use Maatify\EventLogging\AuditTrail\Criteria\AuditTrailQueryDTO;
 use Maatify\EventLogging\AuditTrail\DTO\AuditTrailRecordDTO;
-use Maatify\EventLogging\AuditTrail\Infrastructure\Mysql\AuditTrailLoggerMysqlRepository;
-use Maatify\EventLogging\AuditTrail\Infrastructure\Mysql\AuditTrailQueryMysqlRepository;
+use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailLoggerMysqlRepository;
+use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailQueryMysqlRepository;
+use Maatify\EventLogging\Tests\Integration\Support\MysqlTestDatabase;
 use PDO;
 use PHPUnit\Framework\TestCase;
-use RuntimeException;
 
 final class AuditTrailQueryMysqlRepositoryTest extends TestCase
 {
@@ -24,21 +24,7 @@ final class AuditTrailQueryMysqlRepositoryTest extends TestCase
     {
         parent::setUp();
 
-        $dsn = getenv('EVENT_LOGGING_TEST_MYSQL_DSN');
-        if (! is_string($dsn) || $dsn === '') {
-            throw new RuntimeException('EVENT_LOGGING_TEST_MYSQL_DSN is required for AuditTrail primitive query integration tests.');
-        }
-
-        $this->pdo = new PDO(
-            $dsn,
-            getenv('EVENT_LOGGING_TEST_MYSQL_USER') ?: 'root',
-            getenv('EVENT_LOGGING_TEST_MYSQL_PASSWORD') ?: '',
-            [
-                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                PDO::ATTR_EMULATE_PREPARES => false,
-            ]
-        );
+        $this->pdo = MysqlTestDatabase::connect();
 
         $this->resetSchema();
         $this->logger = new AuditTrailLoggerMysqlRepository($this->pdo);
@@ -47,11 +33,8 @@ final class AuditTrailQueryMysqlRepositoryTest extends TestCase
 
     protected function tearDown(): void
     {
-        if (isset($this->pdo) && $this->pdo->inTransaction()) {
-            $this->pdo->rollBack();
-        }
         if (isset($this->pdo)) {
-            $this->pdo->exec('TRUNCATE TABLE maa_event_logging_audit_trail');
+            MysqlTestDatabase::dropTables($this->pdo);
         }
         parent::tearDown();
     }
@@ -78,7 +61,7 @@ final class AuditTrailQueryMysqlRepositoryTest extends TestCase
             ipAddress: '127.0.0.1',
             userAgent: 'curl',
             metadata: ['version' => '1.0'],
-            occurredAt: $occurredAt
+            occurredAt: $occurredAt,
         ));
 
         $results = $this->query->find(new AuditTrailQueryDTO(
@@ -92,7 +75,7 @@ final class AuditTrailQueryMysqlRepositoryTest extends TestCase
             requestId: 'req-id',
             correlationId: '00000000-0000-0000-0000-000000000011',
             after: $occurredAt,
-            before: $occurredAt
+            before: $occurredAt,
         ));
 
         $this->assertCount(1, $results);
@@ -114,14 +97,14 @@ final class AuditTrailQueryMysqlRepositoryTest extends TestCase
         $second = $this->query->find(new AuditTrailQueryDTO(
             cursorOccurredAt: $first[0]->occurredAt,
             cursorId: $first[0]->id,
-            limit: 1
+            limit: 1,
         ));
         $this->assertSame('evt-2', $second[0]->eventId);
 
         $third = $this->query->find(new AuditTrailQueryDTO(
             cursorOccurredAt: $second[0]->occurredAt,
             cursorId: $second[0]->id,
-            limit: 1
+            limit: 1,
         ));
         $this->assertSame('evt-1', $third[0]->eventId);
     }
@@ -160,13 +143,13 @@ final class AuditTrailQueryMysqlRepositoryTest extends TestCase
             ipAddress: null,
             userAgent: null,
             metadata: [],
-            occurredAt: new DateTimeImmutable($occurredAt, new DateTimeZone('UTC'))
+            occurredAt: new DateTimeImmutable($occurredAt, new DateTimeZone('UTC')),
         );
     }
 
     private function resetSchema(): void
     {
-        $schema = (string) file_get_contents(__DIR__ . '/../../../src/AuditTrail/Database/schema.maa_event_logging_audit_trail.sql');
+        $schema = (string) file_get_contents(__DIR__ . '/../../../schema/schema.maa_event_logging_audit_trail.sql');
         $this->pdo->exec('DROP TABLE IF EXISTS maa_event_logging_audit_trail');
         $this->pdo->exec($schema);
         $this->pdo->exec('TRUNCATE TABLE maa_event_logging_audit_trail');

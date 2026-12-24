@@ -7,6 +7,7 @@ namespace Maatify\EventLogging\DeliveryOperations\Exception;
 use Maatify\EventLogging\Exception\EventLoggingExceptionInterface;
 use Maatify\Exceptions\Exception\Validation\InvalidArgumentMaatifyException;
 
+/** Rejects an invalid filter of an admin page of delivery operations. */
 final class DeliveryOperationsAdminQueryInvalidArgumentException extends InvalidArgumentMaatifyException implements EventLoggingExceptionInterface
 {
     public static function invalidId(string $field): self

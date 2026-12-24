@@ -6,16 +6,16 @@ namespace Maatify\EventLogging\Tests\Integration\DiagnosticsTelemetry;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryAdminQueryRequestDTO;
+use Maatify\EventLogging\DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryAdminQueryRequestDTO;
 use Maatify\EventLogging\DiagnosticsTelemetry\Exception\DiagnosticsTelemetryStorageException;
-use Maatify\EventLogging\DiagnosticsTelemetry\Infrastructure\Mysql\DiagnosticsTelemetryAdminQueryMysqlRepository;
+use Maatify\EventLogging\DiagnosticsTelemetry\Repository\Mysql\DiagnosticsTelemetryAdminQueryMysqlRepository;
+use Maatify\EventLogging\Tests\Integration\Support\MysqlTestDatabase;
 use PDO;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
-/**
- * @covers \Maatify\EventLogging\DiagnosticsTelemetry\Infrastructure\Mysql\DiagnosticsTelemetryAdminQueryMysqlRepository
- */
+#[CoversClass(DiagnosticsTelemetryAdminQueryMysqlRepository::class)]
 final class DiagnosticsTelemetryAdminQueryMysqlRepositoryTest extends TestCase
 {
     private PDO $pdo;
@@ -25,29 +25,23 @@ final class DiagnosticsTelemetryAdminQueryMysqlRepositoryTest extends TestCase
     {
         parent::setUp();
 
-        $dsn = getenv('EVENT_LOGGING_TEST_MYSQL_DSN');
-        if (! is_string($dsn) || $dsn === '') {
-            throw new RuntimeException('EVENT_LOGGING_TEST_MYSQL_DSN is required for DiagnosticsTelemetry integration tests.');
-        }
-
-        $this->pdo = new PDO(
-            $dsn,
-            getenv('EVENT_LOGGING_TEST_MYSQL_USER') ?: 'root',
-            getenv('EVENT_LOGGING_TEST_MYSQL_PASSWORD') ?: '',
-            [
-                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                PDO::ATTR_EMULATE_PREPARES => false,
-            ],
-        );
+        $this->pdo = MysqlTestDatabase::connect();
 
         $this->resetSchema();
         $this->repository = new DiagnosticsTelemetryAdminQueryMysqlRepository($this->pdo);
     }
 
+    protected function tearDown(): void
+    {
+        if (isset($this->pdo)) {
+            MysqlTestDatabase::dropTables($this->pdo);
+        }
+        parent::tearDown();
+    }
+
     private function resetSchema(): void
     {
-        $schema = file_get_contents(__DIR__ . '/../../../src/DiagnosticsTelemetry/Database/schema.maa_event_logging_diagnostics_telemetry.sql');
+        $schema = file_get_contents(__DIR__ . '/../../../schema/schema.maa_event_logging_diagnostics_telemetry.sql');
         if (! is_string($schema) || $schema === '') {
             throw new RuntimeException('Failed to read DiagnosticsTelemetry schema.');
         }
@@ -69,7 +63,7 @@ final class DiagnosticsTelemetryAdminQueryMysqlRepositoryTest extends TestCase
         ?string $userAgent = null,
         ?int $durationMs = null,
         ?string $metadata = null,
-        string $occurredAt = '2025-01-01 10:00:00.000000'
+        string $occurredAt = '2025-01-01 10:00:00.000000',
     ): void {
         $stmt = $this->pdo->prepare("
             INSERT INTO maa_event_logging_diagnostics_telemetry
@@ -89,7 +83,7 @@ final class DiagnosticsTelemetryAdminQueryMysqlRepositoryTest extends TestCase
             $userAgent,
             $durationMs,
             $metadata,
-            $occurredAt
+            $occurredAt,
         ]);
     }
 
@@ -174,7 +168,7 @@ final class DiagnosticsTelemetryAdminQueryMysqlRepositoryTest extends TestCase
             eventKey: 'sys.start',
             severity: 'WARNING',
             requestId: 'req-1',
-            correlationId: 'corr-1'
+            correlationId: 'corr-1',
         ));
 
         $this->assertSame(1, $result->filtered);
@@ -193,7 +187,7 @@ final class DiagnosticsTelemetryAdminQueryMysqlRepositoryTest extends TestCase
 
         $result = $this->repository->paginate(new DiagnosticsTelemetryAdminQueryRequestDTO(
             after: $after,
-            before: $before
+            before: $before,
         ));
 
         $this->assertSame(3, $result->filtered);
@@ -206,7 +200,7 @@ final class DiagnosticsTelemetryAdminQueryMysqlRepositoryTest extends TestCase
     public function testItHydratesDTOsAndMetadataCorrectlyIncludingNumericArrays(): void
     {
         // Recreate the table with metadata as TEXT to bypass MySQL JSON validation for this specific test
-        $schema = file_get_contents(__DIR__ . '/../../../src/DiagnosticsTelemetry/Database/schema.maa_event_logging_diagnostics_telemetry.sql');
+        $schema = file_get_contents(__DIR__ . '/../../../schema/schema.maa_event_logging_diagnostics_telemetry.sql');
         if (! is_string($schema)) {
             $this->fail('Failed to load schema.');
         }
@@ -307,9 +301,9 @@ final class DiagnosticsTelemetryAdminQueryMysqlRepositoryTest extends TestCase
         }
     }
 
-    public function testItTranslatesPolicyFailuresToStorageExceptionWithoutDoubleWrapping(): void
+    public function testHostPolicyFailurePropagatesUnchanged(): void
     {
-        $throwingPolicy = new class implements \Maatify\EventLogging\DiagnosticsTelemetry\Contract\DiagnosticsTelemetryPolicyInterface {
+        $throwingPolicy = new class implements \Maatify\EventLogging\DiagnosticsTelemetry\Service\DiagnosticsTelemetryPolicyInterface {
             public function normalizeSeverity(string|\Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface $severity): \Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface
             {
                 throw new \Exception('Simulated policy exception');
@@ -332,28 +326,32 @@ final class DiagnosticsTelemetryAdminQueryMysqlRepositoryTest extends TestCase
 
         try {
             $repo->paginate(new DiagnosticsTelemetryAdminQueryRequestDTO());
-            $this->fail('Expected DiagnosticsTelemetryStorageException');
-        } catch (DiagnosticsTelemetryStorageException $e) {
-            $this->assertStringContainsString('Failed to map DiagnosticsTelemetry row: Simulated policy exception', $e->getMessage());
-            $this->assertInstanceOf(\Exception::class, $e->getPrevious());
-            $this->assertSame('Simulated policy exception', $e->getPrevious()->getMessage());
+            $this->fail('Expected the policy exception');
+        } catch (\Exception $e) {
+            $this->assertSame('Simulated policy exception', $e->getMessage());
         }
     }
 
     public function testItUsesCustomPolicyForAdminHydration(): void
     {
-        $customPolicy = new class implements \Maatify\EventLogging\DiagnosticsTelemetry\Contract\DiagnosticsTelemetryPolicyInterface {
+        $customPolicy = new class implements \Maatify\EventLogging\DiagnosticsTelemetry\Service\DiagnosticsTelemetryPolicyInterface {
             public function normalizeSeverity(string|\Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface $severity): \Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface
             {
                 return new class implements \Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface {
-                    public function value(): string { return 'CUSTOM_SEVERITY'; }
+                    public function value(): string
+                    {
+                        return 'CUSTOM_SEVERITY';
+                    }
                 };
             }
 
             public function normalizeActorType(string|\Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeInterface $actorType): \Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeInterface
             {
                 return new class implements \Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeInterface {
-                    public function value(): string { return 'CUSTOM_ACTOR'; }
+                    public function value(): string
+                    {
+                        return 'CUSTOM_ACTOR';
+                    }
                 };
             }
 

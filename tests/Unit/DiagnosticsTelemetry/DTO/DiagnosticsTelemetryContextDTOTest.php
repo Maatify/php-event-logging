@@ -22,7 +22,7 @@ class DiagnosticsTelemetryContextDTOTest extends TestCase
             'route',
             '127.0.0.1',
             'Mozilla',
-            $date
+            $date,
         );
 
         $expected = [
@@ -33,7 +33,7 @@ class DiagnosticsTelemetryContextDTOTest extends TestCase
             'routeName' => 'route',
             'ipAddress' => '127.0.0.1',
             'userAgent' => 'Mozilla',
-            'occurredAt' => $date->format(DATE_ATOM),
+            'occurredAt' => $date->format("Y-m-d\\TH:i:s.uP"),
         ];
 
         $this->assertSame($expected, $dto->jsonSerialize());
@@ -50,7 +50,7 @@ class DiagnosticsTelemetryContextDTOTest extends TestCase
             null,
             null,
             null,
-            $date
+            $date,
         );
 
         $this->assertNull($dto->actorId);

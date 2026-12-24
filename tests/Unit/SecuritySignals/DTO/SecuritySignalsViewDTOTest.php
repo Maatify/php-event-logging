@@ -26,7 +26,7 @@ class SecuritySignalsViewDTOTest extends TestCase
             '127.0.0.1',
             'Mozilla',
             ['foo' => 'bar'],
-            $date
+            $date,
         );
 
         $expected = [
@@ -42,7 +42,7 @@ class SecuritySignalsViewDTOTest extends TestCase
             'ipAddress' => '127.0.0.1',
             'userAgent' => 'Mozilla',
             'metadata' => ['foo' => 'bar'],
-            'occurredAt' => $date->format(DATE_ATOM),
+            'occurredAt' => $date->format("Y-m-d\\TH:i:s.uP"),
         ];
 
         $this->assertSame($expected, $dto->jsonSerialize());
@@ -64,7 +64,7 @@ class SecuritySignalsViewDTOTest extends TestCase
             null,
             null,
             null,
-            $date
+            $date,
         );
 
         $this->assertNull($dto->actorType);

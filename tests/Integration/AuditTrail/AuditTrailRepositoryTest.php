@@ -6,16 +6,15 @@ namespace Maatify\EventLogging\Tests\Integration\AuditTrail;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use Maatify\EventLogging\AuditTrail\DTO\AuditTrailQueryDTO;
+use Maatify\EventLogging\AuditTrail\Criteria\AuditTrailQueryDTO;
 use Maatify\EventLogging\AuditTrail\DTO\AuditTrailRecordDTO;
-use Maatify\EventLogging\AuditTrail\Infrastructure\Mysql\AuditTrailLoggerMysqlRepository;
-use Maatify\EventLogging\AuditTrail\Infrastructure\Mysql\AuditTrailQueryMysqlRepository;
+use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailLoggerMysqlRepository;
+use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailQueryMysqlRepository;
 use Maatify\EventLogging\Tests\Integration\Support\MysqlIntegrationTestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
 
-/**
- * @covers \Maatify\EventLogging\AuditTrail\Infrastructure\Mysql\AuditTrailLoggerMysqlRepository
- * @covers \Maatify\EventLogging\AuditTrail\Infrastructure\Mysql\AuditTrailQueryMysqlRepository
- */
+#[CoversClass(AuditTrailLoggerMysqlRepository::class)]
+#[CoversClass(AuditTrailQueryMysqlRepository::class)]
 final class AuditTrailRepositoryTest extends MysqlIntegrationTestCase
 {
     private AuditTrailLoggerMysqlRepository $logger;
@@ -32,7 +31,7 @@ final class AuditTrailRepositoryTest extends MysqlIntegrationTestCase
 
     protected function getDomainSchemaFile(): string
     {
-        return 'src/AuditTrail/Database/schema.maa_event_logging_audit_trail.sql';
+        return 'schema/schema.maa_event_logging_audit_trail.sql';
     }
 
     /**
@@ -67,7 +66,7 @@ final class AuditTrailRepositoryTest extends MysqlIntegrationTestCase
             ipAddress: '127.0.0.1',
             userAgent: 'curl',
             metadata: ['version' => '1.0'],
-            occurredAt: $now
+            occurredAt: $now,
         );
 
         $this->logger->write($recordDto);
@@ -75,7 +74,7 @@ final class AuditTrailRepositoryTest extends MysqlIntegrationTestCase
         $queryDto = new AuditTrailQueryDTO(
             actorType: 'user',
             actorId: 10,
-            eventKey: 'document.view'
+            eventKey: 'document.view',
         );
 
         $results = $this->query->find($queryDto);
@@ -116,7 +115,7 @@ final class AuditTrailRepositoryTest extends MysqlIntegrationTestCase
         $query2 = new AuditTrailQueryDTO(
             cursorOccurredAt: $res1[0]->occurredAt,
             cursorId: $res1[0]->id,
-            limit: 1
+            limit: 1,
         );
         $res2 = $this->query->find($query2);
         $this->assertCount(1, $res2);
@@ -125,7 +124,7 @@ final class AuditTrailRepositoryTest extends MysqlIntegrationTestCase
         $query3 = new AuditTrailQueryDTO(
             cursorOccurredAt: $res2[0]->occurredAt,
             cursorId: $res2[0]->id,
-            limit: 1
+            limit: 1,
         );
         $res3 = $this->query->find($query3);
         $this->assertCount(1, $res3);

@@ -1,0 +1,19 @@
+services:
+  mysql:
+    image: mysql:${EVENT_LOGGING_TEST_MYSQL_VERSION:-8.0.46}
+    # Durability settings only: the data is discarded after every run.
+    command: ["--skip-log-bin", "--innodb-flush-log-at-trx-commit=0", "--innodb-doublewrite=OFF"]
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_DATABASE: event_logging_test
+      MYSQL_USER: event_logging
+      MYSQL_PASSWORD: ${EVENT_LOGGING_TEST_MYSQL_PASSWORD:?Run this file through with-mysql.sh}
+    ports:
+      - "127.0.0.1::3306"
+    tmpfs:
+      - /var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_PASSWORD\" mysql --host=127.0.0.1 --user=\"$$MYSQL_USER\" --execute='SELECT 1' \"$$MYSQL_DATABASE\""]
+      interval: 2s
+      timeout: 5s
+      retries: 60

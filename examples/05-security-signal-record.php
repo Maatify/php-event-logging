@@ -3,34 +3,31 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/00-bootstrap.php';
-example_requires_pdo($pdo);
 
-use Maatify\EventLogging\Provider\EventLoggingProviderFactory;
+use Maatify\EventLogging\Factory\EventLoggingProviderFactory;
 use Maatify\EventLogging\SecuritySignals\Command\RecordSecuritySignalCommand;
 
 /**
  * 05 - Security Signal Record
  *
  * Show how to record a security signal.
- * Make sure to sanitize sensitive data before passing it.
+ * The Recorder applies structural metadata sanitization before the writer boundary.
+ * Do not place arbitrary secrets in metadata; free-text secret detection is not provided.
  */
 
-// We assume $pdo, $clock, and $logger are available from 00-bootstrap.php.
-// @var \PDO $pdo
-// @var \Maatify\SharedCommon\Contracts\ClockInterface $clock
-// @var \Psr\Log\LoggerInterface $logger
-
-$provider = EventLoggingProviderFactory::createDefault($pdo, $clock, $logger);
+$logger = example_logger();
+$provider = EventLoggingProviderFactory::createDefault(example_pdo(), example_clock(), $logger);
 $securitySignals = $provider->securitySignals();
 
 $command = new RecordSecuritySignalCommand(
     signalType: 'failed_login',
-    severity: 'HIGH',
+    severity: 'WARNING',
     actorType: 'user',
     actorId: 42,
-    metadata: ['ip_blacklisted' => true]
+    metadata: ['ip_blacklisted' => true],
 );
 
 $securitySignals->recordCommand($command);
 
+example_require_no_reports($logger);
 echo "Recorded security signal event.\n";
