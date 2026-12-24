@@ -5,7 +5,7 @@
 - **Date:** 2026-12-24
 - **Decision Authority:** Project Owner
 - **Scope / Concern:** Which public classes stay open for inheritance
-- **Canonical Contract / Current Owner:** `EVENT_LOGGING_PACKAGE_REFERENCE.md` for the contract. It describes the current behavior until the change is implemented
+- **Canonical Contract / Current Owner:** `EVENT_LOGGING_PACKAGE_REFERENCE.md`
 
 ## Context
 

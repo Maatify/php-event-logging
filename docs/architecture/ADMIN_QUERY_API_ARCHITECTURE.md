@@ -47,7 +47,7 @@ This package must not copy or replace the mechanics of `maatify/php-persistence`
 - A database failure, a failure while the pagination runs, or an invalid stored row becomes the domain's storage exception. It must never become an execution exception, and it is not wrapped again.
 - A pagination configuration or query definition that `maatify/php-persistence` rejects becomes the domain's execution exception.
 
-An invalid request throws its own exception directly. The [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#11-exceptions) owns this contract.
+An invalid request throws its own exception directly. This exception is separate from the one for commands and cursor queries, so that a host can answer a wrong filter without also catching recording errors. The [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#11-exceptions) owns this contract.
 
 **No transactions.** A repository never starts, commits or rolls back a transaction.
 

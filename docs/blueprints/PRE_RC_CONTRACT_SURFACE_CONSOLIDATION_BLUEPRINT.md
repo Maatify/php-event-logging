@@ -1,6 +1,6 @@
 # Pre-RC Contract & Surface Consolidation Blueprint
 
-- **Status:** Active / Standards remediation Runtime authorized by EL-DEC-001
+- **Status:** Active. Steps 1 to 11 are complete
 - **Package:** `maatify/php-event-logging`
 - **Delivery:** separate pull requests to `main`, as [EL-DEC-004](../decisions/EL-DEC-004-SQUASH-DELIVERY-TO-MAIN.md) decides; see [Delivery](#delivery)
 - **Lifecycle:** Development / Pre-Stable
@@ -30,9 +30,12 @@ By Owner decision (2026-12-23), the Engineering Standards Adoption refresh in th
 [EL-DEC-004](../decisions/EL-DEC-004-SQUASH-DELIVERY-TO-MAIN.md) owns how this phase reaches `main`:
 
 1. **First delivery:** PR #23, merged into `main`. It contains everything from PR #6, including the standards refresh, and the standards review fixes for persistence, recording and reading, package contents, source topology, CI and tests, source documentation, and consumer documentation.
-2. **Remaining work:** each Work Unit has its own branch and pull request to `main`:
-   - architecture documentation: one owner for each logging rule, completed blueprints and finished roadmaps (Steps 10 and 11);
-   - contracts: the write and read roles of the BehaviorTrace and DiagnosticsTelemetry event DTOs, the future of `read()` and its cursor DTOs, a migration record, and the classification matrix for every other surface (Steps 1 to 9).
+2. **Later work:** each Work Unit has its own branch and pull request to `main`. Steps 1 to 11 are complete:
+   - the contracts are classified, and the approved changes are in `main` with their tests;
+   - `CHANGELOG.md` is the migration record: it tells a host what to change;
+   - every document rule has one owner, and completed plans are deleted.
+
+Steps 12 to 15 remain.
 
 The phase is complete when section 11 is satisfied, not when the first delivery is merged.
 
@@ -52,11 +55,7 @@ For this phase, the working order is:
 6. Roadmaps.
 7. Historical audits and retained inventories as evidence only.
 
-The primary retained historical baseline inside this repository is:
-
-- `docs/audits/ADMIN_QUERY_PHASE_1_RUNTIME_COMPATIBILITY_INVENTORY.md`
-
-The legacy repository `Maatify/event-logging` is **not** part of normal phase execution. It may be consulted only if a decision-relevant legacy fact is not represented by the retained in-repository snapshot or other preserved repository evidence.
+The legacy surface that the classification used as its baseline is in the history of this repository, at commit `9f15eab7840940898e420bffde9e491e8d800139`. The legacy repository `Maatify/event-logging` is **not** part of normal phase execution.
 
 ---
 
@@ -157,7 +156,7 @@ No implementation is authorized until the classification matrix is complete enou
 Perform a complete repository-local reconstruction using:
 
 - `EVENT_LOGGING_PACKAGE_REFERENCE.md`;
-- `docs/audits/ADMIN_QUERY_PHASE_1_RUNTIME_COMPATIBILITY_INVENTORY.md`;
+- the legacy surface in the history of this repository;
 - current `src/` Runtime;
 - current tests;
 - current schemas;
@@ -199,7 +198,7 @@ For each artifact record:
 - rationale;
 - expected migration impact.
 
-**Deliverable:** the [Contract Classification Matrix](PRE_RC_CONTRACT_CLASSIFICATION_MATRIX.md). It also holds the results of Steps 2 to 6 and the answers of the Owner gate in Step 7.
+**Result:** the classification is complete. The [Contract Classification Matrix](https://github.com/Maatify/php-event-logging/blob/b287fe25d318ce846bf4efd247abb71d6a651ebe/docs/blueprints/PRE_RC_CONTRACT_CLASSIFICATION_MATRIX.md) also held the results of Steps 2 to 6. It is deleted from the current tree, and the link shows its last version.
 
 ### Step 2 — Recording / Write Path Review
 
@@ -296,7 +295,7 @@ Before Runtime implementation:
 
 **No Runtime implementation before this gate is passed**, except the standards review fixes authorized on 2026-12-24 by [EL-DEC-001](../decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md). Removing or replacing any other surface still needs the matrix.
 
-**Result:** the Owner approved every recommendation of the matrix on 2026-12-24. The decisions are [EL-DEC-005](../decisions/EL-DEC-005-STORED-AND-RETURNED-EVENTS.md), [EL-DEC-006](../decisions/EL-DEC-006-STORAGE-WRITER-CONTRACT.md) and [EL-DEC-007](../decisions/EL-DEC-007-EXTENSIBLE-CLASSES.md). The scope and order of the Work Units are frozen in [How the changes are delivered](PRE_RC_CONTRACT_CLASSIFICATION_MATRIX.md#how-the-changes-are-delivered).
+**Result:** the Owner approved every recommendation of the matrix on 2026-12-24. The decisions are [EL-DEC-005](../decisions/EL-DEC-005-STORED-AND-RETURNED-EVENTS.md), [EL-DEC-006](../decisions/EL-DEC-006-STORAGE-WRITER-CONTRACT.md) and [EL-DEC-007](../decisions/EL-DEC-007-EXTENSIBLE-CLASSES.md). All four resulting changes are in `main`: [factory methods](https://github.com/Maatify/php-event-logging/pull/41), [stored and returned events](https://github.com/Maatify/php-event-logging/pull/42), [writer contract](https://github.com/Maatify/php-event-logging/pull/43) and [final classes](https://github.com/Maatify/php-event-logging/pull/44).
 
 ### Step 8 — Runtime Work Units
 
@@ -404,7 +403,7 @@ Do not retain a roadmap or audit solely so future reviewers can reconstruct hist
 
 **Deliverable:** a complete Markdown retention matrix in `docs/audits/DOCUMENTATION_INVENTORY.md` or a replacement working inventory, with an evidence-based disposition for every package-owned Markdown file.
 
-**Result:** the [Documentation Inventory](../audits/DOCUMENTATION_INVENTORY.md) holds the matrix and lists the changes that Step 11 makes.
+**Result:** the [approved retention matrix](https://github.com/Maatify/php-event-logging/blob/b287fe25d318ce846bf4efd247abb71d6a651ebe/docs/audits/DOCUMENTATION_INVENTORY.md) classified every file. The current [Documentation Inventory](../audits/DOCUMENTATION_INVENTORY.md) lists the documents that remain.
 
 ### Step 11 — Documentation Consolidation Sweep
 
@@ -421,6 +420,8 @@ Only after Runtime truth is stable and the Markdown rationalization review is co
 - remove completed roadmap/phase/audit history whose durable content has been preserved elsewhere.
 
 Documentation must describe the final intended contract and current interaction model, not the chronology of how transitional APIs were replaced.
+
+**Result:** the changes that the approved retention matrix lists for this step are made. The compatibility inventory of Phase 1 and the classification matrix are deleted.
 
 ### Step 12 — Verification Gate
 
@@ -583,9 +584,8 @@ Start exactly as follows:
 5. Read this Blueprint completely.
 6. Read `docs/blueprints/PRE_RC_RELEASE_CLOSURE_SEQUENCE.md` so the post-phase mandatory sequence is not lost.
 7. Read `EVENT_LOGGING_PACKAGE_REFERENCE.md`.
-8. Read `docs/audits/ADMIN_QUERY_PHASE_1_RUNTIME_COMPATIBILITY_INVENTORY.md` as retained historical baseline evidence while the contract classification still depends on it.
-9. Read the relevant active architecture documents for the step currently in progress.
-10. Determine the last completed numbered Step and Work Unit from merged PR state and repository files, not from chat history.
-11. Continue only from the next incomplete gate.
+8. Read the relevant active architecture documents for the step currently in progress.
+9. Determine the last completed numbered Step and Work Unit from merged PR state and repository files, not from chat history.
+10. Continue only from the next incomplete gate.
 
 If GitHub state contradicts this document, GitHub/live repository evidence and the authority order in `AGENTS.md` control; update stale lifecycle metadata before proceeding.
