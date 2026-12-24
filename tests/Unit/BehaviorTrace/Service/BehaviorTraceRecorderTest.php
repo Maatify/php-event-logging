@@ -89,10 +89,10 @@ final class BehaviorTraceRecorderTest extends TestCase
         $writer->expects($this->once())
             ->method('write')
             ->with($this->callback(function (BehaviorTraceRecordDTO $dto): bool {
-                return $dto->metadata === [
+                return $dto->metadata === json_encode([
                     'visible' => 'value',
                     'request' => ['authorization' => '[redacted]', 'attempt' => 2],
-                ];
+                ], JSON_THROW_ON_ERROR);
             }));
 
         (new BehaviorTraceRecorder($writer, $clock))->record(
@@ -152,7 +152,7 @@ final class BehaviorTraceRecorderTest extends TestCase
         $writer->expects($this->once())
             ->method('write')
             ->with($this->callback(function (BehaviorTraceRecordDTO $dto) {
-                return $dto->metadata === ['error' => 'Metadata dropped due to size limit'];
+                return $dto->metadata === '{"error":"Metadata dropped due to size limit"}';
             }));
 
         $recorder = new BehaviorTraceRecorder($writer, $clock, $spyLogger);
@@ -179,7 +179,7 @@ final class BehaviorTraceRecorderTest extends TestCase
         $writer->expects($this->once())
             ->method('write')
             ->with($this->callback(function (BehaviorTraceRecordDTO $dto) {
-                return $dto->metadata === ['error' => 'Metadata dropped due to encoding error'];
+                return $dto->metadata === '{"error":"Metadata dropped due to encoding error"}';
             }));
 
         $recorder = new BehaviorTraceRecorder($writer, $clock, $spyLogger);

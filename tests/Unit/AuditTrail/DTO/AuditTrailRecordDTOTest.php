@@ -30,7 +30,7 @@ class AuditTrailRecordDTOTest extends TestCase
             'rname',
             'ip',
             'ua',
-            ['k' => 'v'],
+            '{"k":"v"}',
             $date,
         );
 
@@ -51,7 +51,7 @@ class AuditTrailRecordDTOTest extends TestCase
             'routeName' => 'rname',
             'ipAddress' => 'ip',
             'userAgent' => 'ua',
-            'metadata' => ['k' => 'v'],
+            'metadata' => '{"k":"v"}',
             'occurredAt' => $date->format("Y-m-d\\TH:i:s.uP"),
         ];
 
@@ -78,7 +78,7 @@ class AuditTrailRecordDTOTest extends TestCase
             null,
             null,
             null,
-            [],
+            '[]',
             $date,
         );
 

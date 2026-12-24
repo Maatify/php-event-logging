@@ -5,14 +5,12 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\BehaviorTrace\Repository\Mysql;
 
 use Maatify\EventLogging\Common\DateTimeFormat;
-use Maatify\EventLogging\Common\MetadataEncoder;
 use Maatify\EventLogging\Common\Repository\Mysql\StatementExecutor;
 use Maatify\EventLogging\BehaviorTrace\Repository\BehaviorTraceWriterInterface;
 use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceRecordDTO;
 use Maatify\EventLogging\BehaviorTrace\Exception\BehaviorTraceStorageException;
 use PDO;
 use PDOException;
-use JsonException;
 
 /** Writes behavior trace events to the MySQL table `maa_event_logging_behavior_trace`. */
 final class BehaviorTraceWriterMysqlRepository implements BehaviorTraceWriterInterface
@@ -26,7 +24,7 @@ final class BehaviorTraceWriterMysqlRepository implements BehaviorTraceWriterInt
     /**
      * Inserts one row on the given connection. It never starts, commits or rolls back a transaction.
      *
-     * @throws BehaviorTraceStorageException When the row cannot be inserted or its JSON cannot be encoded.
+     * @throws BehaviorTraceStorageException When the row cannot be inserted.
      */
     public function write(BehaviorTraceRecordDTO $dto): void
     {
@@ -64,8 +62,6 @@ final class BehaviorTraceWriterMysqlRepository implements BehaviorTraceWriterInt
         );
 
         try {
-            $metadataJson = $dto->metadata ? MetadataEncoder::encode($dto->metadata) : '{}';
-
             StatementExecutor::execute($this->pdo, $sql, [
                 ':event_id' => $dto->eventId,
                 ':action' => $dto->action,
@@ -78,13 +74,11 @@ final class BehaviorTraceWriterMysqlRepository implements BehaviorTraceWriterInt
                 ':route_name' => $dto->routeName,
                 ':ip_address' => $dto->ipAddress,
                 ':user_agent' => $dto->userAgent,
-                ':metadata' => $metadataJson,
+                ':metadata' => $dto->metadata,
                 ':occurred_at' => DateTimeFormat::toUtcStorage($dto->occurredAt),
             ]);
         } catch (PDOException $e) {
             throw new BehaviorTraceStorageException('Failed to write behavior trace: ' . $e->getMessage(), 0, $e);
-        } catch (JsonException $e) {
-            throw new BehaviorTraceStorageException('Failed to encode metadata: ' . $e->getMessage(), 0, $e);
         }
     }
 }

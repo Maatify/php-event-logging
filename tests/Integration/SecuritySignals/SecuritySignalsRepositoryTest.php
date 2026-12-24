@@ -59,7 +59,7 @@ final class SecuritySignalsRepositoryTest extends MysqlIntegrationTestCase
             routeName: 'login',
             ipAddress: '192.168.1.1',
             userAgent: 'Mozilla',
-            metadata: ['reason' => 'invalid_password'],
+            metadata: '{"reason":"invalid_password"}',
             occurredAt: $now,
         );
 
@@ -90,9 +90,9 @@ final class SecuritySignalsRepositoryTest extends MysqlIntegrationTestCase
         $now1 = new DateTimeImmutable('2024-01-01 10:00:00', new DateTimeZone('UTC'));
         $now2 = new DateTimeImmutable('2024-01-01 11:00:00', new DateTimeZone('UTC'));
 
-        $dto1 = new SecuritySignalRecordDTO('evt-1', 'anon', null, 'login', 'INFO', null, null, null, null, null, [], $now1);
-        $dto2 = new SecuritySignalRecordDTO('evt-2', 'anon', null, 'login', 'INFO', null, null, null, null, null, [], $now2);
-        $dto3 = new SecuritySignalRecordDTO('evt-3', 'anon', null, 'login', 'INFO', null, null, null, null, null, [], $now2);
+        $dto1 = new SecuritySignalRecordDTO('evt-1', 'anon', null, 'login', 'INFO', null, null, null, null, null, '[]', $now1);
+        $dto2 = new SecuritySignalRecordDTO('evt-2', 'anon', null, 'login', 'INFO', null, null, null, null, null, '[]', $now2);
+        $dto3 = new SecuritySignalRecordDTO('evt-3', 'anon', null, 'login', 'INFO', null, null, null, null, null, '[]', $now2);
 
         $this->writer->write($dto1);
         $this->writer->write($dto2);

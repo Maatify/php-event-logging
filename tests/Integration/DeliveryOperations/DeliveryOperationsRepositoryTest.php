@@ -67,7 +67,7 @@ final class DeliveryOperationsRepositoryTest extends MysqlIntegrationTestCase
             providerMessageId: 'msg-123',
             errorCode: null,
             errorMessage: null,
-            metadata: ['template' => 'welcome_v1'],
+            metadata: '{"template":"welcome_v1"}',
             occurredAt: $now,
         );
 
@@ -104,9 +104,9 @@ final class DeliveryOperationsRepositoryTest extends MysqlIntegrationTestCase
         $now1 = new DateTimeImmutable('2024-01-01 10:00:00', new DateTimeZone('UTC'));
         $now2 = new DateTimeImmutable('2024-01-01 11:00:00', new DateTimeZone('UTC'));
 
-        $dto1 = new DeliveryOperationRecordDTO('evt-1', 'email', 'op', null, null, null, null, 'queued', 0, null, null, null, null, null, null, null, null, [], $now1);
-        $dto2 = new DeliveryOperationRecordDTO('evt-2', 'email', 'op', null, null, null, null, 'queued', 0, null, null, null, null, null, null, null, null, [], $now2);
-        $dto3 = new DeliveryOperationRecordDTO('evt-3', 'email', 'op', null, null, null, null, 'queued', 0, null, null, null, null, null, null, null, null, [], $now2);
+        $dto1 = new DeliveryOperationRecordDTO('evt-1', 'email', 'op', null, null, null, null, 'queued', 0, null, null, null, null, null, null, null, null, '{}', $now1);
+        $dto2 = new DeliveryOperationRecordDTO('evt-2', 'email', 'op', null, null, null, null, 'queued', 0, null, null, null, null, null, null, null, null, '{}', $now2);
+        $dto3 = new DeliveryOperationRecordDTO('evt-3', 'email', 'op', null, null, null, null, 'queued', 0, null, null, null, null, null, null, null, null, '{}', $now2);
 
         $this->writer->write($dto1);
         $this->writer->write($dto2);
@@ -162,7 +162,7 @@ final class DeliveryOperationsRepositoryTest extends MysqlIntegrationTestCase
             null,
             null,
             null,
-            [],
+            '{}',
             $occurredAt,
         );
         $second = new DeliveryOperationRecordDTO(
@@ -183,7 +183,7 @@ final class DeliveryOperationsRepositoryTest extends MysqlIntegrationTestCase
             null,
             null,
             null,
-            [],
+            '{}',
             $occurredAt,
         );
 

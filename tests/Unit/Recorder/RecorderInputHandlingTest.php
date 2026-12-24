@@ -14,8 +14,6 @@ use Maatify\EventLogging\AuthoritativeAudit\Repository\AuthoritativeAuditOutboxW
 use Maatify\EventLogging\AuthoritativeAudit\DTO\AuthoritativeAuditOutboxWriteDTO;
 use Maatify\EventLogging\AuthoritativeAudit\Criteria\AuthoritativeAuditQueryDTO;
 use Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditInvalidArgumentException;
-use Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditStorageException;
-use Maatify\EventLogging\AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditOutboxWriterMysqlRepository;
 use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditRecorder;
 use Maatify\EventLogging\BehaviorTrace\Repository\BehaviorTraceWriterInterface;
 use Maatify\EventLogging\BehaviorTrace\Criteria\BehaviorTraceQueryDTO;
@@ -39,7 +37,7 @@ use Maatify\EventLogging\SecuritySignals\Repository\SecuritySignalsWriterInterfa
 use Maatify\EventLogging\SecuritySignals\DTO\SecuritySignalRecordDTO;
 use Maatify\EventLogging\SecuritySignals\Criteria\SecuritySignalsQueryDTO;
 use Maatify\EventLogging\SecuritySignals\Service\SecuritySignalsRecorder;
-use Maatify\EventLogging\Tests\Support\FakePdo;
+use Maatify\EventLogging\Tests\Support\CyclicArrays;
 use Maatify\EventLogging\Tests\Support\FixedClock;
 use Maatify\EventLogging\Tests\Support\SpyLogger;
 use Maatify\EventLogging\Tests\Support\ThrowingLogger;
@@ -114,11 +112,11 @@ final class RecorderInputHandlingTest extends TestCase
         (new DeliveryOperationsRecorder($delivery, $clock, $logger))->record('email', 'send', 'sent', metadata: $metadata);
 
         $this->assertSame([
-            ['error' => 'Metadata dropped due to encoding error'],
-            ['error' => 'Metadata dropped due to encoding error'],
-            ['error' => 'Metadata dropped due to encoding error'],
-            ['error' => 'Metadata dropped due to encoding error'],
-            ['error' => 'Metadata dropped: encoding error'],
+            '{"error":"Metadata dropped due to encoding error"}',
+            '{"error":"Metadata dropped due to encoding error"}',
+            '{"error":"Metadata dropped due to encoding error"}',
+            '{"error":"Metadata dropped due to encoding error"}',
+            '{"error":"Metadata dropped: encoding error"}',
         ], $stored);
         $this->assertSame([
             ['level' => 'warning', 'message' => 'AuditTrail metadata JSON encoding failed.', 'context' => ['event_key' => 'view', 'error' => 'Not serializable']],
@@ -300,14 +298,36 @@ final class RecorderInputHandlingTest extends TestCase
         (new AuthoritativeAuditRecorder($writer, new FixedClock()))->record('update', 'doc', 1, 'high', 'host_role', 1, [], 'corr');
     }
 
+    public function testMetadataThatIsTooLargeIsDroppedWithoutBuildingItAgain(): void
+    {
+        $rows = array_fill(0, 300_000, ['abc' => 1]);
+        $metadata = ['rows' => new class ($rows) implements JsonSerializable {
+            /** @param list<array<string, int>> $rows */
+            public function __construct(private readonly array $rows) {}
+
+            /** @return list<array<string, int>> */
+            public function jsonSerialize(): array
+            {
+                return $this->rows;
+            }
+        }];
+        $writer = $this->createMock(BehaviorTraceWriterInterface::class);
+        $writer->expects($this->once())->method('write');
+
+        memory_reset_peak_usage();
+        $before = memory_get_usage();
+        (new BehaviorTraceRecorder($writer, new FixedClock()))->record('update', 'USER', metadata: $metadata);
+
+        $this->assertLessThan(20_000_000, memory_get_peak_usage() - $before);
+    }
+
     public function testAuthoritativeAuditRejectsAPayloadThatContainsItself(): void
     {
-        $payload = ['role' => 'editor'];
-        $payload['self'] = &$payload;
+        $writer = $this->createMock(AuthoritativeAuditOutboxWriterInterface::class);
+        $writer->expects($this->never())->method('write');
 
-        $this->expectException(AuthoritativeAuditStorageException::class);
-        (new AuthoritativeAuditRecorder(new AuthoritativeAuditOutboxWriterMysqlRepository(new FakePdo()), new FixedClock()))
-            ->record('update', 'doc', 1, 'LOW', 'USER', 1, $payload, 'corr');
+        $this->expectException(AuthoritativeAuditInvalidArgumentException::class);
+        (new AuthoritativeAuditRecorder($writer, new FixedClock()))->record('update', 'doc', 1, 'LOW', 'USER', 1, CyclicArrays::tree(), 'corr');
     }
 
     /** @param class-string $queryClass */

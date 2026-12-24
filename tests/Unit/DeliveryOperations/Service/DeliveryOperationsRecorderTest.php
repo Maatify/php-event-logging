@@ -103,10 +103,10 @@ final class DeliveryOperationsRecorderTest extends TestCase
         $writer->expects($this->once())
             ->method('write')
             ->with($this->callback(function (DeliveryOperationRecordDTO $dto): bool {
-                return $dto->metadata === [
+                return $dto->metadata === json_encode([
                     'visible' => 'value',
                     'provider' => ['secret_key' => '[redacted]', 'retry' => 1],
-                ];
+                ], JSON_THROW_ON_ERROR);
             }));
 
         (new DeliveryOperationsRecorder($writer, $clock))->record(
@@ -169,7 +169,7 @@ final class DeliveryOperationsRecorderTest extends TestCase
         $writer->expects($this->once())
             ->method('write')
             ->with($this->callback(function (DeliveryOperationRecordDTO $dto) {
-                return $dto->metadata === ['error' => 'Metadata dropped: too large'];
+                return $dto->metadata === '{"error":"Metadata dropped: too large"}';
             }));
 
         $recorder = new DeliveryOperationsRecorder($writer, $clock, $spyLogger);
@@ -197,7 +197,7 @@ final class DeliveryOperationsRecorderTest extends TestCase
         $writer->expects($this->once())
             ->method('write')
             ->with($this->callback(function (DeliveryOperationRecordDTO $dto) {
-                return $dto->metadata === ['error' => 'Metadata dropped: encoding error'];
+                return $dto->metadata === '{"error":"Metadata dropped: encoding error"}';
             }));
 
         $recorder = new DeliveryOperationsRecorder($writer, $clock, $spyLogger);

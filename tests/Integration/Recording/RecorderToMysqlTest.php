@@ -37,9 +37,19 @@ use Maatify\EventLogging\Tests\Integration\Support\MysqlIntegrationTestCase;
 use Maatify\EventLogging\Tests\Support\FixedClock;
 use Maatify\EventLogging\Tests\Support\SingleUseMetadata;
 use Maatify\EventLogging\Tests\Support\SpyLogger;
+use Maatify\EventLogging\AuditTrail\DTO\AuditTrailRecordDTO;
+use Maatify\EventLogging\SecuritySignals\DTO\SecuritySignalRecordDTO;
+use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceRecordDTO;
+use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryRecordDTO;
+use Maatify\EventLogging\DeliveryOperations\DTO\DeliveryOperationRecordDTO;
+use Maatify\EventLogging\DeliveryOperations\Service\DeliveryOperationsDefaultPolicy;
+use Maatify\EventLogging\Exception\EventLoggingExceptionInterface;
+use Maatify\EventLogging\Tests\Support\CyclicArrays;
 use PDO;
 use PDOException;
 use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\DataProviderExternal;
+use stdClass;
 
 /**
  * Records through every Recorder with a host clock that is not UTC, then reads the row back from MySQL.
@@ -251,6 +261,103 @@ final class RecorderToMysqlTest extends MysqlIntegrationTestCase
         $this->assertCount(3, (new DeliveryOperationsQueryMysqlRepository($this->connection()))->find(new DeliveryOperationsQueryDTO()));
     }
 
+    public function testMetadataKeepsTheShapeThatItsObjectsEncodeTo(): void
+    {
+        $pdo = $this->connection();
+        // PHP gives a private property this name when an object returns `(array) $this`.
+        $value = new SingleUseMetadata(["\0Host\0id" => 5, 'tags' => (object) ['0' => 'a'], 'options' => new stdClass()]);
+        (new DeliveryOperationsRecorder(new DeliveryOperationsWriterMysqlRepository($pdo), $this->clock()))
+            ->record('email', 'send', 'sent', metadata: ['value' => $value]);
+
+        $statement = $pdo->query('SELECT metadata FROM maa_event_logging_delivery_operations');
+        $this->assertNotFalse($statement);
+        $this->assertSame('{"value": {"tags": {"0": "a"}, "options": {}, "\u0000Host\u0000id": 5}}', $statement->fetchColumn());
+        $this->assertSame(1, (new DeliveryOperationsAdminQueryMysqlRepository($pdo))
+            ->paginate(new DeliveryOperationsAdminQueryRequestDTO(metadataFilters: ['$.value.tags.0' => 'a']))->filtered);
+    }
+
+    /** @param Closure(): array<array-key, mixed> $create */
+    #[DataProviderExternal(CyclicArrays::class, 'all')]
+    public function testMetadataThatContainsItselfDoesNotLoseTheEvent(Closure $create): void
+    {
+        $pdo = $this->connection();
+        $clock = $this->clock();
+        $logger = new SpyLogger();
+
+        (new AuditTrailRecorder(new AuditTrailWriterMysqlRepository($pdo), $clock, $logger))->record('view', 'USER', 1, 'doc', 1, metadata: ['tree' => $create()]);
+        (new SecuritySignalsRecorder(new SecuritySignalsWriterMysqlRepository($pdo), $clock, $logger))->record('login', 'INFO', 'USER', 1, metadata: ['tree' => $create()]);
+        (new BehaviorTraceRecorder(new BehaviorTraceWriterMysqlRepository($pdo), $clock, $logger))->record('update', 'USER', metadata: ['tree' => $create()]);
+        (new DiagnosticsTelemetryRecorder(new DiagnosticsTelemetryWriterMysqlRepository($pdo), $clock, $logger))->record('boot', 'INFO', 'USER', metadata: ['tree' => $create()]);
+        (new DeliveryOperationsRecorder(new DeliveryOperationsWriterMysqlRepository($pdo), $clock, $logger))->record('email', 'send', 'sent', metadata: ['tree' => $create()]);
+
+        $this->assertSame(array_fill(0, 5, 'warning'), array_column($logger->logs, 'level'));
+        foreach (['audit_trail', 'security_signals', 'behavior_trace', 'diagnostics_telemetry', 'delivery_operations'] as $table) {
+            $statement = $pdo->query("SELECT JSON_KEYS(metadata) FROM maa_event_logging_$table");
+            $this->assertNotFalse($statement);
+            $this->assertSame(['["error"]'], $statement->fetchAll(PDO::FETCH_COLUMN), $table);
+        }
+    }
+
+    public function testMetadataAboveTheValueLimitIsReportedWhateverThePolicyAllows(): void
+    {
+        $pdo = $this->connection();
+        $logger = new SpyLogger();
+        $policy = new class extends DeliveryOperationsDefaultPolicy {
+            public function validateMetadataSize(string $json): bool
+            {
+                return true;
+            }
+        };
+        $recorder = new DeliveryOperationsRecorder(new DeliveryOperationsWriterMysqlRepository($pdo), $this->clock(), $logger, $policy);
+
+        $recorder->record('email', 'send', 'sent', metadata: array_fill(0, 50_000, ['x']));
+        $this->assertSame([], $logger->logs);
+        $recorder->record('email', 'send', 'sent', metadata: array_fill(0, 60_000, ['x']));
+        $this->assertSame(['warning'], array_column($logger->logs, 'level'));
+
+        $statement = $pdo->query('SELECT JSON_LENGTH(metadata) FROM maa_event_logging_delivery_operations ORDER BY id');
+        $this->assertNotFalse($statement);
+        $this->assertEquals([50_000, 1], $statement->fetchAll(PDO::FETCH_COLUMN));
+    }
+
+    public function testAWriterStoresTheJsonTextItReceivesAndReportsInvalidText(): void
+    {
+        $pdo = $this->connection();
+        $time = new DateTimeImmutable('2024-01-01');
+        $writers = [
+            'audit_trail' => static fn(string $json) => (new AuditTrailWriterMysqlRepository($pdo))->write(new AuditTrailRecordDTO('id', 'USER', 1, 'view', 'doc', 1, null, null, null, null, null, null, null, null, null, null, $json, $time)),
+            'security_signals' => static fn(string $json) => (new SecuritySignalsWriterMysqlRepository($pdo))->write(new SecuritySignalRecordDTO('id', 'USER', 1, 'login', 'INFO', null, null, null, null, null, $json, $time)),
+            'behavior_trace' => static fn(string $json) => (new BehaviorTraceWriterMysqlRepository($pdo))->write(new BehaviorTraceRecordDTO('id', 'update', null, null, 'USER', 1, null, null, null, null, null, $json, $time)),
+            'diagnostics_telemetry' => static fn(string $json) => (new DiagnosticsTelemetryWriterMysqlRepository($pdo))->write(new DiagnosticsTelemetryRecordDTO('id', 'boot', 'INFO', 'USER', 1, null, null, null, null, null, null, $json, $time)),
+            'delivery_operations' => static fn(string $json) => (new DeliveryOperationsWriterMysqlRepository($pdo))->write(new DeliveryOperationRecordDTO('id', 'email', 'send', null, null, null, null, 'sent', 0, null, null, null, null, null, null, null, null, $json, $time)),
+        ];
+
+        foreach ($writers as $table => $write) {
+            try {
+                $write('{"a":');
+                $this->fail("Expected the storage exception of $table.");
+            } catch (EventLoggingExceptionInterface $exception) {
+                $this->assertInstanceOf(PDOException::class, $exception->getPrevious());
+            }
+            $write('{"a":{"0":1.5}}');
+            $statement = $pdo->query("SELECT metadata FROM maa_event_logging_$table");
+            $this->assertNotFalse($statement);
+            $this->assertSame(['{"a": {"0": 1.5}}'], $statement->fetchAll(PDO::FETCH_COLUMN), $table);
+        }
+    }
+
+    public function testErrorMessageSearchComparesOneCharacterAtATime(): void
+    {
+        $pdo = $this->connection();
+        (new DeliveryOperationsRecorder(new DeliveryOperationsWriterMysqlRepository($pdo), $this->clock()))
+            ->record('email', 'send', 'failed', errorMessage: 'Café Straße x😀');
+        $repository = new DeliveryOperationsAdminQueryMysqlRepository($pdo);
+
+        foreach (['CAFE' => 1, 'ｃａｆｅ' => 1, 'x😀' => 1, 'x😁' => 0, 'Strasse' => 0, "Ca\u{200B}f" => 0] as $text => $found) {
+            $this->assertSame($found, $repository->paginate(new DeliveryOperationsAdminQueryRequestDTO(errorMessageLike: $text))->filtered, $text);
+        }
+    }
+
     public function testATelemetryRowWithoutMetadataIsReturnedAsNull(): void
     {
         $this->connection()->exec("INSERT INTO maa_event_logging_diagnostics_telemetry (event_id, actor_type, event_key, severity, occurred_at) VALUES ('host', 'USER', 'boot', 'INFO', '2024-01-01')");
@@ -280,6 +387,12 @@ final class RecorderToMysqlTest extends MysqlIntegrationTestCase
         ];
         foreach ($stored as $domain => $events) {
             $this->assertSame([[], []], array_column($events, 'metadata'), $domain);
+        }
+
+        foreach (['audit_trail' => '[]', 'security_signals' => '[]', 'behavior_trace' => '{}', 'diagnostics_telemetry' => '{}', 'delivery_operations' => '{}'] as $table => $stored) {
+            $statement = $pdo->query("SELECT DISTINCT metadata FROM maa_event_logging_$table");
+            $this->assertNotFalse($statement);
+            $this->assertSame([$stored], $statement->fetchAll(PDO::FETCH_COLUMN), $table);
         }
     }
 

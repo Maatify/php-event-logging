@@ -110,30 +110,24 @@ class SecuritySignalsRecorder
             $safeRouteName = TextLimiter::limitNullable($command->routeName, 255);
             $safeIpAddress = TextLimiter::limitNullable($command->ipAddress, 45);
             $safeUserAgent = TextLimiter::limitNullable($command->userAgent, 512);
-            $metadata = $command->metadata === null
-                ? null
-                : MetadataSanitizer::sanitize($command->metadata);
-
-            if ($metadata !== null) {
+            $metadata = '[]';
+            if ($command->metadata !== null && $command->metadata !== []) {
                 try {
-                    $metadata = MetadataEncoder::plain($metadata);
-                    $json = MetadataEncoder::encode($metadata);
-                    if (!$this->policy->validateMetadataSize($json)) {
+                    $metadata = MetadataEncoder::encode(MetadataSanitizer::sanitize($command->metadata));
+                    if (!$this->policy->validateMetadataSize($metadata)) {
                         $this->reporter->warning('SecuritySignals metadata exceeded limit. Dropping metadata.', [
                             'signal_type' => $safeSignalType,
-                            'size' => strlen($json),
+                            'size' => strlen($metadata),
                         ]);
-                        $metadata = ['error' => 'Metadata dropped due to size limit'];
+                        $metadata = '{"error":"Metadata dropped due to size limit"}';
                     }
                 } catch (JsonException $e) {
                     $this->reporter->warning('SecuritySignals metadata JSON encoding failed.', [
                         'signal_type' => $safeSignalType,
                         'error' => $e->getMessage(),
                     ]);
-                    $metadata = ['error' => 'Metadata dropped due to encoding error'];
+                    $metadata = '{"error":"Metadata dropped due to encoding error"}';
                 }
-            } else {
-                $metadata = [];
             }
 
             $recordDTO = new SecuritySignalRecordDTO(

@@ -5,14 +5,12 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\DeliveryOperations\Repository\Mysql;
 
 use Maatify\EventLogging\Common\DateTimeFormat;
-use Maatify\EventLogging\Common\MetadataEncoder;
 use Maatify\EventLogging\Common\Repository\Mysql\StatementExecutor;
 use Maatify\EventLogging\DeliveryOperations\Repository\DeliveryOperationsWriterInterface;
 use Maatify\EventLogging\DeliveryOperations\DTO\DeliveryOperationRecordDTO;
 use Maatify\EventLogging\DeliveryOperations\Exception\DeliveryOperationsStorageException;
 use PDO;
 use PDOException;
-use JsonException;
 use DateTimeImmutable;
 
 /** Writes delivery operations to the MySQL table `maa_event_logging_delivery_operations`. */
@@ -23,7 +21,7 @@ final class DeliveryOperationsWriterMysqlRepository implements DeliveryOperation
     /**
      * Inserts one row on the given connection. It never starts, commits or rolls back a transaction.
      *
-     * @throws DeliveryOperationsStorageException When the row cannot be inserted or its JSON cannot be encoded.
+     * @throws DeliveryOperationsStorageException When the row cannot be inserted.
      */
     public function write(DeliveryOperationRecordDTO $dto): void
     {
@@ -72,8 +70,6 @@ final class DeliveryOperationsWriterMysqlRepository implements DeliveryOperation
         SQL;
 
         try {
-            $metadataJson = $dto->metadata ? MetadataEncoder::encode($dto->metadata) : '{}';
-
             $occurredAt = $this->formatDate($dto->occurredAt);
             $scheduledAt = $this->formatDate($dto->scheduledAt);
             $completedAt = $this->formatDate($dto->completedAt);
@@ -96,13 +92,11 @@ final class DeliveryOperationsWriterMysqlRepository implements DeliveryOperation
                 ':provider_message_id' => $dto->providerMessageId,
                 ':error_code' => $dto->errorCode,
                 ':error_message' => $dto->errorMessage,
-                ':metadata' => $metadataJson,
+                ':metadata' => $dto->metadata,
                 ':occurred_at' => $occurredAt,
             ]);
         } catch (PDOException $e) {
             throw new DeliveryOperationsStorageException('Database write failed: ' . $e->getMessage(), 0, $e);
-        } catch (JsonException $e) {
-            throw new DeliveryOperationsStorageException('Metadata encoding failed: ' . $e->getMessage(), 0, $e);
         }
     }
 

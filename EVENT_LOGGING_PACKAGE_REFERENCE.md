@@ -146,7 +146,7 @@ The recorders call the sanitizers where section 6 says so. The host can also cal
 
 | Method | Result |
 |---|---|
-| `MetadataSanitizer::sanitize(array $metadata, array $sensitiveKeys = …)` | The array with `[redacted]` in place of every value whose key contains a sensitive part, including keys of nested arrays. Default parts: `password`, `token`, `secret`, `key`, `authorization`, `cookie`. The given array does not change. An array that contains itself becomes `[redacted]` where it repeats. After 100,000 values, every further nested array becomes `[redacted]` |
+| `MetadataSanitizer::sanitize(array $metadata, array $sensitiveKeys = …)` | The array with `[redacted]` in place of every value whose key contains a sensitive part, including keys of nested arrays. Default parts: `password`, `token`, `secret`, `key`, `authorization`, `cookie`. The given array does not change. Throws `JsonException` when the arrays have more than 100 nested levels, as an array that contains itself always has, or more than 100,000 values |
 | `UrlSanitizer::sanitize(string $url, array $sensitiveKeys = …)` | The URL without its fragment. Credentials and the values of query keys that contain a sensitive part, including nested keys, become `[redacted]`. The query is encoded again. The path is not changed |
 | `UrlSanitizer::sanitizePath(string $url, array $sensitiveKeys = …)` | Only the path. The segment after a marker segment becomes `[redacted]` |
 
@@ -251,9 +251,9 @@ A DiagnosticsTelemetry duration that is negative or above 4,294,967,295 millisec
 The host must not pass secrets. The package recognizes them only by array key, including the keys of nested arrays. It does not inspect other values, free text or objects, although JSON encoding can include the properties of an object.
 
 - **The five fail-open domains** replace a value with `[redacted]` when its key contains `password`, `token`, `secret`, `key`, `authorization` or `cookie`, in any letter case.
-- **AuthoritativeAudit** stores the payload as given. Its default policy rejects a payload when a key contains `password`, `secret` or `token`.
+- **AuthoritativeAudit** stores the payload as given. Its default policy rejects a payload when a key contains `password`, `secret` or `token`, or when the arrays have more than 100 nested levels, as an array that contains itself always has.
 
-The default policies accept up to 65,535 bytes of encoded metadata in AuditTrail and SecuritySignals, and 65,536 bytes in BehaviorTrace, DiagnosticsTelemetry and DeliveryOperations. Metadata that is larger or cannot be encoded is replaced with an array that has an `error` key. The event is still recorded, and the fallback logger receives a warning. This includes metadata with more than 100 nested levels, which MySQL does not accept, and an object in the metadata that throws while it is encoded. Each object is encoded once and replaced with the result, so what is checked is what is stored. Missing or empty metadata is recorded as an empty array or object and returned as an empty array. AuthoritativeAudit has no size limit of its own.
+The default policies accept up to 65,535 bytes of encoded metadata in AuditTrail and SecuritySignals, and 65,536 bytes in BehaviorTrace, DiagnosticsTelemetry and DeliveryOperations. Whatever the policy allows, metadata may have at most 100 nested levels, which is the limit of MySQL, and 100,000 values. Metadata that exceeds a limit, contains itself, or cannot be encoded, for example because an object in it throws, is replaced as a whole with an object that has an `error` key. The event is still recorded, and the fallback logger receives a warning. Missing or empty metadata is returned as an empty array. AuthoritativeAudit has no size limit of its own.
 
 AuditTrail passes `referrerPath` through `UrlSanitizer::sanitizePath()` with the default markers.
 
@@ -272,8 +272,8 @@ Fail-open behavior belongs to the recorder. The writers and all read methods thr
 A writer is an implementation of the domain's storage interface: `AuthoritativeAuditOutboxWriterInterface`, or `{Domain}WriterInterface` in the other five domains. Its only method, `write()`, stores one DTO that the recorder has already prepared.
 
 - The MySQL writers do not create event IDs, cut or repair text, apply the policy, redact secrets or limit metadata. A host that calls a writer directly must do this itself.
-- They convert dates to UTC and encode metadata as JSON.
-- They throw `{Domain}StorageException` when the database fails or the metadata cannot be encoded. This includes the writers of the fail-open domains: only the recorder catches the exception and reports it.
+- They convert dates to UTC. In the five fail-open domains, `metadata` of the DTO is the JSON text that the recorder redacted and checked, and it is stored unchanged. The outbox writer encodes the payload itself.
+- They throw `{Domain}StorageException` when the database fails, which includes text that is not valid JSON, or when the payload cannot be encoded. This includes the writers of the fail-open domains: only the recorder catches the exception and reports it.
 
 ## 8. Cursor reads
 
@@ -324,7 +324,7 @@ Cursor reads are therefore not exactly-once processing or complete incremental d
 
 The constructor of the request throws `{Domain}AdminQueryInvalidArgumentException` for invalid filters:
 
-- Text is compared as in [cursor reads](#8-cursor-reads), except in `metadataFilters`, where text matches only the same characters.
+- Text is compared as in [cursor reads](#8-cursor-reads), except in the DeliveryOperations filters `errorMessageLike` and `metadataFilters`.
 - Text is trimmed, and blank text means no filter. Text that is longer than its column or not valid UTF-8 is rejected.
 - An ID below 1 and a reversed range are rejected. `after` and `before` are inclusive and may be equal.
 - In AuditTrail and BehaviorTrace, an ID filter requires its type filter. In the other domains the two are independent.
@@ -335,7 +335,7 @@ DeliveryOperations has these additional filters:
 |---|---|
 | `attemptNoMin`, `attemptNoMax` | Inclusive range of attempt numbers. A negative number and a reversed range are rejected |
 | `scheduledAfter`, `scheduledBefore`, `completedAfter`, `completedBefore` | Inclusive date ranges. A reversed range is rejected |
-| `errorMessageLike` | Text of up to 128 characters that the error message contains. `%` and `_` have no special meaning |
+| `errorMessageLike` | Text of up to 128 characters that the error message contains. `%` and `_` have no special meaning. Characters are compared one by one: letter case, accents and full-width forms are ignored, but two emoji differ, `ß` does not match `ss`, and invisible characters count |
 | `metadataFilters` | Array of up to five entries, from JSON path to the value to match |
 | `nullStateFilters` | Array from field name to `true`, which requires SQL `NULL`, or `false`, which requires a stored value. Another field or a value that is not a boolean is rejected. Fields: `actorType`, `actorId`, `targetType`, `targetId`, `scheduledAt`, `completedAt`, `correlationId`, `requestId`, `provider`, `providerMessageId`, `errorCode`, `errorMessage` |
 
@@ -343,7 +343,7 @@ Rules for `metadataFilters`:
 
 - A path is `$` followed by one to five keys, each written as `.` and then letters `A-Z` or `a-z`, digits or `_`, such as `$.order.id`. It has at most 64 bytes. Every part is an object key, so array positions, wildcards and keys such as `a-b` are not supported.
 - The value is a string, integer, float, boolean or null that can be encoded as JSON. Arrays, objects, invalid UTF-8, `INF` and `NAN` are rejected.
-- The path must exist, and its value must contain the filter value in the sense of MySQL's `JSON_CONTAINS()`. A scalar matches an equal scalar, or an array that has it as an element. The text `'1'` does not match the number `1`, but `1.0` does. Text does not match a part of a longer string.
+- The path must exist, and its value must contain the filter value in the sense of MySQL's `JSON_CONTAINS()`. A scalar matches an equal scalar, or an array that has it as an element. The text `'1'` does not match the number `1`, but `1.0` does. Text matches only the same characters, including letter case, accents and spaces, and not a part of a longer string.
 - The value null matches a JSON `null` that is stored at the path. It does not match a missing path or an event without metadata. SQL `NULL` in a column is a different state, which only `nullStateFilters` tests.
 
 Some of these columns have no index. The host decides who may run such a query on a large table.
@@ -392,13 +392,13 @@ DTOs are immutable and implement `JsonSerializable`:
 | Exception | Raised when |
 |---|---|
 | `{Domain}InvalidArgumentException` | A command or a cursor query is invalid. In AuthoritativeAudit also when the recorder rejects the payload, the risk level or the actor type |
-| `{Domain}StorageException` | The database fails, including during pagination, a stored row is invalid, or a writer cannot encode the metadata |
+| `{Domain}StorageException` | The database fails, including during pagination, a stored row is invalid, or the outbox writer cannot encode the payload |
 | `{Domain}AdminQueryInvalidArgumentException` | An Admin Query request is invalid |
 | `{Domain}AdminQueryExecutionException` | `maatify/php-persistence` rejects the pagination configuration or the query definition, before the database is involved |
 
-All of them implement `EventLoggingExceptionInterface`. The storage and execution exceptions keep the original failure as `getPrevious()`: a `PDOException`, a `JsonException`, or an exception of the pagination library or the row mapper. When an object threw during encoding, that `JsonException` keeps the original exception as its own `getPrevious()`.
+All of them implement `EventLoggingExceptionInterface`. The storage and execution exceptions keep the original failure as `getPrevious()`: a `PDOException`, a `JsonException`, or an exception of the pagination library or the row mapper. When an object in an AuthoritativeAudit payload throws something other than a `JsonException`, that exception is the `getPrevious()` of the `JsonException`.
 
-The package does not wrap what the host's own code throws, such as a policy, clock, writer or container. An object that throws while a MySQL writer encodes the metadata or payload is the exception: it leads to the storage exception of the domain. Where such a throwable reaches the caller, it arrives as the same object. It implements the interface only if the host chose such a type, so code that must handle every failure cannot rely on the interface alone.
+The package does not wrap what the host's own code throws, such as a policy, clock, writer or container. An object that throws while the outbox writer encodes the payload is the exception: it leads to `AuthoritativeAuditStorageException`. Where such a throwable reaches the caller, it arrives as the same object. It implements the interface only if the host chose such a type, so code that must handle every failure cannot rely on the interface alone.
 
 Database failures become storage exceptions under every PDO error mode, including a fetch that fails part-way. Storage exceptions use the `MAATIFY_ERROR` code, because the cause is not always the connection. Their message includes the database error, so the host should not show it to end users.
 

@@ -4,71 +4,63 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\Common;
 
-use ReflectionReference;
+use JsonException;
 
 /** Redacts metadata values by the name of their key. */
 final class MetadataSanitizer
 {
-    /** Values after which no further array is copied. Arrays that refer to each other could otherwise grow without end. */
+    /** Nested levels that a MySQL JSON column accepts. */
+    private const int MAX_DEPTH = 100;
+
+    /** Limits the work when the same array occurs in many places. */
     private const int MAX_VALUES = 100_000;
 
     /**
      * Replaces values with `[redacted]` when their array key contains a sensitive part, including keys of nested
      * arrays.
      *
-     * The given array and the variables it refers to are not changed. An array that contains itself through a
-     * reference is replaced with `[redacted]` where it repeats. After 100,000 values, every further nested array is
-     * also replaced with `[redacted]`.
-     *
-     * Other values are not inspected. Objects are left unchanged, although JSON encoding can include their
-     * properties, so the host must not pass secrets.
+     * The given array and the variables it refers to are not changed. Other values are not inspected. Objects are
+     * left unchanged, although JSON encoding can include their properties, so the host must not pass secrets.
      *
      * @template TKey of array-key
      * @param array<TKey, mixed> $metadata
      * @param list<string> $sensitiveKeys Parts of key names, matched in any letter case.
      * @return array<TKey, mixed>
+     * @throws JsonException When the arrays have more than 100 nested levels, as an array that contains itself always
+     *     has, or more than 100,000 values. The values of a redacted key do not count.
      */
     public static function sanitize(array $metadata, array $sensitiveKeys = ['password', 'token', 'secret', 'key', 'authorization', 'cookie']): array
     {
-        $remaining = self::MAX_VALUES;
+        $values = 0;
 
-        return self::redact($metadata, $sensitiveKeys, [], $remaining);
+        return self::redact($metadata, $sensitiveKeys, 1, $values);
     }
 
     /**
      * @template TKey of array-key
      * @param array<TKey, mixed> $metadata
      * @param list<string> $sensitiveKeys
-     * @param array<string, true> $openReferences References to the arrays that contain this one.
-     * @param int $remaining Values that may still be copied, counted down across all arrays.
+     * @param int $values Values that were copied so far, across all arrays.
      * @return array<TKey, mixed>
+     * @throws JsonException When a limit is exceeded.
      */
-    private static function redact(array $metadata, array $sensitiveKeys, array $openReferences, int &$remaining): array
+    private static function redact(array $metadata, array $sensitiveKeys, int $depth, int &$values): array
     {
+        if ($depth > self::MAX_DEPTH) {
+            throw new JsonException('Metadata has more than 100 nested levels or contains itself');
+        }
+
         $result = [];
         foreach ($metadata as $key => $value) {
-            $remaining--;
+            if (++$values > self::MAX_VALUES) {
+                throw new JsonException('Metadata has more than 100,000 values');
+            }
             if (self::isSensitive((string) $key, $sensitiveKeys)) {
                 $result[$key] = '[redacted]';
-                continue;
-            }
-            if (!is_array($value)) {
-                $result[$key] = $value;
-                continue;
-            }
-
-            if ($remaining < 0) {
-                $result[$key] = '[redacted]';
-                continue;
-            }
-
-            $reference = ReflectionReference::fromArrayElement($metadata, $key)?->getId();
-            if ($reference === null) {
-                $result[$key] = self::redact($value, $sensitiveKeys, $openReferences, $remaining);
-            } elseif (isset($openReferences[$reference])) {
-                $result[$key] = '[redacted]';
+            } elseif (is_array($value)) {
+                $result[$key] = self::redact($value, $sensitiveKeys, $depth + 1, $values);
             } else {
-                $result[$key] = self::redact($value, $sensitiveKeys, [...$openReferences, $reference => true], $remaining);
+                $result[$key] = $value;
             }
         }
 

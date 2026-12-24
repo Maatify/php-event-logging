@@ -16,7 +16,7 @@ final readonly class BehaviorTraceRecordDTO implements \JsonSerializable
 {
     /**
      * @param string $eventId UUID that the recorder assigned.
-     * @param array<mixed>|null $metadata Null when none was given.
+     * @param string $metadata JSON text that the recorder redacted and checked, ready to store.
      */
     public function __construct(
         public string $eventId,
@@ -30,7 +30,7 @@ final readonly class BehaviorTraceRecordDTO implements \JsonSerializable
         public ?string $routeName,
         public ?string $ipAddress,
         public ?string $userAgent,
-        public ?array $metadata,
+        public string $metadata,
         public DateTimeImmutable $occurredAt,
     ) {}
 

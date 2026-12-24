@@ -63,7 +63,7 @@ final class BehaviorTraceRepositoryTest extends MysqlIntegrationTestCase
             ipAddress: '10.0.0.1',
             userAgent: 'Chrome',
             occurredAt: $now,
-            metadata: ['status' => 'published'],
+            metadata: '{"status":"published"}',
         );
 
         $this->writer->write($recordDto);
@@ -97,9 +97,9 @@ final class BehaviorTraceRepositoryTest extends MysqlIntegrationTestCase
         $actorType = 'SYSTEM';
 
 
-        $dto1 = new BehaviorTraceRecordDTO('evt-1', 'act', null, null, $actorType, 1, null, null, null, null, null, [], $now1);
-        $dto2 = new BehaviorTraceRecordDTO('evt-2', 'act', null, null, $actorType, 1, null, null, null, null, null, [], $now2);
-        $dto3 = new BehaviorTraceRecordDTO('evt-3', 'act', null, null, $actorType, 1, null, null, null, null, null, [], $now2);
+        $dto1 = new BehaviorTraceRecordDTO('evt-1', 'act', null, null, $actorType, 1, null, null, null, null, null, '{}', $now1);
+        $dto2 = new BehaviorTraceRecordDTO('evt-2', 'act', null, null, $actorType, 1, null, null, null, null, null, '{}', $now2);
+        $dto3 = new BehaviorTraceRecordDTO('evt-3', 'act', null, null, $actorType, 1, null, null, null, null, null, '{}', $now2);
 
         $this->writer->write($dto1);
         $this->writer->write($dto2);

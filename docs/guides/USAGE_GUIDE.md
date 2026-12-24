@@ -262,7 +262,7 @@ Do not use cursor reads where every event must be processed exactly once.
 
 ## Use your own policy
 
-A policy decides which actor types and severities a domain records and how large metadata may be. Implement the domain's policy interface and pass it to the domain factory:
+A policy decides which actor types and severities a domain records and how large metadata may be, within the [fixed limits](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#metadata-and-secrets). Implement the domain's policy interface and pass it to the domain factory:
 
 ```php
 use Maatify\EventLogging\AuditTrail\Factory\AuditTrailFactory;

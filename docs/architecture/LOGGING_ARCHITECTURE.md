@@ -26,7 +26,7 @@ Reading does not pass through the recorder. Each domain has its own [cursor read
 - Time comes only from the injected `ClockInterface` of `maatify/shared-common`. The package has no clock or clock interface of its own, and no alias for one, so that this contract has a single source.
 - Dependencies come through constructors. The package uses no static or globally located logger.
 - Calling a recorder does not send messages, check permissions or run business rules. Those belong to the host.
-- Named data crosses these boundaries as commands and DTOs. Only metadata and the AuthoritativeAudit payload are free arrays.
+- Named data crosses these boundaries as commands and DTOs. Only metadata and the AuthoritativeAudit payload are free arrays. The five fail-open recorders redact and check the metadata, and pass it to the writer as JSON text.
 - Every public exception belongs to one domain, carries its name and extends a base class of `maatify/exceptions`: `InvalidArgumentMaatifyException` for invalid input, and `SystemMaatifyException` for storage and pagination failures. Named constructors are used where they make the cause clearer.
 
 ## Construction

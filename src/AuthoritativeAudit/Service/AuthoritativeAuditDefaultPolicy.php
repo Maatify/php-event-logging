@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\AuthoritativeAudit\Service;
 
 use Maatify\EventLogging\AuthoritativeAudit\Enum\AuthoritativeAuditActorTypeInterface;
-use ReflectionReference;
 
 /** Default rules for authoritative audit events. */
 class AuthoritativeAuditDefaultPolicy implements AuthoritativeAuditPolicyInterface
 {
+    /** Nested levels that a MySQL JSON column accepts. */
+    private const int MAX_DEPTH = 100;
+
     /**
      * Uppercases the value. Hosts may use actor types beyond the package's own.
      */
@@ -25,7 +27,8 @@ class AuthoritativeAuditDefaultPolicy implements AuthoritativeAuditPolicyInterfa
     }
 
     /**
-     * Rejects a payload with `password`, `secret` or `token` in an array key, including keys of nested arrays.
+     * Rejects a payload with `password`, `secret` or `token` in an array key, including keys of nested arrays, and a
+     * payload whose arrays have more than 100 nested levels, as an array that contains itself always has.
      *
      * It does not inspect values or the properties of objects, so the host must not pass secrets there.
      *
@@ -33,21 +36,16 @@ class AuthoritativeAuditDefaultPolicy implements AuthoritativeAuditPolicyInterfa
      */
     public function validatePayload(array $payload): bool
     {
-        $scannedReferences = [];
-
-        return $this->scanForSecrets($payload, $scannedReferences);
+        return $this->isAcceptable($payload, 1);
     }
 
-    /**
-     * Returns false when a key of the array or of a nested array looks like a secret.
-     *
-     * An array that is reached through a reference is scanned once, even when arrays refer to each other.
-     *
-     * @param array<mixed> $data
-     * @param array<string, true> $scannedReferences References to the arrays that were already reached.
-     */
-    private function scanForSecrets(array $data, array &$scannedReferences): bool
+    /** @param array<mixed> $data */
+    private function isAcceptable(array $data, int $depth): bool
     {
+        if ($depth > self::MAX_DEPTH) {
+            return false;
+        }
+
         foreach ($data as $key => $value) {
             if (is_string($key)) {
                 $lowerKey = strtolower($key);
@@ -57,19 +55,11 @@ class AuthoritativeAuditDefaultPolicy implements AuthoritativeAuditPolicyInterfa
                     return false;
                 }
             }
-            if (is_array($value)) {
-                $reference = ReflectionReference::fromArrayElement($data, $key)?->getId();
-                if ($reference !== null) {
-                    if (isset($scannedReferences[$reference])) {
-                        continue;
-                    }
-                    $scannedReferences[$reference] = true;
-                }
-                if (!$this->scanForSecrets($value, $scannedReferences)) {
-                    return false;
-                }
+            if (is_array($value) && !$this->isAcceptable($value, $depth + 1)) {
+                return false;
             }
         }
+
         return true;
     }
 }

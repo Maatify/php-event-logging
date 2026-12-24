@@ -59,7 +59,9 @@ The `1.0.0` entry below is a historical record of the legacy `maatify/event-logg
   - The cursor and Admin Query repositories no longer accept a policy. Remove that argument. The policy interfaces are unchanged and apply only to recording.
 - Storage exceptions use the `MAATIFY_ERROR` code instead of `DATABASE_CONNECTION_FAILED`, and their `defaultErrorCode()` is now `protected`. Call `getErrorCode()` instead.
 - `DiagnosticsTelemetry` stores missing or empty metadata as `{}` instead of SQL `NULL`, so it is returned as an empty array, as in the other fail-open domains.
-- The MySQL writers throw the storage exception of the domain when an object in the metadata or payload throws while it is encoded. The thrown object used to reach the caller of `AuthoritativeAudit`, or of a writer, unchanged.
+- `AuthoritativeAudit` throws `AuthoritativeAuditStorageException` when an object in the payload throws while it is encoded. The original exception used to reach the caller unchanged. The default policy rejects a payload with more than 100 nested levels, which includes an array that contains itself.
+- `metadata` of `AuditTrailRecordDTO`, `SecuritySignalRecordDTO`, `BehaviorTraceRecordDTO`, `DiagnosticsTelemetryRecordDTO` and `DeliveryOperationRecordDTO` is JSON text instead of an array, and never null. A custom writer stores it as it is. The metadata that a host records and reads stays an array.
+- `MetadataSanitizer::sanitize()` throws `JsonException` for more than 100 nested levels or 100,000 values. The recorders therefore replace metadata with more than 100,000 values and report it, even when a custom policy allows its size.
 - `actorType` of `SecuritySignalsViewDTO`, and `actorType` and `targetType` of `AuthoritativeAuditViewDTO`, are no longer nullable. They were never null in a returned event.
 - A negative `DiagnosticsTelemetry` duration is recorded as null instead of 0, and an unsupported `SecuritySignals` severity is reported to the fallback logger.
 - `EventLoggingBindings` propagates a container failure while resolving a registered logger instead of ignoring it.
@@ -69,10 +71,10 @@ The `1.0.0` entry below is a historical record of the legacy `maatify/event-logg
 - `AuditTrail` `paginate()` reports an invalid stored row as `AuditTrailStorageException` instead of an internal exception.
 - In the five non-authoritative domains, text longer than its column or with invalid UTF-8 no longer loses the event. This includes a `DiagnosticsTelemetry` severity under the default policy.
 - `AuthoritativeAudit` cuts long text by UTF-8 characters whatever the host's default encoding is. Invalid UTF-8 that remains after the cut is still rejected by MySQL in strict SQL mode.
-- Metadata with more than 100 nested levels, or with an object that throws while it is encoded, no longer loses the event. Each object is encoded only once, so what was checked is what is stored.
+- Metadata with more than 100 nested levels, metadata that contains itself, and metadata with an object that throws while it is encoded no longer lose the event. They are replaced with an error marker and reported. Metadata is encoded only once, so what was checked is what is stored.
 - A `DiagnosticsTelemetry` duration above its column is recorded as null and no longer loses the event.
 - Invalid UTF-8 is replaced with `?` whatever `mb_substitute_character()` the host has set.
-- `MetadataSanitizer::sanitize()` no longer changes variables of the host that the array refers to. It and the default `AuthoritativeAudit` policy handle arrays that contain themselves or each other instead of running out of memory or time. After 100,000 values, the sanitizer replaces every further nested array with `[redacted]`.
+- `MetadataSanitizer::sanitize()` no longer changes variables of the host that the array refers to.
 - The default policies of `BehaviorTrace` and `DiagnosticsTelemetry` replace an unsupported multibyte character in an actor type with one `_` instead of one per byte.
 - `DeliveryOperations` rejects a metadata filter path that ends with a newline.
 - A failing fallback logger no longer drops an event whose metadata was rejected.

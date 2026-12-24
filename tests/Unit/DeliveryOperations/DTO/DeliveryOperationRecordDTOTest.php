@@ -34,7 +34,7 @@ class DeliveryOperationRecordDTOTest extends TestCase
             'msg',
             'err',
             'msg_err',
-            ['foo' => 'bar'],
+            '{"foo":"bar"}',
             $occ,
         );
 
@@ -56,7 +56,7 @@ class DeliveryOperationRecordDTOTest extends TestCase
             'providerMessageId' => 'msg',
             'errorCode' => 'err',
             'errorMessage' => 'msg_err',
-            'metadata' => ['foo' => 'bar'],
+            'metadata' => '{"foo":"bar"}',
             'occurredAt' => $occ->format("Y-m-d\\TH:i:s.uP"),
         ];
 
@@ -85,7 +85,7 @@ class DeliveryOperationRecordDTOTest extends TestCase
             null,
             null,
             null,
-            null,
+            '{}',
             $occ,
         );
 

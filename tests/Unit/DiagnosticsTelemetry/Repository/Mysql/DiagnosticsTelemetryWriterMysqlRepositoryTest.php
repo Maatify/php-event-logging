@@ -33,7 +33,7 @@ class DiagnosticsTelemetryWriterMysqlRepositoryTest extends TestCase
             userAgent: 'curl',
             occurredAt: new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('UTC')),
             durationMs: 150,
-            metadata: ['query' => 'SELECT 1'],
+            metadata: '{"query":"SELECT 1"}',
         );
 
         $repository->write($dto);
@@ -75,7 +75,7 @@ class DiagnosticsTelemetryWriterMysqlRepositoryTest extends TestCase
             userAgent: null,
             occurredAt: new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('UTC')),
             durationMs: null,
-            metadata: [],
+            metadata: '{}',
         );
 
         $repository->write($dto);
@@ -103,7 +103,7 @@ class DiagnosticsTelemetryWriterMysqlRepositoryTest extends TestCase
             userAgent: null,
             occurredAt: new DateTimeImmutable('2024-01-01 12:00:00', new DateTimeZone('UTC')),
             durationMs: null,
-            metadata: [],
+            metadata: '{}',
         );
 
         $this->expectException(DiagnosticsTelemetryStorageException::class);

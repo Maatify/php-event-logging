@@ -133,24 +133,18 @@ class DeliveryOperationsRecorder
             $provider = TextLimiter::limitNullable($command->provider, 64);
             $providerMessageId = TextLimiter::limitNullable($command->providerMessageId, 128);
             $errorCode = TextLimiter::limitNullable($command->errorCode, 64);
-            $metadata = $command->metadata === null
-                ? null
-                : MetadataSanitizer::sanitize($command->metadata);
-
-            if ($metadata !== null) {
+            $metadata = '{}';
+            if ($command->metadata !== null && $command->metadata !== []) {
                 try {
-                    $metadata = MetadataEncoder::plain($metadata);
-                    $json = MetadataEncoder::encode($metadata);
-                    if (!$this->policy->validateMetadataSize($json)) {
-                        $this->reporter->warning('DeliveryOperations metadata too large', ['size' => strlen($json)]);
-                        $metadata = ['error' => 'Metadata dropped: too large'];
+                    $metadata = MetadataEncoder::encode(MetadataSanitizer::sanitize($command->metadata));
+                    if (!$this->policy->validateMetadataSize($metadata)) {
+                        $this->reporter->warning('DeliveryOperations metadata too large', ['size' => strlen($metadata)]);
+                        $metadata = '{"error":"Metadata dropped: too large"}';
                     }
                 } catch (JsonException $e) {
                     $this->reporter->warning('DeliveryOperations metadata encoding failed', ['error' => $e->getMessage()]);
-                    $metadata = ['error' => 'Metadata dropped: encoding error'];
+                    $metadata = '{"error":"Metadata dropped: encoding error"}';
                 }
-            } else {
-                $metadata = [];
             }
 
             $dto = new DeliveryOperationRecordDTO(

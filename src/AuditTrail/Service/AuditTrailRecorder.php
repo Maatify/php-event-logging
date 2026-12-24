@@ -109,30 +109,24 @@ class AuditTrailRecorder
                 : UrlSanitizer::sanitizePath($command->referrerPath);
 
             $normalizedActorType = $this->policy->normalizeActorType($command->actorType);
-            $metadata = $command->metadata === null
-                ? null
-                : MetadataSanitizer::sanitize($command->metadata);
-
-            if ($metadata !== null) {
+            $metadata = '[]';
+            if ($command->metadata !== null && $command->metadata !== []) {
                 try {
-                    $metadata = MetadataEncoder::plain($metadata);
-                    $json = MetadataEncoder::encode($metadata);
-                    if (!$this->policy->validateMetadataSize($json)) {
+                    $metadata = MetadataEncoder::encode(MetadataSanitizer::sanitize($command->metadata));
+                    if (!$this->policy->validateMetadataSize($metadata)) {
                         $this->reporter->warning('AuditTrail metadata exceeded limit. Dropping metadata.', [
                             'event_key' => $command->eventKey,
-                            'size' => strlen($json),
+                            'size' => strlen($metadata),
                         ]);
-                        $metadata = ['error' => 'Metadata dropped due to size limit'];
+                        $metadata = '{"error":"Metadata dropped due to size limit"}';
                     }
                 } catch (JsonException $e) {
                     $this->reporter->warning('AuditTrail metadata JSON encoding failed.', [
                         'event_key' => $command->eventKey,
                         'error' => $e->getMessage(),
                     ]);
-                    $metadata = ['error' => 'Metadata dropped due to encoding error'];
+                    $metadata = '{"error":"Metadata dropped due to encoding error"}';
                 }
-            } else {
-                $metadata = [];
             }
 
             $recordDTO = new AuditTrailRecordDTO(
