@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\SecuritySignals\Repository\Mysql;
 
 use Maatify\EventLogging\Common\DateTimeFormat;
+use Maatify\EventLogging\Common\MetadataEncoder;
 use Maatify\EventLogging\Common\Repository\Mysql\StatementExecutor;
 use Maatify\EventLogging\SecuritySignals\Repository\SecuritySignalsWriterInterface;
 use Maatify\EventLogging\SecuritySignals\DTO\SecuritySignalRecordDTO;
@@ -69,7 +70,7 @@ SQL;
                 'route_name' => $record->routeName,
                 'ip_address' => $record->ipAddress,
                 'user_agent' => $record->userAgent,
-                'metadata' => json_encode($record->metadata, JSON_THROW_ON_ERROR),
+                'metadata' => MetadataEncoder::encode($record->metadata),
                 'occurred_at' => DateTimeFormat::toUtcStorage($record->occurredAt),
             ]);
         } catch (PDOException|JsonException $e) {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\Tests\Unit\Common;
 
 use Maatify\EventLogging\Common\MetadataSanitizer;
+use Maatify\EventLogging\Tests\Support\LinkedArrays;
 use PHPUnit\Framework\TestCase;
 
 class MetadataSanitizerTest extends TestCase
@@ -115,5 +116,34 @@ class MetadataSanitizerTest extends TestCase
             ['a' => ['name' => 'John'], 'b' => ['name' => 'John']],
             MetadataSanitizer::sanitize(['a' => &$shared, 'b' => &$shared]),
         );
+    }
+
+    public function testRedactsACycleThatPassesThroughAnOrdinaryArray(): void
+    {
+        $tree = ['name' => 'root'];
+        $tree['children'] = [['name' => 'leaf', 'parent' => &$tree]];
+
+        $this->assertSame(
+            '{"name":"root","children":[{"name":"leaf","parent":{"name":"root","children":[{"name":"leaf","parent":"[redacted]"}]}}]}',
+            json_encode(MetadataSanitizer::sanitize($tree), JSON_THROW_ON_ERROR),
+        );
+    }
+
+    public function testStopsCopyingArraysThatReferToEachOther(): void
+    {
+        $size = count(MetadataSanitizer::sanitize(LinkedArrays::create(30)), COUNT_RECURSIVE);
+
+        $this->assertGreaterThan(99_000, $size);
+        $this->assertLessThan(101_000, $size);
+    }
+
+    public function testKeepsMetadataWithinTheLimitAndNeverCutsPlainValues(): void
+    {
+        $rows = array_fill(0, 50_000, ['x']);
+        $this->assertSame($rows, MetadataSanitizer::sanitize($rows));
+
+        $values = array_fill(0, 99_999, 1);
+        $this->assertSame([...$values, ['x']], MetadataSanitizer::sanitize([...$values, ['x']]));
+        $this->assertSame([...$values, 1, '[redacted]', 1], MetadataSanitizer::sanitize([...$values, 1, ['x'], 1]));
     }
 }

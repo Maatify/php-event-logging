@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\AuthoritativeAudit\Repository\Mysql;
 
 use Maatify\EventLogging\Common\DateTimeFormat;
+use Maatify\EventLogging\Common\MetadataEncoder;
 use Maatify\EventLogging\Common\Repository\Mysql\StatementExecutor;
 use Maatify\EventLogging\AuthoritativeAudit\Repository\AuthoritativeAuditOutboxWriterInterface;
 use Maatify\EventLogging\AuthoritativeAudit\DTO\AuthoritativeAuditOutboxWriteDTO;
@@ -52,7 +53,7 @@ final class AuthoritativeAuditOutboxWriterMysqlRepository implements Authoritati
         SQL;
 
         try {
-            $payloadJson = $dto->payload ? json_encode($dto->payload, JSON_THROW_ON_ERROR) : '{}';
+            $payloadJson = $dto->payload ? MetadataEncoder::encode($dto->payload) : '{}';
 
             $createdAt = DateTimeFormat::toUtcStorage($dto->createdAt);
 

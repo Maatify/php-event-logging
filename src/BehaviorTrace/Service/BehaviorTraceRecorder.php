@@ -107,6 +107,7 @@ class BehaviorTraceRecorder
 
             if ($metadata !== null) {
                 try {
+                    $metadata = MetadataEncoder::plain($metadata);
                     $json = MetadataEncoder::encode($metadata);
                     if (!$this->policy->validateMetadataSize($json)) {
                         $this->reporter->warning('Behavior trace metadata exceeded limit. Dropping metadata.', [

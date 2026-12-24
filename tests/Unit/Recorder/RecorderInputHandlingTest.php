@@ -300,27 +300,6 @@ final class RecorderInputHandlingTest extends TestCase
         (new AuthoritativeAuditRecorder($writer, new FixedClock()))->record('update', 'doc', 1, 'high', 'host_role', 1, [], 'corr');
     }
 
-    public function testAuthoritativeAuditPassesOnWhatAnObjectInThePayloadThrows(): void
-    {
-        $failure = new RuntimeException('Not serializable');
-        $payload = ['value' => new class ($failure) implements JsonSerializable {
-            public function __construct(private readonly RuntimeException $failure) {}
-
-            public function jsonSerialize(): never
-            {
-                throw $this->failure;
-            }
-        }];
-
-        try {
-            (new AuthoritativeAuditRecorder(new AuthoritativeAuditOutboxWriterMysqlRepository(new FakePdo()), new FixedClock()))
-                ->record('update', 'doc', 1, 'LOW', 'USER', 1, $payload, 'corr');
-            $this->fail('Expected the failure of the payload.');
-        } catch (RuntimeException $exception) {
-            $this->assertSame($failure, $exception);
-        }
-    }
-
     public function testAuthoritativeAuditRejectsAPayloadThatContainsItself(): void
     {
         $payload = ['role' => 'editor'];

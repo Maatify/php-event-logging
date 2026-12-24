@@ -122,6 +122,7 @@ class DiagnosticsTelemetryRecorder
 
             if ($metadata !== null) {
                 try {
+                    $metadata = MetadataEncoder::plain($metadata);
                     $json = MetadataEncoder::encode($metadata);
                     if (!$this->policy->validateMetadataSize($json)) {
                         $this->reporter->warning('Telemetry metadata exceeded limit. Dropping metadata.', [

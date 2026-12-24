@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\DiagnosticsTelemetry\Repository\Mysql;
 
 use Maatify\EventLogging\Common\DateTimeFormat;
+use Maatify\EventLogging\Common\MetadataEncoder;
 use Maatify\EventLogging\Common\Repository\Mysql\StatementExecutor;
 use Maatify\EventLogging\DiagnosticsTelemetry\Repository\DiagnosticsTelemetryWriterInterface;
 use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryRecordDTO;
@@ -63,7 +64,7 @@ final class DiagnosticsTelemetryWriterMysqlRepository implements DiagnosticsTele
         );
 
         try {
-            $metadataJson = $dto->metadata ? json_encode($dto->metadata, JSON_THROW_ON_ERROR) : '{}';
+            $metadataJson = $dto->metadata ? MetadataEncoder::encode($dto->metadata) : '{}';
 
             StatementExecutor::execute($this->pdo, $sql, [
                 ':event_id' => $dto->eventId,

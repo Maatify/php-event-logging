@@ -33,18 +33,20 @@ class AuthoritativeAuditDefaultPolicy implements AuthoritativeAuditPolicyInterfa
      */
     public function validatePayload(array $payload): bool
     {
-        return $this->scanForSecrets($payload, []);
+        $scannedReferences = [];
+
+        return $this->scanForSecrets($payload, $scannedReferences);
     }
 
     /**
      * Returns false when a key of the array or of a nested array looks like a secret.
      *
-     * An array that contains itself through a reference is scanned once.
+     * An array that is reached through a reference is scanned once, even when arrays refer to each other.
      *
      * @param array<mixed> $data
-     * @param array<string, true> $openReferences References to the arrays that contain this one.
+     * @param array<string, true> $scannedReferences References to the arrays that were already reached.
      */
-    private function scanForSecrets(array $data, array $openReferences): bool
+    private function scanForSecrets(array $data, array &$scannedReferences): bool
     {
         foreach ($data as $key => $value) {
             if (is_string($key)) {
@@ -57,10 +59,13 @@ class AuthoritativeAuditDefaultPolicy implements AuthoritativeAuditPolicyInterfa
             }
             if (is_array($value)) {
                 $reference = ReflectionReference::fromArrayElement($data, $key)?->getId();
-                if ($reference !== null && isset($openReferences[$reference])) {
-                    continue;
+                if ($reference !== null) {
+                    if (isset($scannedReferences[$reference])) {
+                        continue;
+                    }
+                    $scannedReferences[$reference] = true;
                 }
-                if (!$this->scanForSecrets($value, $reference === null ? $openReferences : [...$openReferences, $reference => true])) {
+                if (!$this->scanForSecrets($value, $scannedReferences)) {
                     return false;
                 }
             }

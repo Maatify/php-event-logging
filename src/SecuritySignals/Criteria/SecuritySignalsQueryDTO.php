@@ -11,8 +11,8 @@ use Maatify\EventLogging\Common\DateTimeFormat;
  * Filters and position of one page of security signals, newest first.
  *
  * Filters compare the whole value and are combined; an omitted filter matches everything. The collation of the shipped
- * tables ignores letter case, accents and spaces at the end of text. To continue after a page, pass the time and ID of
- * its last event as the cursor.
+ * tables treats some different texts as equal, such as those that differ only in letter case, accents or emoji. To
+ * continue after a page, pass the time and ID of its last event as the cursor.
  */
 final readonly class SecuritySignalsQueryDTO implements \JsonSerializable
 {

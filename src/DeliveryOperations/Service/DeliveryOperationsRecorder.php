@@ -139,6 +139,7 @@ class DeliveryOperationsRecorder
 
             if ($metadata !== null) {
                 try {
+                    $metadata = MetadataEncoder::plain($metadata);
                     $json = MetadataEncoder::encode($metadata);
                     if (!$this->policy->validateMetadataSize($json)) {
                         $this->reporter->warning('DeliveryOperations metadata too large', ['size' => strlen($json)]);

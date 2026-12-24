@@ -35,6 +35,7 @@ use Maatify\EventLogging\SecuritySignals\Repository\Mysql\SecuritySignalsQueryMy
 use Maatify\EventLogging\SecuritySignals\Service\SecuritySignalsRecorder;
 use Maatify\EventLogging\Tests\Integration\Support\MysqlIntegrationTestCase;
 use Maatify\EventLogging\Tests\Support\FixedClock;
+use Maatify\EventLogging\Tests\Support\SingleUseMetadata;
 use Maatify\EventLogging\Tests\Support\SpyLogger;
 use PDO;
 use PDOException;
@@ -161,13 +162,27 @@ final class RecorderToMysqlTest extends MysqlIntegrationTestCase
     {
         $pdo = $this->connection();
         (new DeliveryOperationsRecorder(new DeliveryOperationsWriterMysqlRepository($pdo), new FixedClock()))
-            ->record('email', 'send', 'sent', metadata: ['plan' => 'Gold']);
+            ->record('email', 'send', 'sent', metadata: ['plan' => 'Gold', 'mood' => 'x😀']);
         $repository = new DeliveryOperationsAdminQueryMysqlRepository($pdo);
 
         $this->assertSame(1, $repository->paginate(new DeliveryOperationsAdminQueryRequestDTO(metadataFilters: ['$.plan' => 'Gold']))->filtered);
         foreach (['gold', 'Góld', 'Gold '] as $value) {
             $this->assertSame(0, $repository->paginate(new DeliveryOperationsAdminQueryRequestDTO(metadataFilters: ['$.plan' => $value]))->filtered, $value);
         }
+        $this->assertSame(0, $repository->paginate(new DeliveryOperationsAdminQueryRequestDTO(metadataFilters: ['$.mood' => 'x😁']))->filtered);
+    }
+
+    public function testTheCollationTreatsSomeDifferentCharactersAsEqual(): void
+    {
+        $pdo = $this->connection();
+        (new DeliveryOperationsRecorder(new DeliveryOperationsWriterMysqlRepository($pdo), new FixedClock()))
+            ->record('email', 'send', 'sent', provider: 'x😀');
+        $repository = new DeliveryOperationsAdminQueryMysqlRepository($pdo);
+
+        foreach (['x😁', 'ｘ😀', "x\u{200B}😀"] as $provider) {
+            $this->assertSame(1, $repository->paginate(new DeliveryOperationsAdminQueryRequestDTO(provider: $provider))->filtered, $provider);
+        }
+        $this->assertSame(0, $repository->paginate(new DeliveryOperationsAdminQueryRequestDTO(provider: 'x'))->filtered);
     }
 
     public function testMetadataAndDurationThatDoNotFitTheirColumnsDoNotLoseTheEvent(): void
@@ -197,6 +212,51 @@ final class RecorderToMysqlTest extends MysqlIntegrationTestCase
         (new DiagnosticsTelemetryRecorder(new DiagnosticsTelemetryWriterMysqlRepository($pdo), $clock))->record('boot', 'INFO', 'USER', durationMs: 4_294_967_296);
         $events = (new DiagnosticsTelemetryQueryMysqlRepository($pdo))->find(new DiagnosticsTelemetryQueryDTO());
         $this->assertSame([null, 4_294_967_295, 4_294_967_295], array_column($events, 'durationMs'));
+    }
+
+    public function testStoresTheMetadataThatWasChecked(): void
+    {
+        $pdo = $this->connection();
+        $clock = $this->clock();
+        $logger = new SpyLogger();
+
+        (new AuditTrailRecorder(new AuditTrailWriterMysqlRepository($pdo), $clock, $logger))->record('view', 'USER', 1, 'doc', 1, metadata: ['value' => new SingleUseMetadata(['id' => 5])]);
+        (new SecuritySignalsRecorder(new SecuritySignalsWriterMysqlRepository($pdo), $clock, $logger))->record('login', 'INFO', 'USER', 1, metadata: ['value' => new SingleUseMetadata(['id' => 5])]);
+        (new BehaviorTraceRecorder(new BehaviorTraceWriterMysqlRepository($pdo), $clock, $logger))->record('update', 'USER', metadata: ['value' => new SingleUseMetadata(['id' => 5])]);
+        (new DiagnosticsTelemetryRecorder(new DiagnosticsTelemetryWriterMysqlRepository($pdo), $clock, $logger))->record('boot', 'INFO', 'USER', metadata: ['value' => new SingleUseMetadata(['id' => 5])]);
+        (new DeliveryOperationsRecorder(new DeliveryOperationsWriterMysqlRepository($pdo), $clock, $logger))->record('email', 'send', 'sent', metadata: ['value' => new SingleUseMetadata(['id' => 5])]);
+
+        $this->assertSame([], $logger->logs);
+        foreach (['audit_trail', 'security_signals', 'behavior_trace', 'diagnostics_telemetry', 'delivery_operations'] as $table) {
+            $statement = $pdo->query("SELECT metadata FROM maa_event_logging_$table");
+            $this->assertNotFalse($statement);
+            $this->assertSame(['{"value": {"id": 5}}'], $statement->fetchAll(PDO::FETCH_COLUMN), $table);
+        }
+    }
+
+    public function testAttemptNumbersAndDatesThatDoNotFitTheirColumnsAreReported(): void
+    {
+        $logger = new SpyLogger();
+        $recorder = new DeliveryOperationsRecorder(new DeliveryOperationsWriterMysqlRepository($this->connection()), $this->clock(), $logger);
+
+        $recorder->record('email', 'send', 'sent', attemptNo: 4_294_967_295);
+        $recorder->record('email', 'send', 'sent', scheduledAt: new DateTimeImmutable('0001-01-01T00:00:00+00:00'));
+        $recorder->record('email', 'send', 'sent', scheduledAt: new DateTimeImmutable('9999-12-31T23:59:59+00:00'));
+        $this->assertSame([], $logger->logs);
+
+        $recorder->record('email', 'send', 'sent', attemptNo: 4_294_967_296);
+        $recorder->record('email', 'send', 'sent', scheduledAt: new DateTimeImmutable('-0001-01-01T00:00:00+00:00'));
+        $recorder->record('email', 'send', 'sent', scheduledAt: new DateTimeImmutable('9999-12-31T23:59:59-01:00'));
+        $this->assertSame(['error', 'error', 'error'], array_column($logger->logs, 'level'));
+        $this->assertCount(3, (new DeliveryOperationsQueryMysqlRepository($this->connection()))->find(new DeliveryOperationsQueryDTO()));
+    }
+
+    public function testATelemetryRowWithoutMetadataIsReturnedAsNull(): void
+    {
+        $this->connection()->exec("INSERT INTO maa_event_logging_diagnostics_telemetry (event_id, actor_type, event_key, severity, occurred_at) VALUES ('host', 'USER', 'boot', 'INFO', '2024-01-01')");
+
+        $events = (new DiagnosticsTelemetryQueryMysqlRepository($this->connection()))->find(new DiagnosticsTelemetryQueryDTO());
+        $this->assertSame([null], array_column($events, 'metadata'));
     }
 
     public function testMissingAndEmptyMetadataAreReturnedAsAnEmptyArray(): void

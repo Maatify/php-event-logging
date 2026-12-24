@@ -115,6 +115,7 @@ class AuditTrailRecorder
 
             if ($metadata !== null) {
                 try {
+                    $metadata = MetadataEncoder::plain($metadata);
                     $json = MetadataEncoder::encode($metadata);
                     if (!$this->policy->validateMetadataSize($json)) {
                         $this->reporter->warning('AuditTrail metadata exceeded limit. Dropping metadata.', [

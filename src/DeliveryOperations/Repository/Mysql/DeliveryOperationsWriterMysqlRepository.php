@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\DeliveryOperations\Repository\Mysql;
 
 use Maatify\EventLogging\Common\DateTimeFormat;
+use Maatify\EventLogging\Common\MetadataEncoder;
 use Maatify\EventLogging\Common\Repository\Mysql\StatementExecutor;
 use Maatify\EventLogging\DeliveryOperations\Repository\DeliveryOperationsWriterInterface;
 use Maatify\EventLogging\DeliveryOperations\DTO\DeliveryOperationRecordDTO;
@@ -71,7 +72,7 @@ final class DeliveryOperationsWriterMysqlRepository implements DeliveryOperation
         SQL;
 
         try {
-            $metadataJson = $dto->metadata ? json_encode($dto->metadata, JSON_THROW_ON_ERROR) : '{}';
+            $metadataJson = $dto->metadata ? MetadataEncoder::encode($dto->metadata) : '{}';
 
             $occurredAt = $this->formatDate($dto->occurredAt);
             $scheduledAt = $this->formatDate($dto->scheduledAt);

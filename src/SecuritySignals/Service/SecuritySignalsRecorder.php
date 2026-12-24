@@ -116,6 +116,7 @@ class SecuritySignalsRecorder
 
             if ($metadata !== null) {
                 try {
+                    $metadata = MetadataEncoder::plain($metadata);
                     $json = MetadataEncoder::encode($metadata);
                     if (!$this->policy->validateMetadataSize($json)) {
                         $this->reporter->warning('SecuritySignals metadata exceeded limit. Dropping metadata.', [
