@@ -60,4 +60,4 @@ $container = $containerBuilder->build();
 $auditTrail = $container->get(\Maatify\EventLogging\AuditTrail\Service\AuditTrailRecorder::class);
 ```
 
-For a plain PHP illustrative skeleton, see the [`14-di-bindings.php`](../../examples/14-di-bindings.php) example file.
+For a runnable plain PHP version, see the [`14-di-bindings.php`](../../examples/14-di-bindings.php) example file.

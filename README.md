@@ -142,7 +142,7 @@ The package maintains six separated event domains:
 
 ## 🧪 Examples
 
-The `examples/` directory contains plain PHP illustrative skeletons covering integration scenarios. See the [Examples Coverage Plan](docs/examples/EXAMPLES_COVERAGE_PLAN.md) for full context.
+The `examples/` directory contains plain PHP scripts that run against a MySQL database with the package schema. See the [Examples Coverage Plan](docs/examples/EXAMPLES_COVERAGE_PLAN.md) for full context.
 
 * [`01-factory-provider.php`](examples/01-factory-provider.php)
 * [`02-manual-wiring.php`](examples/02-manual-wiring.php)

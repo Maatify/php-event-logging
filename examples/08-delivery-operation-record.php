@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/00-bootstrap.php';
-example_requires_pdo($pdo);
 
 use Maatify\EventLogging\Factory\EventLoggingProviderFactory;
 use Maatify\EventLogging\DeliveryOperations\Command\RecordDeliveryOperationCommand;
@@ -14,12 +13,8 @@ use Maatify\EventLogging\DeliveryOperations\Command\RecordDeliveryOperationComma
  * Show how to record delivery lifecycle events.
  */
 
-// We assume $pdo, $clock, and $logger are available from 00-bootstrap.php.
-// @var \PDO $pdo
-// @var \Maatify\SharedCommon\Contracts\ClockInterface $clock
-// @var \Psr\Log\LoggerInterface $logger
-
-$provider = EventLoggingProviderFactory::createDefault($pdo, $clock, $logger);
+$logger = example_logger();
+$provider = EventLoggingProviderFactory::createDefault(example_pdo(), example_clock(), $logger);
 $deliveryOperations = $provider->deliveryOperations();
 
 $command = new RecordDeliveryOperationCommand(
@@ -35,4 +30,5 @@ $command = new RecordDeliveryOperationCommand(
 
 $deliveryOperations->recordCommand($command);
 
+example_require_no_reports($logger);
 echo "Recorded delivery operation event.\n";

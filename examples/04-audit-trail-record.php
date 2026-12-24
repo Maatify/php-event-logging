@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/00-bootstrap.php';
-example_requires_pdo($pdo);
 
 use Maatify\EventLogging\Factory\EventLoggingProviderFactory;
 use Maatify\EventLogging\AuditTrail\Command\RecordAuditTrailCommand;
@@ -15,12 +14,8 @@ use Maatify\EventLogging\AuditTrail\Command\RecordAuditTrailCommand;
  * Demonstrates both the primitive record() method and recordCommand().
  */
 
-// We assume $pdo, $clock, and $logger are available from 00-bootstrap.php.
-// @var \PDO $pdo
-// @var \Maatify\SharedCommon\Contracts\ClockInterface $clock
-// @var \Psr\Log\LoggerInterface $logger
-
-$provider = EventLoggingProviderFactory::createDefault($pdo, $clock, $logger);
+$logger = example_logger();
+$provider = EventLoggingProviderFactory::createDefault(example_pdo(), example_clock(), $logger);
 $auditTrail = $provider->auditTrail();
 
 echo "Recording via primitive method...\n";
@@ -45,4 +40,5 @@ $command = new RecordAuditTrailCommand(
 );
 $auditTrail->recordCommand($command);
 
+example_require_no_reports($logger);
 echo "Recorded audit trail events.\n";

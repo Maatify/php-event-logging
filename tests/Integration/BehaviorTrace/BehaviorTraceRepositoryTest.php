@@ -124,7 +124,7 @@ final class BehaviorTraceRepositoryTest extends MysqlIntegrationTestCase
         $this->assertSame('evt-3', $res1[0]->eventId);
 
         if ($this->pdo === null) {
-            $this->markTestSkipped('PDO not initialized.');
+            $this->fail('PDO not initialized.');
         }
         $pdo = $this->pdo;
 

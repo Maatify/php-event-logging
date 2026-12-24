@@ -54,20 +54,10 @@ jobs:
           CHANGED_FILES="$changed_files" python3 <<'PY'
           import os
 
-          def under_with_suffix(path, directory, suffix):
-              return path.startswith(f"{directory}/") and path.endswith(suffix)
-
           def is_relevant(path):
               return (
-                  under_with_suffix(path, "src", ".php")
-                  or under_with_suffix(path, "src", ".sql")
-                  or under_with_suffix(path, "tests", ".php")
-                  or under_with_suffix(path, "tests", ".sql")
-                  or under_with_suffix(path, "examples", ".php")
-                  or under_with_suffix(path, "schema", ".sql")
-                  or path.startswith("tests/ConsumerVerificationHarness/")
+                  path.startswith(("src/", "tests/", "examples/", "schema/", ".github/workflows/"))
                   or path in {"composer.json", "phpstan.neon", "phpunit.xml.dist"}
-                  or under_with_suffix(path, ".github/workflows", ".yml")
               )
 
           changed_files = os.environ["CHANGED_FILES"].splitlines()
@@ -173,17 +163,23 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
 
       - name: Setup PHP
-        # shivammathur/setup-php 2.35.5
-        uses: shivammathur/setup-php@bf6b4fbd49ca58e4608c9c89fba0b8d90bd2a39f
+        # shivammathur/setup-php 2.41.0
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
         with:
           php-version: '8.4'
           coverage: none
+          tools: composer:2.11.3
+
+      - name: Verify PHP interpreter
+        run: php tests/Infrastructure/check-php.php 8.4
 
       - name: Validate dependencies
         shell: bash
         run: |
           set -euo pipefail
+          composer --version
           composer validate --strict
+          composer config --unset platform
           composer update --no-interaction --prefer-dist --no-progress
           composer check-platform-reqs
 
@@ -191,22 +187,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          paths=()
-          for path in src tests examples; do
-            if [[ -d "$path" ]]; then
-              paths+=("$path")
-            fi
-          done
-          for path in phpstan.neon phpunit.xml.dist; do
-            if [[ -f "$path" && "$path" == *.php ]]; then
-              paths+=("$path")
-            fi
-          done
-          if [[ ${#paths[@]} -eq 0 ]]; then
-            echo "No package-owned PHP paths found for syntax validation." >&2
-            exit 1
-          fi
-          find "${paths[@]}" -type f -name '*.php' -print0 | xargs -0 -r -n 1 php -l
+          find src tests examples -type f -name '*.php' -print0 | xargs -0 -n 1 php -l
 
       - name: Analyse and audit
         shell: bash
@@ -224,25 +205,31 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.4', '8.5']
+        php: ['8.4', '8.5', '8.6']
     steps:
       - name: Checkout repository
         # actions/checkout v4.2.2
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
 
       - name: Setup PHP
-        # shivammathur/setup-php 2.35.5
-        uses: shivammathur/setup-php@bf6b4fbd49ca58e4608c9c89fba0b8d90bd2a39f
+        # shivammathur/setup-php 2.41.0
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
         with:
           php-version: ${{ matrix.php }}
           coverage: none
+          tools: composer:2.11.3
+
+      - name: Verify PHP interpreter
+        run: php tests/Infrastructure/check-php.php ${{ matrix.php }}
 
       - name: Run latest dependency tests
         shell: bash
         run: |
           set -euo pipefail
+          composer config --unset platform
           composer update --no-interaction --prefer-dist --no-progress
           composer check-platform-reqs
+          composer analyse
           composer test:unit
           composer test:regression
 
@@ -255,43 +242,29 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.4', '8.5']
-    services:
-      mysql:
-        image: mysql:8.0
-        env:
-          MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: event_logging_test
-          MYSQL_USER: event_logging
-          MYSQL_PASSWORD: event_logging
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
-          --health-interval=5s
-          --health-timeout=5s
-          --health-retries=20
-    env:
-      EVENT_LOGGING_TEST_MYSQL_DSN: mysql:host=127.0.0.1;port=3306;dbname=event_logging_test;charset=utf8mb4
-      EVENT_LOGGING_TEST_MYSQL_USER: event_logging
-      EVENT_LOGGING_TEST_MYSQL_PASSWORD: event_logging
+        php: ['8.4', '8.5', '8.6']
     steps:
       - name: Checkout repository
         # actions/checkout v4.2.2
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
 
       - name: Setup PHP
-        # shivammathur/setup-php 2.35.5
-        uses: shivammathur/setup-php@bf6b4fbd49ca58e4608c9c89fba0b8d90bd2a39f
+        # shivammathur/setup-php 2.41.0
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
         with:
           php-version: ${{ matrix.php }}
           coverage: none
           extensions: pdo_mysql
+          tools: composer:2.11.3
+
+      - name: Verify PHP interpreter
+        run: php tests/Infrastructure/check-php.php ${{ matrix.php }}
 
       - name: Install latest compatible dependencies
         shell: bash
         run: |
           set -euo pipefail
+          composer config --unset platform
           composer update --no-interaction --prefer-dist --no-progress
           composer check-platform-reqs
 
@@ -307,43 +280,28 @@ jobs:
     needs: changes
     if: needs.changes.outputs.heavy == 'true'
     timeout-minutes: 30
-    services:
-      mysql:
-        image: mysql:8.0
-        env:
-          MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: event_logging_test
-          MYSQL_USER: event_logging
-          MYSQL_PASSWORD: event_logging
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
-          --health-interval=5s
-          --health-timeout=5s
-          --health-retries=20
-    env:
-      EVENT_LOGGING_HARNESS_MYSQL_DSN: mysql:host=127.0.0.1;port=3306;dbname=event_logging_test;charset=utf8mb4
-      EVENT_LOGGING_HARNESS_MYSQL_USER: event_logging
-      EVENT_LOGGING_HARNESS_MYSQL_PASSWORD: event_logging
     steps:
       - name: Checkout repository
         # actions/checkout v4.2.2
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
 
       - name: Setup PHP
-        # shivammathur/setup-php 2.35.5
-        uses: shivammathur/setup-php@bf6b4fbd49ca58e4608c9c89fba0b8d90bd2a39f
+        # shivammathur/setup-php 2.41.0
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
         with:
           php-version: '8.4'
           coverage: none
           extensions: pdo_mysql
+          tools: composer:2.11.3
+
+      - name: Verify PHP interpreter
+        run: php tests/Infrastructure/check-php.php 8.4
 
       - name: Run two clean consumer verification runs
         shell: bash
         run: |
           set -euo pipefail
-          bash tests/ConsumerVerificationHarness/run.sh
+          composer test:consumer
 
   lowest-dependencies:
     name: Lowest Dependencies (PHP 8.4)
@@ -351,37 +309,22 @@ jobs:
     needs: changes
     if: needs.changes.outputs.heavy == 'true'
     timeout-minutes: 30
-    services:
-      mysql:
-        image: mysql:8.0
-        env:
-          MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: event_logging_test
-          MYSQL_USER: event_logging
-          MYSQL_PASSWORD: event_logging
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
-          --health-interval=5s
-          --health-timeout=5s
-          --health-retries=20
-    env:
-      EVENT_LOGGING_TEST_MYSQL_DSN: mysql:host=127.0.0.1;port=3306;dbname=event_logging_test;charset=utf8mb4
-      EVENT_LOGGING_TEST_MYSQL_USER: event_logging
-      EVENT_LOGGING_TEST_MYSQL_PASSWORD: event_logging
     steps:
       - name: Checkout repository
         # actions/checkout v4.2.2
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
 
       - name: Setup PHP
-        # shivammathur/setup-php 2.35.5
-        uses: shivammathur/setup-php@bf6b4fbd49ca58e4608c9c89fba0b8d90bd2a39f
+        # shivammathur/setup-php 2.41.0
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
         with:
           php-version: '8.4'
           coverage: none
           extensions: pdo_mysql
+          tools: composer:2.11.3
+
+      - name: Verify PHP interpreter
+        run: php tests/Infrastructure/check-php.php 8.4
 
       - name: Run lowest dependency checks
         shell: bash
@@ -389,7 +332,7 @@ jobs:
           set -euo pipefail
           composer update --prefer-lowest --prefer-stable --no-interaction --prefer-dist --no-progress
           composer check-platform-reqs
-          composer analyse -- --memory-limit=512M
+          composer analyse
           composer test
 
   gate:

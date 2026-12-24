@@ -126,12 +126,9 @@ Define integration test strategy using a disposable MySQL database.
 - Storage failures throw domain-specific exceptions.
 
 **Implementation:**
-- GitHub Actions MySQL service container for the required package gate.
-- Local Docker is optional only as a way to run the required tests locally.
-- Environment variables for the test DSN and credentials.
-- When persistence verification is required, real MySQL Integration is a
-  required gate. Missing local MySQL is `UNAVAILABLE`, never `PASS`; CI must
-  fail closed and must not replace the required evidence with a dynamic skip.
+- Local and CI runs share one disposable MySQL lifecycle, described in [TESTING_STRATEGY.md](../../TESTING_STRATEGY.md).
+- When persistence verification is required, real MySQL Integration is a required gate. Missing MySQL is a failure,
+  never a skip or a pass.
 
 ## 6. Regression Tests
 
@@ -155,14 +152,7 @@ Must protect architecture boundaries against future changes:
 
 ## 7. Static Analysis / Quality Gates
 
-Required CI gates:
-- `composer validate`
-- PHP lint (`find src -name "*.php" -exec php -l {} \;`)
-- PHPStan max (`vendor/bin/phpstan analyse -c phpstan.neon`)
-- PHPUnit unit tests (`vendor/bin/phpunit --testsuite Unit`)
-- PHPUnit integration tests against real MySQL (`--testsuite Integration`) when
-  persistence verification is in scope; missing MySQL is `UNAVAILABLE`, not a
-  passing result.
+Required CI gates are listed in [TESTING_STRATEGY.md](../../TESTING_STRATEGY.md). Optional additions:
 - Infection/mutation testing as optional future hardening.
 - Test coverage report as optional target.
 
@@ -199,8 +189,8 @@ A complete examples plan is documented in [EXAMPLES_COVERAGE_PLAN.md](../example
 ## 11. Examples Validation
 
 How examples should be validated:
-- Syntax check examples (`php -l examples/*.php`).
-- Static analysis on examples if possible (add `examples` to `phpstan.neon` paths).
+- The Consumer Verification Harness runs every example and checks its result.
+- PHPStan analyses `examples` with the rest of the package.
 - README links to examples are valid.
 - Examples must not contradict integration docs.
 - Examples must not introduce framework assumptions.
@@ -277,9 +267,9 @@ How examples should be validated:
 
 Gate before the first Stable release under the new package identity:
 - All unit tests pass.
-- Required real-MySQL Integration tests pass; missing infrastructure is
-  `UNAVAILABLE`, never a passing result or an optional substitute.
-- Examples syntax pass.
+- Required real-MySQL Integration tests pass; missing infrastructure is a
+  failure.
+- Every example runs successfully.
 - PHPStan max pass.
 - No architecture regression.
 - Docs updated.

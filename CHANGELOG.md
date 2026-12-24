@@ -26,6 +26,7 @@ The `1.0.0` entry below is a historical record of the legacy `maatify/event-logg
   - `Provider\EventLoggingProvider` moved to `Facade\`, `Provider\EventLoggingProviderFactory` to `Factory\`, and `Bootstrap\EventLoggingBindings` to `Adapter\`.
 - Moved the SQL schema files from `src/{Domain}/Database/` to the package-root `schema/` directory. File names and table definitions are unchanged.
 - Excluded `AGENTS.md`, the pinned engineering standards, GitHub configuration and local development files from distributed archives.
+- The examples run on their own, take their connection from `DB_DSN`, `DB_USER` and `DB_PASSWORD`, and exit with an error when a step fails.
 - Declared `ext-mbstring`, which the Recorders already used. `maatify/php-persistence` also requires `ext-pdo_mysql`.
 - Raised the minimum supported PHP contract from `^8.2` to `^8.4` and aligned the Composer platform baseline and CI matrix.
 - Extracted domain-specific shared internal row hydration mappers, including policy-aware mapping where required, while preserving primitive `find()` and `read()` behavior.

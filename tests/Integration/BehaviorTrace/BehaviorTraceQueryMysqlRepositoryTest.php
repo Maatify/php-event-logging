@@ -9,9 +9,9 @@ use DateTimeZone;
 use Maatify\EventLogging\BehaviorTrace\Criteria\BehaviorTraceCursorDTO;
 use Maatify\EventLogging\BehaviorTrace\Criteria\BehaviorTraceQueryDTO;
 use Maatify\EventLogging\BehaviorTrace\Repository\Mysql\BehaviorTraceQueryMysqlRepository;
+use Maatify\EventLogging\Tests\Integration\Support\MysqlTestDatabase;
 use PDO;
 use PHPUnit\Framework\TestCase;
-use RuntimeException;
 
 final class BehaviorTraceQueryMysqlRepositoryTest extends TestCase
 {
@@ -22,21 +22,7 @@ final class BehaviorTraceQueryMysqlRepositoryTest extends TestCase
     {
         parent::setUp();
 
-        $dsn = getenv('EVENT_LOGGING_TEST_MYSQL_DSN');
-        if (! is_string($dsn) || $dsn === '') {
-            throw new RuntimeException('EVENT_LOGGING_TEST_MYSQL_DSN is required for BehaviorTrace primitive query integration tests.');
-        }
-
-        $this->pdo = new PDO(
-            $dsn,
-            getenv('EVENT_LOGGING_TEST_MYSQL_USER') ?: 'root',
-            getenv('EVENT_LOGGING_TEST_MYSQL_PASSWORD') ?: '',
-            [
-                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                PDO::ATTR_EMULATE_PREPARES => false,
-            ],
-        );
+        $this->pdo = MysqlTestDatabase::connect();
 
         $schema = (string) file_get_contents(__DIR__ . '/../../../schema/schema.maa_event_logging_behavior_trace.sql');
         $this->pdo->exec('DROP TABLE IF EXISTS maa_event_logging_behavior_trace');
@@ -48,7 +34,7 @@ final class BehaviorTraceQueryMysqlRepositoryTest extends TestCase
     protected function tearDown(): void
     {
         if (isset($this->pdo)) {
-            $this->pdo->exec('TRUNCATE TABLE maa_event_logging_behavior_trace');
+            MysqlTestDatabase::dropTables($this->pdo);
         }
         parent::tearDown();
     }

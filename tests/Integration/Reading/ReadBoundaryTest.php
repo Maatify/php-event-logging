@@ -43,6 +43,7 @@ use Maatify\EventLogging\SecuritySignals\Exception\SecuritySignalsStorageExcepti
 use Maatify\EventLogging\SecuritySignals\Repository\Mysql\SecuritySignalsAdminQueryMysqlRepository;
 use Maatify\EventLogging\SecuritySignals\Repository\Mysql\SecuritySignalsQueryMysqlRepository;
 use Maatify\EventLogging\Tests\Integration\Support\MysqlIntegrationTestCase;
+use Maatify\EventLogging\Tests\Integration\Support\MysqlTestDatabase;
 use Maatify\EventLogging\Tests\Support\FixedClock;
 use Maatify\PhpPersistence\Pagination\Exception\InvalidPaginationQueryException;
 use Maatify\PhpPersistence\Pagination\Exception\PaginationExecutionException;
@@ -291,12 +292,7 @@ final class ReadBoundaryTest extends MysqlIntegrationTestCase
 
     private function silentUnbufferedConnection(): PDO
     {
-        return new PDO(
-            (string) getenv('EVENT_LOGGING_TEST_MYSQL_DSN'),
-            getenv('EVENT_LOGGING_TEST_MYSQL_USER') ?: 'root',
-            getenv('EVENT_LOGGING_TEST_MYSQL_PASSWORD') ?: '',
-            [PDO::ATTR_ERRMODE => PDO::ERRMODE_SILENT, PDO::ATTR_EMULATE_PREPARES => false, Mysql::ATTR_USE_BUFFERED_QUERY => false],
-        );
+        return MysqlTestDatabase::connect([PDO::ATTR_ERRMODE => PDO::ERRMODE_SILENT, Mysql::ATTR_USE_BUFFERED_QUERY => false]);
     }
 
     private function connection(): PDO

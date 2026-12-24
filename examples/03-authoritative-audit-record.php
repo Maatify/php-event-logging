@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/00-bootstrap.php';
-example_requires_pdo($pdo);
 
 use Maatify\EventLogging\Factory\EventLoggingProviderFactory;
 use Maatify\EventLogging\AuthoritativeAudit\Command\RecordAuthoritativeAuditCommand;
@@ -17,12 +16,8 @@ use Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditStorageE
  * If the recording boundary fails, an exception will be thrown.
  */
 
-// We assume $pdo and $clock are available from 00-bootstrap.php.
-// @var \PDO $pdo
-// @var \Maatify\SharedCommon\Contracts\ClockInterface $clock
-
 // We don't pass the logger to the provider for Authoritative Audit
-$provider = EventLoggingProviderFactory::createDefault($pdo, $clock);
+$provider = EventLoggingProviderFactory::createDefault(example_pdo(), example_clock());
 $authoritativeAudit = $provider->authoritativeAudit();
 
 $command = new RecordAuthoritativeAuditCommand(
@@ -42,6 +37,7 @@ try {
     $authoritativeAudit->recordCommand($command);
     echo "Recorded authoritative audit successfully.\n";
 } catch (AuthoritativeAuditStorageException $e) {
-    // Expected to fail if there's no real DB connection, because this domain is fail-closed
-    echo "Failed to record authoritative audit: " . $e->getMessage() . "\n";
+    // The event was not stored: the host must stop or roll back the action it was auditing.
+    fwrite(STDERR, "Failed to record authoritative audit: " . $e->getMessage() . "\n");
+    exit(1);
 }

@@ -1,165 +1,110 @@
 # Testing Strategy
 
-This document describes the current local verification path for
-`maatify/php-event-logging`. The commands below mirror the verification
-contracts used by [`.github/workflows/ci.yml`](https://github.com/Maatify/php-event-logging/blob/main/.github/workflows/ci.yml).
+This document describes every verification gate of `maatify/php-event-logging`, the local command that runs it,
+and the job in [`.github/workflows/ci.yml`](https://github.com/Maatify/php-event-logging/blob/main/.github/workflows/ci.yml)
+that runs the same command.
 
-The repository is a reusable Composer library and deliberately does not track
-`composer.lock`. Dependency resolution therefore uses `composer update`; any
-generated lock file is temporary and must not be committed.
+The repository is a reusable Composer library and deliberately does not track `composer.lock`. Dependency
+resolution therefore uses `composer update`; the generated lock file is temporary and must not be committed.
 
 ## Prerequisites
 
-- PHP 8.4 or 8.5 with `ext-json`, `ext-pdo`, and `pdo_mysql` for the real-MySQL
-  Integration gate.
-- Composer and the package development dependencies.
-- `actionlint` for local workflow verification. CI downloads and verifies
-  actionlint `1.7.12` before running it.
-- A disposable MySQL 8.0 database for Integration and Consumer Verification
-  Harness runs.
+- PHP 8.4, 8.5 or 8.6 with `ext-json`, `ext-mbstring` and `pdo_mysql`.
+- Composer 2.10 or later. CI pins 2.11.3.
+- Docker with Docker Compose, for the Integration and Consumer Verification Harness gates only. The PHP test
+  runner itself never runs in Docker.
+- `actionlint` for the workflow gate.
 
-Install or resolve dependencies from the repository root:
+## Gates
+
+Run the commands from the repository root, after
+`composer update --no-interaction --prefer-dist --no-progress`.
+
+| Gate | Local command | CI job |
+|---|---|---|
+| Composer manifest | `composer validate --strict` | Quality |
+| Platform requirements | `composer check-platform-reqs` | Every PHP job; the Harness checks its own consumer project |
+| PHP syntax | `find src tests examples -type f -name '*.php' -print0 \| xargs -0 -n 1 php -l` | Quality |
+| PHPStan, level max, on `src`, `tests` and `examples` | `composer analyse` | Quality, Latest, Lowest |
+| Dependency audit | `composer audit --no-interaction --abandoned=fail` | Quality |
+| Unit | `composer test:unit` | Latest, Lowest |
+| Regression, including the schema and PHP range checks | `composer test:regression` | Latest, Lowest |
+| Integration on real MySQL | `composer test:integration` | Integration, Lowest |
+| Consumer Verification Harness and examples | `composer test:consumer` | Consumer Verification Harness |
+| Workflow lint | `actionlint .github/workflows/ci.yml` | Workflow Lint |
+| Whitespace | `git diff --check <base-sha> <head-sha>` | Whitespace |
+
+`composer test` runs Unit, Regression and Integration.
+
+The `CI Gate` job is the only check that branch protection needs. It fails when any required job fails, is
+cancelled, or is skipped although the change is relevant.
+
+## Real MySQL
+
+`composer test:integration` and `composer test:consumer` start their own MySQL server and need no setup.
+Both use [`tests/Infrastructure/with-mysql.sh`](tests/Infrastructure/with-mysql.sh) and
+[`compose.yaml`](tests/Infrastructure/compose.yaml), which:
+
+1. check the prerequisites;
+2. start MySQL 8.0.46 under a unique Compose project, on a free loopback port, with a random password and
+   in-memory storage;
+3. wait until the test user can run a query;
+4. run the command;
+5. fail if the command left a table behind;
+6. remove the server, whether the command passed or failed.
+
+Set `EVENT_LOGGING_TEST_MYSQL_VERSION` to run against another MySQL image tag. CI runs 8.0.46.
+
+The script gives the command `EVENT_LOGGING_TEST_MYSQL_DSN`, `EVENT_LOGGING_TEST_MYSQL_USER` and
+`EVENT_LOGGING_TEST_MYSQL_PASSWORD`. A test that finds one of them missing fails, and PHPUnit treats a skipped or
+incomplete test as a failure, so missing infrastructure can never look like a pass.
+
+To run part of the suite, pass PHPUnit options after `--`:
 
 ```bash
+composer test:integration -- --filter RecorderToMysqlTest
+```
+
+## Consumer Verification Harness
+
+`composer test:consumer` creates a clean Composer project twice, each time with a new MySQL server, and installs
+the package in it as a dependency. In each run:
+
+- `composer check-platform-reqs` checks the dependencies installed in the consumer project;
+- `verify.php` records a `DeliveryOperations` command through its own factory and compares the returned DTO
+  with the values it sent;
+- `verify.php` records all six domains through `EventLoggingProviderFactory` and through `EventLoggingBindings`,
+  reads the events back, and checks that `AuthoritativeAudit` fails closed and the other
+  domains fail open when storage is gone;
+- `verify.php` also records `AuthoritativeAudit` inside a transaction that the consumer owns, and checks from a second
+  connection that the event is stored on commit, discarded on rollback, and that a failed write leaves the
+  transaction open for the consumer;
+- `examples.php` runs every file in `examples/` and checks its output and the rows it stores, then checks that
+  the examples that store or read events exit with an error when the tables are missing. An example that is
+  not listed there fails the run.
+
+## Dependency and PHP versions
+
+CI tests PHP 8.4, 8.5 and 8.6. Each job first runs
+[`check-php.php`](tests/Infrastructure/check-php.php), which prints the installed PHP version and fails if it is not
+a Stable release of the expected minor version.
+
+The Latest, Integration and Quality jobs resolve dependencies for the PHP version they run on. `composer.json`
+sets `config.platform.php` to the minimum version, so these jobs remove that setting first. To do the same, work in
+a disposable copy of the repository:
+
+```bash
+composer config --unset platform
 composer update --no-interaction --prefer-dist --no-progress
 ```
 
-## Local quality gates
-
-Run the following commands from the repository root.
-
-### Composer validation, resolution, and platform checks
-
-```bash
-composer validate --strict
-composer update --no-interaction --prefer-dist --no-progress
-composer check-platform-reqs
-```
-
-The CI quality and dependency jobs use these commands. The required baseline
-does not use `--ignore-platform-reqs` or `--ignore-platform-req`.
-
-### PHP syntax validation
-
-The current CI syntax gate checks package-owned PHP files under `src/`,
-`tests/`, and `examples/`:
-
-```bash
-find src tests examples -type f -name '*.php' -print0 | xargs -0 -r -n 1 php -l
-```
-
-Example files are syntax-checked but are intentionally not part of PHPStan's
-configured analysis paths.
-
-### PHPStan
-
-PHPStan is already an active gate; it is not pending a future CI or dependency
-addition. The maintained Composer script runs Level Max over `src` and `tests`:
-
-```bash
-composer analyse
-```
-
-### Unit and Regression
-
-```bash
-composer test:unit
-composer test:regression
-```
-
-The Regression suite includes the package-owned schema verification in
-`tests/Regression/SchemaMetadataTest.php`. To run that schema check directly:
-
-```bash
-vendor/bin/phpunit tests/Regression/SchemaMetadataTest.php
-```
-
-The schema check reads all six domain SQL files and verifies that every column
-has a meaningful SQL `COMMENT`; it is not a claim that a schema migration was
-run.
-
-### Real-MySQL Integration
-
-The Integration suite verifies the actual MySQL repository boundary. It
-requires all three variables below:
-
-```bash
-EVENT_LOGGING_TEST_MYSQL_DSN="mysql:host=127.0.0.1;port=3306;dbname=event_logging_test;charset=utf8mb4" \
-EVENT_LOGGING_TEST_MYSQL_USER="event_logging" \
-EVENT_LOGGING_TEST_MYSQL_PASSWORD="event_logging" \
-composer test:integration
-```
-
-When the MySQL configuration is missing, the real-MySQL Integration gate is
-`UNAVAILABLE`. Shared fixtures may report skips, and strict repository tests
-may fail fast with a configuration error; neither outcome may be reported as
-`PASS`. CI provisions MySQL 8.0 and supplies these variables for its PHP 8.4
-and 8.5 Integration jobs.
-
-### Consumer Verification Harness
-
-The Harness creates a separate clean Composer consumer, installs the package
-artifact, exercises the production autoloader and public API, and repeats the
-workflow twice:
-
-```bash
-EVENT_LOGGING_HARNESS_MYSQL_DSN="mysql:host=127.0.0.1;port=3306;dbname=event_logging_test;charset=utf8mb4" \
-EVENT_LOGGING_HARNESS_MYSQL_USER="event_logging" \
-EVENT_LOGGING_HARNESS_MYSQL_PASSWORD="event_logging" \
-bash tests/ConsumerVerificationHarness/run.sh
-```
-
-The Harness gate is fail-closed. Missing required Harness configuration or
-service access makes the command fail; it must not be converted into a
-passing result or a silent skip.
-
-### Whitespace check
-
-For the same comparison used by CI, run `git diff --check` with the resolved
-base and head SHAs:
-
-```bash
-git diff --check <base-sha> <head-sha>
-```
-
-For uncommitted local work, also check both working-tree and staged changes:
-
-```bash
-git diff --check
-git diff --cached --check
-```
-
-### Workflow lint
-
-With `actionlint` available on `PATH`:
-
-```bash
-actionlint .github/workflows/ci.yml
-```
-
-The CI Workflow Lint job downloads the pinned actionlint `1.7.12`, verifies
-its checksum, and lints the workflow file.
-
-### Composer audit
-
-Run the enforced non-interactive audit command:
-
-```bash
-composer audit --no-interaction --abandoned=fail
-```
-
-## Dependency-matrix commands
-
-The CI jobs also verify both ends of the declared dependency ranges. For the
-lowest-supported dependency path, run:
+The Lowest job keeps the setting and resolves the oldest supported dependencies on PHP 8.4:
 
 ```bash
 composer update --prefer-lowest --prefer-stable --no-interaction --prefer-dist --no-progress
 composer check-platform-reqs
-composer analyse -- --memory-limit=512M
+composer analyse
 composer test
 ```
 
-The normal latest-compatible dependency path runs `composer update`, platform
-checks, Unit, and Regression. CI executes the applicable paths on PHP 8.4 and
-8.5; a local run proves the current PHP environment only.
+A local run proves only the PHP version it ran on.
