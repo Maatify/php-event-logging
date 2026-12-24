@@ -22,74 +22,23 @@ When navigating the project, you will encounter the following directories:
 * `src/` — Contains all the production source code.
 * `tests/` — Contains Unit, Integration, and Regression tests.
 * `docs/` — Contains detailed architectural and integration documentation.
-* `examples/` — Contains illustrative, standalone example scripts.
+* `examples/` — Contains standalone example scripts that CI runs.
 * `schema/` — Contains one SQL schema file per domain and an index of them.
 
 ## Local Verification Before a Pull Request
 
-The complete local verification path is documented in
-[`TESTING_STRATEGY.md`](TESTING_STRATEGY.md). The repository does not track a
-`composer.lock`, so resolve dependencies with the same command used by CI:
+[`TESTING_STRATEGY.md`](TESTING_STRATEGY.md) lists every gate, its local command and its CI job. Before opening a
+pull request, run at least:
 
 ```bash
-composer validate --strict
 composer update --no-interaction --prefer-dist --no-progress
-composer check-platform-reqs
-find src tests examples -type f -name '*.php' -print0 | xargs -0 -r -n 1 php -l
+composer validate --strict
 composer analyse
-composer audit --no-interaction --abandoned=fail
-composer test:unit
-composer test:regression
-vendor/bin/phpunit tests/Regression/SchemaMetadataTest.php
-```
-
-The schema verification is part of the Regression suite and checks the six
-domain SQL files through `tests/Regression/SchemaMetadataTest.php`.
-
-The real-MySQL Integration gate requires a valid MySQL 8.0 service and all
-three variables below:
-
-```bash
-EVENT_LOGGING_TEST_MYSQL_DSN="mysql:host=127.0.0.1;port=3306;dbname=event_logging_test;charset=utf8mb4" \
-EVENT_LOGGING_TEST_MYSQL_USER="event_logging" \
-EVENT_LOGGING_TEST_MYSQL_PASSWORD="event_logging" \
-composer test:integration
-```
-
-If the MySQL configuration is missing, Integration is `UNAVAILABLE`, not
-`PASS`. Shared fixtures may skip and strict repository tests may fail fast
-with a configuration error; neither result is a passing Integration result.
-
-Run the external-consumer gate with its separate Harness variables:
-
-```bash
-EVENT_LOGGING_HARNESS_MYSQL_DSN="mysql:host=127.0.0.1;port=3306;dbname=event_logging_test;charset=utf8mb4" \
-EVENT_LOGGING_HARNESS_MYSQL_USER="event_logging" \
-EVENT_LOGGING_HARNESS_MYSQL_PASSWORD="event_logging" \
-bash tests/ConsumerVerificationHarness/run.sh
-```
-
-The Harness must complete two clean consumer runs. Missing Harness setup must
-fail closed and must not be silently skipped.
-
-Before opening the PR, also run the repository and workflow checks:
-
-```bash
-actionlint .github/workflows/ci.yml
-git diff --check <base-sha> <head-sha>
-```
-
-The lowest-dependency CI path additionally uses:
-
-```bash
-composer update --prefer-lowest --prefer-stable --no-interaction --prefer-dist --no-progress
-composer check-platform-reqs
-composer analyse -- --memory-limit=512M
 composer test
+composer test:consumer
 ```
 
-PHPStan and CI are current gates, not planned future additions. See the
-testing strategy for the mapping between these local commands and the CI jobs.
+`composer test` and `composer test:consumer` start and remove their own MySQL server, so they need Docker.
 
 ## Package Distribution Status
 

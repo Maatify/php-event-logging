@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/00-bootstrap.php';
-example_requires_pdo($pdo);
 
 use Maatify\EventLogging\AuditTrail\Criteria\AuditTrailAdminQueryRequestDTO;
 use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailAdminQueryMysqlRepository;
@@ -15,10 +14,7 @@ use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailAdminQueryMysqlRe
  * This is intentionally distinct from the protected primitive cursor API in example 11.
  */
 
-// We assume $pdo is available from 00-bootstrap.php.
-// @var \PDO $pdo
-
-$repository = new AuditTrailAdminQueryMysqlRepository($pdo);
+$repository = new AuditTrailAdminQueryMysqlRepository(example_pdo());
 $request = new AuditTrailAdminQueryRequestDTO(
     actorType: 'user',
     actorId: 42,
@@ -28,23 +24,19 @@ $request = new AuditTrailAdminQueryRequestDTO(
     sortDirection: 'DESC'
 );
 
-// Note: If you run this without a real database, it will throw an exception.
+// A read failure throws a domain storage exception. Reads are never fail-open.
 echo "Attempting to query audit trail...\n";
-try {
-    $page = $repository->paginate($request);
-    echo sprintf(
-        "Found %d page items (page %d/%d, per-page %d; %d filtered of %d total; next page: %s).\n",
-        count($page->items),
-        $page->page,
-        $page->totalPages,
-        $page->perPage,
-        $page->filtered,
-        $page->total,
-        $page->hasNext ? 'yes' : 'no'
-    );
-    foreach ($page->items as $result) {
-        echo "- Event: " . $result->eventKey . " at " . $result->occurredAt->format(\DateTimeInterface::ATOM) . "\n";
-    }
-} catch (\Throwable $e) {
-    echo "Query failed (expected if DB is unreachable): " . $e->getMessage() . "\n";
+$page = $repository->paginate($request);
+echo sprintf(
+    "Found %d page items (page %d/%d, per-page %d; %d filtered of %d total; next page: %s).\n",
+    count($page->items),
+    $page->page,
+    $page->totalPages,
+    $page->perPage,
+    $page->filtered,
+    $page->total,
+    $page->hasNext ? 'yes' : 'no'
+);
+foreach ($page->items as $result) {
+    echo "- Event: " . $result->eventKey . " at " . $result->occurredAt->format(\DateTimeInterface::ATOM) . "\n";
 }

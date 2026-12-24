@@ -10,6 +10,7 @@ use Maatify\EventLogging\AuthoritativeAudit\DTO\AuthoritativeAuditOutboxWriteDTO
 use Maatify\EventLogging\AuthoritativeAudit\Criteria\AuthoritativeAuditQueryDTO;
 use Maatify\EventLogging\AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditOutboxWriterMysqlRepository;
 use Maatify\EventLogging\AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditQueryMysqlRepository;
+use Maatify\EventLogging\Tests\Integration\Support\MysqlTestDatabase;
 use PDO;
 use PDOException;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -28,25 +29,19 @@ final class AuthoritativeAuditRepositoryTest extends TestCase
     {
         parent::setUp();
 
-        $dsn = getenv('EVENT_LOGGING_TEST_MYSQL_DSN');
-        if (! is_string($dsn) || $dsn === '') {
-            throw new RuntimeException('EVENT_LOGGING_TEST_MYSQL_DSN is required for AuthoritativeAudit integration tests.');
-        }
-
-        $this->pdo = new PDO(
-            $dsn,
-            getenv('EVENT_LOGGING_TEST_MYSQL_USER') ?: 'root',
-            getenv('EVENT_LOGGING_TEST_MYSQL_PASSWORD') ?: '',
-            [
-                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                PDO::ATTR_EMULATE_PREPARES => false,
-            ],
-        );
+        $this->pdo = MysqlTestDatabase::connect();
 
         $this->resetSchema();
         $this->writer = new AuthoritativeAuditOutboxWriterMysqlRepository($this->pdo);
         $this->query = new AuthoritativeAuditQueryMysqlRepository($this->pdo);
+    }
+
+    protected function tearDown(): void
+    {
+        if (isset($this->pdo)) {
+            MysqlTestDatabase::dropTables($this->pdo);
+        }
+        parent::tearDown();
     }
 
     private function resetSchema(): void

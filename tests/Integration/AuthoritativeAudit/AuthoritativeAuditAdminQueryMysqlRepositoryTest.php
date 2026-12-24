@@ -9,6 +9,7 @@ use DateTimeZone;
 use Maatify\EventLogging\AuthoritativeAudit\Criteria\AuthoritativeAuditAdminQueryRequestDTO;
 use Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditStorageException;
 use Maatify\EventLogging\AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditAdminQueryMysqlRepository;
+use Maatify\EventLogging\Tests\Integration\Support\MysqlTestDatabase;
 use PDO;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -24,24 +25,18 @@ final class AuthoritativeAuditAdminQueryMysqlRepositoryTest extends TestCase
     {
         parent::setUp();
 
-        $dsn = getenv('EVENT_LOGGING_TEST_MYSQL_DSN');
-        if (! is_string($dsn) || $dsn === '') {
-            throw new RuntimeException('EVENT_LOGGING_TEST_MYSQL_DSN is required for AuthoritativeAudit integration tests.');
-        }
-
-        $this->pdo = new PDO(
-            $dsn,
-            getenv('EVENT_LOGGING_TEST_MYSQL_USER') ?: 'root',
-            getenv('EVENT_LOGGING_TEST_MYSQL_PASSWORD') ?: '',
-            [
-                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                PDO::ATTR_EMULATE_PREPARES => false,
-            ],
-        );
+        $this->pdo = MysqlTestDatabase::connect();
 
         $this->resetSchema();
         $this->repository = new AuthoritativeAuditAdminQueryMysqlRepository($this->pdo);
+    }
+
+    protected function tearDown(): void
+    {
+        if (isset($this->pdo)) {
+            MysqlTestDatabase::dropTables($this->pdo);
+        }
+        parent::tearDown();
     }
 
     private function resetSchema(): void

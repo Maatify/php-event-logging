@@ -8,9 +8,9 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Maatify\EventLogging\AuditTrail\Criteria\AuditTrailAdminQueryRequestDTO;
 use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailAdminQueryMysqlRepository;
+use Maatify\EventLogging\Tests\Integration\Support\MysqlTestDatabase;
 use PDO;
 use PHPUnit\Framework\TestCase;
-use RuntimeException;
 
 final class AuditTrailAdminQueryMysqlRepositoryTest extends TestCase
 {
@@ -21,21 +21,7 @@ final class AuditTrailAdminQueryMysqlRepositoryTest extends TestCase
     {
         parent::setUp();
 
-        $dsn = getenv('EVENT_LOGGING_TEST_MYSQL_DSN');
-        if (! is_string($dsn) || $dsn === '') {
-            throw new RuntimeException('EVENT_LOGGING_TEST_MYSQL_DSN is required for AuditTrail Admin Query integration tests.');
-        }
-
-        $this->pdo = new PDO(
-            $dsn,
-            getenv('EVENT_LOGGING_TEST_MYSQL_USER') ?: 'root',
-            getenv('EVENT_LOGGING_TEST_MYSQL_PASSWORD') ?: '',
-            [
-                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                PDO::ATTR_EMULATE_PREPARES => false,
-            ]
-        );
+        $this->pdo = MysqlTestDatabase::connect();
 
         $this->resetSchema();
         $this->repository = new AuditTrailAdminQueryMysqlRepository($this->pdo);
@@ -43,11 +29,8 @@ final class AuditTrailAdminQueryMysqlRepositoryTest extends TestCase
 
     protected function tearDown(): void
     {
-        if (isset($this->pdo) && $this->pdo->inTransaction()) {
-            $this->pdo->rollBack();
-        }
         if (isset($this->pdo)) {
-            $this->pdo->exec('TRUNCATE TABLE maa_event_logging_audit_trail');
+            MysqlTestDatabase::dropTables($this->pdo);
         }
         parent::tearDown();
     }

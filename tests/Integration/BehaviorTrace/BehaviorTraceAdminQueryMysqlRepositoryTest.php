@@ -8,9 +8,9 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Maatify\EventLogging\BehaviorTrace\Criteria\BehaviorTraceAdminQueryRequestDTO;
 use Maatify\EventLogging\BehaviorTrace\Repository\Mysql\BehaviorTraceAdminQueryMysqlRepository;
+use Maatify\EventLogging\Tests\Integration\Support\MysqlTestDatabase;
 use PDO;
 use PHPUnit\Framework\TestCase;
-use RuntimeException;
 
 final class BehaviorTraceAdminQueryMysqlRepositoryTest extends TestCase
 {
@@ -21,21 +21,7 @@ final class BehaviorTraceAdminQueryMysqlRepositoryTest extends TestCase
     {
         parent::setUp();
 
-        $dsn = getenv('EVENT_LOGGING_TEST_MYSQL_DSN');
-        if (! is_string($dsn) || $dsn === '') {
-            throw new RuntimeException('EVENT_LOGGING_TEST_MYSQL_DSN is required for BehaviorTrace Admin Query integration tests.');
-        }
-
-        $this->pdo = new PDO(
-            $dsn,
-            getenv('EVENT_LOGGING_TEST_MYSQL_USER') ?: 'root',
-            getenv('EVENT_LOGGING_TEST_MYSQL_PASSWORD') ?: '',
-            [
-                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                PDO::ATTR_EMULATE_PREPARES => false,
-            ],
-        );
+        $this->pdo = MysqlTestDatabase::connect();
 
         $this->resetSchema();
         $this->repository = new BehaviorTraceAdminQueryMysqlRepository($this->pdo);
@@ -43,11 +29,8 @@ final class BehaviorTraceAdminQueryMysqlRepositoryTest extends TestCase
 
     protected function tearDown(): void
     {
-        if (isset($this->pdo) && $this->pdo->inTransaction()) {
-            $this->pdo->rollBack();
-        }
         if (isset($this->pdo)) {
-            $this->pdo->exec('TRUNCATE TABLE maa_event_logging_behavior_trace');
+            MysqlTestDatabase::dropTables($this->pdo);
         }
         parent::tearDown();
     }

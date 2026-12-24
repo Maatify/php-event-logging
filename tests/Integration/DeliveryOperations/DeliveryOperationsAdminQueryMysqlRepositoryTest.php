@@ -9,6 +9,7 @@ use DateTimeZone;
 use Maatify\EventLogging\DeliveryOperations\Criteria\DeliveryOperationsAdminQueryRequestDTO;
 use Maatify\EventLogging\DeliveryOperations\Exception\DeliveryOperationsStorageException;
 use Maatify\EventLogging\DeliveryOperations\Repository\Mysql\DeliveryOperationsAdminQueryMysqlRepository;
+use Maatify\EventLogging\Tests\Integration\Support\MysqlTestDatabase;
 use PDO;
 use PDOException;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -22,22 +23,19 @@ final class DeliveryOperationsAdminQueryMysqlRepositoryTest extends TestCase
 
     protected function setUp(): void
     {
-        $dsn = getenv('EVENT_LOGGING_TEST_MYSQL_DSN');
-        if (empty($dsn)) {
-            throw new RuntimeException('Missing EVENT_LOGGING_TEST_MYSQL_DSN');
-        }
-        $user = getenv('EVENT_LOGGING_TEST_MYSQL_USER') ?: 'root';
-        $pass = getenv('EVENT_LOGGING_TEST_MYSQL_PASSWORD') ?: '';
-
-        $this->pdo = new PDO($dsn, $user, $pass, [
-            PDO::ATTR_EMULATE_PREPARES => false,
-            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-        ]);
+        $this->pdo = MysqlTestDatabase::connect();
 
         $this->recreateTable();
 
         $this->repository = new DeliveryOperationsAdminQueryMysqlRepository($this->pdo);
+    }
+
+    protected function tearDown(): void
+    {
+        if (isset($this->pdo)) {
+            MysqlTestDatabase::dropTables($this->pdo);
+        }
+        parent::tearDown();
     }
 
     private function recreateTable(): void

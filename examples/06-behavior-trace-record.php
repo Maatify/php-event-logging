@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/00-bootstrap.php';
-example_requires_pdo($pdo);
 
 use Maatify\EventLogging\Factory\EventLoggingProviderFactory;
 use Maatify\EventLogging\BehaviorTrace\Command\RecordBehaviorTraceCommand;
@@ -14,12 +13,7 @@ use Maatify\EventLogging\BehaviorTrace\Command\RecordBehaviorTraceCommand;
  * Show how to record a behavior trace.
  */
 
-// We assume $pdo, $clock, and $logger are available from 00-bootstrap.php.
-// @var \PDO $pdo
-// @var \Maatify\SharedCommon\Contracts\ClockInterface $clock
-// @var \Psr\Log\LoggerInterface $logger
-
-$provider = EventLoggingProviderFactory::createDefault($pdo, $clock, $logger);
+$provider = EventLoggingProviderFactory::createDefault(example_pdo(), example_clock(), example_logger());
 $behaviorTrace = $provider->behaviorTrace();
 
 $command = new RecordBehaviorTraceCommand(

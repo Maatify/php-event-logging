@@ -10,6 +10,7 @@ This matrix provides a high-level overview of the intended test coverage spread 
 | Policy Enforcement/Sanitization| ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | N/A |
 | Recorder Behavior Path | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | N/A |
 | Clock & Sanitizer Usage | N/A | N/A | N/A | N/A | N/A | N/A | ✅ |
+| Factory, Provider & Binding Wiring | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | N/A |
 | Mocked PDO Repository Logic | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | N/A |
 | **Failure Semantics** | | | | | | | |
 | Fail-Closed Storage Throw | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | N/A |

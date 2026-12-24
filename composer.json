@@ -51,6 +51,7 @@
     "ramsey/uuid": "^4.9"
   },
   "require-dev": {
+    "composer/semver": "^3.4",
     "phpstan/phpstan": "^2.2",
     "phpunit/phpunit": "^10.0 || ^11.0"
   },
@@ -58,11 +59,22 @@
     "php-di/php-di": "Optional container that can load the EventLoggingBindings::definitions() closures. Factories, the provider and manual wiring do not need it."
   },
   "scripts": {
-    "analyse": "phpstan analyse src tests --level=max",
-    "test": "phpunit",
+    "analyse": "phpstan analyse --memory-limit=1G",
+    "test": [
+      "@test:unit",
+      "@test:regression",
+      "@test:integration"
+    ],
+    "test:consumer": [
+      "Composer\\Config::disableProcessTimeout",
+      "bash tests/ConsumerVerificationHarness/run.sh"
+    ],
     "test:unit": "phpunit --testsuite Unit",
     "test:regression": "phpunit --testsuite Regression",
-    "test:integration": "phpunit --testsuite Integration"
+    "test:integration": [
+      "Composer\\Config::disableProcessTimeout",
+      "bash tests/Infrastructure/with-mysql.sh vendor/bin/phpunit --testsuite Integration"
+    ]
   },
   "config": {
     "optimize-autoloader": true,
