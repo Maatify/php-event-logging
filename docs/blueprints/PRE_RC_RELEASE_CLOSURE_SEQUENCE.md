@@ -67,7 +67,7 @@ This phase does **not** itself authorize release.
 
 **Complete.** By Owner decision of 2026-12-23 this phase ran before the remaining Phase A work, so that Phase A is reviewed against the refreshed standards. [PR #25](https://github.com/Maatify/php-event-logging/pull/25) adopted upstream commit `00b71f00231aaaca820703f40e429093cfebee2c`, and PR #23 brought the result into `main`. The [Manifest](../php-engineering-standards/STANDARDS_MANIFEST.md) records the adopted set.
 
-Before Phase C starts, compare the recorded Adoption Commit with the current state of `Maatify/php-engineering-standards`. Run a further upgrade only if the applicable set has changed. An upgrade follows `standards/STANDARDS_ADOPTION_STANDARD_AR.md`, read from the exact upstream commit that is to be adopted. That file is the only owner of the procedure.
+Before Phase C starts, compare the recorded Adoption Commit with the current state of `Maatify-ltd/php-engineering-standards`. Run a further upgrade only if the applicable set has changed. An upgrade follows `standards/STANDARDS_ADOPTION_STANDARD_AR.md`, read from the exact upstream commit that is to be adopted. That file is the only owner of the procedure.
 
 ---
 
@@ -270,7 +270,7 @@ A new Lead/chat session continuing the release-closure program must:
 3. read `PRE_RC_CONTRACT_SURFACE_CONSOLIDATION_BLUEPRINT.md` if Phase A is still active;
 4. read this `PRE_RC_RELEASE_CLOSURE_SEQUENCE.md` completely;
 5. identify the last completed Phase from merged GitHub state, not chat memory;
-6. if entering Standards Adoption Refresh, fetch the intended exact upstream `Maatify/php-engineering-standards` commit and read that commit's `standards/STANDARDS_ADOPTION_STANDARD_AR.md` before doing any adoption work;
+6. if entering Standards Adoption Refresh, fetch the intended exact upstream `Maatify-ltd/php-engineering-standards` commit and read that commit's `standards/STANDARDS_ADOPTION_STANDARD_AR.md` before doing any adoption work;
 7. if entering Standards Review, use only the freshly resolved local applicable Standards set;
 8. if entering Roadmap Closure, enumerate the live `docs/roadmap/` directory and current deferred commitments again;
 9. continue from the first incomplete mandatory gate.
