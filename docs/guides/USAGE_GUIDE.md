@@ -71,7 +71,7 @@ If you need only one domain, or your own policy, use that domain's factory, such
 
 ### Use a container
 
-`EventLoggingBindings::definitions()` returns plain closures, so it works with any container that accepts callables. This example uses PHP-DI:
+`EventLoggingBindings::definitions()` returns one plain closure per service. Each closure receives the container and asks it for the connection, the clock and the logger. This example uses PHP-DI:
 
 ```php
 use DI\ContainerBuilder;
@@ -92,7 +92,9 @@ $auditTrail = $builder->build()->get(AuditTrailRecorder::class);
 
 Add a definition for `Psr\Log\LoggerInterface` to receive recording problems.
 
-**Boundary:** The definitions cover the provider, the recorders and the cursor query interfaces. Bind the Admin Query interfaces that you use to their MySQL classes yourself.
+This example needs `php-di/php-di`, which the package only suggests. Install it in your application if you use it.
+
+**Boundary:** The container must pass itself, or another object with a `get()` method, to each closure. A container that calls factories in another way needs an adapter. If the logger is optional in your container, it also needs a `has()` method. The definitions cover the provider, the recorders and the cursor query interfaces. Bind the Admin Query interfaces that you use to their MySQL classes yourself.
 
 ## Choose the domain
 
@@ -165,6 +167,8 @@ Each domain has its own arguments, which examples 04 to 08 show. `recordCommand(
 
 **Boundary:** These recorders never throw. If the event cannot be stored, your request continues without it.
 
+If you log a URL yourself, such as in metadata, pass it through `UrlSanitizer::sanitize()` first. The [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#url-and-metadata-sanitizers) describes what it can recognize.
+
 ### Notice lost events
 
 Pass a PSR-3 logger when you create the provider or the recorder. It receives an error for each event that was not stored, and a warning when metadata was replaced or a value was not supported. Without a logger, you cannot tell that an event was lost.
@@ -198,7 +202,7 @@ $page = $events->paginate($request);
 
 **Result:** `$page->items` holds the events, newest first. `$page->filtered`, `$page->totalPages`, `$page->hasNext` and `$page->hasPrevious` describe the pages. The result can be passed to `json_encode()`.
 
-**Boundary:** Check the user's permissions before you query. Reads always throw when the database fails. The message contains database details, so do not show it to users.
+**Boundary:** Check the user's permissions before you query. Reads throw a storage exception when the database fails. The message contains database details, so do not show it to users.
 
 The other domains follow the same pattern with their own [filters](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#9-admin-query).
 
@@ -228,15 +232,15 @@ do {
 } while (count($batch) === 500);
 ```
 
-**Result:** Each event is returned once, newest first. Events that are recorded in the meantime are newer than the cursor, so they do not shift the batches.
+**Result:** The matching events, newest first. If the stored events do not change while you read, each one is returned once.
 
-BehaviorTrace and DiagnosticsTelemetry also have `read()`, which starts at the oldest event and moves forward. It suits a job that remembers its cursor and later continues with new events:
+BehaviorTrace and DiagnosticsTelemetry also have `read()`, which starts at the oldest event and moves forward. You can save the cursor and continue from it later:
 
 ```php
 use Maatify\EventLogging\BehaviorTrace\Criteria\BehaviorTraceCursorDTO;
 use Maatify\EventLogging\BehaviorTrace\Repository\Mysql\BehaviorTraceQueryMysqlRepository;
 
-$cursor = null; // Or the cursor that the last run saved.
+$cursor = null; // Or a cursor that you saved.
 
 foreach ((new BehaviorTraceQueryMysqlRepository($pdo))->read($cursor, 1000) as $event) {
     // ... process the event ...
@@ -245,6 +249,16 @@ foreach ((new BehaviorTraceQueryMysqlRepository($pdo))->read($cursor, 1000) as $
 ```
 
 **Boundary:** `read()` queries the database while you iterate, so keep the whole loop inside your error handling.
+
+### Read while events are being written
+
+A cursor marks a time, and events do not always become visible in time order. A slow transaction or a server with a slower clock can add an event behind a position that you have already passed. Neither method then returns it, and a saved cursor alone does not tell you.
+
+- **For one consistent export,** run all batches in one `REPEATABLE READ` transaction. You then read the events that were visible at its first read.
+- **For repeated runs,** start each run somewhat before the saved cursor and skip the event IDs that you have already processed. Choose an overlap that is longer than your slowest transaction and your clock differences. An event that arrives even later is still missed.
+- **Save the cursor after the work is done.** If the job stops in between, it processes some events again, so repeating the work must be harmless.
+
+Do not use cursor reads where every event must be processed exactly once.
 
 ## Use your own policy
 

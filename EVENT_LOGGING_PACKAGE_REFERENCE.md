@@ -140,6 +140,20 @@ Each domain has its own namespace, `Maatify\EventLogging\{Domain}\`.
 | `Enum` | `DeliveryActorTypeInterface`, `DeliveryChannelEnum`, `DeliveryOperationTypeEnum`, `DeliveryStatusEnum` |
 | `Exception` | `DeliveryOperationsAdminQueryExecutionException`, `DeliveryOperationsAdminQueryInvalidArgumentException`, `DeliveryOperationsInvalidArgumentException`, `DeliveryOperationsStorageException` |
 
+### URL and metadata sanitizers
+
+The recorders call the sanitizers where section 6 says so. The host can also call them directly:
+
+| Method | Result |
+|---|---|
+| `MetadataSanitizer::sanitize(array $metadata, array $sensitiveKeys = …)` | The array with `[redacted]` in place of every value whose key contains a sensitive part, including keys of nested arrays. Default parts: `password`, `token`, `secret`, `key`, `authorization`, `cookie` |
+| `UrlSanitizer::sanitize(string $url, array $sensitiveKeys = …)` | The URL without its fragment. Credentials and the values of query keys that contain a sensitive part, including nested keys, become `[redacted]`. The query is encoded again. The path is not changed |
+| `UrlSanitizer::sanitizePath(string $url, array $sensitiveKeys = …)` | Only the path. The segment after a marker segment becomes `[redacted]` |
+
+- Both URL methods use `token`, `secret`, `password`, `key` and `signature` by default. They return `[redacted]` for a URL that PHP cannot parse.
+- All matching ignores letter case. `sanitize()` finds a part anywhere in a key, so `monkey` contains `key`. `sanitizePath()` finds a marker only as a whole word between `-`, `_`, `.` and the ends of a segment: `/reset-token/abc` becomes `/reset-token/[redacted]`, but `/tokens/abc` stays as it is.
+- Only the one segment after a marker is redacted. A secret elsewhere in a path, under another key or in free text is not recognized.
+
 ### Internal classes
 
 A type marked `@internal` is not public API, and its signature can change in any release. This covers every class in `{Domain}\Builder` and `{Domain}\Mapper`, `Exception\RowHydrationException`, and everything in `Common` except the two sanitizers.
@@ -166,6 +180,7 @@ The host chooses the domain. No class routes an event by a domain name, and no d
 | `EventLoggingProviderFactory::createDefault(PDO $pdo, ClockInterface $clock, ?LoggerInterface $psrLogger = null)` | A provider with MySQL storage and default policies |
 | `{Domain}Factory::create(PDO $pdo, ClockInterface $clock, ?LoggerInterface $psrLogger = null, ?{Domain}PolicyInterface $policy = null)` | One recorder. `AuthoritativeAuditFactory::create()` has no logger parameter |
 | `EventLoggingBindings::definitions()` | One closure per service, for a dependency injection container |
+| `{Domain}Factory::createWriter(PDO $pdo)` in AuthoritativeAudit and BehaviorTrace, `createLogger(PDO $pdo)` in the other domains | The domain's MySQL writer, without a recorder |
 | The recorder constructor | One recorder with a storage implementation chosen by the host |
 
 The provider's accessors are `authoritativeAudit()`, `auditTrail()`, `securitySignals()`, `behaviorTrace()`, `diagnosticsTelemetry()` and `deliveryOperations()`.
@@ -240,7 +255,7 @@ The host must not pass secrets. The package recognizes them only by array key, i
 
 The default policies accept up to 65,535 bytes of encoded metadata in AuditTrail and SecuritySignals, and 65,536 bytes in BehaviorTrace, DiagnosticsTelemetry and DeliveryOperations. Metadata that is larger or cannot be encoded is replaced with an array that has an `error` key. The event is still recorded, and the fallback logger receives a warning. AuthoritativeAudit has no size limit of its own.
 
-AuditTrail keeps only the path of `referrerPath`. The segment after a sensitive segment, such as `token`, is replaced with `[redacted]`.
+AuditTrail passes `referrerPath` through `UrlSanitizer::sanitizePath()` with the default markers.
 
 ## 7. Failure behavior
 
@@ -251,6 +266,14 @@ The host must record inside the transaction of the audited change, on the same c
 **The other five domains fail open.** `record()` and `recordCommand()` never throw. When an event cannot be stored, they return normally and report the reason to the fallback logger as an error. Without a logger, the event is lost silently. A failure of the logger itself is ignored.
 
 Fail-open behavior belongs to the recorder. The writers and all read methods throw.
+
+### Writers
+
+A writer is an implementation of the domain's storage interface: `AuthoritativeAuditOutboxWriterInterface`, `BehaviorTraceWriterInterface` or `{Domain}LoggerInterface`. Its only method stores one DTO that the recorder has already prepared. The method is `write()`, except in DeliveryOperations, where it is `log()`.
+
+- The MySQL writers do not create event IDs, cut or repair text, apply the policy, redact secrets or limit metadata. A host that calls a writer directly must do this itself.
+- They convert dates to UTC and encode metadata as JSON.
+- They throw `{Domain}StorageException` when the database fails or the metadata cannot be encoded. This includes the writers of the fail-open domains: only the recorder catches the exception and reports it.
 
 ## 8. Cursor reads
 
@@ -272,6 +295,17 @@ Fail-open behavior belongs to the recorder. The writers and all read methods thr
 
 BehaviorTrace and DiagnosticsTelemetry also have `read(?{Domain}CursorDTO $cursor, int $limit = 100)`. It returns events oldest first (`occurred_at ASC, id ASC`), starting after the cursor or at the oldest event. The query runs while the result is iterated, so a failure can also appear there.
 
+### Consistency of cursor reads
+
+The order is deterministic. Over events that do not change, following the cursor returns each matching event once.
+
+A cursor is a position in time, not a record of what was read. The event time comes from the host's clock before the event is stored, so events do not become visible in time order: a transaction can commit late, and the clocks of two servers can differ. Therefore, while events are being written:
+
+- a traversal can miss an event that appears at a position it has already passed, and can include one that appears ahead of it;
+- `read()` with a saved cursor never returns an event that appears later with a time at or before that cursor, unless it has the same time and a higher ID.
+
+Cursor reads are therefore not exactly-once processing or complete incremental delivery. For one consistent traversal, the host can run all its reads in one `REPEATABLE READ` transaction. Between runs, the host owns the checkpoint, the overlap with the previous run and the detection of repeated events by event ID.
+
 ## 9. Admin Query
 
 `{Domain}AdminQueryInterface::paginate({Domain}AdminQueryRequestDTO $request)` returns one page of events with totals. It suits administrative screens.
@@ -290,18 +324,25 @@ BehaviorTrace and DiagnosticsTelemetry also have `read(?{Domain}CursorDTO $curso
 The constructor of the request throws `{Domain}AdminQueryInvalidArgumentException` for invalid filters:
 
 - Text is trimmed, and blank text means no filter. Text that is longer than its column or not valid UTF-8 is rejected.
-- An ID below 1 and a reversed date range are rejected. `after` and `before` are inclusive and may be equal.
+- An ID below 1 and a reversed range are rejected. `after` and `before` are inclusive and may be equal.
 - In AuditTrail and BehaviorTrace, an ID filter requires its type filter. In the other domains the two are independent.
 
 DeliveryOperations has these additional filters:
 
 | Filter | Meaning |
 |---|---|
-| `attemptNoMin`, `attemptNoMax` | Inclusive range of attempt numbers, from 0 |
-| `scheduledAfter`, `scheduledBefore`, `completedAfter`, `completedBefore` | Inclusive date ranges |
+| `attemptNoMin`, `attemptNoMax` | Inclusive range of attempt numbers. A negative number and a reversed range are rejected |
+| `scheduledAfter`, `scheduledBefore`, `completedAfter`, `completedBefore` | Inclusive date ranges. A reversed range is rejected |
 | `errorMessageLike` | Text of up to 128 characters that the error message contains. `%` and `_` have no special meaning |
-| `metadataFilters` | Up to five JSON paths of up to five keys each, such as `$.order.id`, with the scalar or null value to match |
-| `nullStateFilters` | Field name with `true` to require null, or `false` to require a value. Fields: `actorType`, `actorId`, `targetType`, `targetId`, `scheduledAt`, `completedAt`, `correlationId`, `requestId`, `provider`, `providerMessageId`, `errorCode`, `errorMessage` |
+| `metadataFilters` | Array of up to five entries, from JSON path to the value to match |
+| `nullStateFilters` | Array from field name to `true`, which requires SQL `NULL`, or `false`, which requires a stored value. Another field or a value that is not a boolean is rejected. Fields: `actorType`, `actorId`, `targetType`, `targetId`, `scheduledAt`, `completedAt`, `correlationId`, `requestId`, `provider`, `providerMessageId`, `errorCode`, `errorMessage` |
+
+Rules for `metadataFilters`:
+
+- A path is `$` followed by one to five keys, each written as `.` and then letters `A-Z` or `a-z`, digits or `_`, such as `$.order.id`. It has at most 64 bytes. Every part is an object key, so array positions, wildcards and keys such as `a-b` are not supported.
+- The value is a string, integer, float, boolean or null that can be encoded as JSON. Arrays, objects, invalid UTF-8, `INF` and `NAN` are rejected.
+- The path must exist, and its value must contain the filter value in the sense of MySQL's `JSON_CONTAINS()`. A scalar matches an equal scalar, or an array that has it as an element. The text `'1'` does not match the number `1`, but `1.0` does. Text does not match a part of a longer string.
+- The value null matches a JSON `null` that is stored at the path. It does not match a missing path or an event without metadata. SQL `NULL` in a column is a different state, which only `nullStateFilters` tests.
 
 Some of these columns have no index. The host decides who may run such a query on a large table.
 
@@ -334,18 +375,29 @@ Reading a row follows these rules:
 - JSON objects and lists become arrays. Scalar or corrupt JSON becomes null.
 - BehaviorTrace passes the stored actor type through the policy, and DiagnosticsTelemetry the actor type and severity. A policy must therefore accept its own results. Its exceptions reach the caller of `find()`, `read()` or `paginate()` unchanged.
 
-Read, write and request DTOs are immutable and implement `JsonSerializable`. Dates are serialized as ISO 8601 with microseconds and offset (`Y-m-d\TH:i:s.uP`), so a cursor can be rebuilt from them.
+### DTOs
+
+The domains use separate types for the event to store and the event that was read, except BehaviorTrace and DiagnosticsTelemetry, whose `{Domain}EventDTO` has both roles. Its `id` is 0 until the event is stored.
+
+DTOs are immutable and implement `JsonSerializable`:
+
+- Stored values are kept as they are. Nested DTOs are serialized through their own `jsonSerialize()`.
+- Actor types and severities that are objects become their `value()`.
+- Dates become ISO 8601 with microseconds and offset (`Y-m-d\TH:i:s.uP`), so a cursor can be rebuilt from them.
+- No labels, translations, HTML, links or other display fields are added.
 
 ## 11. Exceptions
 
 | Exception | Raised when |
 |---|---|
 | `{Domain}InvalidArgumentException` | A command or a cursor query is invalid. In AuthoritativeAudit also when the recorder rejects the payload, the risk level or the actor type |
-| `{Domain}StorageException` | The database fails or a stored row is invalid |
+| `{Domain}StorageException` | The database fails, including during pagination, a stored row is invalid, or a writer cannot encode the metadata |
 | `{Domain}AdminQueryInvalidArgumentException` | An Admin Query request is invalid |
-| `{Domain}AdminQueryExecutionException` | The pagination library rejects the query configuration |
+| `{Domain}AdminQueryExecutionException` | `maatify/php-persistence` rejects the pagination configuration or the query definition, before the database is involved |
 
-All of them implement `EventLoggingExceptionInterface`. Exceptions of the host's own policy, clock, logger or container do not.
+All of them implement `EventLoggingExceptionInterface`. The storage and execution exceptions keep the original failure as `getPrevious()`: a `PDOException`, a `JsonException`, or an exception of the pagination library or the row mapper.
+
+The package does not wrap what the host's own code throws, such as a policy, clock, writer or container. Where such a throwable reaches the caller, it arrives as the same object. It implements the interface only if the host chose such a type, so code that must handle every failure cannot rely on the interface alone.
 
 Database failures become storage exceptions under every PDO error mode, including a fetch that fails part-way. Storage exceptions use the `MAATIFY_ERROR` code, because the cause is not always the connection. Their message includes the database error, so the host should not show it to end users.
 
@@ -364,14 +416,14 @@ Actor, target, entity and subject IDs come from the host and have no foreign key
 | `DiagnosticsTelemetrySeverityInterface` | DiagnosticsTelemetry |
 | The storage and query interfaces in `Repository` | All six |
 
-An implementation must keep the domain's failure behavior. An AuthoritativeAudit writer must write inside the caller's transaction and throw when it cannot store the event.
+A custom writer must throw when it cannot store the event, in every domain. In a fail-open domain, a writer that hides its failure also hides it from the fallback logger. An AuthoritativeAudit writer must also write inside the caller's transaction.
 
 ## 14. Package boundaries
 
 The package does not provide:
 
 - a generic logger, recorder, repository or table, or anything that works across domains;
-- controllers, routes, permissions, user interfaces, exports or translated text;
+- controllers, routes, permissions, user interfaces, exports, translated text or the names behind actor IDs;
 - reports, dashboards, free-text search or arbitrary filters;
 - archiving, retention, or a worker that copies AuthoritativeAudit events from the outbox to the log.
 

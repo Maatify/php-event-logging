@@ -42,7 +42,13 @@
 * `ext-json`, `ext-mbstring`, `ext-pdo` and `ext-pdo_mysql`
 * MySQL
 
-[`composer.json`](composer.json) lists the library dependencies.
+Composer also installs these libraries, with the versions in [`composer.json`](composer.json):
+
+* `maatify/exceptions`
+* `maatify/php-persistence`, which requires `ext-pdo_mysql`
+* `maatify/shared-common`
+* `psr/log`
+* `ramsey/uuid`
 
 ---
 
@@ -100,7 +106,7 @@ The [Usage Guide](docs/guides/USAGE_GUIDE.md) continues with authoritative audit
 
 * **Record:** `record()` or `recordCommand()` on a recorder. `EventLoggingProvider` gives access to all six.
 * **Read numbered pages:** `{Domain}AdminQueryInterface::paginate()`.
-* **Read by cursor:** `{Domain}QueryInterface::find()`.
+* **Read by cursor:** `{Domain}QueryInterface::find()`, newest first. BehaviorTrace and DiagnosticsTelemetry also have `read()`, oldest first.
 * **Construct:** `EventLoggingProviderFactory`, one factory per domain, or `EventLoggingBindings::definitions()` for a container.
 * **Customize:** one policy interface per domain.
 
@@ -110,8 +116,11 @@ The [Package Reference](EVENT_LOGGING_PACKAGE_REFERENCE.md) has the complete inv
 
 ## ⚠️ Critical Runtime Behavior
 
-* **AuthoritativeAudit throws when it cannot store an event.** Record inside the transaction of the change, and roll back on failure.
+* **AuthoritativeAudit throws when it cannot store an event.** Record on the same `PDO` connection and inside the transaction of the change, and roll back on failure. The package never starts, commits or rolls back a transaction.
 * **The other recorders never throw.** Without a PSR-3 logger, a lost event leaves no trace.
+* **Reads always throw on failure**, with the storage exception of the domain. Every exception that the package creates implements `EventLoggingExceptionInterface`.
+* **Exceptions of your own policy, clock or writer are not wrapped.** They reach you unchanged from AuthoritativeAudit recording and, for a policy, from BehaviorTrace and DiagnosticsTelemetry reads.
+* **Cursor reads are not exactly-once delivery.** An event that is stored late can lie behind the cursor and be missed. The [Usage Guide](docs/guides/USAGE_GUIDE.md#read-while-events-are-being-written) explains how to handle this.
 * **Authoritative audit events are not readable until the host copies them.** The recorder writes to an outbox table, the read methods use a log table, and the package does not move events between them.
 * **Do not pass secrets.** The package recognizes them only by the name of an array key.
 

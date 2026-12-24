@@ -23,6 +23,7 @@ $batchSize = 1;
 $auditTrail = new AuditTrailQueryMysqlRepository($pdo);
 $last = null;
 $fetched = 0;
+$batchNumber = 0;
 
 do {
     $batch = $auditTrail->find(new AuditTrailQueryDTO(
@@ -31,8 +32,10 @@ do {
         limit: $batchSize,
     ));
 
+    $batchNumber++;
+
     foreach ($batch as $event) {
-        echo "- Audit trail event: {$event->eventKey}\n";
+        echo "- Batch {$batchNumber}, audit trail event: {$event->eventKey}\n";
         $last = $event;
         $fetched++;
     }
@@ -40,7 +43,8 @@ do {
 
 echo "Fetched {$fetched} rows, newest first.\n";
 
-// read() starts at the oldest event. Save the cursor to continue with newer events in a later run.
+// read() starts at the oldest event. The last cursor can be saved to continue later, but an event that is stored late
+// with an earlier time lies behind it. The Usage Guide explains how to handle this.
 $cursor = null;
 $read = 0;
 
