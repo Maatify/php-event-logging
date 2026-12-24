@@ -91,4 +91,36 @@ class DiagnosticsTelemetryDefaultPolicyTest extends TestCase
         $this->assertTrue($this->policy->validateMetadataSize(str_repeat('a', 65536)));
         $this->assertFalse($this->policy->validateMetadataSize(str_repeat('a', 65537)));
     }
+
+    public function testAHostSeverityThatFitsItsColumnIsReturnedAsIs(): void
+    {
+        $severity = $this->severity('Custom');
+
+        $this->assertSame($severity, $this->policy->normalizeSeverity($severity));
+    }
+
+    public function testAHostSeverityLongerThanItsColumnIsCut(): void
+    {
+        $this->assertSame(str_repeat('ع', 16), $this->policy->normalizeSeverity($this->severity(str_repeat('ع', 20)))->value());
+    }
+
+    public function testInvalidUtf8InASeverityIsReplaced(): void
+    {
+        $this->assertSame('BAD?', $this->policy->normalizeSeverity("bad\xB1")->value());
+        $this->assertSame('BAD?', $this->policy->normalizeSeverity($this->severity("BAD\xB1"))->value());
+    }
+
+    private function severity(string $value): DiagnosticsTelemetrySeverityInterface
+    {
+        return new class ($value) implements DiagnosticsTelemetrySeverityInterface {
+            public function __construct(private readonly string $value)
+            {
+            }
+
+            public function value(): string
+            {
+                return $this->value;
+            }
+        };
+    }
 }

@@ -1,6 +1,6 @@
 # Repository Decision Index
 
-This is the canonical current-state discovery surface for durable engineering decisions in `Maatify/php-event-logging`, as required by the pinned [Decision Governance Standard](https://github.com/Maatify/php-event-logging/blob/main/docs/php-engineering-standards/standards/governance/DECISION_GOVERNANCE_STANDARD_AR.md).
+This is the canonical current-state discovery surface for durable engineering decisions in `Maatify/php-event-logging`, as required by the pinned [Decision Governance Standard](https://github.com/Maatify/php-event-logging/blob/fea06a0c6cc417337e16d8c840b17aed5e82d9be/docs/php-engineering-standards/standards/governance/DECISION_GOVERNANCE_STANDARD_AR.md).
 
 | Decision ID | Title | Status | Scope / Concern | Decision Record | Canonical Contract / Current Owner | Supersedes | Superseded By |
 |---|---|---|---|---|---|---|---|

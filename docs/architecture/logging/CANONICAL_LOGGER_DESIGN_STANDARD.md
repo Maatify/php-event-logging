@@ -351,8 +351,8 @@ The WU-3 Runtime remediation closes the previously recorded Runtime gap at the p
 
 * `AuditTrailRecorder` uses `UrlSanitizer::sanitizePath()` for `referrerPath`, returning only a
   path and masking sensitive marker/value segments with `[redacted]`.
-* `Common\UrlSanitizer::sanitize()` retains its existing public behavior; `sanitizePath()` is the
-  additive path-safe API.
+* `Common\UrlSanitizer::sanitize()` redacts credentials and sensitive query values and keeps the rest
+  of the URL without its fragment; `sanitizePath()` is the separate path-safe API.
 * The five non-authoritative Recorders apply `Common\MetadataSanitizer` before size/encoding
   handling and before constructing or persisting their write DTOs.
 

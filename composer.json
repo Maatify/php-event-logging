@@ -75,9 +75,19 @@
     "exclude": [
       "/.*",
       "/AGENTS.md",
-      "/composer.lock",
       "/docs/php-engineering-standards",
-      "/vendor"
+      "/vendor",
+      "*.patch",
+      "*.tmp",
+      ".DS_Store",
+      ".env",
+      ".env.testing.local",
+      ".idea",
+      ".phpstan.cache",
+      ".phpunit.cache",
+      ".phpunit.result.cache",
+      ".vscode",
+      "composer.lock"
     ]
   },
   "minimum-stability": "stable",

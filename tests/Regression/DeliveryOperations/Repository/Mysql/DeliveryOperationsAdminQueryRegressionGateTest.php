@@ -53,6 +53,7 @@ final class DeliveryOperationsAdminQueryRegressionGateTest extends TestCase
     {
         $this->pdo = $this->createMock(PDO::class);
         $this->statement = $this->createMock(PDOStatement::class);
+        $this->statement->method('errorCode')->willReturn('00000');
         $this->countStatement = $this->createMock(PDOStatement::class);
     }
 
@@ -343,7 +344,6 @@ final class DeliveryOperationsAdminQueryRegressionGateTest extends TestCase
         $this->countStatement->method('fetch')
             ->willReturnOnConsecutiveCalls(['COUNT(*)' => 0], false, ['COUNT(*)' => 0], false);
         $this->countStatement->method('errorCode')->willReturn('00000');
-        $this->statement->method('errorCode')->willReturn('00000');
 
         $repository = new DeliveryOperationsAdminQueryMysqlRepository($this->pdo);
         $repository->paginate(new DeliveryOperationsAdminQueryRequestDTO());
@@ -382,7 +382,6 @@ final class DeliveryOperationsAdminQueryRegressionGateTest extends TestCase
 
         $this->statement->method('execute')->willReturn(true);
         $this->statement->method('bindValue')->willReturn(true);
-        $this->statement->method('errorCode')->willReturn('00000');
         $this->statement->method('fetch')->willReturn([
             'id' => '1', 'occurred_at' => 'invalid-date'
         ]);

@@ -12,6 +12,7 @@ use Maatify\EventLogging\AuditTrail\Exception\AuditTrailAdminQueryExecutionExcep
 use Maatify\EventLogging\AuditTrail\Exception\AuditTrailStorageException;
 use Maatify\EventLogging\AuditTrail\Mapper\AuditTrailRowMapper;
 use Maatify\EventLogging\AuditTrail\Repository\AuditTrailAdminQueryInterface;
+use Maatify\EventLogging\Exception\RowHydrationException;
 use Maatify\PhpPersistence\Pagination\Config\PaginationConfig;
 use Maatify\PhpPersistence\Pagination\Criteria\PageRequest;
 use Maatify\PhpPersistence\Pagination\Enum\SortDirectionEnum;
@@ -54,7 +55,7 @@ final class AuditTrailAdminQueryMysqlRepository implements AuditTrailAdminQueryI
                 $descriptor,
                 $pageRequest,
                 $paginationConfig,
-                fn (array $row): AuditTrailViewDTO => $this->mapper->map($row),
+                fn (array $row): AuditTrailViewDTO => $this->mapRow($row),
             );
         } catch (PaginationExecutionException | PDOException $e) {
             throw new AuditTrailStorageException(
@@ -77,6 +78,23 @@ final class AuditTrailAdminQueryMysqlRepository implements AuditTrailAdminQueryI
             sortBy: $result->sortBy,
             sortDirection: $result->sortDirection->value
         );
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     *
+     * @throws AuditTrailStorageException When the stored row is invalid.
+     */
+    private function mapRow(array $row): AuditTrailViewDTO
+    {
+        try {
+            return $this->mapper->map($row);
+        } catch (RowHydrationException $e) {
+            throw new AuditTrailStorageException(
+                message: 'Failed to map audit trail row: ' . $e->getMessage(),
+                previous: $e
+            );
+        }
     }
 
     private function createPaginationConfig(): PaginationConfig

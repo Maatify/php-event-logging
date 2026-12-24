@@ -92,21 +92,12 @@ class DiagnosticsTelemetryQueryMysqlRepository implements DiagnosticsTelemetryQu
         $sql = sprintf('SELECT * FROM %s %s ORDER BY occurred_at DESC, id DESC LIMIT %d', self::TABLE_NAME, $whereClause, $limit);
 
         try {
-            $stmt = StatementExecutor::execute($this->pdo, $sql, $params);
-            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-            $results = [];
-            foreach ($rows as $row) {
-                /** @var array<string, mixed> $row */
-                $results[] = $this->mapper->map($row);
-            }
-
-            return $results;
+            $rows = StatementExecutor::fetchAll(StatementExecutor::execute($this->pdo, $sql, $params));
         } catch (PDOException $e) {
             throw new DiagnosticsTelemetryStorageException('Failed to query DiagnosticsTelemetry records: ' . $e->getMessage(), 0, $e);
-        } catch (RowHydrationException $e) {
-            throw new DiagnosticsTelemetryStorageException('Failed to map DiagnosticsTelemetry row: ' . $e->getMessage(), 0, $e);
         }
+
+        return array_map($this->mapRow(...), $rows);
     }
 
     /**
@@ -130,18 +121,43 @@ class DiagnosticsTelemetryQueryMysqlRepository implements DiagnosticsTelemetryQu
 
         $sql .= ' ORDER BY occurred_at ASC, id ASC LIMIT ' . max(1, $limit);
 
+        foreach ($this->readRows($sql, $params) as $row) {
+            yield $this->mapRow($row);
+        }
+    }
+
+    /**
+     * @param array<string, int|string|null> $params
+     *
+     * @return iterable<array<string, mixed>>
+     *
+     * @throws DiagnosticsTelemetryStorageException When the query or a later fetch fails.
+     */
+    private function readRows(string $sql, array $params): iterable
+    {
         try {
-            $stmt = StatementExecutor::execute($this->pdo, $sql, $params);
-
-            while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-                /** @var array<string, mixed> $row */
-                yield $this->mapper->map($row);
+            $statement = StatementExecutor::execute($this->pdo, $sql, $params);
+            while (($row = StatementExecutor::fetchNext($statement)) !== null) {
+                yield $row;
             }
-
         } catch (PDOException $e) {
             throw new DiagnosticsTelemetryStorageException('Failed to read telemetry logs: ' . $e->getMessage(), 0, $e);
+        }
+    }
+
+    /**
+     * Runs outside the storage boundary, so an exception from the host policy keeps its identity.
+     *
+     * @param array<string, mixed> $row
+     *
+     * @throws DiagnosticsTelemetryStorageException When the stored row is invalid.
+     */
+    private function mapRow(array $row): DiagnosticsTelemetryEventDTO
+    {
+        try {
+            return $this->mapper->map($row);
         } catch (RowHydrationException $e) {
-            throw new DiagnosticsTelemetryStorageException('Failed to map telemetry row: ' . $e->getMessage(), 0, $e);
+            throw new DiagnosticsTelemetryStorageException('Failed to map DiagnosticsTelemetry row: ' . $e->getMessage(), 0, $e);
         }
     }
 }

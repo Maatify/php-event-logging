@@ -28,6 +28,7 @@ final class DeliveryOperationsQueryMysqlRepositoryRegressionTest extends TestCas
     {
         $this->pdo = $this->createMock(PDO::class);
         $this->statement = $this->createMock(PDOStatement::class);
+        $this->statement->method('errorCode')->willReturn('00000');
         $this->repository = new DeliveryOperationsQueryMysqlRepository($this->pdo);
     }
 

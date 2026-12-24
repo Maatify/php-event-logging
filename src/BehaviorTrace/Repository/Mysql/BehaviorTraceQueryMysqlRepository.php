@@ -99,21 +99,12 @@ class BehaviorTraceQueryMysqlRepository implements BehaviorTraceQueryInterface
         $sql = sprintf('SELECT * FROM %s %s ORDER BY occurred_at DESC, id DESC LIMIT %d', self::TABLE_NAME, $whereClause, $limit);
 
         try {
-            $stmt = StatementExecutor::execute($this->pdo, $sql, $params);
-            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-            $results = [];
-            foreach ($rows as $row) {
-                /** @var array<string, mixed> $row */
-                $results[] = $this->mapper->map($row);
-            }
-
-            return $results;
+            $rows = StatementExecutor::fetchAll(StatementExecutor::execute($this->pdo, $sql, $params));
         } catch (PDOException $e) {
             throw new BehaviorTraceStorageException('Failed to query BehaviorTrace records: ' . $e->getMessage(), 0, $e);
-        } catch (RowHydrationException $e) {
-            throw new BehaviorTraceStorageException('Failed to map BehaviorTrace row: ' . $e->getMessage(), 0, $e);
         }
+
+        return array_map($this->mapRow(...), $rows);
     }
 
     /**
@@ -137,19 +128,43 @@ class BehaviorTraceQueryMysqlRepository implements BehaviorTraceQueryInterface
 
         $sql .= ' ORDER BY occurred_at ASC, id ASC LIMIT ' . max(1, $limit);
 
-        try {
-            $stmt = StatementExecutor::execute($this->pdo, $sql, $params);
-
-            while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-                /** @var array<string, mixed> $row */
-                yield $this->mapper->map($row);
-            }
-
-        } catch (PDOException $e) {
-            throw new BehaviorTraceStorageException('Failed to read behavior trace: ' . $e->getMessage(), 0, $e);
-        } catch (RowHydrationException $e) {
-            throw new BehaviorTraceStorageException('Failed to map behavior trace row: ' . $e->getMessage(), 0, $e);
+        foreach ($this->readRows($sql, $params) as $row) {
+            yield $this->mapRow($row);
         }
     }
 
+    /**
+     * @param array<string, int|string|null> $params
+     *
+     * @return iterable<array<string, mixed>>
+     *
+     * @throws BehaviorTraceStorageException When the query or a later fetch fails.
+     */
+    private function readRows(string $sql, array $params): iterable
+    {
+        try {
+            $statement = StatementExecutor::execute($this->pdo, $sql, $params);
+            while (($row = StatementExecutor::fetchNext($statement)) !== null) {
+                yield $row;
+            }
+        } catch (PDOException $e) {
+            throw new BehaviorTraceStorageException('Failed to read behavior trace: ' . $e->getMessage(), 0, $e);
+        }
+    }
+
+    /**
+     * Runs outside the storage boundary, so an exception from the host policy keeps its identity.
+     *
+     * @param array<string, mixed> $row
+     *
+     * @throws BehaviorTraceStorageException When the stored row is invalid.
+     */
+    private function mapRow(array $row): BehaviorTraceEventDTO
+    {
+        try {
+            return $this->mapper->map($row);
+        } catch (RowHydrationException $e) {
+            throw new BehaviorTraceStorageException('Failed to map BehaviorTrace row: ' . $e->getMessage(), 0, $e);
+        }
+    }
 }
