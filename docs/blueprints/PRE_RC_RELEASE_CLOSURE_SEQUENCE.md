@@ -65,7 +65,7 @@ This phase does **not** itself authorize release.
 
 ### Phase B — Engineering Standards Adoption Refresh
 
-**Owner decision (2026-12-23):** this phase is brought forward and runs before the remaining Phase A work, so that Phase A is reviewed against the refreshed standards. It is carried by [PR #25](https://github.com/Maatify/php-event-logging/pull/25) into `draft/php-event-logging-standards-remediation`, targeting upstream commit `00b71f00231aaaca820703f40e429093cfebee2c`. It is complete only when that PR is merged; Phase A then continues on a phase branch that contains the merged result. Before Phase C starts, compare the recorded Adoption Commit with the upstream state and run a further upgrade only if the applicable set has changed.
+**Owner decision (2026-12-23):** this phase was brought forward ahead of the remaining Phase A work, so that Phase A is reviewed against the refreshed standards. It is complete: [PR #25](https://github.com/Maatify/php-event-logging/pull/25) adopted upstream commit `00b71f00231aaaca820703f40e429093cfebee2c`, and the Phase A branch contains the merged result. Before Phase C starts, compare the recorded Adoption Commit with the upstream state and run a further upgrade only if the applicable set has changed.
 
 Refresh the repository's adopted Engineering Standards from the central source:
 
@@ -292,8 +292,8 @@ Each meaningful phase gets its own Draft integration boundary and its own child 
 
 Recommended sequence from the live repository state at execution time:
 
-1. integrate the Standards Adoption Refresh (Phase B), brought forward by Owner decision;
-2. bring the merged refresh into the Contract/Documentation Consolidation phase branch, then complete and integrate that phase (Phase A);
+1. Standards Adoption Refresh (Phase B), brought forward by Owner decision — complete;
+2. complete and integrate the Contract/Documentation Consolidation phase (Phase A);
 3. complete the appropriate final gate for that phase;
 4. start a dedicated Fresh Standards Review/Remediation phase;
 5. after compliance is clean, start the Roadmap/Deferred Commitment Closure program, split into real feature phases as required;
