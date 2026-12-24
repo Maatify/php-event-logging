@@ -94,17 +94,17 @@ class SecuritySignalsRecorder
         try {
             $normalizedActorType = $this->policy->normalizeActorType($command->actorType);
             $normalizedSeverity = $this->policy->normalizeSeverity($command->severity);
+            $safeSeverity = TextLimiter::limit($normalizedSeverity, 16);
             if (is_string($command->severity) && strtoupper($command->severity) !== $normalizedSeverity) {
                 $this->reporter->warning('SecuritySignals severity is not supported. Recording the policy fallback.', [
                     'signal_type' => TextLimiter::limit($command->signalType, 100),
                     'severity' => TextLimiter::limit($command->severity, 16),
-                    'recorded_severity' => $normalizedSeverity,
+                    'recorded_severity' => $safeSeverity,
                 ]);
             }
 
             $safeSignalType = TextLimiter::limit($command->signalType, 100);
             $safeActorType = TextLimiter::limit($normalizedActorType, 32);
-            $safeSeverity = TextLimiter::limit($normalizedSeverity, 16);
             $safeCorrelationId = TextLimiter::limitNullable($command->correlationId, 36);
             $safeRequestId = TextLimiter::limitNullable($command->requestId, 64);
             $safeRouteName = TextLimiter::limitNullable($command->routeName, 255);

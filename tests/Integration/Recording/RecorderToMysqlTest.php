@@ -36,6 +36,8 @@ use Maatify\EventLogging\SecuritySignals\Service\SecuritySignalsRecorder;
 use Maatify\EventLogging\Tests\Integration\Support\MysqlIntegrationTestCase;
 use Maatify\EventLogging\Tests\Support\FixedClock;
 use Maatify\EventLogging\Tests\Support\SingleUseMetadata;
+use Maatify\EventLogging\Factory\EventLoggingProviderFactory;
+use Maatify\EventLogging\Tests\Support\RecordedEvents;
 use Maatify\EventLogging\Tests\Support\SpyLogger;
 use Maatify\EventLogging\AuditTrail\DTO\AuditTrailRecordDTO;
 use Maatify\EventLogging\SecuritySignals\DTO\SecuritySignalRecordDTO;
@@ -118,6 +120,67 @@ final class RecorderToMysqlTest extends MysqlIntegrationTestCase
         $this->assertCount(1, iterator_to_array((new BehaviorTraceQueryMysqlRepository($pdo))->read(new BehaviorTraceCursorDTO($at, 0), -5)));
         $this->assertCount(0, iterator_to_array((new DiagnosticsTelemetryQueryMysqlRepository($pdo))->read(new DiagnosticsTelemetryCursorDTO($at, 1))));
         $this->assertCount(1, iterator_to_array((new DiagnosticsTelemetryQueryMysqlRepository($pdo))->read(new DiagnosticsTelemetryCursorDTO($at, 0), -5)));
+    }
+
+    public function testEveryFieldIsStoredInItsOwnColumn(): void
+    {
+        $pdo = $this->connection();
+        $time = new DateTimeImmutable('2030-05-06T07:08:09.000010+00:00');
+        $logger = new SpyLogger();
+        $provider = EventLoggingProviderFactory::createDefault($pdo, new FixedClock($time), $logger);
+        $recorders = [
+            'AuthoritativeAudit' => $provider->authoritativeAudit(),
+            'AuditTrail' => $provider->auditTrail(),
+            'SecuritySignals' => $provider->securitySignals(),
+            'BehaviorTrace' => $provider->behaviorTrace(),
+            'DiagnosticsTelemetry' => $provider->diagnosticsTelemetry(),
+            'DeliveryOperations' => $provider->deliveryOperations(),
+        ];
+
+        foreach (RecordedEvents::all() as $domain => $event) {
+            (new \ReflectionMethod($recorders[$domain], 'record'))->invokeArgs($recorders[$domain], array_map(static fn(array $field): mixed => $field[0], $event['fields']));
+
+            $expected = [isset($event['fields']['payload']) ? 'created_at' : 'occurred_at' => $time->format('Y-m-d H:i:s.u')];
+            foreach ($event['fields'] as $field => [, $stored]) {
+                $column = strtolower((string) preg_replace('/[A-Z]/', '_$0', $field));
+                $expected[$column] = match (true) {
+                    $stored instanceof DateTimeImmutable => $stored->format('Y-m-d H:i:s.u'),
+                    $field === 'metadata', $field === 'payload' => '{"n": 1}',
+                    default => $stored,
+                };
+            }
+            $statement = $pdo->query("SELECT * FROM {$event['table']}");
+            $this->assertNotFalse($statement);
+            $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
+            $this->assertCount(1, $rows, $domain);
+            $row = $rows[0];
+            $this->assertIsArray($row);
+            $this->assertIsString($row['event_id']);
+            $this->assertMatchesRegularExpression('/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/D', $row['event_id'], $domain);
+            unset($row['id'], $row['event_id']);
+            ksort($expected);
+            ksort($row);
+            $this->assertEquals($expected, $row, $domain);
+        }
+        $this->assertSame([], $logger->logs);
+    }
+
+    public function testMetadataKeysAboveTheLimitOfMysqlAreReported(): void
+    {
+        $pdo = $this->connection();
+        $logger = new SpyLogger();
+        $policy = new class extends DeliveryOperationsDefaultPolicy {
+            public function validateMetadataSize(string $json): bool
+            {
+                return true;
+            }
+        };
+        $recorder = new DeliveryOperationsRecorder(new DeliveryOperationsWriterMysqlRepository($pdo), $this->clock(), $logger, $policy);
+
+        $recorder->record('email', 'send', 'sent', metadata: [str_repeat('x', 65_535) => 1]);
+        $this->assertSame([], $logger->logs);
+        $recorder->record('email', 'send', 'sent', metadata: [str_repeat('x', 65_536) => 1]);
+        $this->assertSame(['error'], array_column($logger->logs, 'level'));
     }
 
     public function testOversizedMultibyteTextIsStoredInsteadOfLosingTheEvent(): void

@@ -208,9 +208,11 @@ final class RecorderInputHandlingTest extends TestCase
 
         (new SecuritySignalsRecorder($writer, new FixedClock(), $logger))->record('login', 'HIGH', 'USER', 1);
 
-        $this->assertCount(1, $logger->logs);
-        $this->assertSame('warning', $logger->logs[0]['level']);
-        $this->assertSame('HIGH', $logger->logs[0]['context']['severity']);
+        $this->assertSame([[
+            'level' => 'warning',
+            'message' => 'SecuritySignals severity is not supported. Recording the policy fallback.',
+            'context' => ['signal_type' => 'login', 'severity' => 'HIGH', 'recorded_severity' => 'INFO'],
+        ]], $logger->logs);
     }
 
     #[DataProvider('durationsOutOfRange')]
