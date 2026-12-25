@@ -8,6 +8,7 @@ use Closure;
 use Maatify\EventLogging\AuthoritativeAudit\Enum\AuthoritativeAuditActorTypeInterface;
 use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditDefaultPolicy;
 use Maatify\EventLogging\Tests\Support\CyclicArrays;
+use Maatify\EventLogging\Tests\Support\SecretKeys;
 use PHPUnit\Framework\Attributes\DataProviderExternal;
 use PHPUnit\Framework\TestCase;
 
@@ -77,5 +78,26 @@ class AuthoritativeAuditDefaultPolicyTest extends TestCase
         $shared = ['token' => 'real'];
 
         $this->assertFalse($this->policy->validatePayload(['a' => ['name' => 'John'], 'b' => &$shared]));
+    }
+
+    #[DataProviderExternal(SecretKeys::class, 'secret')]
+    public function testValidatePayloadRejectsOneTimeCodesAndSessionSecrets(string $key): void
+    {
+        foreach (['123456', 123456, ['value' => '123456']] as $value) {
+            $this->assertFalse($this->policy->validatePayload([$key => $value]));
+            $this->assertFalse($this->policy->validatePayload(['list' => [['data' => [$key => $value]]]]));
+        }
+    }
+
+    #[DataProviderExternal(SecretKeys::class, 'harmless')]
+    public function testValidatePayloadAcceptsKeysThatOnlyResembleASecret(string $key): void
+    {
+        $this->assertTrue($this->policy->validatePayload([$key => '123456']));
+    }
+
+    public function testValidatePayloadAcceptsAFlagAboutAOneTimeCodeOrSession(): void
+    {
+        $this->assertTrue($this->policy->validatePayload(['require_otp' => true, 'new_session' => false, 'pin' => null]));
+        $this->assertFalse($this->policy->validatePayload(['password' => null]));
     }
 }

@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\Tests\Unit\Common;
 
 use Maatify\EventLogging\Common\UrlSanitizer;
+use Maatify\EventLogging\Tests\Support\SecretKeys;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\DataProviderExternal;
 use PHPUnit\Framework\TestCase;
 
 class UrlSanitizerTest extends TestCase
@@ -156,5 +158,35 @@ class UrlSanitizerTest extends TestCase
     public function testSanitizePathFindsAnEncodedMarker(): void
     {
         $this->assertSame('/reset%2Dtoken/[redacted]', UrlSanitizer::sanitizePath('/reset%2Dtoken/abc'));
+    }
+
+    #[DataProviderExternal(SecretKeys::class, 'secret')]
+    public function testRedactsOneTimeCodesAndSessionSecrets(string $key): void
+    {
+        $this->assertSame(
+            'https://h/?a=1&' . urlencode($key) . '=%5Bredacted%5D&' . urlencode("user[$key][]") . '=%5Bredacted%5D',
+            UrlSanitizer::sanitize("https://h/?a=1&$key=123456&user[$key][]=123456"),
+        );
+        $this->assertSame('https://h/?' . urlencode($key . '[value]') . '=%5Bredacted%5D', UrlSanitizer::sanitize("https://h/?{$key}[value]=1"));
+        $this->assertSame("/a/$key/[redacted]/b", UrlSanitizer::sanitizePath("/a/$key/123456/b"));
+        $this->assertSame('/a/' . urlencode("$key ") . '/[redacted]', UrlSanitizer::sanitizePath('/a/' . urlencode("$key ") . '/123456'));
+    }
+
+    #[DataProviderExternal(SecretKeys::class, 'harmless')]
+    public function testKeepsNamesThatOnlyResembleASecret(string $key): void
+    {
+        $this->assertSame("https://h/?$key=123456", UrlSanitizer::sanitize("https://h/?$key=123456"));
+        $this->assertSame("/$key/123456", UrlSanitizer::sanitizePath("/$key/123456"));
+    }
+
+    public function testFindsAnEncodedNameOfAOneTimeCodeInAPath(): void
+    {
+        $this->assertSame('/%6Ftp/[redacted]', UrlSanitizer::sanitizePath('/%6Ftp/123456'));
+    }
+
+    public function testACustomListReplacesEveryDefaultRule(): void
+    {
+        $this->assertSame('https://h/?otp=1&color=%5Bredacted%5D', UrlSanitizer::sanitize('https://h/?otp=1&color=red', ['color']));
+        $this->assertSame('/otp/1/color/[redacted]', UrlSanitizer::sanitizePath('/otp/1/color/red', ['color']));
     }
 }

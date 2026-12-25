@@ -16,7 +16,7 @@ Phase D of the release closure sequence requires that every open commitment is e
 ### Required before the first release
 
 1. **Failure reports.** The report of a fail-open recorder to the PSR-3 logger contains the class and code of the exception and the SQLSTATE, and never the message of the exception. This is the direction for [issue #24](https://github.com/Maatify/php-event-logging/issues/24).
-2. **One-time codes and session secrets.** The five fail-open domains mask such values, and AuthoritativeAudit rejects a payload that contains them. The design still has to fix which keys count.
+2. **One-time codes and session secrets.** The five fail-open domains mask such values, and AuthoritativeAudit rejects a payload that contains them. The Package Reference lists the [names that count](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#names-of-one-time-codes-and-session-secrets).
 3. **MySQL versions.** The minimum is MySQL 8.0. CI also tests 8.4.
 4. **Contact address.** It becomes `support@maatify.dev`, as the Documentation Lifecycle Standard §7 requires, after the Owner has confirmed that the mailbox works.
 5. **License.** The package gets the license text of the published Maatify libraries, as in [`maatify/php-persistence` `v1.2.0`](https://github.com/Maatify-ltd/php-persistence/blob/v1.2.0/LICENSE). It is a proprietary license: written authorization from Maatify Ltd. is required before use, and Maatify Ltd. issues that license at no charge. The license section of the README follows the same libraries. The Owner approves the text before it is merged.

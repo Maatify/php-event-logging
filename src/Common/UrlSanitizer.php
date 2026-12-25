@@ -7,6 +7,8 @@ namespace Maatify\EventLogging\Common;
 /** Removes credentials and sensitive values from URLs before they are logged. */
 final class UrlSanitizer
 {
+    private const array DEFAULT_PARTS = ['token', 'secret', 'password', 'key', 'signature'];
+
     /**
      * Redacts credentials and sensitive query values, including nested ones, and drops the fragment.
      *
@@ -14,9 +16,10 @@ final class UrlSanitizer
      * names, order and repetitions. A URL that cannot be parsed is redacted completely, because its secrets cannot be
      * located.
      *
-     * @param list<string> $sensitiveKeys Case-insensitive parts of the query keys to redact.
+     * @param list<string>|null $sensitiveKeys Case-insensitive parts of the query keys to redact. Null uses `token`,
+     *     `secret`, `password`, `key` and `signature`, and the names of one-time codes and session secrets.
      */
-    public static function sanitize(string $url, array $sensitiveKeys = ['token', 'secret', 'password', 'key', 'signature']): string
+    public static function sanitize(string $url, ?array $sensitiveKeys = null): string
     {
         $parts = parse_url($url);
         if ($parts === false) {
@@ -48,9 +51,10 @@ final class UrlSanitizer
      *
      * A URL that cannot be parsed is redacted completely.
      *
-     * @param list<string> $sensitiveKeys Markers, matched in any letter case as whole words of a segment.
+     * @param list<string>|null $sensitiveKeys Markers, matched in any letter case as whole words of a segment. Null uses
+     *     the same defaults as {@see self::sanitize()}.
      */
-    public static function sanitizePath(string $url, array $sensitiveKeys = ['token', 'secret', 'password', 'key', 'signature']): string
+    public static function sanitizePath(string $url, ?array $sensitiveKeys = null): string
     {
         $parts = parse_url($url);
         if ($parts === false) {
@@ -76,29 +80,30 @@ final class UrlSanitizer
     /**
      * Matches the key as it is written, and with `_` in place of every dot, space and `[`, which PHP can turn into it.
      *
-     * @param list<string> $sensitiveKeys
+     * @param list<string>|null $sensitiveKeys
      */
-    private static function isSensitiveKey(string $key, array $sensitiveKeys): bool
+    private static function isSensitiveKey(string $key, ?array $sensitiveKeys): bool
     {
-        foreach ($sensitiveKeys as $sensitiveKey) {
+        foreach ($sensitiveKeys ?? self::DEFAULT_PARTS as $sensitiveKey) {
             if (stripos($key, $sensitiveKey) !== false || stripos(strtr($key, '. [', '___'), $sensitiveKey) !== false) {
                 return true;
             }
         }
 
-        return false;
+        // In `user[otp][value]`, each part between the brackets is a name.
+        return $sensitiveKeys === null && array_any(explode('[', str_replace(']', '', $key)), SecretKeyName::matches(...));
     }
 
     /**
      * Matches a marker only as a whole word between `-`, `_`, `.` or the ends of the segment.
      *
-     * @param list<string> $sensitiveKeys
+     * @param list<string>|null $sensitiveKeys
      */
-    private static function isSensitiveMarker(string $segment, array $sensitiveKeys): bool
+    private static function isSensitiveMarker(string $segment, ?array $sensitiveKeys): bool
     {
         $decodedSegment = rawurldecode($segment);
 
-        foreach ($sensitiveKeys as $sensitiveKey) {
+        foreach ($sensitiveKeys ?? self::DEFAULT_PARTS as $sensitiveKey) {
             $marker = trim($sensitiveKey);
             if ($marker === '') {
                 continue;
@@ -110,6 +115,6 @@ final class UrlSanitizer
             }
         }
 
-        return false;
+        return $sensitiveKeys === null && SecretKeyName::matches($decodedSegment);
     }
 }
