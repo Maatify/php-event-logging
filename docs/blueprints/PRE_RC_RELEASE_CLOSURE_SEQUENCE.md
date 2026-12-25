@@ -80,15 +80,15 @@ The inventory is complete. It covered the roadmap, `DEFERRED_SCOPE.md`, the acti
 
 A commitment that appears after this inventory needs the same classification.
 
-One-time codes and session secrets are kept out of stored events, and the safe content of failure reports is implemented. [Issue #24](https://github.com/Maatify/php-event-logging/issues/24) stays open until the Owner accepts the result.
+Every item that EL-DEC-009 requires is implemented.
 
 #### Open work
 
-- MySQL 8.4 in CI, and the minimum MySQL version in the documents for consumers.
+- the acceptance of the failure reports. [Issue #24](https://github.com/Maatify/php-event-logging/issues/24) requires an independent review and a decision of the Owner before it is closed.
 
 #### Exit condition
 
-Phase D closes when the open work above is in `main` with its tests and documentation.
+Phase D closes when the Owner has accepted the result of the open work above.
 
 ---
 
@@ -141,7 +141,7 @@ Required checks include all applicable package gates at that future exact head, 
 - PHPStan/static analysis;
 - Unit tests;
 - Regression tests;
-- strict real MySQL Integration on supported PHP versions;
+- strict real MySQL Integration on the supported PHP versions, with MySQL 8.0 and 8.4;
 - Consumer Verification Harness;
 - lowest-dependency verification;
 - Release Artifact Verification with a local command, as the pinned CI Workflow Standard §2.5 requires. The command does not exist yet;

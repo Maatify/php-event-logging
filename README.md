@@ -44,7 +44,7 @@
 
 * PHP `^8.4`, verified on 8.4, 8.5 and 8.6
 * `ext-json`, `ext-mbstring`, `ext-pdo` and `ext-pdo_mysql`
-* MySQL, with a `PDO` connection that uses `utf8mb4` and [strict SQL mode](EVENT_LOGGING_PACKAGE_REFERENCE.md#12-database-schema)
+* MySQL 8.0 or later, verified on 8.0 and 8.4, with a `PDO` connection that uses `utf8mb4` and [strict SQL mode](EVENT_LOGGING_PACKAGE_REFERENCE.md#12-database-schema)
 
 Composer also installs these libraries, with the versions in [`composer.json`](composer.json):
 

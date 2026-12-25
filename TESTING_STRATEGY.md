@@ -87,11 +87,12 @@ Both use [`tests/Infrastructure/with-mysql.sh`](tests/Infrastructure/with-mysql.
 2. start MySQL 8.0.46 under a unique Compose project, on a free loopback port, with a random password and
    in-memory storage;
 3. wait until the test user can run a query;
-4. run the command;
+4. print the version of the server and run the command;
 5. fail if the command left a table behind;
 6. remove the server, whether the command passed or failed.
 
-Set `EVENT_LOGGING_TEST_MYSQL_VERSION` to run against another MySQL image tag. CI runs 8.0.46.
+Set `EVENT_LOGGING_TEST_MYSQL_VERSION` to run against another MySQL image tag. The Integration job of CI runs on 8.0.46 and
+8.4.13, and the other jobs run on 8.0.46.
 
 The script gives the command `EVENT_LOGGING_TEST_MYSQL_DSN`, `EVENT_LOGGING_TEST_MYSQL_USER` and
 `EVENT_LOGGING_TEST_MYSQL_PASSWORD`. A test that finds one of them missing fails, and PHPUnit treats a skipped or

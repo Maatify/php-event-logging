@@ -53,6 +53,11 @@ fi
 endpoint="$(compose port mysql 3306)"
 export EVENT_LOGGING_TEST_MYSQL_DSN="mysql:host=127.0.0.1;port=${endpoint##*:};dbname=event_logging_test;charset=utf8mb4"
 
+php -r '
+  $pdo = new PDO(getenv("EVENT_LOGGING_TEST_MYSQL_DSN"), getenv("EVENT_LOGGING_TEST_MYSQL_USER"), getenv("EVENT_LOGGING_TEST_MYSQL_PASSWORD"));
+  echo "MySQL server version: ", $pdo->query("SELECT VERSION()")->fetchColumn(), PHP_EOL;
+'
+
 "$@"
 
 leftovers="$(php -r '
