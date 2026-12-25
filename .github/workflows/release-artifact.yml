@@ -1,0 +1,52 @@
+name: Release Artifact Verification
+
+# Runs by hand on main for the commit and version that are to be released. A pass does not authorize a release.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact version, such as 1.0.0-rc.1
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Release Artifact (PHP 8.4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Require main
+        if: github.ref != 'refs/heads/main'
+        shell: bash
+        run: |
+          echo "::error::Only a commit of main can become a release."
+          exit 1
+
+      - name: Checkout repository
+        # actions/checkout v4.2.2
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+
+      - name: Setup PHP
+        # shivammathur/setup-php 2.41.0
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
+        with:
+          php-version: '8.4'
+          coverage: none
+          extensions: pdo_mysql
+          tools: composer:2.11.3
+
+      - name: Verify PHP interpreter
+        run: php tests/Infrastructure/check-php.php 8.4
+
+      - name: Verify the release artifact
+        shell: bash
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          composer verify:release -- "$RELEASE_VERSION" "$GITHUB_SHA" | tee -a "$GITHUB_STEP_SUMMARY"
