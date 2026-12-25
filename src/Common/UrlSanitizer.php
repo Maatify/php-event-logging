@@ -10,9 +10,9 @@ final class UrlSanitizer
     /**
      * Redacts credentials and sensitive query values, including nested ones, and drops the fragment.
      *
-     * Parameters end at `&` and at the characters of PHP's `arg_separator.input`. The other parameters keep their names, order
-     * and repetitions. A URL that cannot be parsed is redacted
-     * completely, because its secrets cannot be located.
+     * Parameters end at `&` and at the characters of PHP's `arg_separator.input`. The other parameters keep their
+     * names, order and repetitions. A URL that cannot be parsed is redacted completely, because its secrets cannot be
+     * located.
      *
      * @param list<string> $sensitiveKeys Case-insensitive parts of the query keys to redact.
      */
