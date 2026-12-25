@@ -208,9 +208,11 @@ final class RecorderInputHandlingTest extends TestCase
 
         (new SecuritySignalsRecorder($writer, new FixedClock(), $logger))->record('login', 'HIGH', 'USER', 1);
 
-        $this->assertCount(1, $logger->logs);
-        $this->assertSame('warning', $logger->logs[0]['level']);
-        $this->assertSame('HIGH', $logger->logs[0]['context']['severity']);
+        $this->assertSame([[
+            'level' => 'warning',
+            'message' => 'SecuritySignals severity is not supported. Recording the policy fallback.',
+            'context' => ['signal_type' => 'login', 'severity' => 'HIGH', 'recorded_severity' => 'INFO'],
+        ]], $logger->logs);
     }
 
     #[DataProvider('durationsOutOfRange')]
@@ -221,12 +223,12 @@ final class RecorderInputHandlingTest extends TestCase
         $writer->expects($this->once())->method('write')
             ->with($this->callback(static fn(DiagnosticsTelemetryRecordDTO $event): bool => $event->durationMs === null));
 
-        (new DiagnosticsTelemetryRecorder($writer, new FixedClock(), $logger))->record('boot', 'INFO', 'USER', durationMs: $duration);
+        (new DiagnosticsTelemetryRecorder($writer, new FixedClock(), $logger))->record(str_repeat('ع', 256), 'INFO', 'USER', durationMs: $duration);
 
         $this->assertSame([[
             'level' => 'warning',
             'message' => 'Telemetry duration is out of range. Recording it as unknown.',
-            'context' => ['event_key' => 'boot', 'duration_ms' => $duration],
+            'context' => ['event_key' => str_repeat('ع', 255), 'duration_ms' => $duration],
         ]], $logger->logs);
     }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\Tests\Unit\Adapter;
 
+use DateTimeImmutable;
 use Maatify\EventLogging\Adapter\EventLoggingBindings;
 use Maatify\EventLogging\AuditTrail\Repository\AuditTrailQueryInterface;
 use Maatify\EventLogging\AuditTrail\Service\AuditTrailRecorder;
@@ -71,6 +72,27 @@ final class EventLoggingBindingsTest extends TestCase
         $this->assertSame($provider->deliveryOperations(), $container->get(DeliveryOperationsRecorder::class));
     }
 
+    public function testEveryRecorderUsesTheClockOfTheHost(): void
+    {
+        $container = new BindingsContainer(false, clock: new FixedClock(new DateTimeImmutable('2031-05-06T07:08:09.000010+00:00')));
+        $provider = $container->get(EventLoggingProvider::class);
+        $pdo = $container->get(PDO::class);
+        $this->assertInstanceOf(EventLoggingProvider::class, $provider);
+        $this->assertInstanceOf(FakePdo::class, $pdo);
+
+        $provider->authoritativeAudit()->record('update', 'doc', 1, 'LOW', 'USER', 1, [], 'corr');
+        $provider->auditTrail()->record('view', 'USER', 1, 'doc', 1);
+        $provider->securitySignals()->record('login', 'INFO', 'USER', 1);
+        $provider->behaviorTrace()->record('update', 'USER');
+        $provider->diagnosticsTelemetry()->record('boot', 'INFO', 'USER');
+        $provider->deliveryOperations()->record('email', 'send', 'sent');
+
+        $this->assertCount(6, $pdo->statements);
+        foreach ($pdo->statements as $query => $statement) {
+            $this->assertContains('2031-05-06 07:08:09.000010', [...$statement->executedParams, ...$statement->boundValues], $query);
+        }
+    }
+
     public function testAContainerWithoutGetIsRejected(): void
     {
         $this->expectException(LogicException::class);
@@ -123,7 +145,7 @@ final class BindingsContainer
     /** @var array<string, object> */
     private array $instances = [];
 
-    public function __construct(private readonly bool $hasLogger, private readonly ?object $logger = null) {}
+    public function __construct(private readonly bool $hasLogger, private readonly ?object $logger = null, private readonly ClockInterface $clock = new FixedClock()) {}
 
     public function has(string $id): bool
     {
@@ -134,7 +156,7 @@ final class BindingsContainer
     {
         return $this->instances[$id] ??= match ($id) {
             PDO::class => new FakePdo(),
-            ClockInterface::class => new FixedClock(),
+            ClockInterface::class => $this->clock,
             LoggerInterface::class => $this->logger ?? throw new RuntimeException('Logger is misconfigured'),
             default => (EventLoggingBindings::definitions()[$id] ?? throw new LogicException("No definition for $id"))($this),
         };

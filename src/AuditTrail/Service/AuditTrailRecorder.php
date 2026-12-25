@@ -104,6 +104,7 @@ class AuditTrailRecorder
     public function recordCommand(RecordAuditTrailCommand $command): void
     {
         try {
+            $eventKey = TextLimiter::limit($command->eventKey, 255);
             $referrerPath = $command->referrerPath === null
                 ? null
                 : UrlSanitizer::sanitizePath($command->referrerPath);
@@ -115,14 +116,14 @@ class AuditTrailRecorder
                     $metadata = MetadataEncoder::encode(MetadataSanitizer::sanitize($command->metadata));
                     if (!$this->policy->validateMetadataSize($metadata)) {
                         $this->reporter->warning('AuditTrail metadata exceeded limit. Dropping metadata.', [
-                            'event_key' => $command->eventKey,
+                            'event_key' => $eventKey,
                             'size' => strlen($metadata),
                         ]);
                         $metadata = '{"error":"Metadata dropped due to size limit"}';
                     }
                 } catch (JsonException $e) {
                     $this->reporter->warning('AuditTrail metadata JSON encoding failed.', [
-                        'event_key' => $command->eventKey,
+                        'event_key' => $eventKey,
                         'error' => $e->getMessage(),
                     ]);
                     $metadata = '{"error":"Metadata dropped due to encoding error"}';
@@ -133,7 +134,7 @@ class AuditTrailRecorder
                 eventId: Uuid::uuid4()->toString(),
                 actorType: TextLimiter::limit($normalizedActorType, 32),
                 actorId: $command->actorId,
-                eventKey: TextLimiter::limit($command->eventKey, 255),
+                eventKey: $eventKey,
                 entityType: TextLimiter::limit($command->entityType, 64),
                 entityId: $command->entityId,
                 subjectType: TextLimiter::limitNullable($command->subjectType, 64),
@@ -154,7 +155,7 @@ class AuditTrailRecorder
                 $this->writer->write($recordDTO);
             } catch (Throwable $e) {
                 $this->reporter->error('AuditTrail logging failed', [
-                    'event_key' => $command->eventKey,
+                    'event_key' => $eventKey,
                     'exception' => $e->getMessage(),
                 ]);
             }
