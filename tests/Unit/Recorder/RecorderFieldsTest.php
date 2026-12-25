@@ -96,7 +96,7 @@ final class RecorderFieldsTest extends TestCase
     {
         foreach ($this->failures() as $failure) {
             foreach (self::METHODS as $method) {
-                foreach ([new SpyLogger(), new ThrowingLogger(), null] as $logger) {
+                foreach ([new SpyLogger(), new ThrowingLogger($failure), null] as $logger) {
                     $writer = $this->createMock($event['writer']);
                     $writer->expects($this->once())->method('write')->willThrowException($failure);
 
@@ -118,7 +118,7 @@ final class RecorderFieldsTest extends TestCase
             $clock = $this->createStub(ClockInterface::class);
             $clock->method('now')->willThrowException($failure);
             foreach (self::METHODS as $method) {
-                foreach ([new SpyLogger(), new ThrowingLogger(), null] as $logger) {
+                foreach ([new SpyLogger(), new ThrowingLogger($failure), null] as $logger) {
                     $writer = $this->createMock($event['writer']);
                     $writer->expects($this->never())->method('write');
 
@@ -150,6 +150,13 @@ final class RecorderFieldsTest extends TestCase
             $logger = new SpyLogger();
             $this->call($event, $this->createStub($event['writer']), new FixedClock(), $logger, 'record', [...$given, 'metadata' => ['value' => $value]]);
             $this->assertReport($domain, 'warning', self::MESSAGES[$domain][2], ['error' => 'No luck', ...$name], $logger);
+
+            // Only the metadata is dropped, also when the logger fails.
+            foreach ([['n' => str_repeat('x', 70_000)], ['value' => $value]] as $metadata) {
+                $writer = $this->createMock($event['writer']);
+                $writer->expects($this->once())->method('write');
+                $this->call($event, $writer, new FixedClock(), new ThrowingLogger($failure), 'record', [...$given, 'metadata' => $metadata]);
+            }
         }
     }
 

@@ -75,7 +75,7 @@ The `1.0.0` entry below is a historical record of the legacy `maatify/event-logg
 - A `DiagnosticsTelemetry` duration above its column is recorded as null and no longer loses the event.
 - Invalid UTF-8 is replaced with `?` whatever `mb_substitute_character()` the host has set.
 - The `SecuritySignals` warning about an unsupported severity reports the severity as it is stored, also when a custom policy returns one that is too long.
-- `AuditTrail` reports name the event with the event key as it is stored, like the other domains, not with the text the host gave.
+- When an `AuditTrail` report contains the event key, the key is cut and repaired like the stored one.
 - `MetadataSanitizer::sanitize()` no longer changes variables of the host that the array refers to.
 - The default policies of `BehaviorTrace` and `DiagnosticsTelemetry` replace an unsupported multibyte character in an actor type with one `_` instead of one per byte.
 - `DeliveryOperations` rejects a metadata filter path that ends with a newline.

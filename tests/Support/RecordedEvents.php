@@ -29,7 +29,7 @@ use ReflectionMethod;
  * One event per domain with every field set. No two fields of an event hold the same value.
  *
  * Each field has the value that the host gives and the value that must be stored. Free text is one character longer
- * than the recorder keeps and, in the fail-open domains, starts with an invalid byte.
+ * than the recorder keeps and, in the fail-open domains, contains an invalid byte.
  *
  * @phpstan-type Event array{recorder: class-string, command: class-string, writer: class-string, table: string, empty: string, fields: array<string, array{mixed, mixed}>}
  */
@@ -85,7 +85,7 @@ final class RecordedEvents
                 'actorId' => [11, 11],
                 'entityId' => [12, 12],
                 'subjectId' => [13, 13],
-                'referrerPath' => ['/' . str_repeat('ع', 1024), '/' . str_repeat('ع', 1023)],
+                'referrerPath' => ["/\xFF" . str_repeat('ع', 1023), '/?' . str_repeat('ع', 1022)],
                 'metadata' => $metadata,
             ],
         ];
@@ -165,7 +165,9 @@ final class RecordedEvents
     }
 
     /**
-     * The event with every field, without the fields that may be missing, and with "0" as each text that may be missing.
+     * The event with every field, without the fields that may be missing, and with "0" as each text.
+     *
+     * A required actor type, severity or risk level keeps its value, because the policies do not accept every text.
      *
      * @param Event $event
      * @return array<string, array{given: array<string, mixed>, stored: array<string, mixed>}>
@@ -175,7 +177,8 @@ final class RecordedEvents
         $given = $stored = $zeros = [];
         foreach ((new ReflectionMethod($event['command'], '__construct'))->getParameters() as $parameter) {
             $name = $parameter->getName();
-            if ($parameter->allowsNull() && str_contains((string) $parameter->getType(), 'string')) {
+            $isChoice = in_array($name, ['actorType', 'severity', 'riskLevel'], true);
+            if (str_contains((string) $parameter->getType(), 'string') && ($parameter->allowsNull() || !$isChoice)) {
                 $zeros[$name] = '0';
             }
             if ($parameter->isOptional()) {
