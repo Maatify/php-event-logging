@@ -77,9 +77,7 @@ class BehaviorTraceRecorder
                 metadata: $metadata,
             ));
         } catch (Throwable $e) {
-            $this->reporter->error('Behavior trace logging failed', [
-                'exception' => $e->getMessage(),
-            ]);
+            $this->reporter->error('Behavior trace logging failed', $e);
         }
     }
 
@@ -113,10 +111,7 @@ class BehaviorTraceRecorder
                         $metadata = '{"error":"Metadata dropped due to size limit"}';
                     }
                 } catch (JsonException $e) {
-                    $this->reporter->warning('Behavior trace metadata JSON encoding failed.', [
-                        'action' => $action,
-                        'error' => $e->getMessage(),
-                    ]);
+                    $this->reporter->warning('Behavior trace metadata JSON encoding failed.', ['action' => $action], $e);
                     $metadata = '{"error":"Metadata dropped due to encoding error"}';
                 }
             }
@@ -141,15 +136,10 @@ class BehaviorTraceRecorder
                     occurredAt: $occurredAt,
                 ));
             } catch (Throwable $e) {
-                $this->reporter->error('Behavior trace logging failed', [
-                    'exception' => $e->getMessage(),
-                    'action' => $action,
-                ]);
+                $this->reporter->error('Behavior trace logging failed', $e, ['action' => $action]);
             }
         } catch (Throwable $e) {
-            $this->reporter->error('Behavior trace logging failed', [
-                'exception' => $e->getMessage(),
-            ]);
+            $this->reporter->error('Behavior trace logging failed', $e);
         }
     }
 }

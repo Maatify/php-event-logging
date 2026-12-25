@@ -17,7 +17,7 @@ This document lists every Markdown file that the package owns and what each one 
 | `./CODE_OF_CONDUCT.md` | Current | Community conduct |
 | `./AGENTS.md` | Current | Activates the pinned standards, and the rules that only this project has |
 | `./TESTING_STRATEGY.md` | Current | Gates, what the tests must prove, and the open requirement about one-time codes and session secrets |
-| `./docs/architecture/LOGGING_ARCHITECTURE.md` | Current | Responsibilities, construction, isolation, and where a failure stops. It records that [issue #24](https://github.com/Maatify/php-event-logging/issues/24), the safe content of failure reports, is required before the first release |
+| `./docs/architecture/LOGGING_ARCHITECTURE.md` | Current | Responsibilities, construction, isolation, and where a failure stops |
 | `./docs/architecture/LOGGING_DOMAIN_RULES.md` | Current | How to choose a domain, and what an event may contain |
 | `./docs/architecture/AUTHORITATIVE_AUDIT_PIPELINE.md` | Current | The outbox and the log, and the requirements for a worker |
 | `./docs/architecture/STORAGE_AND_SCHEMA.md` | Current | Design rules for storage |

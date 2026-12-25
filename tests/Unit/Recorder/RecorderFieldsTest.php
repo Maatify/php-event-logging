@@ -6,6 +6,7 @@ namespace Maatify\EventLogging\Tests\Unit\Recorder;
 
 use DateTimeImmutable;
 use Error;
+use JsonException;
 use JsonSerializable;
 use Maatify\EventLogging\AuditTrail\DTO\AuditTrailRecordDTO;
 use Maatify\EventLogging\AuditTrail\Repository\AuditTrailWriterInterface;
@@ -103,7 +104,7 @@ final class RecorderFieldsTest extends TestCase
                     $this->call($event, $writer, new FixedClock(), $logger, $method, RecordedEvents::variants($event)['every field']['given']);
 
                     if ($logger instanceof SpyLogger) {
-                        $this->assertReport($domain, 'error', self::MESSAGES[$domain][0], ['exception' => 'No luck', ...$this->eventName($domain, $event)], $logger);
+                        $this->assertReport('error', self::MESSAGES[$domain][0], [...$this->described($failure), ...$this->eventName($domain, $event)], $logger);
                     }
                 }
             }
@@ -126,7 +127,7 @@ final class RecorderFieldsTest extends TestCase
 
                     if ($logger instanceof SpyLogger) {
                         $name = $domain === 'SecuritySignals' ? $this->eventName($domain, $event) : [];
-                        $this->assertReport($domain, 'error', self::MESSAGES[$domain][0], ['exception' => 'No luck', ...$name], $logger);
+                        $this->assertReport('error', self::MESSAGES[$domain][0], [...$this->described($failure), ...$name], $logger);
                     }
                 }
             }
@@ -142,14 +143,14 @@ final class RecorderFieldsTest extends TestCase
 
         $logger = new SpyLogger();
         $this->call($event, $this->createStub($event['writer']), new FixedClock(), $logger, 'record', [...$given, 'metadata' => ['n' => str_repeat('x', 70_000)]]);
-        $this->assertReport($domain, 'warning', self::MESSAGES[$domain][1], ['size' => 70_008, ...$name], $logger);
+        $this->assertReport('warning', self::MESSAGES[$domain][1], ['size' => 70_008, ...$name], $logger);
 
         foreach ($this->failures() as $failure) {
             $value = $this->createStub(JsonSerializable::class);
             $value->method('jsonSerialize')->willThrowException($failure);
             $logger = new SpyLogger();
             $this->call($event, $this->createStub($event['writer']), new FixedClock(), $logger, 'record', [...$given, 'metadata' => ['value' => $value]]);
-            $this->assertReport($domain, 'warning', self::MESSAGES[$domain][2], ['error' => 'No luck', ...$name], $logger);
+            $this->assertReport('warning', self::MESSAGES[$domain][2], [...$this->described(new JsonException()), ...$name], $logger);
 
             // Only the metadata is dropped, also when the logger fails.
             foreach ([['n' => str_repeat('x', 70_000)], ['value' => $value]] as $metadata) {
@@ -181,7 +182,7 @@ final class RecorderFieldsTest extends TestCase
 
         $this->assertSame([
             ['signal_type' => str_repeat('ع', 100), 'severity' => str_repeat('ص', 16), 'recorded_severity' => str_repeat('S', 16)],
-            ['signal_type' => str_repeat('ع', 100), 'exception' => 'Disk full'],
+            ['signal_type' => str_repeat('ع', 100), 'exception_class' => RuntimeException::class, 'exception_code' => 0],
         ], array_column($logger->logs, 'context'));
     }
 
@@ -237,7 +238,13 @@ final class RecorderFieldsTest extends TestCase
     /** @return list<Throwable> */
     private function failures(): array
     {
-        return [new RuntimeException('No luck'), new Error('No luck')];
+        return [new RuntimeException('No luck'), new Error('No luck', 3)];
+    }
+
+    /** @return array<string, int|string> */
+    private function described(Throwable $failure): array
+    {
+        return ['exception_class' => $failure::class, 'exception_code' => (int) $failure->getCode()];
     }
 
     /**
@@ -257,14 +264,10 @@ final class RecorderFieldsTest extends TestCase
     }
 
     /** @param array<string, mixed> $context */
-    private function assertReport(string $domain, string $level, string $message, array $context, SpyLogger $logger): void
+    private function assertReport(string $level, string $message, array $context, SpyLogger $logger): void
     {
         $this->assertCount(1, $logger->logs);
         $log = $logger->logs[0];
-        if ($domain === 'DeliveryOperations') {
-            // Whether DeliveryOperations should report a trace is an open question of issue #24.
-            unset($log['context']['trace']);
-        }
         ksort($context);
         ksort($log['context']);
         $this->assertSame(['level' => $level, 'message' => $message, 'context' => $context], $log);

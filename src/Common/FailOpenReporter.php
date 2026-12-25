@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\Common;
 
+use PDOException;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
 /**
  * Reports fail-open recorder problems without letting the fallback logger affect recording.
+ *
+ * A failure is described only by its class and codes. Its message, its trace and the object itself can contain values
+ * of the event, so they never reach the logger.
  *
  * @internal
  */
@@ -19,12 +23,12 @@ final readonly class FailOpenReporter
     /**
      * Reports degraded data. The event is still recorded when the logger itself fails.
      *
-     * @param array<string, mixed> $context
+     * @param array<string, int|string> $context Must not contain text of an exception. Pass the exception as $failure.
      */
-    public function warning(string $message, array $context = []): void
+    public function warning(string $message, array $context, ?Throwable $failure = null): void
     {
         try {
-            $this->logger?->warning($message, $context);
+            $this->logger?->warning($message, $failure === null ? $context : [...$context, ...self::describe($failure)]);
         } catch (Throwable) {
             // A failing fallback logger must not drop the event or reach the caller.
         }
@@ -33,14 +37,49 @@ final readonly class FailOpenReporter
     /**
      * Reports an event that could not be recorded.
      *
-     * @param array<string, mixed> $context
+     * @param array<string, int|string> $context Must not contain text of an exception.
      */
-    public function error(string $message, array $context = []): void
+    public function error(string $message, Throwable $failure, array $context = []): void
     {
         try {
-            $this->logger?->error($message, $context);
+            $this->logger?->error($message, [...$context, ...self::describe($failure)]);
         } catch (Throwable) {
             // A failing fallback logger must not reach the caller.
         }
+    }
+
+    /**
+     * The database codes come from the first `PDOException` in the chain, because storage exceptions wrap it. A code
+     * that does not have the expected form is left out, because an exception can hold any text there.
+     *
+     * @return array<string, int|string>
+     */
+    private static function describe(Throwable $failure): array
+    {
+        // The class name of an anonymous class continues with a null byte and the path of its file.
+        $description = ['exception_class' => explode("\0", $failure::class, 2)[0]];
+        if (is_int($failure->getCode())) {
+            $description['exception_code'] = $failure->getCode();
+        }
+
+        $database = $failure;
+        while ($database !== null && ! $database instanceof PDOException) {
+            $database = $database->getPrevious();
+        }
+        if ($database === null) {
+            return $description;
+        }
+
+        foreach ([$database->errorInfo[0] ?? null, $database->getCode()] as $state) {
+            if (is_string($state) && preg_match('/^[0-9A-Z]{5}$/D', $state) === 1) {
+                $description['sqlstate'] = $state;
+                break;
+            }
+        }
+        if (is_int($database->errorInfo[1] ?? null)) {
+            $description['driver_code'] = $database->errorInfo[1];
+        }
+
+        return $description;
     }
 }

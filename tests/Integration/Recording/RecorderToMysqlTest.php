@@ -223,6 +223,10 @@ final class RecorderToMysqlTest extends MysqlIntegrationTestCase
 
             $this->recordFailOpen($silent, $logger);
             $this->assertSame(array_fill(0, 5, 'error'), array_column($logger->logs, 'level'));
+            // The table is missing.
+            $contexts = array_column($logger->logs, 'context');
+            $this->assertSame(array_fill(0, 5, '42S02'), array_column($contexts, 'sqlstate'));
+            $this->assertSame(array_fill(0, 5, 1146), array_column($contexts, 'driver_code'));
         } finally {
             $this->setUpSchema();
         }

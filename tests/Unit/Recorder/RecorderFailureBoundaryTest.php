@@ -7,18 +7,23 @@ namespace Maatify\EventLogging\Tests\Unit\Recorder;
 use Closure;
 use DateTimeImmutable;
 use DateTimeZone;
+use Maatify\EventLogging\AuditTrail\Exception\AuditTrailInvalidArgumentException;
 use Maatify\EventLogging\AuditTrail\Factory\AuditTrailFactory;
 use Maatify\EventLogging\AuditTrail\Service\AuditTrailPolicyInterface;
 use Maatify\EventLogging\AuthoritativeAudit\Factory\AuthoritativeAuditFactory;
 use Maatify\EventLogging\AuthoritativeAudit\Repository\AuthoritativeAuditOutboxWriterInterface;
 use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditPolicyInterface;
 use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditRecorder;
+use Maatify\EventLogging\BehaviorTrace\Exception\BehaviorTraceInvalidArgumentException;
 use Maatify\EventLogging\BehaviorTrace\Factory\BehaviorTraceFactory;
 use Maatify\EventLogging\BehaviorTrace\Service\BehaviorTracePolicyInterface;
+use Maatify\EventLogging\DeliveryOperations\Exception\DeliveryOperationsInvalidArgumentException;
 use Maatify\EventLogging\DeliveryOperations\Factory\DeliveryOperationsFactory;
 use Maatify\EventLogging\DeliveryOperations\Service\DeliveryOperationsPolicyInterface;
+use Maatify\EventLogging\DiagnosticsTelemetry\Exception\DiagnosticsTelemetryInvalidArgumentException;
 use Maatify\EventLogging\DiagnosticsTelemetry\Factory\DiagnosticsTelemetryFactory;
 use Maatify\EventLogging\DiagnosticsTelemetry\Service\DiagnosticsTelemetryPolicyInterface;
+use Maatify\EventLogging\SecuritySignals\Exception\SecuritySignalsInvalidArgumentException;
 use Maatify\EventLogging\SecuritySignals\Factory\SecuritySignalsFactory;
 use Maatify\EventLogging\SecuritySignals\Service\SecuritySignalsPolicyInterface;
 use Maatify\EventLogging\Tests\Support\FakePdo;
@@ -37,7 +42,7 @@ final class RecorderFailureBoundaryTest extends TestCase
 {
     /** @param Closure(FakePdo, ClockInterface, ?LoggerInterface, string): void $record */
     #[DataProvider('failOpenDomains')]
-    public function testAnInvalidEventIsReportedAndNotStored(Closure $record, string $message, string $reason): void
+    public function testAnInvalidEventIsReportedAndNotStored(Closure $record, string $message, string $exception): void
     {
         $pdo = new FakePdo();
         $logger = new SpyLogger();
@@ -46,7 +51,7 @@ final class RecorderFailureBoundaryTest extends TestCase
         $record($pdo, new FixedClock(), null, ' ');
 
         $this->assertSame([], $pdo->statements);
-        $this->assertSame([['level' => 'error', 'message' => $message, 'context' => ['exception' => $reason]]], $logger->logs);
+        $this->assertSame([['level' => 'error', 'message' => $message, 'context' => ['exception_class' => $exception, 'exception_code' => 0]]], $logger->logs);
     }
 
     /** @param Closure(FakePdo, ClockInterface, ?LoggerInterface, string): void $record */
@@ -60,7 +65,7 @@ final class RecorderFailureBoundaryTest extends TestCase
         $record($pdo, $this->failingClock(), null, 'text');
 
         $this->assertSame([], $pdo->statements);
-        $this->assertReported($message, 'No time', $logger);
+        $this->assertReported($message, $logger);
     }
 
     /** @return iterable<string, array{Closure(FakePdo, ClockInterface, ?LoggerInterface, string): void, string, string}> */
@@ -69,27 +74,27 @@ final class RecorderFailureBoundaryTest extends TestCase
         yield 'AuditTrail' => [
             static fn(FakePdo $pdo, ClockInterface $clock, ?LoggerInterface $logger, string $text) => AuditTrailFactory::create($pdo, $clock, $logger)->record($text, 'USER', 1, 'doc', 1),
             'AuditTrail logging failed',
-            'Audit trail event key must not be empty.',
+            AuditTrailInvalidArgumentException::class,
         ];
         yield 'SecuritySignals' => [
             static fn(FakePdo $pdo, ClockInterface $clock, ?LoggerInterface $logger, string $text) => SecuritySignalsFactory::create($pdo, $clock, $logger)->record($text, 'INFO', 'USER', 1),
             'SecuritySignals logging failed',
-            'Security signal type must not be empty.',
+            SecuritySignalsInvalidArgumentException::class,
         ];
         yield 'BehaviorTrace' => [
             static fn(FakePdo $pdo, ClockInterface $clock, ?LoggerInterface $logger, string $text) => BehaviorTraceFactory::create($pdo, $clock, $logger)->record($text, 'USER'),
             'Behavior trace logging failed',
-            'Behavior trace action must not be empty.',
+            BehaviorTraceInvalidArgumentException::class,
         ];
         yield 'DiagnosticsTelemetry' => [
             static fn(FakePdo $pdo, ClockInterface $clock, ?LoggerInterface $logger, string $text) => DiagnosticsTelemetryFactory::create($pdo, $clock, $logger)->record($text, 'INFO', 'USER'),
             'Telemetry logging failed',
-            'Diagnostics telemetry event key must not be empty.',
+            DiagnosticsTelemetryInvalidArgumentException::class,
         ];
         yield 'DeliveryOperations' => [
             static fn(FakePdo $pdo, ClockInterface $clock, ?LoggerInterface $logger, string $text) => DeliveryOperationsFactory::create($pdo, $clock, $logger)->record($text, 'send', 'sent'),
             'DeliveryOperations logging failed',
-            'Delivery operation channel must not be empty.',
+            DeliveryOperationsInvalidArgumentException::class,
         ];
     }
 
@@ -110,7 +115,7 @@ final class RecorderFailureBoundaryTest extends TestCase
             $record($pdo, $logger);
 
             $this->assertSame([], $pdo->statements, $message);
-            $this->assertReported($message, 'No policy', $logger);
+            $this->assertReported($message, $logger);
         }
     }
 
@@ -155,11 +160,11 @@ final class RecorderFailureBoundaryTest extends TestCase
         ];
     }
 
-    private function assertReported(string $message, string $reason, SpyLogger $logger): void
+    private function assertReported(string $message, SpyLogger $logger): void
     {
         $this->assertCount(1, $logger->logs, $message);
         $this->assertSame(['error', $message], [$logger->logs[0]['level'], $logger->logs[0]['message']]);
-        $this->assertSame($reason, $logger->logs[0]['context']['exception'] ?? null, $message);
+        $this->assertSame(RuntimeException::class, $logger->logs[0]['context']['exception_class'] ?? null, $message);
     }
 
     private function failingClock(RuntimeException $failure = new RuntimeException('No time')): ClockInterface

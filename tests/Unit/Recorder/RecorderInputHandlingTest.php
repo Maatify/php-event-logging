@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\Tests\Unit\Recorder;
 
 use DateTimeImmutable;
+use JsonException;
 use JsonSerializable;
 use Maatify\EventLogging\AuditTrail\Repository\AuditTrailWriterInterface;
 use Maatify\EventLogging\AuditTrail\Criteria\AuditTrailQueryDTO;
@@ -119,11 +120,11 @@ final class RecorderInputHandlingTest extends TestCase
             '{"error":"Metadata dropped: encoding error"}',
         ], $stored);
         $this->assertSame([
-            ['level' => 'warning', 'message' => 'AuditTrail metadata JSON encoding failed.', 'context' => ['event_key' => 'view', 'error' => 'Not serializable']],
-            ['level' => 'warning', 'message' => 'SecuritySignals metadata JSON encoding failed.', 'context' => ['signal_type' => 'login', 'error' => 'Not serializable']],
-            ['level' => 'warning', 'message' => 'Behavior trace metadata JSON encoding failed.', 'context' => ['action' => 'update', 'error' => 'Not serializable']],
-            ['level' => 'warning', 'message' => 'Telemetry metadata JSON encoding failed.', 'context' => ['event_key' => 'boot', 'error' => 'Not serializable']],
-            ['level' => 'warning', 'message' => 'DeliveryOperations metadata encoding failed', 'context' => ['error' => 'Not serializable']],
+            ['level' => 'warning', 'message' => 'AuditTrail metadata JSON encoding failed.', 'context' => ['event_key' => 'view', 'exception_class' => JsonException::class, 'exception_code' => 0]],
+            ['level' => 'warning', 'message' => 'SecuritySignals metadata JSON encoding failed.', 'context' => ['signal_type' => 'login', 'exception_class' => JsonException::class, 'exception_code' => 0]],
+            ['level' => 'warning', 'message' => 'Behavior trace metadata JSON encoding failed.', 'context' => ['action' => 'update', 'exception_class' => JsonException::class, 'exception_code' => 0]],
+            ['level' => 'warning', 'message' => 'Telemetry metadata JSON encoding failed.', 'context' => ['event_key' => 'boot', 'exception_class' => JsonException::class, 'exception_code' => 0]],
+            ['level' => 'warning', 'message' => 'DeliveryOperations metadata encoding failed', 'context' => ['exception_class' => JsonException::class, 'exception_code' => 0]],
         ], $logger->logs);
     }
 
@@ -149,12 +150,12 @@ final class RecorderInputHandlingTest extends TestCase
         $this->assertSame([[
             'level' => 'error',
             'message' => 'Behavior trace logging failed',
-            'context' => ['exception' => 'No actor type', 'action' => 'update'],
+            'context' => ['action' => 'update', 'exception_class' => RuntimeException::class, 'exception_code' => 0],
         ]], $logger->logs);
     }
 
     #[DataProvider('failingDiagnosticsValues')]
-    public function testAFailingDiagnosticsTelemetryValueIsReportedWithoutWriting(bool $severityFails, string $reason): void
+    public function testAFailingDiagnosticsTelemetryValueIsReportedWithoutWriting(bool $severityFails, int $code): void
     {
         $policy = new class ($severityFails) extends DiagnosticsTelemetryDefaultPolicy {
             public function __construct(private readonly bool $severityFails) {}
@@ -164,7 +165,7 @@ final class RecorderInputHandlingTest extends TestCase
                 return $this->severityFails ? parent::normalizeActorType($actorType) : new class implements DiagnosticsTelemetryActorTypeInterface {
                     public function value(): string
                     {
-                        throw new RuntimeException('No actor type');
+                        throw new RuntimeException('No actor type', 1);
                     }
                 };
             }
@@ -174,7 +175,7 @@ final class RecorderInputHandlingTest extends TestCase
                 return !$this->severityFails ? parent::normalizeSeverity($severity) : new class implements DiagnosticsTelemetrySeverityInterface {
                     public function value(): string
                     {
-                        throw new RuntimeException('No severity');
+                        throw new RuntimeException('No severity', 2);
                     }
                 };
             }
@@ -188,15 +189,15 @@ final class RecorderInputHandlingTest extends TestCase
         $this->assertSame([[
             'level' => 'error',
             'message' => 'Telemetry logging failed',
-            'context' => ['exception' => $reason, 'event_key' => 'boot'],
+            'context' => ['event_key' => 'boot', 'exception_class' => RuntimeException::class, 'exception_code' => $code],
         ]], $logger->logs);
     }
 
-    /** @return iterable<string, array{bool, string}> */
+    /** @return iterable<string, array{bool, int}> */
     public static function failingDiagnosticsValues(): iterable
     {
-        yield 'actor type' => [false, 'No actor type'];
-        yield 'severity' => [true, 'No severity'];
+        yield 'actor type' => [false, 1];
+        yield 'severity' => [true, 2];
     }
 
     public function testUnsupportedSignalSeverityIsReportedAndStillRecorded(): void
