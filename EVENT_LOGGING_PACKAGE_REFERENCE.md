@@ -4,7 +4,7 @@ This is the only canonical reference for the public API and behavior of `maatify
 
 ## 1. Package status
 
-The package is in **Development / Pre-Stable**. Its name is registered on [Packagist](https://packagist.org/packages/maatify/php-event-logging), but no version has been published. Until the first versioned release, contracts may change under [EL-DEC-001](docs/decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md). `maatify/event-logging` `v1.0.0` is the package's predecessor and not a compatibility target.
+The package is in **Development / Pre-Stable**. Its name is registered on [Packagist](https://packagist.org/packages/maatify/php-event-logging), but no version has been published. Until the first Stable release, any contract may change or be removed, also between RC versions, as [EL-DEC-008](docs/decisions/EL-DEC-008-PRE-STABLE-CONTRACT-FREEDOM.md) states. `maatify/event-logging` `v1.0.0` is the package's predecessor and not a compatibility target.
 
 The package is a framework-agnostic library. It records events in six separate logging domains, stores them in MySQL and reads them back. The host supplies the database connection, the clock, the identifiers and, optionally, a PSR-3 logger.
 

@@ -67,7 +67,7 @@ These rules apply to every change. A new domain, filter, exception or extension 
 - Recorders, factories, the provider and repositories are the critical path and must always be covered.
 - Package behavior must not change only to make a test easier.
 - Tests and examples stay at package level and use no framework or host application.
-- Until the first versioned release, the contract tests describe the current contract, and a change that [EL-DEC-001](docs/decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md) allows updates them in the same pull request. After that release they protect the released contract.
+- Until the first Stable release, the contract tests describe the current contract, and a change that [EL-DEC-008](docs/decisions/EL-DEC-008-PRE-STABLE-CONTRACT-FREEDOM.md) allows updates them in the same pull request. After that release they protect the released contract.
 
 Test classes end with `Test`. Test methods start with `test` or use the `#[Test]` attribute.
 

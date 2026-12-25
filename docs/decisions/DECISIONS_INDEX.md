@@ -4,13 +4,14 @@ This is the canonical current-state discovery surface for durable engineering de
 
 | Decision ID | Title | Status | Scope / Concern | Decision Record | Canonical Contract / Current Owner | Supersedes | Superseded By |
 |---|---|---|---|---|---|---|---|
-| EL-DEC-001 | Pre-release contract freedom | ACTIVE | Public contract compatibility before the first versioned release | [EL-DEC-001](EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md) | [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md) | — | — |
+| EL-DEC-001 | Pre-release contract freedom | SUPERSEDED | Public contract compatibility before the first versioned release | [EL-DEC-001](EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md) | [EL-DEC-008](EL-DEC-008-PRE-STABLE-CONTRACT-FREEDOM.md) | — | EL-DEC-008 |
 | EL-DEC-002 | Multi Capability source topology | ACTIVE | Layout and namespaces of `src/` | [EL-DEC-002](EL-DEC-002-MULTI-CAPABILITY-SOURCE-TOPOLOGY.md) | [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md) §3 | — | — |
 | EL-DEC-003 | Incremental integration into `main` | SUPERSEDED | How the pre-RC work reaches `main` | [EL-DEC-003](EL-DEC-003-INCREMENTAL-INTEGRATION-INTO-MAIN.md) | [EL-DEC-004](EL-DEC-004-SQUASH-DELIVERY-TO-MAIN.md) | — | EL-DEC-004 |
 | EL-DEC-004 | Squash delivery to `main` | ACTIVE | How the pre-RC work reaches `main` | [EL-DEC-004](EL-DEC-004-SQUASH-DELIVERY-TO-MAIN.md) | The record itself; the pinned GitHub Phase Stack Workflow for merge gates | EL-DEC-003 | — |
 | EL-DEC-005 | Separate types for stored and returned events | ACTIVE | Event types and reading contract of BehaviorTrace and DiagnosticsTelemetry | [EL-DEC-005](EL-DEC-005-STORED-AND-RETURNED-EVENTS.md) | [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md) | — | — |
 | EL-DEC-006 | One storage writer contract | ACTIVE | Name and construction of the storage writers | [EL-DEC-006](EL-DEC-006-STORAGE-WRITER-CONTRACT.md) | [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md) | — | — |
 | EL-DEC-007 | Which classes a host can extend | ACTIVE | Inheritance of the public classes | [EL-DEC-007](EL-DEC-007-EXTENSIBLE-CLASSES.md) | [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md) | — | — |
+| EL-DEC-008 | Contract freedom until the first Stable release | ACTIVE | Public contract compatibility before the first Stable release | [EL-DEC-008](EL-DEC-008-PRE-STABLE-CONTRACT-FREEDOM.md) | [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md) | EL-DEC-001 | — |
 
 ## Owner decisions recorded before this index
 

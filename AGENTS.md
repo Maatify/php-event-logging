@@ -176,7 +176,7 @@ Every rebuild must separate three categories.
 
 ### 4.1 Protected published contract
 
-`maatify/php-event-logging` has no versioned release yet. Until its first one, [EL-DEC-001](docs/decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md) allows its contracts to change, and `maatify/event-logging` `v1.0.0` is not a compatibility target. The rules below apply to this package from that first release.
+`maatify/php-event-logging` has no versioned release yet. Until its first Stable release, [EL-DEC-008](docs/decisions/EL-DEC-008-PRE-STABLE-CONTRACT-FREEDOM.md) allows its contracts to change, those of an RC included, and `maatify/event-logging` `v1.0.0` is not a compatibility target. The rules below apply to this package from that Stable release.
 
 Protect the released contract, including every applicable:
 
@@ -241,7 +241,7 @@ Unless an explicit Owner decision says otherwise, a rebuild that replaces a supe
 
 Do not keep a superseded API as active or deprecated compatibility merely because it previously existed. Retaining it requires a new explicit Owner decision.
 
-Maintained host repositories must be searched and any discovered usage migrated. Host search does not convert a superseded package artifact into a protected contract and does not postpone package-level deletion unless an explicit Owner decision establishes a different release strategy.
+From the first Stable release on, maintained host repositories must be searched and any discovered usage migrated. Host search does not convert a superseded package artifact into a protected contract and does not postpone package-level deletion unless an explicit Owner decision establishes a different release strategy.
 
 ---
 
