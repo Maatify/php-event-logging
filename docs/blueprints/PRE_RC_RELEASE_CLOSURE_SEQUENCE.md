@@ -3,7 +3,7 @@
 - **Status:** Active Release-Closure Program Definition
 - **Package:** `maatify/php-event-logging`
 - **Current lifecycle:** Development / Pre-Stable
-- **Current active phase:** Phase D — Roadmap & Deferred-Commitment Closure
+- **Current active phase:** Phase F — Final Release Readiness Certification
 
 > This document defines the mandatory work before the first release. It exists so a future Lead session can continue the release-closure program without reconstructing the intended order from chat history.
 
@@ -58,7 +58,7 @@ This phase does **not** itself authorize release.
 
 **Complete.** By Owner decision of 2026-12-23 this phase ran before the remaining Phase A work, so that Phase A is reviewed against the refreshed standards. [PR #25](https://github.com/Maatify/php-event-logging/pull/25) adopted upstream commit `00b71f00231aaaca820703f40e429093cfebee2c`, and PR #23 brought the result into `main`. [PR #49](https://github.com/Maatify/php-event-logging/pull/49) added the Operational Skills of the same commit. The [Manifest](https://github.com/Maatify/php-event-logging/blob/main/docs/php-engineering-standards/STANDARDS_MANIFEST.md) records the adopted Standards and Skills.
 
-Before Phase F starts, compare the recorded Adoption Commit with the current state of `Maatify-ltd/php-engineering-standards`. Run a further upgrade only if a pinned file, the applicable set, or the Skills that apply to this package have changed. An upgrade follows `standards/STANDARDS_ADOPTION_STANDARD_AR.md`, read from the exact upstream commit that is to be adopted. That file is the only owner of the procedure.
+On 2026-12-25 the adopted commit was still the latest one in `Maatify-ltd/php-engineering-standards`. Phase F compares them again at the release state. A further upgrade runs only if a pinned file, the applicable set, or the Skills that apply to this package have changed. An upgrade follows `standards/STANDARDS_ADOPTION_STANDARD_AR.md`, read from the exact upstream commit that is to be adopted. That file is the only owner of the procedure.
 
 ---
 
@@ -72,46 +72,17 @@ A change that comes after this review follows the pinned standards in its own pu
 
 ### Phase D — Roadmap & Deferred-Commitment Closure
 
-This phase prevents agreed work from being forgotten because its document has become old. Every open commitment is either finished before the first release or moved out of it by an explicit Owner decision. Nothing may simply stay pending.
+**Complete.** Every open commitment is either finished before the first release or moved out of it by the Owner. [EL-DEC-009](../decisions/EL-DEC-009-FIRST-RELEASE-SCOPE.md) records which. Every item that it requires is implemented, and Phases 0 to 4 of Admin Query were already complete. The Owner accepted the failure reports, the last open item, after an independent review. [Issue #24](https://github.com/Maatify/php-event-logging/issues/24) holds the evidence.
 
-#### Inventory
-
-The inventory is complete. It covered the roadmap, `DEFERRED_SCOPE.md`, the active architecture and decision documents, the Package Reference, the changelog, the testing strategy and the open issues. [EL-DEC-009](../decisions/EL-DEC-009-FIRST-RELEASE-SCOPE.md) records the result: what the first release needs, and what moves to a later one. Phases 0 to 4 of Admin Query were already complete.
-
-A commitment that appears after this inventory needs the same classification.
-
-Every item that EL-DEC-009 requires is implemented.
-
-#### Open work
-
-- the acceptance of the failure reports. [Issue #24](https://github.com/Maatify/php-event-logging/issues/24) requires an independent review and a decision of the Owner before it is closed.
-
-#### Exit condition
-
-Phase D closes when the Owner has accepted the result of the open work above.
+A commitment that appears later needs the same classification.
 
 ---
 
 ### Phase E — Current-Release Scope Closure Audit
 
-After all required roadmap implementation phases are complete, run a final closure inventory over the entire repository.
+**Complete.** On 2026-12-25 the whole repository at commit `16a306e5b698a3c10da0344c12d5c1aaadb81fd2`, together with its issues and pull requests, was searched for unfinished or postponed work, such as `TODO`, `Pending`, recommendations and open roadmap phases. Every hit is finished, belongs to a later release under EL-DEC-009, or is listed in Phase F. Every public class is covered by the Package Reference.
 
-This is not a historical audit artifact that must live forever. Its durable outcome should be represented in current authoritative docs and Git/PR history.
-
-The Lead must search for unresolved current-release indicators including, as applicable:
-
-- `Not Started`;
-- `Pending`;
-- `Partial`;
-- `TODO` / `TBD`;
-- `recommended before release` / `required before Stable`;
-- deferred items without an explicit future-release Owner decision;
-- active blueprints whose implementation is still incomplete;
-- roadmaps with open current-release phases;
-- current Package Reference gaps;
-- examples/testing/security/CI requirements not yet proven.
-
-Each hit must be dispositioned against the current release scope. Do not mechanically delete wording; resolve the underlying commitment first.
+Phase F repeats this check on the exact state that is to be released.
 
 #### Zero-open-commitment gate
 
@@ -173,12 +144,12 @@ Recommended sequence from the live repository state at execution time:
 1. Standards Adoption Refresh (Phase B), brought forward by Owner decision — complete;
 2. Contract/Documentation Consolidation (Phase A) — complete;
 3. Fresh Standards Review/Remediation (Phase C) — complete;
-4. finish the open work of the Roadmap/Deferred Commitment Closure (Phase D);
-5. after all required roadmap work is complete, run the Current-Release Scope Closure Audit;
+4. Roadmap/Deferred Commitment Closure (Phase D) — complete;
+5. Current-Release Scope Closure Audit (Phase E) — complete;
 6. run Final Release Readiness Certification;
 7. request Owner release authorization separately.
 
-The merge of PR #23, or of any later Work Unit, into `main` does **not** satisfy Phases C–F and does not authorize an RC/Stable release. The later release-closure phases start from whatever exact live `main` state exists at that time.
+The merge of PR #23, or of any later Work Unit, into `main` does **not** satisfy Phase F and does not authorize an RC/Stable release. The later release-closure phases start from whatever exact live `main` state exists at that time.
 
 The exact parent/base for each future phase must be resolved from live GitHub state at that time. Do not reuse the SHAs recorded in earlier phases.
 
@@ -194,7 +165,7 @@ A new Lead/chat session continuing the release-closure program must:
 4. identify the last completed Phase from merged GitHub state, not chat memory;
 5. if entering Standards Adoption Refresh, fetch the intended exact upstream `Maatify-ltd/php-engineering-standards` commit and read that commit's `standards/STANDARDS_ADOPTION_STANDARD_AR.md` before doing any adoption work;
 6. if entering Standards Review, use only the freshly resolved local applicable Standards set;
-7. if continuing Phase D, read EL-DEC-009 and classify every commitment that appeared after it;
+7. read EL-DEC-009 and classify every commitment that appeared after it;
 8. continue from the first incomplete mandatory gate.
 
 ---
