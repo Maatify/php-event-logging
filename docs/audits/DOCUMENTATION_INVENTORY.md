@@ -16,11 +16,11 @@ This document lists every Markdown file that the package owns and what each one 
 | `./CONTRIBUTING.md` | Current | How to contribute, and the rules for examples |
 | `./CODE_OF_CONDUCT.md` | Current | Community conduct |
 | `./AGENTS.md` | Current | Rules for review and execution |
-| `./TESTING_STRATEGY.md` | Current | Gates, what the tests must prove, and the open requirement about one-time codes and session secrets, which Phase D must classify before the first release |
-| `./docs/architecture/LOGGING_ARCHITECTURE.md` | Current | Responsibilities, construction, isolation, and where a failure stops. It records that [issue #24](https://github.com/Maatify/php-event-logging/issues/24), the safe content of failure reports, must be settled before the first release |
+| `./TESTING_STRATEGY.md` | Current | Gates, what the tests must prove, and the open requirement about one-time codes and session secrets |
+| `./docs/architecture/LOGGING_ARCHITECTURE.md` | Current | Responsibilities, construction, isolation, and where a failure stops. It records that [issue #24](https://github.com/Maatify/php-event-logging/issues/24), the safe content of failure reports, is required before the first release |
 | `./docs/architecture/LOGGING_DOMAIN_RULES.md` | Current | How to choose a domain, and what an event may contain |
 | `./docs/architecture/AUTHORITATIVE_AUDIT_PIPELINE.md` | Current | The outbox and the log, and the requirements for a worker |
-| `./docs/architecture/STORAGE_AND_SCHEMA.md` | Current | Design rules for storage. The minimum MySQL version is a pending decision |
+| `./docs/architecture/STORAGE_AND_SCHEMA.md` | Current | Design rules for storage |
 | `./docs/architecture/PRIMITIVE_READ_QUERY_SUPPORT_DESIGN.md` | Current | Design of cursor reads |
 | `./docs/architecture/ADMIN_QUERY_API_ARCHITECTURE.md` | Current | Design of Admin Query and its Owner decisions |
 | `./docs/decisions/DECISIONS_INDEX.md` | Current | Index of the Decision Records |
@@ -32,9 +32,10 @@ This document lists every Markdown file that the package owns and what each one 
 | `./docs/decisions/EL-DEC-006-STORAGE-WRITER-CONTRACT.md` | Current | Name and construction of the storage writers |
 | `./docs/decisions/EL-DEC-007-EXTENSIBLE-CLASSES.md` | Current | Which classes a host can extend |
 | `./docs/decisions/EL-DEC-008-PRE-STABLE-CONTRACT-FREEDOM.md` | Current | Contracts may change until the first Stable release, RC versions included |
+| `./docs/decisions/EL-DEC-009-FIRST-RELEASE-SCOPE.md` | Current | What the first release needs, and what moves to a later one |
 | `./docs/audits/DOCUMENTATION_INVENTORY.md` | Current | This list, which `AGENTS.md` §2.7 requires |
 | `./docs/architecture/DEFERRED_SCOPE.md` | Future | Capabilities that may come later, and what always belongs to the host |
-| `./docs/roadmap/ADMIN_QUERY_API_ROADMAP.md` | Future | Phases 5 and 6 of Admin Query. Neither is implemented, and Phase D of the closure sequence decides both |
+| `./docs/roadmap/ADMIN_QUERY_API_ROADMAP.md` | Future | Phases 5 and 6 of Admin Query. Neither is implemented, and EL-DEC-009 moved both to a later release |
 | `./docs/blueprints/PRE_RC_RELEASE_CLOSURE_SEQUENCE.md` | Future | The mandatory work before the first release |
 
 ## Before a document is deleted
@@ -50,18 +51,13 @@ Git keeps the deleted files, so this inventory does not list them.
 
 It stays, and publishing a release does not retire it. When the release closure is finished, its retirement is assessed. It can be deleted only after its lasting rules, decisions and remaining commitments have another owner. These documents depend on it today:
 
-- the [testing strategy](../../TESTING_STRATEGY.md#before-the-first-release) leaves the full list of the release gate to it, and the classification of the open requirement about secrets to its Phase D;
-- [Storage and schema](../architecture/STORAGE_AND_SCHEMA.md#database) leaves the decision about the minimum MySQL version to its Phase D;
-- the [Admin Query roadmap](../roadmap/ADMIN_QUERY_API_ROADMAP.md) takes from it the rule that Phases 5 and 6 come before the first release, unless the Owner decides otherwise;
+- the [testing strategy](../../TESTING_STRATEGY.md#before-the-first-release) leaves the full list of the release gate to it;
+- [EL-DEC-009](../decisions/EL-DEC-009-FIRST-RELEASE-SCOPE.md) leaves the progress of the required work to it;
 - EL-DEC-003 and EL-DEC-004 name it as mandatory.
-
-## Pending decisions named here
-
-The contact address, the text of the license and the minimum MySQL version are pending decisions that affect the wording of documents. They are not the complete list of what is open before the first release. Issue #24 and the requirement about one-time codes and session secrets are separate security conditions, and Phase D of the closure sequence takes the full inventory. This inventory settles none of them.
 
 ## Outside this inventory
 
 - **Pinned engineering standards:** everything under `docs/php-engineering-standards/`. The [Manifest](https://github.com/Maatify/php-event-logging/blob/main/docs/php-engineering-standards/STANDARDS_MANIFEST.md) lists the files, and only an adoption or upgrade may change them.
 - **Pinned Operational Skills:** everything under `.agents/` and `.claude/`. The Manifest lists the files, and they follow the same rule.
 - **`./llms.txt`:** entry point for AI consumers. It has no `.md` extension and is not a contract. It stays.
-- **`./LICENSE`:** proprietary license. Its final text is a pending Owner decision.
+- **`./LICENSE`:** proprietary license. EL-DEC-009 requires a new text, which the Owner approves, before the first release.

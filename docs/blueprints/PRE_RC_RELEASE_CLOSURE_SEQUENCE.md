@@ -89,6 +89,14 @@ Produce an evidence-based findings matrix. Every applicable requirement must end
 
 A report alone is insufficient. Every confirmed finding in the current-release scope must be fixed through Work Units and reverified.
 
+#### Current state
+
+The review of the complete library ran against the pinned standards, and [PR #54](https://github.com/Maatify/php-event-logging/pull/54) fixed its findings. Three findings needed an Owner decision, which [EL-DEC-009](../decisions/EL-DEC-009-FIRST-RELEASE-SCOPE.md) now gives. They are still open:
+
+- the contact address;
+- the text of the license, with the license section of the README;
+- general rules in `AGENTS.md` that the pinned standards already own.
+
 #### Exit condition
 
 Phase C closes only when:
@@ -102,62 +110,25 @@ Phase C closes only when:
 
 ### Phase D — Roadmap & Deferred-Commitment Closure
 
-After standards compliance is clean, perform a repository-wide commitment inventory before implementing remaining planned functionality.
+This phase prevents agreed work from being forgotten because its document has become old. Every open commitment is either finished before the first release or moved out of it by an explicit Owner decision. Nothing may simply stay pending.
 
-The purpose is to prevent previously agreed work from being forgotten merely because its roadmap/document has become old.
+#### Inventory
 
-#### Mandatory sources
+The inventory is complete. It covered the roadmap, `DEFERRED_SCOPE.md`, the active architecture and decision documents, the Package Reference, the changelog, the testing strategy and the open issues. [EL-DEC-009](../decisions/EL-DEC-009-FIRST-RELEASE-SCOPE.md) records the result: what the first release needs, and what moves to a later one. Phases 0 to 4 of Admin Query were already complete.
 
-Review at minimum:
+A commitment that appears after this inventory needs the same classification.
 
-- every file currently under `docs/roadmap/`;
-- current `docs/architecture/DEFERRED_SCOPE.md`;
-- active architecture/decision documents that contain `future`, `deferred`, `pending`, `not started`, partial, or prerequisite work;
-- current Package Reference and CHANGELOG for promised/incomplete capabilities;
-- active testing/examples plans containing pre-release requirements or recommendations;
-- any current Blueprint/Owner decision that explicitly schedules later work.
+#### Open work
 
-The repository currently contains one roadmap, `docs/roadmap/ADMIN_QUERY_API_ROADMAP.md`.
+- safe content of failure reports, [issue #24](https://github.com/Maatify/php-event-logging/issues/24);
+- one-time codes and session secrets;
+- MySQL 8.4 in CI, and the minimum MySQL version in the documents for consumers.
 
-This list is a snapshot only. A future session must enumerate the live repository again.
+Phase C tracks the other required items.
 
-#### Known current roadmap state at this snapshot
+#### Exit condition
 
-`ADMIN_QUERY_API_ROADMAP.md` currently records:
-
-- Phase 4 pagination: complete;
-- Phase 5 Reporting and Dashboard Summary Contracts: **Not Started**;
-- Phase 6 Host Integration Documentation and Validation: **Pending Phase 5**.
-
-The testing and examples roadmap is retired. `TESTING_STRATEGY.md` owns its permanent rules, its gate before the first release, RC included, and the requirement about one-time codes and session secrets, which is still open. `docs/architecture/DEFERRED_SCOPE.md` lists its optional additions, which still need a classification below.
-
-Do not assume that an old item is incomplete merely because a document still lists it, and do not assume that it is complete merely because similar work exists.
-
-#### Commitment classification
-
-Every live roadmap/deferred item must be classified with evidence as exactly one of:
-
-- `COMPLETE — PROVEN IN CURRENT REPOSITORY`;
-- `REQUIRED FOR CURRENT RELEASE — IMPLEMENT`;
-- `OWNER-REMOVED FROM CURRENT RELEASE`;
-- `OWNER-MOVED TO EXPLICIT FUTURE RELEASE`.
-
-There is no fifth implicit `leave pending` state.
-
-If an item is already implemented, prove it and retire/consolidate the completed roadmap history during documentation rationalization.
-
-If an item remains required for the current release, execute it as its own Phase or Work Units.
-
-If an item is intentionally not part of the current release, that must be an explicit Owner decision and the active documentation must clearly place it in future scope rather than leaving ambiguous `Pending`/`Not Started` language.
-
-#### Admin Query roadmap requirement
-
-Unless an explicit Owner decision changes the current-release scope, the currently unimplemented roadmap sequence must be addressed rather than forgotten:
-
-1. Phase 5 — Reporting and Dashboard Summary Contracts for all six domains;
-2. Phase 6 — Host Integration Documentation and Validation after Phase 5.
-
-No domain may be silently omitted from the roadmap closure.
+Phase D closes when the open work above is in `main` with its tests and documentation.
 
 ---
 
@@ -241,7 +212,7 @@ Recommended sequence from the live repository state at execution time:
 1. Standards Adoption Refresh (Phase B), brought forward by Owner decision — complete;
 2. Contract/Documentation Consolidation (Phase A) — complete;
 3. start a dedicated Fresh Standards Review/Remediation phase;
-4. after compliance is clean, start the Roadmap/Deferred Commitment Closure program, split into real feature phases as required;
+4. finish the open work of the Roadmap/Deferred Commitment Closure (Phase D);
 5. after all required roadmap work is complete, run the Current-Release Scope Closure Audit;
 6. run Final Release Readiness Certification;
 7. request Owner release authorization separately.
@@ -262,7 +233,7 @@ A new Lead/chat session continuing the release-closure program must:
 4. identify the last completed Phase from merged GitHub state, not chat memory;
 5. if entering Standards Adoption Refresh, fetch the intended exact upstream `Maatify-ltd/php-engineering-standards` commit and read that commit's `standards/STANDARDS_ADOPTION_STANDARD_AR.md` before doing any adoption work;
 6. if entering Standards Review, use only the freshly resolved local applicable Standards set;
-7. if entering Roadmap Closure, enumerate the live `docs/roadmap/` directory and current deferred commitments again;
+7. if continuing Phase D, read EL-DEC-009 and classify every commitment that appeared after it;
 8. continue from the first incomplete mandatory gate.
 
 ---
