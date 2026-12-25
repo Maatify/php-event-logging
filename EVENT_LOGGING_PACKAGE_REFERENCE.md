@@ -265,7 +265,20 @@ AuditTrail passes `referrerPath` through `UrlSanitizer::sanitizePath()` with the
 
 The host must record inside the transaction of the audited change, on the same connection, and roll back when recording throws. The event is then stored only if the change is. The package never starts, commits or rolls back a transaction.
 
-**The other five domains fail open.** `record()` and `recordCommand()` never throw. When an event cannot be stored, they return normally and report the reason to the fallback logger as an error. Without a logger, the event is lost silently. A failure of the logger itself is ignored.
+**The other five domains fail open.** `record()` and `recordCommand()` never throw. When an event cannot be stored, they return normally and report the failure to the fallback logger as an error. Without a logger, the event is lost silently. A failure of the logger itself is ignored.
+
+A report describes a failure only by these context keys:
+
+| Key | Value |
+|---|---|
+| `exception_class` | The class of the exception that the recorder caught |
+| `exception_code` | Its code, when it is an integer |
+| `sqlstate` | The SQLSTATE of the `PDOException` behind it, when there is one |
+| `driver_code` | The MySQL error number of the same `PDOException`, when it has one |
+
+Beside them, a report can contain the event key, signal type or action, and the size, severity or duration that caused a warning. The host must not put secrets in these fields. A report never contains the message or the trace of an exception, or the exception itself, because they can include values of the event.
+
+This limit applies only to reports. An exception that reaches the host, from AuthoritativeAudit, a writer or a read method, keeps the message of the database. The host must not show it to users or copy it into a log that must not contain event data.
 
 Fail-open behavior belongs to the recorder. The writers and all read methods throw.
 

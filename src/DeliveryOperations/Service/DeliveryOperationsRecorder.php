@@ -97,9 +97,7 @@ class DeliveryOperationsRecorder
                 metadata: $metadata,
             ));
         } catch (Throwable $e) {
-            $this->reporter->error('DeliveryOperations logging failed', [
-                'exception' => $e->getMessage(),
-            ]);
+            $this->reporter->error('DeliveryOperations logging failed', $e);
         }
     }
 
@@ -141,7 +139,7 @@ class DeliveryOperationsRecorder
                         $metadata = '{"error":"Metadata dropped: too large"}';
                     }
                 } catch (JsonException $e) {
-                    $this->reporter->warning('DeliveryOperations metadata encoding failed', ['error' => $e->getMessage()]);
+                    $this->reporter->warning('DeliveryOperations metadata encoding failed', [], $e);
                     $metadata = '{"error":"Metadata dropped: encoding error"}';
                 }
             }
@@ -170,10 +168,7 @@ class DeliveryOperationsRecorder
 
             $this->writer->write($dto);
         } catch (Throwable $e) {
-            $this->reporter->error('DeliveryOperations logging failed', [
-                'exception' => $e->getMessage(),
-                'trace' => $e->getTraceAsString(),
-            ]);
+            $this->reporter->error('DeliveryOperations logging failed', $e);
         }
     }
 

@@ -76,9 +76,7 @@ class SecuritySignalsRecorder
                 userAgent: $userAgent,
             ));
         } catch (Throwable $e) {
-            $this->reporter->error('SecuritySignals logging failed', [
-                'exception' => $e->getMessage(),
-            ]);
+            $this->reporter->error('SecuritySignals logging failed', $e);
         }
     }
 
@@ -122,10 +120,7 @@ class SecuritySignalsRecorder
                         $metadata = '{"error":"Metadata dropped due to size limit"}';
                     }
                 } catch (JsonException $e) {
-                    $this->reporter->warning('SecuritySignals metadata JSON encoding failed.', [
-                        'signal_type' => $safeSignalType,
-                        'error' => $e->getMessage(),
-                    ]);
+                    $this->reporter->warning('SecuritySignals metadata JSON encoding failed.', ['signal_type' => $safeSignalType], $e);
                     $metadata = '{"error":"Metadata dropped due to encoding error"}';
                 }
             }
@@ -147,10 +142,7 @@ class SecuritySignalsRecorder
 
             $this->writer->write($recordDTO);
         } catch (Throwable $e) {
-            $this->reporter->error('SecuritySignals logging failed', [
-                'signal_type' => TextLimiter::limit($command->signalType, 100),
-                'exception' => $e->getMessage(),
-            ]);
+            $this->reporter->error('SecuritySignals logging failed', $e, ['signal_type' => TextLimiter::limit($command->signalType, 100)]);
         }
     }
 }

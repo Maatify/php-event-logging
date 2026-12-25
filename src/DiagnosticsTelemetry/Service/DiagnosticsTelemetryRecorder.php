@@ -81,9 +81,7 @@ class DiagnosticsTelemetryRecorder
                 metadata: $metadata,
             ));
         } catch (Throwable $e) {
-            $this->reporter->error('Telemetry logging failed', [
-                'exception' => $e->getMessage(),
-            ]);
+            $this->reporter->error('Telemetry logging failed', $e);
         }
     }
 
@@ -128,10 +126,7 @@ class DiagnosticsTelemetryRecorder
                         $metadata = '{"error":"Metadata dropped due to size limit"}';
                     }
                 } catch (JsonException $e) {
-                    $this->reporter->warning('Telemetry metadata JSON encoding failed.', [
-                        'event_key' => $eventKey,
-                        'error' => $e->getMessage(),
-                    ]);
+                    $this->reporter->warning('Telemetry metadata JSON encoding failed.', ['event_key' => $eventKey], $e);
                     $metadata = '{"error":"Metadata dropped due to encoding error"}';
                 }
             }
@@ -156,15 +151,10 @@ class DiagnosticsTelemetryRecorder
                     occurredAt: $occurredAt,
                 ));
             } catch (Throwable $e) {
-                $this->reporter->error('Telemetry logging failed', [
-                    'exception' => $e->getMessage(),
-                    'event_key' => $eventKey,
-                ]);
+                $this->reporter->error('Telemetry logging failed', $e, ['event_key' => $eventKey]);
             }
         } catch (Throwable $e) {
-            $this->reporter->error('Telemetry logging failed', [
-                'exception' => $e->getMessage(),
-            ]);
+            $this->reporter->error('Telemetry logging failed', $e);
         }
     }
 }

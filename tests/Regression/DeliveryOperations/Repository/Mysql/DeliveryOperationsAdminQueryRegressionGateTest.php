@@ -463,11 +463,7 @@ final class DeliveryOperationsAdminQueryRegressionGateTest extends TestCase
             ->method('error')
             ->with(
                 'DeliveryOperations logging failed',
-                $this->callback(function (array $context) {
-                    $exception = $context['exception'];
-                    $this->assertIsString($exception);
-                    return str_contains($exception, 'storage failure');
-                }),
+                ['exception_class' => PDOException::class, 'exception_code' => 0],
             );
 
         $clock = new SystemClock(new DateTimeZone('UTC'));

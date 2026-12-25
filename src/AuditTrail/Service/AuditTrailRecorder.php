@@ -88,9 +88,7 @@ class AuditTrailRecorder
                 userAgent: $userAgent,
             ));
         } catch (Throwable $e) {
-            $this->reporter->error('AuditTrail logging failed', [
-                'exception' => $e->getMessage(),
-            ]);
+            $this->reporter->error('AuditTrail logging failed', $e);
         }
     }
 
@@ -122,10 +120,7 @@ class AuditTrailRecorder
                         $metadata = '{"error":"Metadata dropped due to size limit"}';
                     }
                 } catch (JsonException $e) {
-                    $this->reporter->warning('AuditTrail metadata JSON encoding failed.', [
-                        'event_key' => $eventKey,
-                        'error' => $e->getMessage(),
-                    ]);
+                    $this->reporter->warning('AuditTrail metadata JSON encoding failed.', ['event_key' => $eventKey], $e);
                     $metadata = '{"error":"Metadata dropped due to encoding error"}';
                 }
             }
@@ -154,15 +149,10 @@ class AuditTrailRecorder
             try {
                 $this->writer->write($recordDTO);
             } catch (Throwable $e) {
-                $this->reporter->error('AuditTrail logging failed', [
-                    'event_key' => $eventKey,
-                    'exception' => $e->getMessage(),
-                ]);
+                $this->reporter->error('AuditTrail logging failed', $e, ['event_key' => $eventKey]);
             }
         } catch (Throwable $e) {
-            $this->reporter->error('AuditTrail logging failed', [
-                'exception' => $e->getMessage(),
-            ]);
+            $this->reporter->error('AuditTrail logging failed', $e);
         }
     }
 }
