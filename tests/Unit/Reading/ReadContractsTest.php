@@ -7,6 +7,7 @@ namespace Maatify\EventLogging\Tests\Unit\Reading;
 use DateTimeImmutable;
 use JsonSerializable;
 use Maatify\EventLogging\Exception\EventLoggingExceptionInterface;
+use Maatify\EventLogging\Tests\Support\FakePdo;
 use Maatify\PhpPersistence\Pagination\Criteria\PdoPaginationQueryDescriptor;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -90,6 +91,37 @@ final class ReadContractsTest extends TestCase
         foreach (array_keys(self::DOMAINS) as $domain) {
             yield $domain => [$domain];
         }
+    }
+
+    #[DataProvider('cursorReads')]
+    public function testACursorReadHasNoUpperLimit(string $domain, string $method): void
+    {
+        $pdo = new FakePdo();
+        $repository = self::create("$domain\\Repository\\Mysql\\{$domain}QueryMysqlRepository", ['pdo' => $pdo]);
+
+        if ($method === 'find') {
+            $this->assertTrue(method_exists($repository, 'find'));
+            $repository->find(self::create("$domain\\Criteria\\{$domain}QueryDTO", ['limit' => 100_000]));
+        } else {
+            $this->assertTrue(method_exists($repository, 'read'));
+            $events = $repository->read(null, 100_000);
+            $this->assertIsIterable($events);
+            foreach ($events as $event) {
+                $this->fail('There is no event.');
+            }
+        }
+
+        $this->assertStringEndsWith(' LIMIT 100000', $pdo->lastStatement->queryString ?? '');
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function cursorReads(): iterable
+    {
+        foreach (array_keys(self::DOMAINS) as $domain) {
+            yield "$domain find" => [$domain, 'find'];
+        }
+        yield 'BehaviorTrace read' => ['BehaviorTrace', 'read'];
+        yield 'DiagnosticsTelemetry read' => ['DiagnosticsTelemetry', 'read'];
     }
 
     #[DataProvider('textLimits')]

@@ -387,10 +387,10 @@ Every domain uses separate types for the event to store and the stored event. On
 An event has these kinds of fields:
 
 - **Identity:** `event_id` identifies the event. The recorder assigns it, and it is unique in its table. An event in the AuthoritativeAudit log keeps the `event_id` that it has in the outbox. `id` is the key of the row in one table.
-- **Order:** `occurred_at` and then `id`.
+- **Order:** `occurred_at` and then `id`. In the AuthoritativeAudit outbox, the time of the event is `created_at`.
 - **Content:** all other fields.
 
-No field is mutable, and there are no lifecycle fields. The package only inserts and reads events. It never updates or deletes one. A new state of a delivery is a new event with its own `event_id`.
+No field is mutable, and an event has no lifecycle of its own. The package only inserts and reads events. It never updates or deletes one. In DeliveryOperations, `status`, `attempt_no`, `scheduled_at` and `completed_at` describe the delivery at the time of the event, and a new state is a new event with its own `event_id`.
 
 DTOs are immutable and implement `JsonSerializable`:
 

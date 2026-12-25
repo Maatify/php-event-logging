@@ -6,6 +6,9 @@ require_once __DIR__ . '/00-bootstrap.php';
 
 use Maatify\EventLogging\Factory\EventLoggingProviderFactory;
 use Maatify\EventLogging\DeliveryOperations\Command\RecordDeliveryOperationCommand;
+use Maatify\EventLogging\DeliveryOperations\Enum\DeliveryChannelEnum;
+use Maatify\EventLogging\DeliveryOperations\Enum\DeliveryOperationTypeEnum;
+use Maatify\EventLogging\DeliveryOperations\Enum\DeliveryStatusEnum;
 
 /**
  * 08 - Delivery Operation Record
@@ -18,9 +21,9 @@ $provider = EventLoggingProviderFactory::createDefault(example_pdo(), example_cl
 $deliveryOperations = $provider->deliveryOperations();
 
 $command = new RecordDeliveryOperationCommand(
-    channel: 'email',
-    operationType: 'send_welcome',
-    status: 'pending',
+    channel: DeliveryChannelEnum::EMAIL,
+    operationType: DeliveryOperationTypeEnum::NOTIFICATION,
+    status: DeliveryStatusEnum::QUEUED,
     attemptNo: 0,
     actorType: 'system',
     actorId: null,

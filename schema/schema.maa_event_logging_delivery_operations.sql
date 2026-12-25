@@ -51,7 +51,7 @@ CREATE TABLE maa_event_logging_delivery_operations (
                                      target_id BIGINT NULL COMMENT 'Optional host-provided target identifier; no foreign key.',
 
     -- Status (queued/sent/delivered/failed/retrying/cancelled...)
-                                     status VARCHAR(32) NOT NULL COMMENT 'Current lifecycle status of the delivery operation.',
+                                     status VARCHAR(32) NOT NULL COMMENT 'Status of the delivery operation at the time of the event.',
 
     -- Retry counter
                                      attempt_no INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Zero-based delivery attempt count.',

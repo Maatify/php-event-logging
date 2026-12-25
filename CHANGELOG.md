@@ -5,8 +5,6 @@ All notable changes to `maatify/php-event-logging` will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-The `1.0.0` entry below is a historical record of the legacy `maatify/event-logging` package. It does not represent a published release of `maatify/php-event-logging`.
-
 ## [Unreleased]
 
 ### Added
@@ -96,7 +94,7 @@ The `1.0.0` entry below is a historical record of the legacy `maatify/event-logg
 
 ## Predecessor: `maatify/event-logging` 1.0.0 - 2026-07-09
 
-This is the history of the [earlier package](https://github.com/Maatify/event-logging/releases/tag/v1.0.0). It is not a version of `maatify/php-event-logging`.
+This is the history of the [earlier package]. It is not a version of `maatify/php-event-logging`.
 
 ### Summary
 Initial stable release of `maatify/event-logging` under the strictly isolated `Maatify\EventLogging\` namespace. This is a framework-agnostic standalone Composer package with explicit dependencies (e.g., `ext-json`, `ext-pdo`, `psr/log`, `maatify/shared-common`, `maatify/exceptions`) and is intentionally not "dependency-free".
@@ -124,3 +122,5 @@ Initial stable release of `maatify/event-logging` under the strictly isolated `M
 - Completely devoid of generic tables (e.g., `logs`, `event_logs`).
 - Operates entirely free of framework-specific bindings and isolated from host application namespaces.
 - Contains absolutely zero UI components, admin controllers, route handling, permissions logic, or generic analytics inside the package boundary.
+
+[earlier package]: https://github.com/Maatify/event-logging/releases/tag/v1.0.0

@@ -177,7 +177,7 @@ Each domain has its own arguments, which examples 04 to 08 show. `recordCommand(
 
 **Boundary:** These recorders never throw. If the event cannot be stored, your request continues without it.
 
-If you log a URL yourself, such as in metadata, log only its path, and pass it through `UrlSanitizer::sanitizePath()` first. Use `UrlSanitizer::sanitize()` only when you must keep the query, because it does not change the path. The [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#url-and-metadata-sanitizers) describes what it can recognize.
+If you log a URL yourself, such as in metadata, log only its path, and pass it through `UrlSanitizer::sanitizePath()` first. The [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#url-and-metadata-sanitizers) describes what it can recognize.
 
 ### Notice lost events
 
