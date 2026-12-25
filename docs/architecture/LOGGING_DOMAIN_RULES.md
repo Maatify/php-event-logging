@@ -62,6 +62,8 @@ Every signal has a severity. It expresses risk, not authority:
 | `ERROR` | A security-relevant failure |
 | `CRITICAL` | A high-risk incident |
 
+The host can use other severities as text. They are recorded as given, in upper case.
+
 ### BehaviorTrace
 
 **Question:** Who changed what in daily operations?

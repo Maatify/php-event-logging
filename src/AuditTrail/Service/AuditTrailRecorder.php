@@ -8,6 +8,7 @@ use JsonException;
 use Maatify\EventLogging\AuditTrail\Command\RecordAuditTrailCommand;
 use Maatify\EventLogging\AuditTrail\DTO\AuditTrailRecordDTO;
 use Maatify\EventLogging\AuditTrail\Enum\AuditTrailActorTypeEnum;
+use Maatify\EventLogging\AuditTrail\Exception\AuditTrailInvalidArgumentException;
 use Maatify\EventLogging\AuditTrail\Repository\AuditTrailWriterInterface;
 use Maatify\EventLogging\Common\FailOpenReporter;
 use Maatify\EventLogging\Common\MetadataEncoder;
@@ -46,7 +47,8 @@ class AuditTrailRecorder
     /**
      * Records one event from separate arguments. {@see RecordAuditTrailCommand} describes them.
      *
-     * Never throws. An invalid value is reported and the event is not stored.
+     * An invalid value is reported with its reason and the event is not stored. Nothing is thrown, except the
+     * `TypeError` of PHP for an argument that does not have the declared type.
      *
      * @param array<string, mixed>|null $metadata
      */
@@ -69,24 +71,33 @@ class AuditTrailRecorder
         ?string $userAgent = null,
     ): void {
         try {
-            $this->recordCommand(new RecordAuditTrailCommand(
-                eventKey: $eventKey,
-                actorType: $actorType,
-                actorId: $actorId,
-                entityType: $entityType,
-                entityId: $entityId,
-                subjectType: $subjectType,
-                subjectId: $subjectId,
-                metadata: $metadata,
-                referrerRouteName: $referrerRouteName,
-                referrerPath: $referrerPath,
-                referrerHost: $referrerHost,
-                correlationId: $correlationId,
-                requestId: $requestId,
-                routeName: $routeName,
-                ipAddress: $ipAddress,
-                userAgent: $userAgent,
-            ));
+            try {
+                $command = new RecordAuditTrailCommand(
+                    eventKey: $eventKey,
+                    actorType: $actorType,
+                    actorId: $actorId,
+                    entityType: $entityType,
+                    entityId: $entityId,
+                    subjectType: $subjectType,
+                    subjectId: $subjectId,
+                    metadata: $metadata,
+                    referrerRouteName: $referrerRouteName,
+                    referrerPath: $referrerPath,
+                    referrerHost: $referrerHost,
+                    correlationId: $correlationId,
+                    requestId: $requestId,
+                    routeName: $routeName,
+                    ipAddress: $ipAddress,
+                    userAgent: $userAgent,
+                );
+            } catch (AuditTrailInvalidArgumentException $e) {
+                // Only the constructor of the command can throw here, so the message holds no value of the event.
+                $this->reporter->forEvent($requestId, $correlationId)->error('AuditTrail logging failed', $e, ['reason' => $e->getMessage()]);
+
+                return;
+            }
+
+            $this->recordCommand($command);
         } catch (Throwable $e) {
             $this->reporter->forEvent($requestId, $correlationId)->error('AuditTrail logging failed', $e);
         }

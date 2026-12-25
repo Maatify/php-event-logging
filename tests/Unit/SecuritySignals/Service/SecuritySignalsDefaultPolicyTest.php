@@ -30,7 +30,9 @@ class SecuritySignalsDefaultPolicyTest extends TestCase
 
     public function testNormalizeActorTypeStringInvalid(): void
     {
-        $this->assertSame('ANONYMOUS', $this->policy->normalizeActorType('UNKNOWN_TYPE'));
+        $this->assertSame('CUSTOMER', $this->policy->normalizeActorType('customer'));
+        $this->assertSame('ANONYMOUS', $this->policy->normalizeActorType(''));
+        $this->assertSame('ANONYMOUS', $this->policy->normalizeActorType(' '));
     }
 
     public function testNormalizeSeverityEnum(): void
@@ -45,7 +47,9 @@ class SecuritySignalsDefaultPolicyTest extends TestCase
 
     public function testNormalizeSeverityStringInvalid(): void
     {
-        $this->assertSame('INFO', $this->policy->normalizeSeverity('UNKNOWN_SEVERITY'));
+        $this->assertSame('HIGH', $this->policy->normalizeSeverity('high'));
+        $this->assertSame('INFO', $this->policy->normalizeSeverity(''));
+        $this->assertSame('INFO', $this->policy->normalizeSeverity(' '));
     }
 
     public function testValidateMetadataSize(): void

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\SecuritySignals\Enum;
 
-/** Supported severities. The default policy records any other text as `INFO`. */
+/** Common severities. A host can use others as text. */
 enum SecuritySignalSeverityEnum: string
 {
     case INFO = 'INFO';

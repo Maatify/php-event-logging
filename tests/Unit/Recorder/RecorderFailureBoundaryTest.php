@@ -42,7 +42,7 @@ final class RecorderFailureBoundaryTest extends TestCase
 {
     /** @param Closure(FakePdo, ClockInterface, ?LoggerInterface, string): void $record */
     #[DataProvider('failOpenDomains')]
-    public function testAnInvalidEventIsReportedAndNotStored(Closure $record, string $message, string $exception): void
+    public function testAnInvalidEventIsReportedAndNotStored(Closure $record, string $message, string $exception, string $reason): void
     {
         $pdo = new FakePdo();
         $logger = new SpyLogger();
@@ -51,7 +51,7 @@ final class RecorderFailureBoundaryTest extends TestCase
         $record($pdo, new FixedClock(), null, ' ');
 
         $this->assertSame([], $pdo->statements);
-        $this->assertSame([['level' => 'error', 'message' => $message, 'context' => ['exception_class' => $exception, 'exception_code' => 0]]], $logger->logs);
+        $this->assertSame([['level' => 'error', 'message' => $message, 'context' => ['reason' => $reason, 'exception_class' => $exception, 'exception_code' => 0]]], $logger->logs);
     }
 
     /** @param Closure(FakePdo, ClockInterface, ?LoggerInterface, string): void $record */
@@ -68,33 +68,38 @@ final class RecorderFailureBoundaryTest extends TestCase
         $this->assertReported($message, $logger);
     }
 
-    /** @return iterable<string, array{Closure(FakePdo, ClockInterface, ?LoggerInterface, string): void, string, string}> */
+    /** @return iterable<string, array{Closure(FakePdo, ClockInterface, ?LoggerInterface, string): void, string, string, string}> */
     public static function failOpenDomains(): iterable
     {
         yield 'AuditTrail' => [
             static fn(FakePdo $pdo, ClockInterface $clock, ?LoggerInterface $logger, string $text) => AuditTrailFactory::create($pdo, $clock, $logger)->record($text, 'USER', 1, 'doc', 1),
             'AuditTrail logging failed',
             AuditTrailInvalidArgumentException::class,
+            'Audit trail event key must not be empty.',
         ];
         yield 'SecuritySignals' => [
             static fn(FakePdo $pdo, ClockInterface $clock, ?LoggerInterface $logger, string $text) => SecuritySignalsFactory::create($pdo, $clock, $logger)->record($text, 'INFO', 'USER', 1),
             'SecuritySignals logging failed',
             SecuritySignalsInvalidArgumentException::class,
+            'Security signal type must not be empty.',
         ];
         yield 'BehaviorTrace' => [
             static fn(FakePdo $pdo, ClockInterface $clock, ?LoggerInterface $logger, string $text) => BehaviorTraceFactory::create($pdo, $clock, $logger)->record($text, 'USER'),
             'Behavior trace logging failed',
             BehaviorTraceInvalidArgumentException::class,
+            'Behavior trace action must not be empty.',
         ];
         yield 'DiagnosticsTelemetry' => [
             static fn(FakePdo $pdo, ClockInterface $clock, ?LoggerInterface $logger, string $text) => DiagnosticsTelemetryFactory::create($pdo, $clock, $logger)->record($text, 'INFO', 'USER'),
             'Telemetry logging failed',
             DiagnosticsTelemetryInvalidArgumentException::class,
+            'Diagnostics telemetry event key must not be empty.',
         ];
         yield 'DeliveryOperations' => [
             static fn(FakePdo $pdo, ClockInterface $clock, ?LoggerInterface $logger, string $text) => DeliveryOperationsFactory::create($pdo, $clock, $logger)->record($text, 'send', 'sent'),
             'DeliveryOperations logging failed',
             DeliveryOperationsInvalidArgumentException::class,
+            'Delivery operation channel must not be empty.',
         ];
     }
 

@@ -8,6 +8,7 @@ use JsonException;
 use Maatify\EventLogging\BehaviorTrace\Command\RecordBehaviorTraceCommand;
 use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceRecordDTO;
 use Maatify\EventLogging\BehaviorTrace\Enum\BehaviorTraceActorTypeInterface;
+use Maatify\EventLogging\BehaviorTrace\Exception\BehaviorTraceInvalidArgumentException;
 use Maatify\EventLogging\BehaviorTrace\Repository\BehaviorTraceWriterInterface;
 use Maatify\EventLogging\Common\FailOpenReporter;
 use Maatify\EventLogging\Common\MetadataEncoder;
@@ -45,7 +46,8 @@ class BehaviorTraceRecorder
     /**
      * Records one event from separate arguments. {@see RecordBehaviorTraceCommand} describes them.
      *
-     * Never throws. An invalid value is reported and the event is not stored.
+     * An invalid value is reported with its reason and the event is not stored. Nothing is thrown, except the
+     * `TypeError` of PHP for an argument that does not have the declared type.
      *
      * @param array<mixed>|null $metadata
      */
@@ -63,19 +65,28 @@ class BehaviorTraceRecorder
         ?array $metadata = null,
     ): void {
         try {
-            $this->recordCommand(new RecordBehaviorTraceCommand(
-                action: $action,
-                actorType: $actorType,
-                actorId: $actorId,
-                entityType: $entityType,
-                entityId: $entityId,
-                correlationId: $correlationId,
-                requestId: $requestId,
-                routeName: $routeName,
-                ipAddress: $ipAddress,
-                userAgent: $userAgent,
-                metadata: $metadata,
-            ));
+            try {
+                $command = new RecordBehaviorTraceCommand(
+                    action: $action,
+                    actorType: $actorType,
+                    actorId: $actorId,
+                    entityType: $entityType,
+                    entityId: $entityId,
+                    correlationId: $correlationId,
+                    requestId: $requestId,
+                    routeName: $routeName,
+                    ipAddress: $ipAddress,
+                    userAgent: $userAgent,
+                    metadata: $metadata,
+                );
+            } catch (BehaviorTraceInvalidArgumentException $e) {
+                // Only the constructor of the command can throw here, so the message holds no value of the event.
+                $this->reporter->forEvent($requestId, $correlationId)->error('Behavior trace logging failed', $e, ['reason' => $e->getMessage()]);
+
+                return;
+            }
+
+            $this->recordCommand($command);
         } catch (Throwable $e) {
             $this->reporter->forEvent($requestId, $correlationId)->error('Behavior trace logging failed', $e);
         }

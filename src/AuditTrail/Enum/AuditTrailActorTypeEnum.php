@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\AuditTrail\Enum;
 
-/** Supported actor types. The default policy records any other text as `ANONYMOUS`. */
+/** Common actor types. A host can use others as text. */
 enum AuditTrailActorTypeEnum: string
 {
     case SYSTEM = 'SYSTEM';

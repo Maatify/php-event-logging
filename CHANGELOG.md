@@ -66,8 +66,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `metadata` of `AuditTrailRecordDTO`, `SecuritySignalRecordDTO`, `BehaviorTraceRecordDTO`, `DiagnosticsTelemetryRecordDTO` and `DeliveryOperationRecordDTO` is JSON text instead of an array, and never null. A custom writer stores it as it is. The metadata that a host records and reads stays an array.
 - `MetadataSanitizer::sanitize()` throws `JsonException` for more than 100 nested levels or 100,000 values. The recorders therefore replace metadata with more than 100,000 values in its arrays and report it, even when a custom policy allows its size.
 - `actorType` of `SecuritySignalsViewDTO`, and `actorType` and `targetType` of `AuthoritativeAuditViewDTO`, are no longer nullable. They were never null in a returned event.
-- A negative `DiagnosticsTelemetry` duration is recorded as null instead of 0, and an unsupported `SecuritySignals` severity is reported to the fallback logger.
-- The reports to the fallback logger describe a failure by `exception_class`, `exception_code`, `sqlstate` and `driver_code`. The context keys `exception` and `error`, which held the message of the exception, and `trace` in `DeliveryOperations` are gone. Every report also has the `request_id` and `correlation_id` of the event, when it has them.
+- A negative `DiagnosticsTelemetry` duration is recorded as null instead of 0, and a blank `SecuritySignals` severity, which is recorded as `INFO`, is reported to the fallback logger.
+- The default policies of `AuditTrail` and `SecuritySignals` keep an actor type that the package does not list, in upper case, instead of recording it as `ANONYMOUS`. `SecuritySignals` also keeps an unlisted severity such as `HIGH` instead of recording it as `INFO`.
+- The reports to the fallback logger describe a failure by `exception_class`, `exception_code`, `sqlstate` and `driver_code`. The context keys `exception` and `error`, which held the message of the exception, and `trace` in `DeliveryOperations` are gone. Every report also has the `request_id` and `correlation_id` of the event, when it has them. When `record()` rejects an event, `reason` says why.
 - `$sensitiveKeys` of `MetadataSanitizer::sanitize()`, `UrlSanitizer::sanitize()` and `UrlSanitizer::sanitizePath()` is null by default. A given list replaces every default rule, as before.
 - `EventLoggingBindings` propagates a container failure while resolving a registered logger instead of ignoring it.
 
@@ -79,7 +80,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Metadata with more than 100 nested levels, metadata that contains itself, and metadata with an object that throws while it is encoded no longer lose the event. They are replaced with an error marker and reported. Metadata is encoded only once, so what was checked is what is stored.
 - A `DiagnosticsTelemetry` duration above its column is recorded as null and no longer loses the event.
 - Invalid UTF-8 is replaced with `?` whatever `mb_substitute_character()` the host has set.
-- The `SecuritySignals` warning about an unsupported severity reports the severity as it is stored, also when a custom policy returns one that is too long.
+- The `SecuritySignals` warning about a replaced severity reports the severity as it is stored, also when a custom policy returns one that is too long.
 - When an `AuditTrail` report contains the event key, the key is cut and repaired like the stored one.
 - `MetadataSanitizer::sanitize()` no longer changes variables of the host that the array refers to.
 - The default policies of `BehaviorTrace` and `DiagnosticsTelemetry` replace an unsupported multibyte character in an actor type with one `_` instead of one per byte.

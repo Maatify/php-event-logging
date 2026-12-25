@@ -17,6 +17,7 @@ use Maatify\EventLogging\DeliveryOperations\Enum\DeliveryActorTypeInterface;
 use Maatify\EventLogging\DeliveryOperations\Enum\DeliveryChannelEnum;
 use Maatify\EventLogging\DeliveryOperations\Enum\DeliveryOperationTypeEnum;
 use Maatify\EventLogging\DeliveryOperations\Enum\DeliveryStatusEnum;
+use Maatify\EventLogging\DeliveryOperations\Exception\DeliveryOperationsInvalidArgumentException;
 use Maatify\EventLogging\DeliveryOperations\Repository\DeliveryOperationsWriterInterface;
 use Maatify\SharedCommon\Contracts\ClockInterface;
 use Psr\Log\LoggerInterface;
@@ -53,7 +54,8 @@ class DeliveryOperationsRecorder
     /**
      * Records one event from separate arguments. {@see RecordDeliveryOperationCommand} describes them.
      *
-     * Never throws. An invalid value is reported and the event is not stored.
+     * An invalid value is reported with its reason and the event is not stored. Nothing is thrown, except the
+     * `TypeError` of PHP for an argument that does not have the declared type.
      *
      * @param array<mixed>|null $metadata
      */
@@ -77,25 +79,34 @@ class DeliveryOperationsRecorder
         ?array $metadata = null,
     ): void {
         try {
-            $this->recordCommand(new RecordDeliveryOperationCommand(
-                channel: $channel,
-                operationType: $operationType,
-                status: $status,
-                attemptNo: $attemptNo,
-                actorType: $actorType,
-                actorId: $actorId,
-                targetType: $targetType,
-                targetId: $targetId,
-                scheduledAt: $scheduledAt,
-                completedAt: $completedAt,
-                correlationId: $correlationId,
-                requestId: $requestId,
-                provider: $provider,
-                providerMessageId: $providerMessageId,
-                errorCode: $errorCode,
-                errorMessage: $errorMessage,
-                metadata: $metadata,
-            ));
+            try {
+                $command = new RecordDeliveryOperationCommand(
+                    channel: $channel,
+                    operationType: $operationType,
+                    status: $status,
+                    attemptNo: $attemptNo,
+                    actorType: $actorType,
+                    actorId: $actorId,
+                    targetType: $targetType,
+                    targetId: $targetId,
+                    scheduledAt: $scheduledAt,
+                    completedAt: $completedAt,
+                    correlationId: $correlationId,
+                    requestId: $requestId,
+                    provider: $provider,
+                    providerMessageId: $providerMessageId,
+                    errorCode: $errorCode,
+                    errorMessage: $errorMessage,
+                    metadata: $metadata,
+                );
+            } catch (DeliveryOperationsInvalidArgumentException $e) {
+                // Only the constructor of the command can throw here, so the message holds no value of the event.
+                $this->reporter->forEvent($requestId, $correlationId)->error('DeliveryOperations logging failed', $e, ['reason' => $e->getMessage()]);
+
+                return;
+            }
+
+            $this->recordCommand($command);
         } catch (Throwable $e) {
             $this->reporter->forEvent($requestId, $correlationId)->error('DeliveryOperations logging failed', $e);
         }

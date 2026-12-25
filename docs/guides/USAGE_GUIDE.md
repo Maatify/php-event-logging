@@ -19,7 +19,7 @@ You need:
 
 | Call | You pass | You get | Boundary |
 |---|---|---|---|
-| `record()` or `recordCommand()` of a recorder | The values of one event, or a command object | Nothing. The event is stored | AuthoritativeAudit throws when it rejects the event or cannot store it. The other five domains never throw |
+| `record()` or `recordCommand()` of a recorder | The values of one event, or a command object | Nothing. The event is stored | AuthoritativeAudit throws when it rejects the event or cannot store it. The other five domains never throw, except for an argument of the wrong type |
 | `paginate()` of an Admin Query | A request with filters, page and order | One page of events with totals | Throws when the database fails or a stored event is invalid |
 | `find()` of a cursor query | A query with filters, a limit and the position of the last event | A list of events, newest first | Throws when the database fails or a stored event is invalid |
 | `read()` in BehaviorTrace and DiagnosticsTelemetry | A cursor or `null`, and a limit | Events one by one, oldest first | Throws while you iterate |
@@ -175,15 +175,15 @@ Each domain has its own arguments, which examples 04 to 08 show. `recordCommand(
 
 **Result:** One event is stored with a generated event ID and the time of the clock.
 
-**Boundary:** These recorders never throw. If the event cannot be stored, your request continues without it.
+**Boundary:** These recorders never throw. If the event cannot be stored, your request continues without it. The one exception is PHP's own `TypeError`, for an argument of the wrong type, such as text for an ID.
 
 If you log a URL yourself, such as in metadata, log only its path, and pass it through `UrlSanitizer::sanitizePath()` first. The [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#url-and-metadata-sanitizers) describes what it can recognize.
 
 ### Notice lost events
 
-Pass a PSR-3 logger when you create the provider or the recorder. It receives an error for each event that was not stored, and a warning when metadata was replaced, a SecuritySignals severity was not supported or a DiagnosticsTelemetry duration was out of range. Without a logger, you cannot tell that an event was lost.
+Pass a PSR-3 logger when you create the provider or the recorder. It receives an error for each event that was not stored, and a warning when metadata was replaced, a SecuritySignals severity was blank or a DiagnosticsTelemetry duration was out of range. Without a logger, you cannot tell that an event was lost.
 
-A report names the class and codes of the failure, such as the SQLSTATE and the MySQL error number, and never its message. It also carries the request and correlation ID of the event, when you passed them. The [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#7-failure-behavior) lists the context keys.
+A report names the class and codes of the failure, such as the SQLSTATE and the MySQL error number, and never its message. If `record()` rejected the event, the report has a `reason`, such as a blank event key. It also carries the request and correlation ID of the event, when you passed them. The [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#7-failure-behavior) lists the context keys.
 
 ## Read pages
 

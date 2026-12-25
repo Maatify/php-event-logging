@@ -8,7 +8,9 @@ use DateTimeImmutable;
 use Error;
 use JsonException;
 use JsonSerializable;
+use Maatify\EventLogging\AuditTrail\Command\RecordAuditTrailCommand;
 use Maatify\EventLogging\AuditTrail\DTO\AuditTrailRecordDTO;
+use Maatify\EventLogging\AuditTrail\Exception\AuditTrailInvalidArgumentException;
 use Maatify\EventLogging\AuditTrail\Repository\AuditTrailWriterInterface;
 use Maatify\EventLogging\AuditTrail\Service\AuditTrailPolicyInterface;
 use Maatify\EventLogging\AuditTrail\Service\AuditTrailRecorder;
@@ -361,7 +363,7 @@ final class RecorderFieldsTest extends TestCase
             $this->call($event, $this->createStub($event['writer']), new FixedClock(), $logger, 'record', [...$given, ...$missing]);
 
             $this->assertCount(1, $logger->logs);
-            $this->assertSame($expected, array_diff_key($logger->logs[0]['context'], ['exception_class' => 1, 'exception_code' => 1]));
+            $this->assertSame($expected, array_diff_key($logger->logs[0]['context'], ['reason' => 1, 'exception_class' => 1, 'exception_code' => 1]));
         }
 
         // Only a missing identifier is left out, not one that PHP treats as false.
@@ -372,7 +374,7 @@ final class RecorderFieldsTest extends TestCase
             $this->assertCount(1, $logger->logs);
             $this->assertSame(
                 ['request_id' => $id, 'correlation_id' => $id],
-                array_diff_key($logger->logs[0]['context'], ['exception_class' => 1, 'exception_code' => 1]),
+                array_diff_key($logger->logs[0]['context'], ['reason' => 1, 'exception_class' => 1, 'exception_code' => 1]),
             );
         }
     }
@@ -381,13 +383,72 @@ final class RecorderFieldsTest extends TestCase
     {
         $logger = new SpyLogger();
         (new SecuritySignalsRecorder($this->createStub(SecuritySignalsWriterInterface::class), new FixedClock(), $logger))
-            ->record('login', 'HIGH', 'USER', 1, correlationId: 'corr', requestId: 'req');
+            ->record('login', '', 'USER', 1, correlationId: 'corr', requestId: 'req');
         (new DiagnosticsTelemetryRecorder($this->createStub(DiagnosticsTelemetryWriterInterface::class), new FixedClock(), $logger))
             ->record('boot', 'INFO', 'USER', correlationId: 'corr', requestId: 'req', durationMs: -1);
 
         $this->assertSame([
-            ['signal_type' => 'login', 'severity' => 'HIGH', 'recorded_severity' => 'INFO', 'request_id' => 'req', 'correlation_id' => 'corr'],
+            ['signal_type' => 'login', 'severity' => '', 'recorded_severity' => 'INFO', 'request_id' => 'req', 'correlation_id' => 'corr'],
             ['event_key' => 'boot', 'duration_ms' => -1, 'request_id' => 'req', 'correlation_id' => 'corr'],
         ], array_column($logger->logs, 'context'));
+    }
+
+    /**
+     * @param Event $event
+     * @param array<string, mixed> $invalid
+     */
+    #[DataProvider('rejectedValues')]
+    public function testTheReportOfARejectedEventSaysWhy(array $event, array $invalid, string $reason): void
+    {
+        $given = [...RecordedEvents::variants($event)['every field']['given'], ...$invalid];
+        $logger = new SpyLogger();
+        $writer = $this->createMock($event['writer']);
+        $writer->expects($this->never())->method('write');
+
+        $this->call($event, $writer, new FixedClock(), $logger, 'record', $given);
+
+        $this->assertCount(1, $logger->logs);
+        $this->assertSame('error', $logger->logs[0]['level']);
+        $this->assertSame($reason, $logger->logs[0]['context']['reason'] ?? null);
+    }
+
+    /** @return iterable<string, array{Event, array<string, mixed>, string}> */
+    public static function rejectedValues(): iterable
+    {
+        $events = [];
+        foreach (self::failOpenDomains() as [$domain, $event]) {
+            $events[$domain] = $event;
+        }
+
+        yield 'AuditTrail text' => [$events['AuditTrail'], ['eventKey' => ' '], 'Audit trail event key must not be empty.'];
+        yield 'AuditTrail ID' => [$events['AuditTrail'], ['entityId' => 0], 'Audit trail entityId must be a positive integer when provided.'];
+        yield 'SecuritySignals' => [$events['SecuritySignals'], ['signalType' => ''], 'Security signal type must not be empty.'];
+        yield 'BehaviorTrace' => [$events['BehaviorTrace'], ['actorId' => -1], 'Behavior trace actorId must be a positive integer when provided.'];
+        yield 'DiagnosticsTelemetry' => [$events['DiagnosticsTelemetry'], ['eventKey' => ''], 'Diagnostics telemetry event key must not be empty.'];
+        yield 'DeliveryOperations' => [$events['DeliveryOperations'], ['attemptNo' => -1], 'Delivery operation attempt number must be zero or greater.'];
+    }
+
+    /** Host code can put event values in the message of any exception, even one of the package. */
+    public function testAnExceptionFromHostCodeNeverGivesAReason(): void
+    {
+        $failure = new AuditTrailInvalidArgumentException('secret value');
+        $policy = $this->createStub(AuditTrailPolicyInterface::class);
+        $policy->method('normalizeActorType')->willThrowException($failure);
+        $writer = $this->createStub(AuditTrailWriterInterface::class);
+        $logger = new SpyLogger();
+        $replaced = new class ($writer, new FixedClock(), $logger) extends AuditTrailRecorder {
+            public function recordCommand(RecordAuditTrailCommand $command): void
+            {
+                throw new AuditTrailInvalidArgumentException('secret value');
+            }
+        };
+
+        (new AuditTrailRecorder($writer, new FixedClock(), $logger, $policy))->record('view', 'USER', 1, 'doc', 1);
+        $replaced->record('view', 'USER', 1, 'doc', 1);
+
+        $this->assertCount(2, $logger->logs);
+        foreach ($logger->logs as $log) {
+            $this->assertSame(['exception_class' => AuditTrailInvalidArgumentException::class, 'exception_code' => 0], $log['context']);
+        }
     }
 }

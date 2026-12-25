@@ -11,18 +11,14 @@ class AuditTrailDefaultPolicy implements AuditTrailPolicyInterface
 {
     private const MAX_METADATA_SIZE = 65535;
 
-    /** Accepts the {@see AuditTrailActorTypeEnum} values in any letter case. Any other text becomes `ANONYMOUS`. */
+    /** Uppercases text and keeps an unlisted actor type. Blank text becomes `ANONYMOUS`. */
     public function normalizeActorType(string|AuditTrailActorTypeEnum $actorType): string
     {
         if ($actorType instanceof AuditTrailActorTypeEnum) {
             return $actorType->value;
         }
 
-        // Try to match string to Enum case
-        $upper = strtoupper($actorType);
-        $case = AuditTrailActorTypeEnum::tryFrom($upper);
-
-        return $case ? $case->value : AuditTrailActorTypeEnum::ANONYMOUS->value;
+        return trim($actorType) === '' ? AuditTrailActorTypeEnum::ANONYMOUS->value : strtoupper($actorType);
     }
 
     /** Accepts up to 65,535 bytes. */
