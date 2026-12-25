@@ -16,6 +16,6 @@ This is the canonical current-state discovery surface for durable engineering de
 
 ## Owner decisions recorded before this index
 
-The Owner decisions about Admin Query were made before this index existed. The [Admin Query architecture](../architecture/ADMIN_QUERY_API_ARCHITECTURE.md#owner-decisions) records them, and they keep their authority under [AGENTS.md](https://github.com/Maatify/php-event-logging/blob/main/AGENTS.md) §2.5. They have no Decision IDs here. Check them during Decision Preflight for work on Admin Query.
+The Owner decisions about Admin Query were made before this index existed. The [Admin Query architecture](../architecture/ADMIN_QUERY_API_ARCHITECTURE.md#owner-decisions) records them, and they keep their authority under [AGENTS.md](https://github.com/Maatify/php-event-logging/blob/main/AGENTS.md) §2. They have no Decision IDs here. Check them during Decision Preflight for work on Admin Query.
 
 Registering any of them as a Decision Record requires a separate Owner-approved scope.
