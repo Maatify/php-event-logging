@@ -6,6 +6,8 @@ Cursor reads first shipped in the legacy package `maatify/event-logging` `v1.0.0
 
 ## Design rules
 
+**Independent of Admin Query.** Cursor reads serve sequential processing, exports and migrations. Admin Query does not replace them, so its existence is no reason to remove them.
+
 **One contract for each domain.** Every domain must have its own query interface, its own query DTO with the filters it allows, and its own type for the returned events. There must be no shared reader, no generic query repository and no query across domains.
 
 **Only filters that the schema supports.** A domain offers a filter only for a column that it stores. AuthoritativeAudit has no request ID filter, because its tables have no such column.

@@ -4,7 +4,6 @@ This document lists every Markdown file that the package owns and what each one 
 
 - **Current:** needed to understand, use, operate, test, secure or maintain the package.
 - **Future:** holds approved work that is not implemented and has no other home.
-- **Active plan:** needed until its phase closes.
 
 | Path | Role | What it owns |
 |---|---|---|
@@ -35,8 +34,7 @@ This document lists every Markdown file that the package owns and what each one 
 | `./docs/audits/DOCUMENTATION_INVENTORY.md` | Current | This list, which `AGENTS.md` §2.7 requires |
 | `./docs/architecture/DEFERRED_SCOPE.md` | Future | Capabilities that may come later, and what always belongs to the host |
 | `./docs/roadmap/ADMIN_QUERY_API_ROADMAP.md` | Future | Phases 5 and 6 of Admin Query. Neither is implemented, and Phase D of the closure sequence decides both |
-| `./docs/blueprints/PRE_RC_RELEASE_CLOSURE_SEQUENCE.md` | Future | The mandatory work between this phase and the first release |
-| `./docs/blueprints/PRE_RC_CONTRACT_SURFACE_CONSOLIDATION_BLUEPRINT.md` | Active plan | Steps 12 to 15 of the pre-RC consolidation |
+| `./docs/blueprints/PRE_RC_RELEASE_CLOSURE_SEQUENCE.md` | Future | The mandatory work before the first release |
 
 ## Before a document is deleted
 
@@ -47,10 +45,6 @@ No file is deleted because a date or a release has passed. Each deletion needs b
 
 Git keeps the deleted files, so this inventory does not list them.
 
-### Consolidation Blueprint
-
-It can be deleted when its phase closes. The roadmap and the closure sequence refer to it, and those references must be corrected then.
-
 ### Release closure sequence
 
 It stays, and publishing a release does not retire it. When the release closure is finished, its retirement is assessed. It can be deleted only after its lasting rules, decisions and remaining commitments have another owner. These documents depend on it today:
@@ -58,7 +52,7 @@ It stays, and publishing a release does not retire it. When the release closure 
 - the [testing strategy](../../TESTING_STRATEGY.md#before-the-first-release) leaves the full list of the release gate to it, and the classification of the open requirement about secrets to its Phase D;
 - [Storage and schema](../architecture/STORAGE_AND_SCHEMA.md#database) leaves the decision about the minimum MySQL version to its Phase D;
 - the [Admin Query roadmap](../roadmap/ADMIN_QUERY_API_ROADMAP.md) takes from it the rule that Phases 5 and 6 come before the first release, unless the Owner decides otherwise;
-- the Consolidation Blueprint, EL-DEC-003 and EL-DEC-004 name it as mandatory.
+- EL-DEC-003 and EL-DEC-004 name it as mandatory.
 
 ## Pending decisions named here
 

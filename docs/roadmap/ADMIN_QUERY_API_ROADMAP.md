@@ -9,7 +9,7 @@ Nothing here authorizes an implementation, a tag or a release. The [release clos
 **Status:** Not started. It can start only when all of these are true:
 
 - pagination is complete and stable in all six domains;
-- the [pre-RC consolidation](../blueprints/PRE_RC_CONTRACT_SURFACE_CONSOLIDATION_BLUEPRINT.md) is complete;
+- the pre-RC consolidation is complete, as [Phase A](../blueprints/PRE_RC_RELEASE_CLOSURE_SEQUENCE.md#phase-a--pre-rc-contract--documentation-consolidation) of the closure sequence records;
 - the Owner has approved the phase separately.
 
 Define and implement reporting contracts for all six domains, such as counts, trends, aggregates and dashboard summaries that fit each domain.

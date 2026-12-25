@@ -149,7 +149,7 @@ class DiagnosticsTelemetryQueryMysqlRepositoryTest extends TestCase
         $this->assertNull($results[0]->metadata);
     }
 
-    public function testReadLegacyMethodYieldsCorrectly(): void
+    public function testReadYieldsEveryRow(): void
     {
         $mockStatement = $this->createMock(\PDOStatement::class);
         $mockStatement->method('execute')->willReturn(true);
