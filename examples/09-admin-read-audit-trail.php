@@ -11,7 +11,7 @@ use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailAdminQueryMysqlRe
  * 09 - AuditTrail Admin Query
  *
  * Show the package-owned Admin Query offset-pagination API for an admin UI.
- * This is intentionally distinct from the protected primitive cursor API in example 11.
+ * This is intentionally distinct from the cursor API in example 11.
  */
 
 $repository = new AuditTrailAdminQueryMysqlRepository(example_pdo());

@@ -43,7 +43,7 @@ final readonly class DiagnosticsTelemetryAdminQueryRequestDTO implements JsonSer
      * @param string|null $sortDirection `ASC` or `DESC`, in any letter case; another value of up to 4 characters
      *     means `DESC`.
      * @throws DiagnosticsTelemetryAdminQueryInvalidArgumentException When text is too long or not valid UTF-8, an ID
-     *     is below 1, or `$after` is later than `$before`.
+     *     is below 1, the UTC year of a date is not from 0 to 9999, or `$after` is later than `$before`.
      */
     public function __construct(
         ?string $actorType = null,
@@ -73,6 +73,11 @@ final readonly class DiagnosticsTelemetryAdminQueryRequestDTO implements JsonSer
         }
         $this->actorId = $actorId;
 
+        foreach (['after' => $after, 'before' => $before] as $field => $date) {
+            if ($date !== null && !DateTimeFormat::fitsStorage($date)) {
+                throw DiagnosticsTelemetryAdminQueryInvalidArgumentException::dateOutOfRange($field);
+            }
+        }
         if ($after !== null && $before !== null && $after > $before) {
             throw DiagnosticsTelemetryAdminQueryInvalidArgumentException::invalidDateRange();
         }

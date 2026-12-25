@@ -71,8 +71,8 @@ final readonly class DeliveryOperationsAdminQueryRequestDTO implements \JsonSeri
      * @param array<string, bool>|null $nullStateFilters Field name with true to require null, or false to require a
      *     value.
      * @throws DeliveryOperationsAdminQueryInvalidArgumentException When text is too long or not valid UTF-8, an ID is
-     *     below 1, an attempt number is negative, a range is reversed, or a metadata or null-state filter is not
-     *     supported.
+     *     below 1, the UTC year of a date is not from 0 to 9999, an attempt number is negative, a range is reversed,
+     *     or a metadata or null-state filter is not supported.
      */
     public function __construct(
         int|string|null $page = null,
@@ -179,33 +179,21 @@ final readonly class DeliveryOperationsAdminQueryRequestDTO implements \JsonSeri
         $this->errorCode = self::normalizeString($errorCode, 'errorCode', 64);
         $this->errorMessageLike = self::normalizeString($errorMessageLike, 'errorMessageLike', 128);
 
-        if ($metadataFilters !== null) {
-            if (count($metadataFilters) > 5) {
-                throw DeliveryOperationsAdminQueryInvalidArgumentException::invalidMetadataCount();
-            }
-            /** @var mixed $value */
-            foreach ($metadataFilters as $path => $value) {
-                /** @phpstan-ignore function.alreadyNarrowedType */
-                if (!is_string($path)) {
-                    throw DeliveryOperationsAdminQueryInvalidArgumentException::invalidMetadataPath();
-                }
-                $pathStr = (string) $path;
-                if (strlen($pathStr) > 64 || !preg_match('/^\$\.[A-Za-z0-9_]+(\.[A-Za-z0-9_]+){0,4}$/D', $pathStr)) {
-                    throw DeliveryOperationsAdminQueryInvalidArgumentException::invalidMetadataPath();
-                }
-                $isScalarVal = is_scalar($value);
-                if ($value !== null && !$isScalarVal) {
-                    throw DeliveryOperationsAdminQueryInvalidArgumentException::invalidMetadataValue();
-                }
-                try {
-                    json_encode($value, \JSON_THROW_ON_ERROR);
-                } catch (\JsonException) {
-                    throw DeliveryOperationsAdminQueryInvalidArgumentException::invalidMetadataValue();
-                }
-            }
-        }
+        self::validateMetadataFilters($metadataFilters ?? []);
         $this->metadataFilters = $metadataFilters;
 
+        foreach ([
+            'scheduledAfter' => $scheduledAfter,
+            'scheduledBefore' => $scheduledBefore,
+            'completedAfter' => $completedAfter,
+            'completedBefore' => $completedBefore,
+            'after' => $after,
+            'before' => $before,
+        ] as $field => $date) {
+            if ($date !== null && !DateTimeFormat::fitsStorage($date)) {
+                throw DeliveryOperationsAdminQueryInvalidArgumentException::dateOutOfRange($field);
+            }
+        }
         if ($scheduledAfter && $scheduledBefore && $scheduledAfter > $scheduledBefore) {
             throw DeliveryOperationsAdminQueryInvalidArgumentException::invalidDateRange('scheduled_at');
         }
@@ -224,28 +212,52 @@ final readonly class DeliveryOperationsAdminQueryRequestDTO implements \JsonSeri
         $this->after = $after;
         $this->before = $before;
 
-        if ($nullStateFilters !== null) {
-            $allowed = [
-                'actorType', 'actorId', 'targetType', 'targetId',
-                'scheduledAt', 'completedAt', 'correlationId', 'requestId',
-                'provider', 'providerMessageId', 'errorCode', 'errorMessage',
-            ];
-            /** @var mixed $val */
-            foreach ($nullStateFilters as $key => $val) {
-                /** @phpstan-ignore function.alreadyNarrowedType */
-                if (!is_string($key)) {
-                    /** @phpstan-ignore function.alreadyNarrowedType */
-                    $keyString = is_scalar($key) ? (string) $key : 'unknown';
-                    throw DeliveryOperationsAdminQueryInvalidArgumentException::invalidNullState($keyString);
-                }
-                $keyStr = (string) $key;
-                $isBoolVal = is_bool($val);
-                if (!in_array($keyStr, $allowed, true) || !$isBoolVal) {
-                    throw DeliveryOperationsAdminQueryInvalidArgumentException::invalidNullState($keyStr);
-                }
+        self::validateNullStateFilters($nullStateFilters ?? []);
+        $this->nullStateFilters = $nullStateFilters;
+    }
+
+    /**
+     * @param array<mixed> $filters
+     * @throws DeliveryOperationsAdminQueryInvalidArgumentException When there are too many filters, or a path or value
+     *     is not supported.
+     */
+    private static function validateMetadataFilters(array $filters): void
+    {
+        if (count($filters) > 5) {
+            throw DeliveryOperationsAdminQueryInvalidArgumentException::invalidMetadataCount();
+        }
+
+        foreach ($filters as $path => $value) {
+            if (!is_string($path) || strlen($path) > 64 || !preg_match('/^\$\.[A-Za-z0-9_]+(\.[A-Za-z0-9_]+){0,4}$/D', $path)) {
+                throw DeliveryOperationsAdminQueryInvalidArgumentException::invalidMetadataPath();
+            }
+            if ($value !== null && !is_scalar($value)) {
+                throw DeliveryOperationsAdminQueryInvalidArgumentException::invalidMetadataValue();
+            }
+            try {
+                json_encode($value, \JSON_THROW_ON_ERROR);
+            } catch (\JsonException) {
+                throw DeliveryOperationsAdminQueryInvalidArgumentException::invalidMetadataValue();
             }
         }
-        $this->nullStateFilters = $nullStateFilters;
+    }
+
+    /**
+     * @param array<mixed> $filters
+     * @throws DeliveryOperationsAdminQueryInvalidArgumentException When a field or its value is not supported.
+     */
+    private static function validateNullStateFilters(array $filters): void
+    {
+        $allowed = [
+            'actorType', 'actorId', 'targetType', 'targetId',
+            'scheduledAt', 'completedAt', 'correlationId', 'requestId',
+            'provider', 'providerMessageId', 'errorCode', 'errorMessage',
+        ];
+        foreach ($filters as $field => $isNull) {
+            if (!in_array($field, $allowed, true) || !is_bool($isNull)) {
+                throw DeliveryOperationsAdminQueryInvalidArgumentException::invalidNullState((string) $field);
+            }
+        }
     }
 
     /**

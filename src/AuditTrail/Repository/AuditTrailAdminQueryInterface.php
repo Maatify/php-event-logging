@@ -7,7 +7,6 @@ namespace Maatify\EventLogging\AuditTrail\Repository;
 use Maatify\EventLogging\AuditTrail\DTO\AuditTrailAdminPageResultDTO;
 use Maatify\EventLogging\AuditTrail\Criteria\AuditTrailAdminQueryRequestDTO;
 use Maatify\EventLogging\AuditTrail\Exception\AuditTrailAdminQueryExecutionException;
-use Maatify\EventLogging\AuditTrail\Exception\AuditTrailAdminQueryInvalidArgumentException;
 use Maatify\EventLogging\AuditTrail\Exception\AuditTrailStorageException;
 
 /** Reads audit trail events by page number, with totals. {@see AuditTrailQueryInterface} reads them by cursor. */

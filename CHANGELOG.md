@@ -50,7 +50,9 @@ The `1.0.0` entry below is a historical record of the legacy `maatify/event-logg
 - Dates are stored, filtered and compared in UTC in every domain, whatever timezone the host clock or query uses.
 - DTO dates serialize as ISO 8601 with microseconds instead of `DATE_ATOM`.
 - Commands and query DTOs throw `{Domain}InvalidArgumentException` instead of the native `InvalidArgumentException`. A query DTO with only one of the two cursor values is now rejected.
-- `AuthoritativeAudit` rejects unknown risk levels and unusable actor types.
+- The database connection must use strict SQL mode. Without it, MySQL can change a value that does not fit its column and store it without an error.
+- Cursor and Admin Query dates whose UTC year is below 0 or above 9999 are rejected. With native prepared statements they used to return an empty or wrong result without an error, and with emulated ones a storage exception.
+- `AuthoritativeAudit` rejects unknown risk levels and unusable actor types. It no longer removes spaces around them, so a risk level with spaces is rejected and an actor type keeps them.
 - Hydration raises the domain storage exception for a missing required value, an integer that PHP cannot represent, or a date that does not exist, instead of inventing or coercing it. JSON lists are returned instead of `null`.
 - `BehaviorTrace` and `DiagnosticsTelemetry` use separate types for the event to store and the stored event:
   - `{Domain}RecordDTO` and `{Domain}ViewDTO` replace `{Domain}EventDTO` and `{Domain}ContextDTO`. Both are flat: read `$event->occurredAt` instead of `$event->context->occurredAt`. In JSON, the fields under `context` moved to the top level.
@@ -61,7 +63,7 @@ The `1.0.0` entry below is a historical record of the legacy `maatify/event-logg
 - `DiagnosticsTelemetry` stores missing or empty metadata as `{}` instead of SQL `NULL`, so it is returned as an empty array, as in the other fail-open domains.
 - `AuthoritativeAudit` throws `AuthoritativeAuditStorageException` when an object in the payload throws while it is encoded. The original exception used to reach the caller unchanged. The default policy rejects a payload with more than 100 nested levels, which includes an array that contains itself.
 - `metadata` of `AuditTrailRecordDTO`, `SecuritySignalRecordDTO`, `BehaviorTraceRecordDTO`, `DiagnosticsTelemetryRecordDTO` and `DeliveryOperationRecordDTO` is JSON text instead of an array, and never null. A custom writer stores it as it is. The metadata that a host records and reads stays an array.
-- `MetadataSanitizer::sanitize()` throws `JsonException` for more than 100 nested levels or 100,000 values. The recorders therefore replace metadata with more than 100,000 values in its arrays and report it, even when a custom policy allows its size. `UrlSanitizer::sanitize()` returns `[redacted]` for a query that exceeds these limits.
+- `MetadataSanitizer::sanitize()` throws `JsonException` for more than 100 nested levels or 100,000 values. The recorders therefore replace metadata with more than 100,000 values in its arrays and report it, even when a custom policy allows its size.
 - `actorType` of `SecuritySignalsViewDTO`, and `actorType` and `targetType` of `AuthoritativeAuditViewDTO`, are no longer nullable. They were never null in a returned event.
 - A negative `DiagnosticsTelemetry` duration is recorded as null instead of 0, and an unsupported `SecuritySignals` severity is reported to the fallback logger.
 - `EventLoggingBindings` propagates a container failure while resolving a registered logger instead of ignoring it.
@@ -82,11 +84,11 @@ The `1.0.0` entry below is a historical record of the legacy `maatify/event-logg
 - A failing fallback logger no longer drops an event whose metadata was rejected.
 - `DeliveryOperations` metadata filters accept keys that start with a digit.
 - Limits below 1 no longer produce invalid SQL in `AuditTrail` `find()` and in both `read()` methods.
-- `UrlSanitizer::sanitize()` redacts nested keys, credentials, and URLs it cannot parse, and drops fragments.
+- `UrlSanitizer::sanitize()` redacts nested keys, credentials, and URLs it cannot parse, and drops fragments. It finds a custom sensitive part that contains a dot, and no longer renames keys or loses repeated or numerous parameters. A key also matches with `_` in place of every dot, space and `[`, and the parameters are always joined with `&`.
 
 ### Removed
 - Removed `createWriter()` and `createLogger()` from the six domain factories. To build a writer alone, call the constructor of its MySQL class, for example `new BehaviorTraceWriterMysqlRepository($pdo)`. `{Domain}Factory::create()` is unchanged.
-- Removed superseded pagination wrapper artifacts that were not protected contracts of the legacy `maatify/event-logging` `v1.0.0` compatibility baseline.
+- Removed an earlier pagination wrapper that no version ever contained. Admin Query replaces it.
 
 ### Security
 - Added `SECURITY.md` for explicit security policies and vulnerability reporting guidelines.
@@ -120,5 +122,4 @@ Initial stable release of `maatify/event-logging` under the strictly isolated `M
 - Operates entirely free of framework-specific bindings and isolated from host application namespaces.
 - Contains absolutely zero UI components, admin controllers, route handling, permissions logic, or generic analytics inside the package boundary.
 
-[Unreleased]: https://github.com/Maatify/php-event-logging/compare/main...HEAD
 [1.0.0]: https://github.com/Maatify/event-logging/releases/tag/v1.0.0

@@ -20,13 +20,24 @@ final class DateTimeFormat
 
     private const string STORAGE = 'Y-m-d H:i:s.u';
 
+    /** Tells whether a `DATETIME(6)` column can hold the instant: its UTC year must be from 0 to 9999. */
+    public static function fitsStorage(DateTimeInterface $dateTime): bool
+    {
+        $year = (int) self::toUtc($dateTime)->format('Y');
+
+        return $year >= 0 && $year <= 9999;
+    }
+
     /**
      * Formats an instant for a `DATETIME(6)` column, which stores UTC without an offset.
      */
     public static function toUtcStorage(DateTimeInterface $dateTime): string
     {
-        return DateTimeImmutable::createFromInterface($dateTime)
-            ->setTimezone(new DateTimeZone('UTC'))
-            ->format(self::STORAGE);
+        return self::toUtc($dateTime)->format(self::STORAGE);
+    }
+
+    private static function toUtc(DateTimeInterface $dateTime): DateTimeImmutable
+    {
+        return DateTimeImmutable::createFromInterface($dateTime)->setTimezone(new DateTimeZone('UTC'));
     }
 }

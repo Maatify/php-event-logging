@@ -56,9 +56,11 @@ final class AuditTrail\Exception\AuditTrailAdminQueryInvalidArgumentException ex
     static invalidLength(string $field): AuditTrail\Exception\AuditTrailAdminQueryInvalidArgumentException
     static invalidEncoding(string $field): AuditTrail\Exception\AuditTrailAdminQueryInvalidArgumentException
     static invalidDateRange(): AuditTrail\Exception\AuditTrailAdminQueryInvalidArgumentException
+    static dateOutOfRange(string $field): AuditTrail\Exception\AuditTrailAdminQueryInvalidArgumentException
 
 final class AuditTrail\Exception\AuditTrailInvalidArgumentException extends Maatify\Exceptions\Exception\Validation\InvalidArgumentMaatifyException : Exception\EventLoggingExceptionInterface
     static incompleteCursor(): AuditTrail\Exception\AuditTrailInvalidArgumentException
+    static dateOutOfRange(string $field): AuditTrail\Exception\AuditTrailInvalidArgumentException
 
 final class AuditTrail\Exception\AuditTrailStorageException extends Maatify\Exceptions\Exception\System\SystemMaatifyException : Exception\EventLoggingExceptionInterface
 
@@ -153,9 +155,11 @@ final class AuthoritativeAudit\Exception\AuthoritativeAuditAdminQueryInvalidArgu
     static invalidLength(string $field): AuthoritativeAudit\Exception\AuthoritativeAuditAdminQueryInvalidArgumentException
     static invalidEncoding(string $field): AuthoritativeAudit\Exception\AuthoritativeAuditAdminQueryInvalidArgumentException
     static invalidDateRange(): AuthoritativeAudit\Exception\AuthoritativeAuditAdminQueryInvalidArgumentException
+    static dateOutOfRange(string $field): AuthoritativeAudit\Exception\AuthoritativeAuditAdminQueryInvalidArgumentException
 
 final class AuthoritativeAudit\Exception\AuthoritativeAuditInvalidArgumentException extends Maatify\Exceptions\Exception\Validation\InvalidArgumentMaatifyException : Exception\EventLoggingExceptionInterface
     static incompleteCursor(): AuthoritativeAudit\Exception\AuthoritativeAuditInvalidArgumentException
+    static dateOutOfRange(string $field): AuthoritativeAudit\Exception\AuthoritativeAuditInvalidArgumentException
 
 final class AuthoritativeAudit\Exception\AuthoritativeAuditStorageException extends Maatify\Exceptions\Exception\System\SystemMaatifyException : Exception\EventLoggingExceptionInterface
 
@@ -257,9 +261,11 @@ final class BehaviorTrace\Exception\BehaviorTraceAdminQueryInvalidArgumentExcept
     static invalidLength(string $field): BehaviorTrace\Exception\BehaviorTraceAdminQueryInvalidArgumentException
     static invalidEncoding(string $field): BehaviorTrace\Exception\BehaviorTraceAdminQueryInvalidArgumentException
     static invalidDateRange(): BehaviorTrace\Exception\BehaviorTraceAdminQueryInvalidArgumentException
+    static dateOutOfRange(string $field): BehaviorTrace\Exception\BehaviorTraceAdminQueryInvalidArgumentException
 
 final class BehaviorTrace\Exception\BehaviorTraceInvalidArgumentException extends Maatify\Exceptions\Exception\Validation\InvalidArgumentMaatifyException : Exception\EventLoggingExceptionInterface
     static incompleteCursor(): BehaviorTrace\Exception\BehaviorTraceInvalidArgumentException
+    static dateOutOfRange(string $field): BehaviorTrace\Exception\BehaviorTraceInvalidArgumentException
 
 final class BehaviorTrace\Exception\BehaviorTraceStorageException extends Maatify\Exceptions\Exception\System\SystemMaatifyException : Exception\EventLoggingExceptionInterface
 
@@ -401,9 +407,11 @@ final class DeliveryOperations\Exception\DeliveryOperationsAdminQueryInvalidArgu
     static invalidMetadataCount(): DeliveryOperations\Exception\DeliveryOperationsAdminQueryInvalidArgumentException
     static invalidMetadataPath(): DeliveryOperations\Exception\DeliveryOperationsAdminQueryInvalidArgumentException
     static invalidMetadataValue(): DeliveryOperations\Exception\DeliveryOperationsAdminQueryInvalidArgumentException
+    static dateOutOfRange(string $field): DeliveryOperations\Exception\DeliveryOperationsAdminQueryInvalidArgumentException
 
 final class DeliveryOperations\Exception\DeliveryOperationsInvalidArgumentException extends Maatify\Exceptions\Exception\Validation\InvalidArgumentMaatifyException : Exception\EventLoggingExceptionInterface
     static incompleteCursor(): DeliveryOperations\Exception\DeliveryOperationsInvalidArgumentException
+    static dateOutOfRange(string $field): DeliveryOperations\Exception\DeliveryOperationsInvalidArgumentException
 
 final class DeliveryOperations\Exception\DeliveryOperationsStorageException extends Maatify\Exceptions\Exception\System\SystemMaatifyException : Exception\EventLoggingExceptionInterface
 
@@ -514,9 +522,11 @@ final class DiagnosticsTelemetry\Exception\DiagnosticsTelemetryAdminQueryInvalid
     static invalidLength(string $field): DiagnosticsTelemetry\Exception\DiagnosticsTelemetryAdminQueryInvalidArgumentException
     static invalidEncoding(string $field): DiagnosticsTelemetry\Exception\DiagnosticsTelemetryAdminQueryInvalidArgumentException
     static invalidDateRange(): DiagnosticsTelemetry\Exception\DiagnosticsTelemetryAdminQueryInvalidArgumentException
+    static dateOutOfRange(string $field): DiagnosticsTelemetry\Exception\DiagnosticsTelemetryAdminQueryInvalidArgumentException
 
 final class DiagnosticsTelemetry\Exception\DiagnosticsTelemetryInvalidArgumentException extends Maatify\Exceptions\Exception\Validation\InvalidArgumentMaatifyException : Exception\EventLoggingExceptionInterface
     static incompleteCursor(): DiagnosticsTelemetry\Exception\DiagnosticsTelemetryInvalidArgumentException
+    static dateOutOfRange(string $field): DiagnosticsTelemetry\Exception\DiagnosticsTelemetryInvalidArgumentException
 
 final class DiagnosticsTelemetry\Exception\DiagnosticsTelemetryStorageException extends Maatify\Exceptions\Exception\System\SystemMaatifyException : Exception\EventLoggingExceptionInterface
 
@@ -633,9 +643,11 @@ final class SecuritySignals\Exception\SecuritySignalsAdminQueryInvalidArgumentEx
     static invalidLength(string $field): SecuritySignals\Exception\SecuritySignalsAdminQueryInvalidArgumentException
     static invalidEncoding(string $field): SecuritySignals\Exception\SecuritySignalsAdminQueryInvalidArgumentException
     static invalidDateRange(): SecuritySignals\Exception\SecuritySignalsAdminQueryInvalidArgumentException
+    static dateOutOfRange(string $field): SecuritySignals\Exception\SecuritySignalsAdminQueryInvalidArgumentException
 
 final class SecuritySignals\Exception\SecuritySignalsInvalidArgumentException extends Maatify\Exceptions\Exception\Validation\InvalidArgumentMaatifyException : Exception\EventLoggingExceptionInterface
     static incompleteCursor(): SecuritySignals\Exception\SecuritySignalsInvalidArgumentException
+    static dateOutOfRange(string $field): SecuritySignals\Exception\SecuritySignalsInvalidArgumentException
 
 final class SecuritySignals\Exception\SecuritySignalsStorageException extends Maatify\Exceptions\Exception\System\SystemMaatifyException : Exception\EventLoggingExceptionInterface
 

@@ -29,4 +29,9 @@ final class BehaviorTraceAdminQueryInvalidArgumentException extends InvalidArgum
     {
         return new self('Invalid BehaviorTrace Admin Query date range: after must be before or equal to before');
     }
+    /** The year of the date in UTC is below 0 or above 9999. */
+    public static function dateOutOfRange(string $field): self
+    {
+        return new self('Invalid BehaviorTrace Admin Query date outside the years 0 to 9999 in UTC: ' . $field);
+    }
 }

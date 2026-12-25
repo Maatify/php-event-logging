@@ -17,4 +17,9 @@ final class SecuritySignalsInvalidArgumentException extends InvalidArgumentMaati
     {
         return new self('Both cursorOccurredAt and cursorId are required to continue a page.');
     }
+    /** The year of the date in UTC is below 0 or above 9999. */
+    public static function dateOutOfRange(string $field): self
+    {
+        return new self('Date is outside the years 0 to 9999 in UTC: ' . $field);
+    }
 }

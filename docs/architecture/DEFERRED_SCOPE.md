@@ -4,7 +4,7 @@ This document owns the list of capabilities that the package does not have now a
 
 ## Reporting and dashboards
 
-The package has no reports, aggregates, trends or dashboard summaries. The [Admin Query roadmap](../roadmap/ADMIN_QUERY_API_ROADMAP.md) calls them Phase 5. They would be separate for each domain. A query across domains would need its own Owner decision.
+The package has no reports, trends or dashboard summaries, and no aggregates except the counts of an Admin Query result. The [Admin Query roadmap](../roadmap/ADMIN_QUERY_API_ROADMAP.md) calls them Phase 5. They would be separate for each domain. A query across domains would need its own Owner decision.
 
 ## Outbox worker
 

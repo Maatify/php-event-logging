@@ -43,8 +43,9 @@ final readonly class BehaviorTraceAdminQueryRequestDTO implements JsonSerializab
      *     it.
      * @param string|null $sortDirection `ASC` or `DESC`, in any letter case; another value of up to 4 characters
      *     means `DESC`.
-     * @throws BehaviorTraceAdminQueryInvalidArgumentException When text is too long or not valid UTF-8, an ID is
-     *     below 1, an ID is given without its type, or `$after` is later than `$before`.
+     * @throws BehaviorTraceAdminQueryInvalidArgumentException When text is too long or not valid UTF-8, an ID is below
+     *     1, the UTC year of a date is not from 0 to 9999, an ID is given without its type, or `$after` is later than
+     *     `$before`.
      */
     public function __construct(
         ?string $actorType = null,
@@ -72,6 +73,11 @@ final readonly class BehaviorTraceAdminQueryRequestDTO implements JsonSerializab
         $this->requestId = self::normalizeNullableString($requestId, 'requestId', 64);
         $this->correlationId = self::normalizeNullableString($correlationId, 'correlationId', 36);
 
+        foreach (['after' => $after, 'before' => $before] as $field => $date) {
+            if ($date !== null && !DateTimeFormat::fitsStorage($date)) {
+                throw BehaviorTraceAdminQueryInvalidArgumentException::dateOutOfRange($field);
+            }
+        }
         if ($after !== null && $before !== null && $after > $before) {
             throw BehaviorTraceAdminQueryInvalidArgumentException::invalidDateRange();
         }

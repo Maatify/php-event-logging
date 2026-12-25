@@ -7,7 +7,6 @@ namespace Maatify\EventLogging\SecuritySignals\Repository;
 use Maatify\EventLogging\SecuritySignals\DTO\SecuritySignalsAdminPageResultDTO;
 use Maatify\EventLogging\SecuritySignals\Criteria\SecuritySignalsAdminQueryRequestDTO;
 use Maatify\EventLogging\SecuritySignals\Exception\SecuritySignalsAdminQueryExecutionException;
-use Maatify\EventLogging\SecuritySignals\Exception\SecuritySignalsAdminQueryInvalidArgumentException;
 use Maatify\EventLogging\SecuritySignals\Exception\SecuritySignalsStorageException;
 
 /** Reads security signals by page number, with totals. {@see SecuritySignalsQueryInterface} reads them by cursor. */

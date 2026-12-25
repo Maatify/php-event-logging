@@ -7,7 +7,6 @@ namespace Maatify\EventLogging\BehaviorTrace\Repository;
 use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceAdminPageResultDTO;
 use Maatify\EventLogging\BehaviorTrace\Criteria\BehaviorTraceAdminQueryRequestDTO;
 use Maatify\EventLogging\BehaviorTrace\Exception\BehaviorTraceAdminQueryExecutionException;
-use Maatify\EventLogging\BehaviorTrace\Exception\BehaviorTraceAdminQueryInvalidArgumentException;
 use Maatify\EventLogging\BehaviorTrace\Exception\BehaviorTraceStorageException;
 
 /** Reads behavior trace events by page number, with totals. {@see BehaviorTraceQueryInterface} reads them by cursor. */

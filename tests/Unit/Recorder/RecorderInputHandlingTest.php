@@ -215,6 +215,47 @@ final class RecorderInputHandlingTest extends TestCase
         ]], $logger->logs);
     }
 
+    public function testASupportedSignalSeverityInAnyLetterCaseIsNotReported(): void
+    {
+        $logger = new SpyLogger();
+        $writer = $this->createMock(SecuritySignalsWriterInterface::class);
+        $writer->expects($this->once())->method('write')
+            ->with($this->callback(static fn(SecuritySignalRecordDTO $record): bool => $record->severity === 'WARNING'));
+
+        (new SecuritySignalsRecorder($writer, new FixedClock(), $logger))->record('login', 'warning', 'USER', 1);
+
+        $this->assertSame([], $logger->logs);
+    }
+
+    public function testAnEmptyDeliveryActorTypeIsRecordedAsNull(): void
+    {
+        $writer = $this->createMock(DeliveryOperationsWriterInterface::class);
+        $writer->expects($this->once())->method('write')
+            ->with($this->callback(static fn(DeliveryOperationRecordDTO $record): bool => $record->actorType === null));
+
+        (new DeliveryOperationsRecorder($writer, new FixedClock()))->record('email', 'send', 'sent', actorType: '');
+    }
+
+    #[DataProvider('durationsInRange')]
+    public function testDurationInRangeIsKept(int $duration): void
+    {
+        $logger = new SpyLogger();
+        $writer = $this->createMock(DiagnosticsTelemetryWriterInterface::class);
+        $writer->expects($this->once())->method('write')
+            ->with($this->callback(static fn(DiagnosticsTelemetryRecordDTO $event): bool => $event->durationMs === $duration));
+
+        (new DiagnosticsTelemetryRecorder($writer, new FixedClock(), $logger))->record('boot', 'INFO', 'USER', durationMs: $duration);
+
+        $this->assertSame([], $logger->logs);
+    }
+
+    /** @return iterable<string, array{int}> */
+    public static function durationsInRange(): iterable
+    {
+        yield 'zero' => [0];
+        yield 'highest of its column' => [4_294_967_295];
+    }
+
     #[DataProvider('durationsOutOfRange')]
     public function testDurationOutOfRangeIsRecordedAsUnknown(int $duration): void
     {
@@ -286,6 +327,7 @@ final class RecorderInputHandlingTest extends TestCase
     {
         yield 'empty risk level' => ['', 'USER'];
         yield 'unknown risk level' => ['SEVERE', 'USER'];
+        yield 'risk level with spaces' => [' LOW ', 'USER'];
         yield 'empty actor type' => ['LOW', ' '];
         yield 'actor type longer than its column' => ['LOW', str_repeat('A', 33)];
     }
@@ -298,6 +340,16 @@ final class RecorderInputHandlingTest extends TestCase
         ));
 
         (new AuthoritativeAuditRecorder($writer, new FixedClock()))->record('update', 'doc', 1, 'high', 'host_role', 1, [], 'corr');
+    }
+
+    public function testAuthoritativeAuditKeepsSpacesInTheActorType(): void
+    {
+        $writer = $this->createMock(AuthoritativeAuditOutboxWriterInterface::class);
+        $writer->expects($this->once())->method('write')->with($this->callback(
+            static fn(AuthoritativeAuditOutboxWriteDTO $record): bool => $record->actorType === ' ADMIN ',
+        ));
+
+        (new AuthoritativeAuditRecorder($writer, new FixedClock()))->record('update', 'doc', 1, 'LOW', ' admin ', 1, [], 'corr');
     }
 
     public function testMetadataThatIsTooLargeIsDroppedWithoutBuildingItAgain(): void

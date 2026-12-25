@@ -43,7 +43,7 @@ final readonly class SecuritySignalsAdminQueryRequestDTO implements JsonSerializ
      * @param string|null $sortDirection `ASC` or `DESC`, in any letter case; another value of up to 4 characters
      *     means `DESC`.
      * @throws SecuritySignalsAdminQueryInvalidArgumentException When text is too long or not valid UTF-8, an ID is
-     *     below 1, or `$after` is later than `$before`.
+     *     below 1, the UTC year of a date is not from 0 to 9999, or `$after` is later than `$before`.
      */
     public function __construct(
         ?string $actorType = null,
@@ -66,6 +66,11 @@ final readonly class SecuritySignalsAdminQueryRequestDTO implements JsonSerializ
         $this->requestId = self::normalizeNullableString($requestId, 'requestId', 64);
         $this->correlationId = self::normalizeNullableString($correlationId, 'correlationId', 36);
 
+        foreach (['after' => $after, 'before' => $before] as $field => $date) {
+            if ($date !== null && !DateTimeFormat::fitsStorage($date)) {
+                throw SecuritySignalsAdminQueryInvalidArgumentException::dateOutOfRange($field);
+            }
+        }
         if ($after !== null && $before !== null && $after > $before) {
             throw SecuritySignalsAdminQueryInvalidArgumentException::invalidDateRange();
         }

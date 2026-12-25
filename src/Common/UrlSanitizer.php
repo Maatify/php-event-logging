@@ -4,16 +4,15 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\Common;
 
-use JsonException;
-
 /** Removes credentials and sensitive values from URLs before they are logged. */
 final class UrlSanitizer
 {
     /**
      * Redacts credentials and sensitive query values, including nested ones, and drops the fragment.
      *
-     * A URL that cannot be parsed, or whose query exceeds the limits of {@see MetadataSanitizer::sanitize()}, is
-     * redacted completely, because its secrets cannot be located.
+     * Parameters end at `&` and at the characters of PHP's `arg_separator.input`. The other parameters keep their
+     * names, order and repetitions. A URL that cannot be parsed is redacted completely, because its secrets cannot be
+     * located.
      *
      * @param list<string> $sensitiveKeys Case-insensitive parts of the query keys to redact.
      */
@@ -33,14 +32,15 @@ final class UrlSanitizer
             return $base;
         }
 
-        parse_str($parts['query'], $query);
-        try {
-            $sanitizedQuery = http_build_query(MetadataSanitizer::sanitize($query, $sensitiveKeys));
-        } catch (JsonException) {
-            return '[redacted]';
+        // `parse_str()` would rename keys and drop repeated or numerous parameters.
+        $separators = preg_quote('&' . ini_get('arg_separator.input'), '/');
+        $parameters = [];
+        foreach (preg_split("/[$separators]/", $parts['query'], -1, PREG_SPLIT_NO_EMPTY) ?: [] as $parameter) {
+            [$key, $value] = array_map(urldecode(...), explode('=', $parameter, 2)) + [1 => ''];
+            $parameters[] = urlencode($key) . '=' . urlencode(self::isSensitiveKey($key, $sensitiveKeys) ? '[redacted]' : $value);
         }
 
-        return $sanitizedQuery === '' ? $base : $base . '?' . $sanitizedQuery;
+        return $parameters === [] ? $base : $base . '?' . implode('&', $parameters);
     }
 
     /**
@@ -57,12 +57,7 @@ final class UrlSanitizer
             return '[redacted]';
         }
 
-        $path = $parts['path'] ?? '';
-
-        // Keep this boundary safe even if a malformed parser result contains delimiters.
-        $path = explode('?', $path, 2)[0];
-        $path = explode('#', $path, 2)[0];
-        $segments = explode('/', $path);
+        $segments = explode('/', $parts['path'] ?? '');
 
         foreach ($segments as $index => $segment) {
             if (! self::isSensitiveMarker($segment, $sensitiveKeys)) {
@@ -76,6 +71,22 @@ final class UrlSanitizer
         }
 
         return implode('/', $segments);
+    }
+
+    /**
+     * Matches the key as it is written, and with `_` in place of every dot, space and `[`, which PHP can turn into it.
+     *
+     * @param list<string> $sensitiveKeys
+     */
+    private static function isSensitiveKey(string $key, array $sensitiveKeys): bool
+    {
+        foreach ($sensitiveKeys as $sensitiveKey) {
+            if (stripos($key, $sensitiveKey) !== false || stripos(strtr($key, '. [', '___'), $sensitiveKey) !== false) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

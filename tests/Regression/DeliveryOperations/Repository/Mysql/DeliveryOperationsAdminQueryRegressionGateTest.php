@@ -7,10 +7,8 @@ namespace Maatify\EventLogging\Tests\Regression\DeliveryOperations\Repository\My
 use DateTimeImmutable;
 use DateTimeZone;
 use Exception;
-use Maatify\EventLogging\DeliveryOperations\Command\RecordDeliveryOperationCommand;
 use Maatify\EventLogging\DeliveryOperations\Repository\DeliveryOperationsAdminQueryInterface;
 use Maatify\EventLogging\DeliveryOperations\Repository\DeliveryOperationsWriterInterface;
-use Maatify\EventLogging\DeliveryOperations\Service\DeliveryOperationsPolicyInterface;
 use Maatify\EventLogging\DeliveryOperations\Repository\DeliveryOperationsQueryInterface;
 use Maatify\EventLogging\DeliveryOperations\DTO\DeliveryOperationRecordDTO;
 use Maatify\EventLogging\DeliveryOperations\DTO\DeliveryOperationsAdminPageResultDTO;
@@ -25,7 +23,6 @@ use Maatify\EventLogging\DeliveryOperations\Repository\Mysql\DeliveryOperationsA
 use Maatify\SharedCommon\Infrastructure\SystemClock;
 use Maatify\EventLogging\DeliveryOperations\Repository\Mysql\DeliveryOperationsWriterMysqlRepository;
 use Maatify\EventLogging\DeliveryOperations\Repository\Mysql\DeliveryOperationsQueryMysqlRepository;
-use Maatify\EventLogging\DeliveryOperations\Mapper\DeliveryOperationsRowMapper;
 use Maatify\EventLogging\DeliveryOperations\Service\DeliveryOperationsDefaultPolicy;
 use Maatify\EventLogging\DeliveryOperations\Service\DeliveryOperationsRecorder;
 use Maatify\EventLogging\DeliveryOperations\Factory\DeliveryOperationsFactory;
@@ -38,7 +35,6 @@ use PDOStatement;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\MockObject\MockObject;
 use Psr\Log\LoggerInterface;
-use Psr\Log\NullLogger;
 
 final class DeliveryOperationsAdminQueryRegressionGateTest extends TestCase
 {

@@ -22,7 +22,8 @@ final readonly class BehaviorTraceQueryDTO implements \JsonSerializable
      * @param \DateTimeImmutable|null $cursorOccurredAt Time of the last event already read. Needs `$cursorId`.
      * @param int|null $cursorId ID of the last event already read. Needs `$cursorOccurredAt`.
      * @param int $limit Page size; the MySQL adapter raises values below 1 to 1.
-     * @throws BehaviorTraceInvalidArgumentException When only one of the two cursor values is given.
+     * @throws BehaviorTraceInvalidArgumentException When only one of the two cursor values is given, or the UTC
+     *     year of a date is not from 0 to 9999.
      */
     public function __construct(
         public ?\DateTimeImmutable $after = null,
@@ -40,6 +41,11 @@ final readonly class BehaviorTraceQueryDTO implements \JsonSerializable
     ) {
         if (($this->cursorOccurredAt === null) !== ($this->cursorId === null)) {
             throw BehaviorTraceInvalidArgumentException::incompleteCursor();
+        }
+        foreach (['after' => $this->after, 'before' => $this->before, 'cursorOccurredAt' => $this->cursorOccurredAt] as $field => $date) {
+            if ($date !== null && !DateTimeFormat::fitsStorage($date)) {
+                throw BehaviorTraceInvalidArgumentException::dateOutOfRange($field);
+            }
         }
     }
 

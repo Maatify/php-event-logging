@@ -78,6 +78,78 @@ final class SchemaMetadataTest extends TestCase
         }
     }
 
+    public function testEveryTableKeepsTheIndexesOfItsSearches(): void
+    {
+        $indexes = [];
+        foreach (glob(__DIR__ . '/../../schema/*.sql') ?: [] as $file) {
+            preg_match_all('/^CREATE TABLE maa_event_logging_(\w+)(.*?)^\)/ms', (string) file_get_contents($file), $tables, PREG_SET_ORDER);
+            foreach ($tables as [, $table, $body]) {
+                preg_match_all('/^\s+INDEX \w+ \((.*?)\)/m', $body, $columns);
+                $indexes[$table] = $columns[1];
+            }
+        }
+
+        $this->assertSame([
+            'audit_trail' => [
+                'occurred_at, id',
+                'actor_type, actor_id, occurred_at',
+                'event_key, occurred_at',
+                'entity_type, entity_id, occurred_at',
+                'subject_type, subject_id, occurred_at',
+                'correlation_id, occurred_at',
+                'request_id, occurred_at',
+            ],
+            'authoritative_audit_outbox' => [
+                'created_at, id',
+                'actor_type, actor_id, created_at',
+                'target_type, target_id, created_at',
+                'correlation_id, created_at',
+            ],
+            'authoritative_audit_log' => [
+                'occurred_at, id',
+                'actor_type, actor_id, occurred_at',
+                'target_type, target_id, occurred_at',
+                'correlation_id, occurred_at',
+                'action, occurred_at',
+            ],
+            'behavior_trace' => [
+                'occurred_at, id',
+                'actor_type, actor_id, occurred_at',
+                'action, occurred_at',
+                'entity_type, entity_id, occurred_at',
+                'correlation_id, occurred_at',
+                'request_id, occurred_at',
+            ],
+            'delivery_operations' => [
+                'occurred_at, id',
+                'actor_type, actor_id, occurred_at',
+                'channel, occurred_at',
+                'operation_type, occurred_at',
+                'status, occurred_at',
+                'target_type, target_id, occurred_at',
+                'correlation_id, occurred_at',
+                'request_id, occurred_at',
+            ],
+            'diagnostics_telemetry' => [
+                'occurred_at, id',
+                'actor_type, actor_id, occurred_at',
+                'event_key, occurred_at',
+                'severity, occurred_at',
+                'correlation_id, occurred_at',
+                'request_id, occurred_at',
+                'route_name, occurred_at',
+            ],
+            'security_signals' => [
+                'occurred_at, id',
+                'actor_type, actor_id, occurred_at',
+                'signal_type, occurred_at',
+                'severity, occurred_at',
+                'correlation_id, occurred_at',
+                'request_id, occurred_at',
+            ],
+        ], $indexes);
+    }
+
     public function testNoSqlFileLivesUnderSource(): void
     {
         $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(__DIR__ . '/../../src'));

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\DiagnosticsTelemetry\Builder;
 
-use DateTimeZone;
+use Maatify\EventLogging\Common\DateTimeFormat;
 use Maatify\EventLogging\DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryAdminQueryRequestDTO;
 use Maatify\PhpPersistence\Pagination\Criteria\PdoPaginationQueryDescriptor;
 
@@ -72,15 +72,13 @@ final class DiagnosticsTelemetryAdminQueryDescriptorBuilder
             $conditions[] = 'correlation_id = :correlation_id';
             $params['correlation_id'] = $request->correlationId;
         }
-        $utc = new DateTimeZone('UTC');
-
         if ($request->after !== null) {
             $conditions[] = 'occurred_at >= :after';
-            $params['after'] = $request->after->setTimezone($utc)->format('Y-m-d H:i:s.u');
+            $params['after'] = DateTimeFormat::toUtcStorage($request->after);
         }
         if ($request->before !== null) {
             $conditions[] = 'occurred_at <= :before';
-            $params['before'] = $request->before->setTimezone($utc)->format('Y-m-d H:i:s.u');
+            $params['before'] = DateTimeFormat::toUtcStorage($request->before);
         }
 
         $whereSql = $conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions);

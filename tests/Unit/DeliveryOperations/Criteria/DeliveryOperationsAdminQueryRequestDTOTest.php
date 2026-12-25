@@ -286,8 +286,7 @@ final class DeliveryOperationsAdminQueryRequestDTOTest extends TestCase
     {
         $this->expectException(DeliveryOperationsAdminQueryInvalidArgumentException::class);
         $this->expectExceptionMessage('Invalid DeliveryOperations Admin Query metadata value type');
-        /** @phpstan-ignore argument.type */
-        new DeliveryOperationsAdminQueryRequestDTO(metadataFilters: ['$.a' => ['array']]);
+        (new ReflectionClass(DeliveryOperationsAdminQueryRequestDTO::class))->newInstanceArgs(['metadataFilters' => ['$.a' => ['array']]]);
     }
 
     public function testItThrowsOnInvalidNullStateKey(): void
@@ -301,8 +300,7 @@ final class DeliveryOperationsAdminQueryRequestDTOTest extends TestCase
     {
         $this->expectException(DeliveryOperationsAdminQueryInvalidArgumentException::class);
         $this->expectExceptionMessage('Invalid DeliveryOperations Admin Query null-state input: actorId');
-        /** @phpstan-ignore argument.type */
-        new DeliveryOperationsAdminQueryRequestDTO(nullStateFilters: ['actorId' => 'yes']);
+        (new ReflectionClass(DeliveryOperationsAdminQueryRequestDTO::class))->newInstanceArgs(['nullStateFilters' => ['actorId' => 'yes']]);
     }
 
     public function testItNormalizesInvalidSortToNull(): void
@@ -353,13 +351,11 @@ final class DeliveryOperationsAdminQueryRequestDTOTest extends TestCase
             'value',
         ];
         yield 'metadata filters without paths' => [
-            /** @phpstan-ignore argument.type (a list breaks the documented string keys on purpose) */
-            static fn() => new DeliveryOperationsAdminQueryRequestDTO(metadataFilters: ['value']),
+            static fn() => (new ReflectionClass(DeliveryOperationsAdminQueryRequestDTO::class))->newInstanceArgs(['metadataFilters' => ['value']]),
             'path',
         ];
         yield 'null states without field names' => [
-            /** @phpstan-ignore argument.type (a list breaks the documented string keys on purpose) */
-            static fn() => new DeliveryOperationsAdminQueryRequestDTO(nullStateFilters: [true]),
+            static fn() => (new ReflectionClass(DeliveryOperationsAdminQueryRequestDTO::class))->newInstanceArgs(['nullStateFilters' => [true]]),
             '0',
         ];
     }
