@@ -80,7 +80,8 @@
     "test:integration": [
       "Composer\\Config::disableProcessTimeout",
       "bash tests/Infrastructure/with-mysql.sh vendor/bin/phpunit --testsuite Integration"
-    ]
+    ],
+    "verify:release": "@php tests/ReleaseArtifact/verify.php"
   },
   "config": {
     "optimize-autoloader": true,

@@ -35,6 +35,7 @@ Run the commands from the repository root, after
 | Consumer Verification Harness and examples | `composer test:consumer` | Consumer Verification Harness |
 | Workflow lint | `actionlint .github/workflows/ci.yml` | Workflow Lint |
 | Whitespace | `git diff --check <base-sha> <head-sha>` | Whitespace |
+| Release artifact, only for a release | `composer verify:release -- <version> <full-commit-sha>` | [Release Artifact Verification](#release-artifact-verification), started by hand |
 
 `composer format` applies the style with PHP CS Fixer and the non-risky ruleset in
 [`.php-cs-fixer.dist.php`](https://github.com/Maatify/php-event-logging/blob/main/.php-cs-fixer.dist.php).
@@ -121,6 +122,28 @@ the package in it as a dependency. In each run:
 - `examples.php` runs every file in `examples/` and checks its output and the rows it stores, then checks that
   the examples that store or read events exit with an error when the tables are missing. An example that is
   not listed there fails the run.
+
+## Release Artifact Verification
+
+`composer verify:release -- <version> <full-commit-sha>` checks what a consumer would receive for one exact version,
+such as `1.0.0-rc.1`. The checkout must be clean and at that commit. The command needs Git, `tar` and Composer, and no
+network, database or `vendor/`. The workflow `Release Artifact Verification` runs the same command on `main`.
+
+It builds the `git archive` and the `composer archive` of the commit, prints their SHA-256 hashes and those of the
+release files, and checks the obligations that the pinned Library Presentation Standard §20.2 names:
+
+| Obligation | The command checks |
+|---|---|
+| `RP-MANIFEST` | `composer.json` is valid, names this package and declares no other version |
+| `RP-FILES` | Both archives contain every file of the commit except those that are only for the repository, all required files, and no secrets or development files |
+| `RP-DIST` | Every file is identical to the commit, and no relative link in the documents is broken |
+| `RP-CL-STRUCT` | `CHANGELOG.md` has one undated section for the version, and it is the newest |
+| `RP-ID-TARGET`, `RP-INSTALL` | `README.md` names the version and shows how to install exactly that version |
+| `RP-SEC-LIFECYCLE` | `SECURITY.md` names the version |
+
+A pass is only the mechanical part. For `RP-ID-TARGET`, `RP-INSTALL`, `RP-SEC-LIFECYCLE`, `RP-NO-FALSE-PUB`,
+`RP-TIME-SCOPE` and `RP-CL-SEMANTIC`, the Lead reads the release files and records the acceptance for the same commit and
+version. Until a release is prepared, the command fails, because the documents name no version yet.
 
 ## Dependency and PHP versions
 
