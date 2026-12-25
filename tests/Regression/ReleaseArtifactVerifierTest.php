@@ -156,18 +156,23 @@ final class ReleaseArtifactVerifierTest extends TestCase
 
     /**
      * @param list<string> $expected
-     * @param list<string> $prefixes problems whose exact text belongs to another tool
+     * @param list<string> $prefixes problems that must occur too, but whose exact text belongs to another tool
      */
     private function assertProblems(array $expected, string $sha, array $prefixes = []): void
     {
         $problems = [];
+        $found = [];
         foreach ((new ReleaseArtifactVerifier($this->repository))->verify(self::TARGET, $sha)['failures'] as [$obligation, $problem]) {
-            if (!array_any($prefixes, static fn(string $prefix): bool => str_starts_with($problem, $prefix))) {
+            $prefix = array_find($prefixes, static fn(string $prefix): bool => str_starts_with($problem, $prefix));
+            if ($prefix === null) {
                 $problems[] = "{$obligation}: {$problem}";
+            } else {
+                $found[] = $prefix;
             }
         }
         sort($problems);
         $this->assertSame($expected, $problems);
+        $this->assertSame($prefixes, $found);
     }
 
     /** @return array<string, string> */

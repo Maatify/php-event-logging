@@ -341,7 +341,6 @@ final class ReleaseArtifactVerifier
             'GIT_ATTR_NOSYSTEM' => '1',
             'GIT_CONFIG_GLOBAL' => '/dev/null',
             'GIT_CONFIG_NOSYSTEM' => '1',
-            'GIT_NO_REPLACE_OBJECTS' => '1',
         ];
 
         $output = tmpfile();
