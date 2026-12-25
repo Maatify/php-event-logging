@@ -1,6 +1,6 @@
 # Deferred Scope
 
-This document owns the list of capabilities that the package does not have now and may get later. Nothing here is implemented, and nothing here authorizes an implementation: each item needs a separate Owner approval.
+This document owns the list of capabilities that the package does not have now and may get later. Nothing here is implemented, and nothing here authorizes an implementation: each item needs a separate Owner approval. [EL-DEC-009](../decisions/EL-DEC-009-FIRST-RELEASE-SCOPE.md) keeps all of them out of the first release.
 
 ## Reporting and dashboards
 

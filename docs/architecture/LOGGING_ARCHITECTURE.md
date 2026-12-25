@@ -59,6 +59,6 @@ Two rules protect the fail-open recorders:
 - Reporting a failure never calls a recorder or a writer, so one failure cannot cause an endless loop.
 - Only the optional PSR-3 logger receives the report. There is no hidden second channel.
 
-The report must be safe to log. The current recorders do not fully meet this rule, because they pass on the message of the exception. [Issue #24](https://github.com/Maatify/php-event-logging/issues/24) tracks the pending decision about its content, which must be settled before the first release.
+The report must be safe to log. The current recorders do not fully meet this rule, because they pass on the message of the exception. [EL-DEC-009](../decisions/EL-DEC-009-FIRST-RELEASE-SCOPE.md) decides what the report may contain and requires the change before the first release. [Issue #24](https://github.com/Maatify/php-event-logging/issues/24) tracks it.
 
 Reading has no fail-open mode. The one tolerated defect is corrupt JSON in a stored metadata field: the field becomes null and the event is still returned. The Package Reference lists the [exact rules](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#10-stored-events).

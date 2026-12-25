@@ -82,7 +82,7 @@ The package must keep one-time codes and session secrets out of stored events, a
 - The five fail-open domains store such values unchanged.
 - AuthoritativeAudit accepts a payload that contains them. It has its own policy and never changes a payload, so a longer key list for the other five domains would not close the requirement for it.
 
-Which keys count, and whether a domain masks the value or rejects the event, needs a separate decision and design. Phase D of the closure sequence must classify this requirement before the first release, and only an explicit Owner decision can take it out of that release.
+[EL-DEC-009](docs/decisions/EL-DEC-009-FIRST-RELEASE-SCOPE.md) requires this before the first release: the five fail-open domains mask the value, and AuthoritativeAudit rejects the payload. The design still has to fix which keys count.
 
 Recognizing keys is never a complete protection. The host remains responsible for not passing secrets, as the [data rules](docs/architecture/LOGGING_DOMAIN_RULES.md#what-an-event-may-contain) demand.
 

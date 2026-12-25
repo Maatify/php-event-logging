@@ -2,11 +2,11 @@
 
 This document owns the order of the Admin Query work that remains. Phases 0 to 4 are complete: all six logging domains have Admin Query. The [architecture](../architecture/ADMIN_QUERY_API_ARCHITECTURE.md) describes the result.
 
-Nothing here authorizes an implementation, a tag or a release. The [release closure sequence](../blueprints/PRE_RC_RELEASE_CLOSURE_SEQUENCE.md) requires both phases before the first release, unless the Owner explicitly removes them from it or moves them to a later one.
+Nothing here authorizes an implementation, a tag or a release. [EL-DEC-009](../decisions/EL-DEC-009-FIRST-RELEASE-SCOPE.md) moved both phases to a later release, so the first release does not need them.
 
 ## Phase 5 — Reporting and dashboard summary contracts
 
-**Status:** Not started. It can start only when all of these are true:
+**Status:** Later release. It can start only when all of these are true:
 
 - pagination is complete and stable in all six domains;
 - the pre-RC consolidation is complete, as [Phase A](../blueprints/PRE_RC_RELEASE_CLOSURE_SEQUENCE.md#phase-a--pre-rc-contract--documentation-consolidation) of the closure sequence records;
@@ -27,7 +27,7 @@ Only an explicit, documented decision may change the order, and no domain may be
 
 ## Phase 6 — Host integration documentation and validation
 
-**Status:** Pending Phase 5.
+**Status:** Later release, after Phase 5.
 
 - Document how a host wires, authorizes, filters, sorts, pages and exposes Admin Query and the reporting contracts. Controllers, routes, permissions, screens, translated text and exports stay with the host.
 - Search the maintained host repositories for the [removed pagination wrapper](../architecture/ADMIN_QUERY_API_ARCHITECTURE.md#the-earlier-pagination-wrapper-stays-removed). The search covers imports, construction, implementations of the interface, calls, DTOs, factories, bindings, tests and documentation.
