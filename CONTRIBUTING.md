@@ -83,4 +83,4 @@ Each fact has one owner. The [Package Reference](EVENT_LOGGING_PACKAGE_REFERENCE
 
 If you discover a security vulnerability, please **do not report it in a public issue**.
 
-Security vulnerabilities must follow [SECURITY.md](SECURITY.md). Instead of public issues, please review the security policy and report it privately via email to [support@maatify.com](mailto:support@maatify.com).
+Security vulnerabilities must follow [SECURITY.md](SECURITY.md). Instead of public issues, please review the security policy and report it privately via email to [support@maatify.dev](mailto:support@maatify.dev).

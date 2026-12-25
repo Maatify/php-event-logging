@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added optional pure-PHP DI binding helper for host applications that want convenience container wiring without a mandatory DI dependency.
 
 ### Changed
+- The license text is that of the other proprietary Maatify libraries. Maatify Ltd. is the holder, written authorization is required before use, and the license is issued at no charge.
+- The contact address is now `support@maatify.dev`.
 - Moved `maatify/php-event-logging` to Proprietary licensing for the pre-stable successor package line (the historical `maatify/event-logging v1.0.0` record remains historical and is not rewritten).
 - Replaced the abandoned `maatify/persistence` dependency with `maatify/php-persistence` `^1.1`. The `getPrevious()` type of wrapped pagination failures changes accordingly.
 - Reorganized `src/` into the Multi Capability topology. This move changed no class names, and old namespaces have no aliases:
