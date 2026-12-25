@@ -88,13 +88,6 @@ class AuthoritativeAuditQueryMysqlRepositoryTest extends TestCase
 
     public function testFindMapsRowsToDtoCorrectly(): void
     {
-        $pdo = new FakePdo();
-        $repository = new AuthoritativeAuditQueryMysqlRepository($pdo);
-
-        // Pre-setup the fake statement before it is returned by prepare
-        // Actually, we can't easily preset the results in FakePdo without modifying it slightly,
-        // let's do a quick override or use a mock for PDO for this specific test where we need returns
-        // Wait, FakePdo stores statements by query string, but we can just use PHPUnit mocks here for simplicity of returning rows
         $mockStatement = $this->createMock(\PDOStatement::class);
         $mockStatement->method('execute')->willReturn(true);
         $mockStatement->method('errorCode')->willReturn('00000');

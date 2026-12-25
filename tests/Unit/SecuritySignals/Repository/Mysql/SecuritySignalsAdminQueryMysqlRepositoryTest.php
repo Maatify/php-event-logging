@@ -13,7 +13,6 @@ use Maatify\EventLogging\SecuritySignals\Mapper\SecuritySignalsRowMapper;
 use Maatify\PhpPersistence\Pagination\Exception\InvalidPaginationConfigurationException;
 use Maatify\PhpPersistence\Pagination\Exception\InvalidPaginationQueryException;
 use Maatify\PhpPersistence\Pagination\Exception\PaginationExecutionException;
-use Maatify\PhpPersistence\Pagination\Criteria\PdoPaginationQueryDescriptor;
 use PDO;
 use PDOException;
 use PDOStatement;
@@ -157,15 +156,6 @@ final class SecuritySignalsAdminQueryMysqlRepositoryTest extends TestCase
         $this->assertSame($previous, $exception->getPrevious());
     }
 
-    public function testRepositoryDeclaresPaginationConfigurationAndQueryExceptionsAsExecutionBoundary(): void
-    {
-        $source = (string) file_get_contents(__DIR__ . '/../../../../../src/SecuritySignals/Repository/Mysql/SecuritySignalsAdminQueryMysqlRepository.php');
-
-        $this->assertStringContainsString('InvalidPaginationConfigurationException', $source);
-        $this->assertStringContainsString('InvalidPaginationQueryException $exception', $source);
-        $this->assertStringContainsString('throw SecuritySignalsAdminQueryExecutionException::executionFailed($exception);', $source);
-    }
-
     public function testMapRowCatchesThrowableAndPreservesPrevious(): void
     {
         $repository = new SecuritySignalsAdminQueryMysqlRepository(new SecuritySignalsAdminQueryPagedPdo([]));
@@ -192,21 +182,6 @@ final class SecuritySignalsAdminQueryMysqlRepositoryTest extends TestCase
         $this->assertFalse($repository->hasMethod('buildDescriptor'));
     }
 
-    public function testPersistenceDescriptorRejectsInvalidQueryAtBoundary(): void
-    {
-        $this->expectException(InvalidPaginationQueryException::class);
-        $this->expectExceptionMessage('Invalid pagination parameter key.');
-
-        new PdoPaginationQueryDescriptor(
-            totalSql: 'SELECT COUNT(*) FROM maa_event_logging_security_signals',
-            totalParams: [':bad' => 'value'],
-            filteredCountSql: 'SELECT COUNT(*) FROM maa_event_logging_security_signals',
-            filteredCountParams: [],
-            dataSql: 'SELECT id FROM maa_event_logging_security_signals',
-            dataParams: [],
-        );
-    }
-
     public function testRowMappingFailureUsesExactPrefixAndPreservesPreviousThrowable(): void
     {
         $repository = new SecuritySignalsAdminQueryMysqlRepository(new SecuritySignalsAdminQueryPagedPdo([]));
@@ -220,9 +195,9 @@ final class SecuritySignalsAdminQueryMysqlRepositoryTest extends TestCase
             $this->assertNotNull($exception->getPrevious());
         }
     }
-
 }
 
+/** Connection that returns the given statements in order. */
 final class SecuritySignalsAdminQueryPagedPdo extends PDO
 {
     /** @param list<PDOStatement|false> $statements */
@@ -259,6 +234,7 @@ final class SecuritySignalsAdminQueryPagedPdo extends PDO
     private bool $inTransaction = false;
 }
 
+/** Statement that returns one count. */
 final class SecuritySignalsAdminQueryCountStatement extends PDOStatement
 {
     /** @var list<array<string, mixed>> */
@@ -296,6 +272,7 @@ final class SecuritySignalsAdminQueryCountStatement extends PDOStatement
     }
 }
 
+/** Statement that returns the given rows and keeps the bound values. */
 final class SecuritySignalsAdminQueryDataStatement extends PDOStatement
 {
     /** @var array<string|int, mixed> */

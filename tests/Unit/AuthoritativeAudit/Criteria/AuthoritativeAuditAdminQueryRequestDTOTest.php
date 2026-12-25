@@ -206,8 +206,8 @@ final class AuthoritativeAuditAdminQueryRequestDTOTest extends TestCase
             ['action', 128, true],
             ['correlationId', 36, false],
             ['correlationId', 36, true],
-            ['sortBy', 64, true], // valid value occurred_at is less than 64, so we just test the throw case here with length 65
-            ['sortDirection', 4, true], // valid ASC/DESC is less than 4, testing length 5 throw case
+            ['sortBy', 64, true], // Accepted text of this length would only be replaced, so only the rejection is tested.
+            ['sortDirection', 4, true],
         ];
     }
 

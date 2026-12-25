@@ -7,6 +7,7 @@ namespace Maatify\EventLogging\Tests\Unit\DeliveryOperations\Builder;
 use DateTimeImmutable;
 use Maatify\EventLogging\DeliveryOperations\Criteria\DeliveryOperationsAdminQueryRequestDTO;
 use Maatify\EventLogging\DeliveryOperations\Builder\DeliveryOperationsAdminQueryDescriptorBuilder;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class DeliveryOperationsAdminQueryDescriptorBuilderTest extends TestCase
@@ -106,5 +107,31 @@ final class DeliveryOperationsAdminQueryDescriptorBuilderTest extends TestCase
         $this->assertEquals($expectedParams, $descriptor->filteredCountParams);
         $this->assertEquals('SELECT id, event_id, channel, operation_type, actor_type, actor_id, target_type, target_id, status, attempt_no, scheduled_at, completed_at, correlation_id, request_id, provider, provider_message_id, error_code, error_message, metadata, occurred_at FROM maa_event_logging_delivery_operations' . $expectedWhere, $descriptor->dataSql);
         $this->assertEquals($expectedParams, $descriptor->dataParams);
+    }
+
+    #[DataProvider('nullStateFields')]
+    public function testANullStateFilterTestsTheColumnOfItsField(string $field, string $column): void
+    {
+        foreach ([true => ' IS NULL', false => ' IS NOT NULL'] as $isNull => $condition) {
+            $descriptor = $this->builder->build(new DeliveryOperationsAdminQueryRequestDTO(nullStateFilters: [$field => (bool) $isNull]));
+
+            $this->assertSame('SELECT COUNT(*) FROM maa_event_logging_delivery_operations WHERE ' . $column . $condition, $descriptor->filteredCountSql);
+            $this->assertStringEndsWith(' WHERE ' . $column . $condition, $descriptor->dataSql);
+            $this->assertSame([], $descriptor->dataParams);
+        }
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function nullStateFields(): iterable
+    {
+        $columns = [
+            'actorType' => 'actor_type', 'actorId' => 'actor_id', 'targetType' => 'target_type', 'targetId' => 'target_id',
+            'scheduledAt' => 'scheduled_at', 'completedAt' => 'completed_at', 'correlationId' => 'correlation_id',
+            'requestId' => 'request_id', 'provider' => 'provider', 'providerMessageId' => 'provider_message_id',
+            'errorCode' => 'error_code', 'errorMessage' => 'error_message',
+        ];
+        foreach ($columns as $field => $column) {
+            yield $field => [$field, $column];
+        }
     }
 }

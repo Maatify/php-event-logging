@@ -8,6 +8,7 @@ use Psr\Log\AbstractLogger;
 use RuntimeException;
 use Throwable;
 
+/** Logger that fails for every report. */
 class ThrowingLogger extends AbstractLogger
 {
     public function __construct(private readonly Throwable $failure = new RuntimeException('Fallback logger failed')) {}

@@ -7,6 +7,7 @@ namespace Maatify\EventLogging\Tests\Support;
 use PDO;
 use PDOStatement;
 
+/** Connection without a database. It keeps every prepared statement by its SQL text. */
 class FakePdo extends PDO
 {
     /** @var array<string, FakeStatement> */

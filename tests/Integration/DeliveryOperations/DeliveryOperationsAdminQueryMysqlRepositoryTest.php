@@ -349,10 +349,12 @@ final class DeliveryOperationsAdminQueryMysqlRepositoryTest extends TestCase
 
     // ===== Null-State Filters =====
 
-    public function testNullStateIsTrueReturnsNullRows(): void
+    #[DataProvider('nullStateFieldProvider')]
+    public function testANullStateFilterTestsOnlyItsOwnField(string $field, string $column, int|string $value): void
     {
+        // Every other field has the opposite state, so a filter on the wrong column returns the wrong event.
         $this->insertLog(
-            eventId: 'ns-1',
+            eventId: 'null',
             actorType: 'SYS',
             actorId: 10,
             targetType: 'DOC',
@@ -366,55 +368,35 @@ final class DeliveryOperationsAdminQueryMysqlRepositoryTest extends TestCase
             errorCode: 'ERR-1',
             errorMessage: 'err-msg-1',
         );
-        $this->insertLog(eventId: 'ns-2');
+        $this->insertLog(eventId: 'set');
+        $update = $this->pdo->prepare("UPDATE maa_event_logging_delivery_operations SET $column = ? WHERE event_id = ?");
+        $update->execute([null, 'null']);
+        $update->execute([$value, 'set']);
 
-        $fields = [
-            'actorType', 'actorId', 'targetType', 'targetId',
-            'scheduledAt', 'completedAt', 'correlationId', 'requestId',
-            'provider', 'providerMessageId', 'errorCode', 'errorMessage',
-        ];
-
-        foreach ($fields as $field) {
-            $res = $this->repository->paginate(new DeliveryOperationsAdminQueryRequestDTO(
-                nullStateFilters: [$field => true],
-            ));
-            $this->assertSame(1, $res->filtered, "Failed for field: {$field} with nullState=true");
-            $this->assertSame('ns-2', $res->items[0]->eventId, "Failed for field: {$field} with nullState=true");
+        foreach (['null' => true, 'set' => false] as $eventId => $isNull) {
+            $res = $this->repository->paginate(new DeliveryOperationsAdminQueryRequestDTO(nullStateFilters: [$field => $isNull]));
+            $this->assertSame([$eventId], array_column($res->items, 'eventId'));
+            $this->assertSame(1, $res->filtered);
         }
     }
 
-    public function testNullStateIsFalseReturnsNonNullRows(): void
+    /** @return array<string, array{string, string, int|string}> */
+    public static function nullStateFieldProvider(): array
     {
-        $this->insertLog(
-            eventId: 'ns-1',
-            actorType: 'SYS',
-            actorId: 10,
-            targetType: 'DOC',
-            targetId: 20,
-            scheduledAt: '2023-06-01 10:00:00',
-            completedAt: '2023-06-01 11:00:00',
-            correlationId: 'corr-1',
-            requestId: 'req-1',
-            provider: 'prov-1',
-            providerMessageId: 'msg-1',
-            errorCode: 'ERR-1',
-            errorMessage: 'err-msg-1',
-        );
-        $this->insertLog(eventId: 'ns-2');
-
-        $fields = [
-            'actorType', 'actorId', 'targetType', 'targetId',
-            'scheduledAt', 'completedAt', 'correlationId', 'requestId',
-            'provider', 'providerMessageId', 'errorCode', 'errorMessage',
+        return [
+            'actorType' => ['actorType', 'actor_type', 'SYS'],
+            'actorId' => ['actorId', 'actor_id', 10],
+            'targetType' => ['targetType', 'target_type', 'DOC'],
+            'targetId' => ['targetId', 'target_id', 20],
+            'scheduledAt' => ['scheduledAt', 'scheduled_at', '2023-06-01 10:00:00'],
+            'completedAt' => ['completedAt', 'completed_at', '2023-06-01 11:00:00'],
+            'correlationId' => ['correlationId', 'correlation_id', 'corr-1'],
+            'requestId' => ['requestId', 'request_id', 'req-1'],
+            'provider' => ['provider', 'provider', 'prov-1'],
+            'providerMessageId' => ['providerMessageId', 'provider_message_id', 'msg-1'],
+            'errorCode' => ['errorCode', 'error_code', 'ERR-1'],
+            'errorMessage' => ['errorMessage', 'error_message', 'err-msg-1'],
         ];
-
-        foreach ($fields as $field) {
-            $res = $this->repository->paginate(new DeliveryOperationsAdminQueryRequestDTO(
-                nullStateFilters: [$field => false],
-            ));
-            $this->assertSame(1, $res->filtered, "Failed for field: {$field} with nullState=false");
-            $this->assertSame('ns-1', $res->items[0]->eventId, "Failed for field: {$field} with nullState=false");
-        }
     }
 
     public function testNullStateConflictProducesZeroResults(): void
@@ -430,21 +412,22 @@ final class DeliveryOperationsAdminQueryMysqlRepositoryTest extends TestCase
     // ===== LIKE Escaping =====
 
     #[DataProvider('likeEscapeProvider')]
-    public function testLikeEscape(string $pattern, string $message, int $expected): void
+    public function testLikeEscape(string $text, string $matching, string $other): void
     {
-        $this->insertLog(eventId: 'like-1', errorMessage: $message);
-        $this->insertLog(eventId: 'like-2', errorMessage: 'nothing');
-        $res = $this->repository->paginate(new DeliveryOperationsAdminQueryRequestDTO(errorMessageLike: $pattern));
-        $this->assertSame($expected, $res->filtered);
+        $this->insertLog(eventId: 'matching', errorMessage: $matching);
+        $this->insertLog(eventId: 'other', errorMessage: $other);
+        $res = $this->repository->paginate(new DeliveryOperationsAdminQueryRequestDTO(errorMessageLike: $text));
+        $this->assertSame(['matching'], array_column($res->items, 'eventId'));
+        $this->assertSame(1, $res->filtered);
     }
 
-    /** @return array<string, array{string, string, int}> */
+    /** @return array<string, array{string, string, string}> The filter, a message that contains it, and one that an unescaped filter would match. */
     public static function likeEscapeProvider(): array
     {
         return [
-            'backslash' => ['a\\b', 'a\\b%', 1],
-            'percent' => ['a%b', 'a%b', 1],
-            'underscore' => ['a_b', 'a_b', 1],
+            'backslash' => ['a\\b', 'xa\\bx', 'xabx'],
+            'percent' => ['a%b', 'xa%bx', 'xa-bx'],
+            'underscore' => ['a_b', 'xa_bx', 'xa-bx'],
         ];
     }
 
@@ -469,6 +452,7 @@ final class DeliveryOperationsAdminQueryMysqlRepositoryTest extends TestCase
             '$.count' => 42,
         ]));
         $this->assertSame(1, $res->filtered);
+        $this->assertSame('m1', $res->items[0]->eventId);
     }
 
     public function testMetadataFilterFloat(): void
@@ -479,6 +463,7 @@ final class DeliveryOperationsAdminQueryMysqlRepositoryTest extends TestCase
             '$.score' => 3.14,
         ]));
         $this->assertSame(1, $res->filtered);
+        $this->assertSame('m1', $res->items[0]->eventId);
     }
 
     public function testMetadataFilterTrue(): void
@@ -489,6 +474,7 @@ final class DeliveryOperationsAdminQueryMysqlRepositoryTest extends TestCase
             '$.active' => true,
         ]));
         $this->assertSame(1, $res->filtered);
+        $this->assertSame('m1', $res->items[0]->eventId);
     }
 
     public function testMetadataFilterFalse(): void
@@ -499,6 +485,7 @@ final class DeliveryOperationsAdminQueryMysqlRepositoryTest extends TestCase
             '$.active' => false,
         ]));
         $this->assertSame(1, $res->filtered);
+        $this->assertSame('m2', $res->items[0]->eventId);
     }
 
     public function testMetadataFilterJsonNull(): void
@@ -509,6 +496,7 @@ final class DeliveryOperationsAdminQueryMysqlRepositoryTest extends TestCase
             '$.val' => null,
         ]));
         $this->assertSame(1, $res->filtered);
+        $this->assertSame('m1', $res->items[0]->eventId);
     }
 
     public function testMetadataFilterMissingPath(): void

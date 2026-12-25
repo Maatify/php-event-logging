@@ -15,25 +15,7 @@ use Maatify\EventLogging\Common\DateTimeFormat;
 final readonly class DeliveryOperationRecordDTO implements \JsonSerializable
 {
     /**
-     * @param string $eventId
-     * @param string $channel
-     * @param string $operationType
-     * @param string|null $actorType
-     * @param int|null $actorId
-     * @param string|null $targetType
-     * @param int|null $targetId
-     * @param string $status
-     * @param int $attemptNo
-     * @param DateTimeImmutable|null $scheduledAt
-     * @param DateTimeImmutable|null $completedAt
-     * @param string|null $correlationId
-     * @param string|null $requestId
-     * @param string|null $provider
-     * @param string|null $providerMessageId
-     * @param string|null $errorCode
-     * @param string|null $errorMessage
      * @param string $metadata JSON text that the recorder redacted and checked, ready to store.
-     * @param DateTimeImmutable $occurredAt
      */
     public function __construct(
         public string $eventId,

@@ -37,8 +37,8 @@ final class EventLoggingBindings
      * The container must provide `PDO` and `ClockInterface`. Admin Query repositories are not included.
      *
      * Only the fail-open domains use `LoggerInterface`. It may be missing when the container has a `has()` method
-     * that reports this. A container without `has()` is always asked for it. An exception that the container throws
-     * for any entry reaches the host unchanged.
+     * that reports this. A container without `has()` is always asked for it. An entry that is not a logger is
+     * ignored, as if it were missing. An exception that the container throws for any entry reaches the host unchanged.
      *
      * A closure throws `LogicException` when it receives anything without a `get()` method.
      *

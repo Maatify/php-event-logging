@@ -15,16 +15,7 @@ use Maatify\EventLogging\Common\DateTimeFormat;
 final readonly class AuthoritativeAuditOutboxWriteDTO implements \JsonSerializable
 {
     /**
-     * @param string $eventId
-     * @param string $actorType
-     * @param int|null $actorId
-     * @param string $action
-     * @param string $targetType
-     * @param int|null $targetId
-     * @param string $riskLevel
      * @param array<mixed> $payload
-     * @param string $correlationId
-     * @param DateTimeImmutable $createdAt
      */
     public function __construct(
         public string $eventId,

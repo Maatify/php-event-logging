@@ -14,7 +14,7 @@ use Maatify\EventLogging\AuditTrail\Service\AuditTrailRecorder;
  * Demonstrate fail-open behavior with a PSR-3 fallback logger.
  */
 
-// We create an explicitly failing mock PDO because this script intentionally exercises a failing writer path.
+/** Connection that always fails, so that the example shows what a lost event looks like. */
 class FailingMockPdo extends \PDO
 {
     public function __construct() {}

@@ -6,6 +6,7 @@ namespace Maatify\EventLogging\Tests\Support;
 
 use Psr\Log\AbstractLogger;
 
+/** Logger that keeps every report for the test to check. */
 class SpyLogger extends AbstractLogger
 {
     /** @var array<array{level: mixed, message: string, context: array<mixed>}> */

@@ -7,6 +7,7 @@ namespace Maatify\EventLogging\Tests\Support;
 use PDO;
 use PDOStatement;
 
+/** Statement that always succeeds, keeps its parameters and returns the rows that the test sets. */
 class FakeStatement extends PDOStatement
 {
     /** @var array<mixed> */

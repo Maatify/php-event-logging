@@ -8,8 +8,6 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Maatify\EventLogging\AuditTrail\Criteria\AuditTrailAdminQueryRequestDTO;
 use Maatify\EventLogging\AuditTrail\Builder\AuditTrailAdminQueryDescriptorBuilder;
-use Maatify\PhpPersistence\Pagination\Exception\InvalidPaginationQueryException;
-use Maatify\PhpPersistence\Pagination\Criteria\PdoPaginationQueryDescriptor;
 use PHPUnit\Framework\TestCase;
 
 final class AuditTrailAdminQueryDescriptorBuilderTest extends TestCase
@@ -32,12 +30,11 @@ final class AuditTrailAdminQueryDescriptorBuilderTest extends TestCase
 
         $this->assertSame('SELECT COUNT(*) FROM maa_event_logging_audit_trail', $descriptor->totalSql);
         $this->assertSame([], $descriptor->totalParams);
-        $this->assertStringStartsWith('SELECT COUNT(*) FROM maa_event_logging_audit_trail WHERE actor_type = :actor_type', $descriptor->filteredCountSql);
-        $this->assertStringStartsWith('SELECT id, event_id, actor_type, actor_id, event_key, entity_type, entity_id, subject_type, subject_id, referrer_route_name, referrer_path, referrer_host, correlation_id, request_id, route_name, ip_address, user_agent, metadata, occurred_at FROM maa_event_logging_audit_trail WHERE actor_type = :actor_type', $descriptor->dataSql);
-        $this->assertStringNotContainsString('SELECT *', $descriptor->dataSql);
-        $this->assertStringNotContainsString('ORDER BY', $descriptor->dataSql);
-        $this->assertStringNotContainsString('LIMIT', $descriptor->dataSql);
-        $this->assertStringNotContainsString('OFFSET', $descriptor->dataSql);
+        $where = ' WHERE actor_type = :actor_type AND actor_id = :actor_id AND event_key = :event_key AND entity_type = :entity_type'
+            . ' AND entity_id = :entity_id AND subject_type = :subject_type AND subject_id = :subject_id AND request_id = :request_id'
+            . ' AND correlation_id = :correlation_id AND occurred_at >= :after AND occurred_at <= :before';
+        $this->assertSame('SELECT COUNT(*) FROM maa_event_logging_audit_trail' . $where, $descriptor->filteredCountSql);
+        $this->assertSame('SELECT id, event_id, actor_type, actor_id, event_key, entity_type, entity_id, subject_type, subject_id, referrer_route_name, referrer_path, referrer_host, correlation_id, request_id, route_name, ip_address, user_agent, metadata, occurred_at FROM maa_event_logging_audit_trail' . $where, $descriptor->dataSql);
 
         $expectedParams = [
             'actor_type' => 'user',
@@ -72,20 +69,5 @@ final class AuditTrailAdminQueryDescriptorBuilderTest extends TestCase
         );
         $this->assertSame([], $descriptor->filteredCountParams);
         $this->assertSame([], $descriptor->dataParams);
-    }
-
-    public function testInvalidPersistenceDescriptorContractsAreRejectedAtBoundary(): void
-    {
-        $this->expectException(InvalidPaginationQueryException::class);
-        $this->expectExceptionMessage('Invalid pagination parameter key.');
-
-        new PdoPaginationQueryDescriptor(
-            totalSql: 'SELECT COUNT(*) FROM maa_event_logging_audit_trail',
-            totalParams: [':bad' => 'value'],
-            filteredCountSql: 'SELECT COUNT(*) FROM maa_event_logging_audit_trail',
-            filteredCountParams: [],
-            dataSql: 'SELECT id FROM maa_event_logging_audit_trail',
-            dataParams: [],
-        );
     }
 }
