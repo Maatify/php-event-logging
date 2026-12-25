@@ -3,7 +3,7 @@
 - **Status:** Active Release-Closure Program Definition
 - **Package:** `maatify/php-event-logging`
 - **Current lifecycle:** Development / Pre-Stable
-- **Current active phase:** Phase C — Fresh Full-Library Standards Review & Remediation
+- **Current active phase:** Phase D — Roadmap & Deferred-Commitment Closure
 
 > This document defines the mandatory work before the first release. It exists so a future Lead session can continue the release-closure program without reconstructing the intended order from chat history.
 
@@ -58,52 +58,15 @@ This phase does **not** itself authorize release.
 
 **Complete.** By Owner decision of 2026-12-23 this phase ran before the remaining Phase A work, so that Phase A is reviewed against the refreshed standards. [PR #25](https://github.com/Maatify/php-event-logging/pull/25) adopted upstream commit `00b71f00231aaaca820703f40e429093cfebee2c`, and PR #23 brought the result into `main`. [PR #49](https://github.com/Maatify/php-event-logging/pull/49) added the Operational Skills of the same commit. The [Manifest](https://github.com/Maatify/php-event-logging/blob/main/docs/php-engineering-standards/STANDARDS_MANIFEST.md) records the adopted Standards and Skills.
 
-Before Phase C starts, compare the recorded Adoption Commit with the current state of `Maatify-ltd/php-engineering-standards`. Run a further upgrade only if a pinned file, the applicable set, or the Skills that apply to this package have changed. An upgrade follows `standards/STANDARDS_ADOPTION_STANDARD_AR.md`, read from the exact upstream commit that is to be adopted. That file is the only owner of the procedure.
+Before Phase F starts, compare the recorded Adoption Commit with the current state of `Maatify-ltd/php-engineering-standards`. Run a further upgrade only if a pinned file, the applicable set, or the Skills that apply to this package have changed. An upgrade follows `standards/STANDARDS_ADOPTION_STANDARD_AR.md`, read from the exact upstream commit that is to be adopted. That file is the only owner of the procedure.
 
 ---
 
 ### Phase C — Fresh Full-Library Standards Review & Remediation
 
-**Owner decision (2026-12-24):** a full review ran against the refreshed standards before Phase A finished, and its findings were fixed in Phase A under [EL-DEC-001](../decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md). That review does not replace the fresh review below, which covers the final integrated state.
+**Complete.** A full review of the library ran against the pinned standards after Phases A and B. [PR #54](https://github.com/Maatify/php-event-logging/pull/54) fixed its findings. The three findings that needed an Owner decision, about `AGENTS.md`, the contact address and the license, are resolved as [EL-DEC-009](../decisions/EL-DEC-009-FIRST-RELEASE-SCOPE.md) decided.
 
-After Phases A and B are integrated, perform a **new full review of the then-current library** against the freshly adopted exact standards set.
-
-Do not reuse the historical standards audit or the previous PR #6 acceptance as current compliance evidence.
-
-#### Review basis
-
-1. latest exact `main` / phase base state;
-2. current `AGENTS.md`;
-3. freshly generated `STANDARDS_MANIFEST.md`;
-4. only the Profiles and Standards resolved as applicable by the refreshed Adoption set;
-5. current Runtime, schema, Composer metadata, CI, tests, public docs, integration docs, examples, and release-facing presentation.
-
-#### Required output
-
-Produce an evidence-based findings matrix. Every applicable requirement must end as one of:
-
-- compliant / proven;
-- finding requiring remediation;
-- not applicable, with reason from the Standard's applicability;
-- explicit Owner-approved exception, if the governing Standard/process allows it.
-
-A report alone is insufficient. Every confirmed finding in the current-release scope must be fixed through Work Units and reverified.
-
-#### Current state
-
-The review of the complete library ran against the pinned standards, and [PR #54](https://github.com/Maatify/php-event-logging/pull/54) fixed its findings. Three findings needed an Owner decision, which [EL-DEC-009](../decisions/EL-DEC-009-FIRST-RELEASE-SCOPE.md) gives. The general rules in `AGENTS.md` that the pinned standards already own are removed. These two are still open:
-
-- the contact address;
-- the text of the license, with the license section of the README.
-
-#### Exit condition
-
-Phase C closes only when:
-
-- the freshly adopted applicable Standards have been fully reviewed;
-- all current-release findings are resolved;
-- no known applicable standards violation remains;
-- exact-head CI/verification evidence corresponds to the remediated state.
+A change that comes after this review follows the pinned standards in its own pull request. Phase F reviews the exact state that is to be released.
 
 ---
 
@@ -122,8 +85,6 @@ A commitment that appears after this inventory needs the same classification.
 - safe content of failure reports, [issue #24](https://github.com/Maatify/php-event-logging/issues/24);
 - one-time codes and session secrets;
 - MySQL 8.4 in CI, and the minimum MySQL version in the documents for consumers.
-
-Phase C tracks the other required items.
 
 #### Exit condition
 
@@ -190,6 +151,7 @@ Required checks include all applicable package gates at that future exact head, 
 - CI Gate;
 - current documentation/runtime alignment;
 - release presentation/version/license consistency;
+- the description, website and topics of the GitHub repository, as the Library Presentation Standard §19 requires. They are empty today;
 - final current-release commitment inventory with zero unresolved items.
 
 All evidence must correspond to the exact release-candidate state. Historical green CI does not substitute for this gate.
@@ -210,7 +172,7 @@ Recommended sequence from the live repository state at execution time:
 
 1. Standards Adoption Refresh (Phase B), brought forward by Owner decision — complete;
 2. Contract/Documentation Consolidation (Phase A) — complete;
-3. start a dedicated Fresh Standards Review/Remediation phase;
+3. Fresh Standards Review/Remediation (Phase C) — complete;
 4. finish the open work of the Roadmap/Deferred Commitment Closure (Phase D);
 5. after all required roadmap work is complete, run the Current-Release Scope Closure Audit;
 6. run Final Release Readiness Certification;

@@ -154,8 +154,12 @@ The [Package Reference](EVENT_LOGGING_PACKAGE_REFERENCE.md) has the complete inv
 
 ## 🪪 License
 
-This software is proprietary to Maatify.
-See the [LICENSE](LICENSE) file for details.
+This package is proprietary. Obtain written authorization before use by
+requesting a free license from [support@maatify.dev](mailto:support@maatify.dev).
+Include your organization name, if applicable, and an email address for the person who should
+receive security advisories and critical update notices. Maatify Ltd. uses those
+details to administer licenses and send those notices. See [LICENSE](LICENSE)
+for the terms.
 
 ---
 

@@ -17,7 +17,7 @@ Please **do not open a public GitHub issue** for security vulnerabilities.
 
 Instead, report it privately via email:
 
-[support@maatify.com](mailto:support@maatify.com)
+[support@maatify.dev](mailto:support@maatify.dev)
 
 Please include as much detail as possible, including:
 

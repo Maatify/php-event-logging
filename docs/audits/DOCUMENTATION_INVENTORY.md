@@ -60,4 +60,4 @@ It stays, and publishing a release does not retire it. When the release closure 
 - **Pinned engineering standards:** everything under `docs/php-engineering-standards/`. The [Manifest](https://github.com/Maatify/php-event-logging/blob/main/docs/php-engineering-standards/STANDARDS_MANIFEST.md) lists the files, and only an adoption or upgrade may change them.
 - **Pinned Operational Skills:** everything under `.agents/` and `.claude/`. The Manifest lists the files, and they follow the same rule.
 - **`./llms.txt`:** entry point for AI consumers. It has no `.md` extension and is not a contract. It stays.
-- **`./LICENSE`:** proprietary license. EL-DEC-009 requires a new text, which the Owner approves, before the first release.
+- **`./LICENSE`:** proprietary license, with the text that EL-DEC-009 names.
