@@ -127,6 +127,29 @@ final class EventLoggingBindingsTest extends TestCase
         $this->assertSame(['error'], array_column($logger->logs, 'level'));
     }
 
+    public function testAContainerWithoutHasIsAskedForTheLogger(): void
+    {
+        $logger = new SpyLogger();
+        $container = new class ($logger) {
+            public function __construct(private readonly LoggerInterface $logger) {}
+
+            public function get(string $id): object
+            {
+                return match ($id) {
+                    PDO::class => new FakePdo(),
+                    ClockInterface::class => new FixedClock(),
+                    default => $this->logger,
+                };
+            }
+        };
+        $provider = EventLoggingBindings::definitions()[EventLoggingProvider::class]($container);
+        $this->assertInstanceOf(EventLoggingProvider::class, $provider);
+
+        $provider->behaviorTrace()->record('', 'USER');
+
+        $this->assertSame(['error'], array_column($logger->logs, 'level'));
+    }
+
     public function testAnEntryThatIsNotALoggerIsIgnored(): void
     {
         $provider = EventLoggingBindings::definitions()[EventLoggingProvider::class]($this->container(true, new stdClass()));
@@ -140,6 +163,7 @@ final class EventLoggingBindingsTest extends TestCase
     }
 }
 
+/** Container of a host that uses the package definitions and shares every entry. */
 final class BindingsContainer
 {
     /** @var array<string, object> */

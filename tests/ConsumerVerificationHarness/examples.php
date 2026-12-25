@@ -22,11 +22,11 @@ $expected = [
     '09-admin-read-audit-trail.php' => ['Found 2 page items (page 1/1', []],
     '10-admin-read-authoritative-audit.php' => ['Found 0 page items', []],
     '11-cursor-pagination.php' => [implode("\n", [
-        // Example 04 stored user_login and then user_logout. Each must arrive in its own batch, newest first.
-        '- Batch 1, audit trail event: user_logout',
-        '- Batch 2, audit trail event: user_login',
+        // Example 04 stored customer.view and then customer.export. Each must arrive in its own batch, newest first.
+        '- Batch 1, audit trail event: customer.export',
+        '- Batch 2, audit trail event: customer.view',
         'Fetched 2 rows, newest first.',
-        '- Behavior trace event: click_button',
+        '- Behavior trace event: customer.update',
         'Read 1 rows, oldest first.',
     ]), []],
     '12-custom-policy.php' => ['Instantiated AuditTrailRecorder with custom policy', []],

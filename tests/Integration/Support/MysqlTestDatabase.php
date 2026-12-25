@@ -35,6 +35,7 @@ final class MysqlTestDatabase
         );
     }
 
+    /** Drops every package table. An open transaction is rolled back first. */
     public static function dropTables(PDO $pdo): void
     {
         if ($pdo->inTransaction()) {

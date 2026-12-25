@@ -14,6 +14,8 @@ Cursor reads first shipped in the legacy package `maatify/event-logging` `v1.0.0
 
 **One cursor shape for `find()`.** Every query DTO must have `cursorOccurredAt`, `cursorId` and `limit`, and the limit must default to 50. The cursor is a position and not a page number, so a large table can be read without growing offsets.
 
+**No shared paginator.** Cursor reads are ordinary queries of their domain and return plain events without page data. The keyset paginator of `maatify/php-persistence` does not fit them: it orders only by an ascending integer ID, while these reads order by time and then ID.
+
 **One stable order.** `find()` must order by `occurred_at DESC, id DESC` in every domain. The ID separates events with the same time. `read()` in BehaviorTrace and DiagnosticsTelemetry uses the opposite direction, with the same tie-breaker.
 
 **`read()` in two domains only.** No reason for this difference is recorded. Adding `read()` to another domain adds a method to a public interface. Callers are not affected, but a host that implements the interface is, so the change is cheaper before the first release. It needs a separate decision, as [EL-DEC-005](../decisions/EL-DEC-005-STORED-AND-RETURNED-EVENTS.md) states.

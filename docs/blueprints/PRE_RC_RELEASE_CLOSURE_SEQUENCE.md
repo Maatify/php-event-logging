@@ -213,6 +213,7 @@ Required checks include all applicable package gates at that future exact head, 
 - strict real MySQL Integration on supported PHP versions;
 - Consumer Verification Harness;
 - lowest-dependency verification;
+- Release Artifact Verification with a local command, as the pinned CI Workflow Standard §2.5 requires. The command does not exist yet;
 - examples validation where part of the current contract;
 - workflow lint;
 - whitespace/diff check;

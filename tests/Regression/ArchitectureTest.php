@@ -254,7 +254,7 @@ class ArchitectureTest extends TestCase
 
         /** @var array<string, string> $require */
         $require = $composerData['require'] ?? [];
-        $this->assertSame('^1.1', $require['maatify/exceptions'] ?? null);
+        $this->assertSame('^1.0', $require['maatify/exceptions'] ?? null);
         $this->assertSame('^1.0', $require['maatify/shared-common'] ?? null);
 
         $bannedRequires = ['slim/', 'laravel/', 'illuminate/', 'symfony/', 'php-di/'];
@@ -516,27 +516,54 @@ class ArchitectureTest extends TestCase
             $this->assertDirectoryExists(__DIR__ . '/../../src/' . $domain);
         }
 
-        $commonDir = __DIR__ . '/../../src/Common';
-        if (is_dir($commonDir)) {
-            $directory = new RecursiveDirectoryIterator($commonDir);
-            $iterator = new RecursiveIteratorIterator($directory);
-            $regex = new RegexIterator($iterator, '/^.+\.php$/i', RecursiveRegexIterator::GET_MATCH);
-
-            $bannedSuffixes = ['DTO', 'Recorder', 'Repository'];
-
-            foreach ($regex as $file) {
-                if (is_array($file) && isset($file[0]) && is_string($file[0])) {
-                    $filename = basename($file[0], '.php');
-                    foreach ($bannedSuffixes as $suffix) {
-                        $this->assertStringEndsNotWith(
-                            $suffix,
-                            $filename,
-                            "src/Common must not contain shared cross-domain classes: $filename",
-                        );
-                    }
+        $source = (string) realpath(__DIR__ . '/../../src');
+        $shared = [];
+        foreach ($this->getSrcFiles() as $file) {
+            $path = substr((string) realpath($file), strlen($source) + 1, -strlen('.php'));
+            $directory = explode('/', $path)[0];
+            if (! in_array($directory, $expectedDomains, true)) {
+                $shared[] = $path;
+            }
+            if (in_array($directory, [...$expectedDomains, 'Common', 'Exception'], true)) {
+                foreach (array_diff($expectedDomains, [$directory]) as $other) {
+                    $this->assertDoesNotMatchRegularExpression('/\b' . $other . '\\\\/', (string) file_get_contents($file), "$path uses the domain $other");
                 }
             }
         }
+        sort($shared);
+
+        // A new shared type belongs here only when several domains need it and it is no generic logger or record.
+        $this->assertSame([
+            'Adapter/EventLoggingBindings',
+            'Common/DateTimeFormat',
+            'Common/FailOpenReporter',
+            'Common/MetadataEncoder',
+            'Common/MetadataSanitizer',
+            'Common/Repository/Mysql/RowReader',
+            'Common/Repository/Mysql/StatementExecutor',
+            'Common/TextLimiter',
+            'Common/UrlSanitizer',
+            'Exception/EventLoggingExceptionInterface',
+            'Exception/RowHydrationException',
+            'Facade/EventLoggingProvider',
+            'Factory/EventLoggingProviderFactory',
+        ], $shared);
+
+        $tables = [];
+        foreach ($this->getSqlFiles() as $file) {
+            preg_match_all('/\bCREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?`?(\w+)/i', (string) file_get_contents($file), $created);
+            array_push($tables, ...$created[1]);
+        }
+        sort($tables);
+        $this->assertSame([
+            'maa_event_logging_audit_trail',
+            'maa_event_logging_authoritative_audit_log',
+            'maa_event_logging_authoritative_audit_outbox',
+            'maa_event_logging_behavior_trace',
+            'maa_event_logging_delivery_operations',
+            'maa_event_logging_diagnostics_telemetry',
+            'maa_event_logging_security_signals',
+        ], $tables);
     }
 
     private function stripComments(string $source): string

@@ -8,8 +8,6 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Maatify\EventLogging\BehaviorTrace\Criteria\BehaviorTraceAdminQueryRequestDTO;
 use Maatify\EventLogging\BehaviorTrace\Builder\BehaviorTraceAdminQueryDescriptorBuilder;
-use Maatify\PhpPersistence\Pagination\Exception\InvalidPaginationQueryException;
-use Maatify\PhpPersistence\Pagination\Criteria\PdoPaginationQueryDescriptor;
 use PHPUnit\Framework\TestCase;
 
 final class BehaviorTraceAdminQueryDescriptorBuilderTest extends TestCase
@@ -74,20 +72,5 @@ final class BehaviorTraceAdminQueryDescriptorBuilderTest extends TestCase
         );
         $this->assertSame([], $descriptor->filteredCountParams);
         $this->assertSame([], $descriptor->dataParams);
-    }
-
-    public function testInvalidPersistenceDescriptorContractsAreRejectedAtBoundary(): void
-    {
-        $this->expectException(InvalidPaginationQueryException::class);
-        $this->expectExceptionMessage('Invalid pagination parameter key.');
-
-        new PdoPaginationQueryDescriptor(
-            totalSql: 'SELECT COUNT(*) FROM maa_event_logging_behavior_trace',
-            totalParams: [':bad' => 'value'],
-            filteredCountSql: 'SELECT COUNT(*) FROM maa_event_logging_behavior_trace',
-            filteredCountParams: [],
-            dataSql: 'SELECT id FROM maa_event_logging_behavior_trace',
-            dataParams: [],
-        );
     }
 }

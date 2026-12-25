@@ -15,6 +15,7 @@ use Maatify\EventLogging\AuditTrail\Service\AuditTrailRecorder;
  * Show how to create and inject a custom policy.
  */
 
+/** Policy of a host that stores actor types in upper case and accepts at most 1 KB of metadata. */
 class MyCustomAuditTrailPolicy implements AuditTrailPolicyInterface
 {
     public function normalizeActorType(string|AuditTrailActorTypeEnum $actorType): string

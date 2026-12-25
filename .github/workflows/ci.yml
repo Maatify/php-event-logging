@@ -50,9 +50,10 @@ jobs:
             exit 0
           fi
 
-          changed_files="$(git diff --name-only "$base_sha" "$head_sha")"
-          CHANGED_FILES="$changed_files" python3 <<'PY'
+          # A rename must list its old path too, and unusual file names must not be quoted.
+          BASE_SHA="$base_sha" HEAD_SHA="$head_sha" python3 <<'PY'
           import os
+          import subprocess
 
           def is_relevant(path):
               return (
@@ -67,9 +68,14 @@ jobs:
                   }
               )
 
-          changed_files = os.environ["CHANGED_FILES"].splitlines()
+          diff = subprocess.run(
+              ["git", "diff", "--no-renames", "--name-only", "-z", os.environ["BASE_SHA"], os.environ["HEAD_SHA"]],
+              check=True,
+              stdout=subprocess.PIPE,
+          )
+          changed_files = [os.fsdecode(path) for path in diff.stdout.split(b"\0") if path]
           for path in changed_files:
-              print(path)
+              print(ascii(path))
 
           heavy = any(is_relevant(path) for path in changed_files)
 

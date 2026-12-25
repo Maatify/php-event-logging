@@ -14,9 +14,9 @@ The package is a framework-agnostic library. It records events in six separate l
 
 | Dependency | Purpose |
 |---|---|
-| `ext-json`, `ext-mbstring`, `ext-pdo` | Metadata encoding, text limits in characters, database access |
+| `ext-json`, `ext-mbstring`, `ext-pdo`, `ext-pdo_mysql` | Metadata encoding, text limits in characters, access to MySQL |
 | `maatify/exceptions` | Base classes of the package exceptions |
-| `maatify/php-persistence` | Admin Query pagination. It also requires `ext-pdo_mysql` |
+| `maatify/php-persistence` | Admin Query pagination |
 | `maatify/shared-common` | `ClockInterface` and `SystemClock` |
 | `psr/log` | The optional fallback logger |
 | `ramsey/uuid` | Event IDs (UUID version 4) |
@@ -364,7 +364,7 @@ Some of these columns have no index. The host decides who may run such a query o
 
 ### Result
 
-`{Domain}AdminPageResultDTO` has these fields, in this order: `items`, `page`, `perPage`, `total`, `filtered`, `totalPages`, `hasNext`, `hasPrevious`, `sortBy`, `sortDirection`. Its items have the same type as in cursor reads. `total` counts the whole table and `filtered` counts the matching events. Without matches, `page` is 1 and `totalPages` is 0.
+`{Domain}AdminPageResultDTO` has these fields, in this order: `items`, `page`, `perPage`, `total`, `filtered`, `totalPages`, `hasNext`, `hasPrevious`, `sortBy`, `sortDirection`. Its items have the same type as in cursor reads. `total` counts the whole table and `filtered` counts the matching events. Without matches, `page` is 1 and `totalPages` is 0. The result can be iterated, which yields its items.
 
 The counts and the events are separate reads, so concurrent writes can make them disagree. When they must agree, the host must call `paginate()` in a transaction whose isolation level gives all reads one snapshot, such as `REPEATABLE READ`. An open transaction alone does not guarantee that.
 
@@ -383,6 +383,14 @@ Reading a row follows these rules:
 ### DTOs
 
 Every domain uses separate types for the event to store and the stored event. Only the stored event has an `id`.
+
+An event has these kinds of fields:
+
+- **Identity:** `event_id` identifies the event. The recorder assigns it, and it is unique in its table. An event in the AuthoritativeAudit log keeps the `event_id` that it has in the outbox. `id` is the key of the row in one table.
+- **Order:** `occurred_at` and then `id`. In the AuthoritativeAudit outbox, the time of the event is `created_at`.
+- **Content:** all other fields.
+
+No field is mutable, and an event has no lifecycle of its own. The package only inserts and reads events. It never updates or deletes one. In DeliveryOperations, `status`, `attempt_no`, `scheduled_at` and `completed_at` describe the delivery at the time of the event, and a new state is a new event with its own `event_id`.
 
 DTOs are immutable and implement `JsonSerializable`:
 

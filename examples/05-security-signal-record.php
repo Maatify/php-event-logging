@@ -20,7 +20,7 @@ $provider = EventLoggingProviderFactory::createDefault(example_pdo(), example_cl
 $securitySignals = $provider->securitySignals();
 
 $command = new RecordSecuritySignalCommand(
-    signalType: 'failed_login',
+    signalType: 'login_failed',
     severity: 'WARNING',
     actorType: 'user',
     actorId: 42,

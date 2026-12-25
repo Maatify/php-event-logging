@@ -8,6 +8,7 @@ use PDO;
 use PDOException;
 use PDOStatement;
 
+/** Connection that fails when a statement is prepared. */
 class ThrowingPdo extends PDO
 {
     public function __construct() {}

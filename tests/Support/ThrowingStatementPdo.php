@@ -8,6 +8,7 @@ use PDO;
 use PDOException;
 use PDOStatement;
 
+/** Statement that fails when it is executed. */
 class ThrowingStatement extends PDOStatement
 {
     /** @param array<string|int, mixed>|null $params */
@@ -17,6 +18,7 @@ class ThrowingStatement extends PDOStatement
     }
 }
 
+/** Connection whose statements fail when they are executed. */
 class ThrowingStatementPdo extends PDO
 {
     public function __construct() {}

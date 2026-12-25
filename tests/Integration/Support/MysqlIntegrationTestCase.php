@@ -8,6 +8,11 @@ use PDO;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
+/**
+ * Gives each test a connection and new, empty tables from the shipped schema files, and drops all package tables after it.
+ *
+ * The connection emulates prepared statements. A test that needs native ones must open its own connection.
+ */
 abstract class MysqlIntegrationTestCase extends TestCase
 {
     protected ?PDO $pdo = null;

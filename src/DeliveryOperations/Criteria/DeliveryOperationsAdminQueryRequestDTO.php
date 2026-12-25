@@ -10,8 +10,8 @@ use Maatify\EventLogging\Common\DateTimeFormat;
 /**
  * Filters, page and sort order of one admin page of delivery operations.
  *
- * Text is trimmed, and blank text means no filter. Text that is too long or not valid UTF-8 is rejected, also in the
- * sort fields.
+ * Text is trimmed, and blank text means no filter. Text that is longer than its column or not
+ * valid UTF-8 is rejected. The sort fields have their own limits.
  *
  * The sort key and direction fall back separately: an unsupported key becomes `occurred_at` and an unsupported
  * direction becomes `DESC`. An unsupported key with `ASC` therefore returns the oldest events first.
@@ -59,9 +59,13 @@ final readonly class DeliveryOperationsAdminQueryRequestDTO implements \JsonSeri
      *     means `DESC`.
      * @param int|null $attemptNoMin Lowest attempt number, inclusive.
      * @param int|null $attemptNoMax Highest attempt number, inclusive.
-     * @param string|null $errorMessageLike Text that the error message contains. `%` and `_` have no special meaning.
-     * @param array<string, string|int|float|bool|null>|null $metadataFilters Up to five JSON paths, such as
-     *     `$.order.id`, with the value to match.
+     * @param string|null $errorMessageLike Text of up to 128 characters that the error message contains. `%` and `_`
+     *     have no special meaning.
+     * @param array<string, string|int|float|bool|null>|null $metadataFilters Up to five JSON paths with the value to
+     *     match. A path is `$` followed by one to five keys, such as `$.order.id`. A key has only ASCII letters, digits
+     *     and `_`, and the whole path has at most 64 bytes. The path must exist. Its value must equal the given one,
+     *     letter case included, or be an array that has it as an element. Text never equals a number. Null matches a
+     *     stored JSON null.
      * @param \DateTimeImmutable|null $scheduledAfter Earliest scheduled time, inclusive.
      * @param \DateTimeImmutable|null $scheduledBefore Latest scheduled time, inclusive.
      * @param \DateTimeImmutable|null $completedAfter Earliest completion time, inclusive.
@@ -69,7 +73,8 @@ final readonly class DeliveryOperationsAdminQueryRequestDTO implements \JsonSeri
      * @param \DateTimeImmutable|null $after Earliest event time, inclusive.
      * @param \DateTimeImmutable|null $before Latest event time, inclusive.
      * @param array<string, bool>|null $nullStateFilters Field name with true to require null, or false to require a
-     *     value.
+     *     value. The fields are `actorType`, `actorId`, `targetType`, `targetId`, `scheduledAt`, `completedAt`,
+     *     `correlationId`, `requestId`, `provider`, `providerMessageId`, `errorCode` and `errorMessage`.
      * @throws DeliveryOperationsAdminQueryInvalidArgumentException When text is too long or not valid UTF-8, an ID is
      *     below 1, the UTC year of a date is not from 0 to 9999, an attempt number is negative, a range is reversed,
      *     or a metadata or null-state filter is not supported.

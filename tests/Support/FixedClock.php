@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Maatify\SharedCommon\Contracts\ClockInterface;
 
+/** Clock that always returns the same time. */
 class FixedClock implements ClockInterface
 {
     private DateTimeImmutable $now;

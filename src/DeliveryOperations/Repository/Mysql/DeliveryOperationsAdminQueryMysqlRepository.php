@@ -97,7 +97,6 @@ final class DeliveryOperationsAdminQueryMysqlRepository implements DeliveryOpera
 
     /**
      * @param array<string, mixed> $row
-     * @return DeliveryOperationsViewDTO
      * @throws DeliveryOperationsStorageException When the stored row is invalid.
      */
     private function mapRow(array $row): DeliveryOperationsViewDTO

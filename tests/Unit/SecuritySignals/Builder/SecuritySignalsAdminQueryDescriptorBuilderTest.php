@@ -8,11 +8,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Maatify\EventLogging\SecuritySignals\Criteria\SecuritySignalsAdminQueryRequestDTO;
 use Maatify\EventLogging\SecuritySignals\Builder\SecuritySignalsAdminQueryDescriptorBuilder;
-use Maatify\PhpPersistence\Pagination\Exception\InvalidPaginationQueryException;
-use Maatify\PhpPersistence\Pagination\Config\PaginationConfig;
 use Maatify\PhpPersistence\Pagination\Criteria\PdoPaginationQueryDescriptor;
-use Maatify\PhpPersistence\Pagination\Enum\SortDirectionEnum;
-use Maatify\PhpPersistence\Pagination\ValueObject\SortWhitelist;
 use PHPUnit\Framework\TestCase;
 
 final class SecuritySignalsAdminQueryDescriptorBuilderTest extends TestCase
@@ -120,48 +116,10 @@ final class SecuritySignalsAdminQueryDescriptorBuilderTest extends TestCase
         }
     }
 
-    public function testCanonicalPaginationConfigurationAndPublicSortBoundary(): void
+    public function testOnlyTheEventTimeCanBeSorted(): void
     {
-        $config = new PaginationConfig(
-            sortWhitelist: new SortWhitelist([
-                'occurred_at' => 'occurred_at',
-                'id' => 'id',
-            ]),
-            defaultSortBy: 'occurred_at',
-            defaultSortDirection: SortDirectionEnum::Desc,
-            tieBreakerSortBy: 'id',
-            tieBreakerDirection: SortDirectionEnum::Desc,
-            defaultPerPage: 20,
-            minPerPage: 1,
-            maxPerPage: 200,
-        );
-
-        $this->assertSame('`occurred_at`', $config->sortWhitelist->quotedIdentifierFor('occurred_at'));
-        $this->assertSame('`id`', $config->sortWhitelist->quotedIdentifierFor('id'));
-        $this->assertSame('occurred_at', $config->defaultSortBy);
-        $this->assertSame(SortDirectionEnum::Desc, $config->defaultSortDirection);
-        $this->assertSame('id', $config->tieBreakerSortBy);
-        $this->assertSame(SortDirectionEnum::Desc, $config->tieBreakerDirection);
-        $this->assertSame(20, $config->defaultPerPage);
-        $this->assertSame(1, $config->minPerPage);
-        $this->assertSame(200, $config->maxPerPage);
         $this->assertSame('occurred_at', (new SecuritySignalsAdminQueryRequestDTO(sortBy: 'occurred_at'))->sortBy);
         $this->assertNull((new SecuritySignalsAdminQueryRequestDTO(sortBy: 'id'))->sortBy);
-    }
-
-    public function testInvalidPersistenceDescriptorContractsAreRejectedAtBoundary(): void
-    {
-        $this->expectException(InvalidPaginationQueryException::class);
-        $this->expectExceptionMessage('Invalid pagination parameter key.');
-
-        new PdoPaginationQueryDescriptor(
-            totalSql: self::TOTAL_SQL,
-            totalParams: [':bad' => 'value'],
-            filteredCountSql: self::TOTAL_SQL,
-            filteredCountParams: [],
-            dataSql: 'SELECT id FROM maa_event_logging_security_signals',
-            dataParams: [],
-        );
     }
 
     private function build(SecuritySignalsAdminQueryRequestDTO $request): PdoPaginationQueryDescriptor

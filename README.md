@@ -42,14 +42,14 @@
 
 ## 📋 Requirements
 
-* PHP `^8.4`
+* PHP `^8.4`, verified on 8.4, 8.5 and 8.6
 * `ext-json`, `ext-mbstring`, `ext-pdo` and `ext-pdo_mysql`
-* MySQL
+* MySQL, with a `PDO` connection that uses `utf8mb4` and [strict SQL mode](EVENT_LOGGING_PACKAGE_REFERENCE.md#12-database-schema)
 
 Composer also installs these libraries, with the versions in [`composer.json`](composer.json):
 
 * `maatify/exceptions`
-* `maatify/php-persistence`, which requires `ext-pdo_mysql`
+* `maatify/php-persistence`
 * `maatify/shared-common`
 * `psr/log`
 * `ramsey/uuid`
@@ -145,7 +145,7 @@ The [Package Reference](EVENT_LOGGING_PACKAGE_REFERENCE.md) has the complete inv
 ## ✅ Quality Status
 
 * PHPStan at level `max`
-* Unit, Regression and MySQL Integration tests on every supported PHP version
+* Unit, Regression and MySQL Integration tests on PHP 8.4, 8.5 and 8.6
 * A Consumer Verification Harness that installs the package and runs every example
 
 [Testing Strategy](TESTING_STRATEGY.md) lists every quality gate.

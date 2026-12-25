@@ -6,7 +6,6 @@ require_once __DIR__ . '/00-bootstrap.php';
 
 use Maatify\EventLogging\Factory\EventLoggingProviderFactory;
 use Maatify\EventLogging\AuthoritativeAudit\Command\RecordAuthoritativeAuditCommand;
-use Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditStorageException;
 
 /**
  * 03 - Authoritative Audit Record
@@ -14,14 +13,16 @@ use Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditStorageE
  * Show how to record a fail-closed authoritative audit event.
  * Note that AuthoritativeAudit is fail-closed, meaning it does NOT use a fallback logger.
  * If the recording boundary fails, an exception will be thrown.
+ * The host records in the same transaction as the change, on the same connection, so both are stored or neither is.
  */
 
 // We don't pass the logger to the provider for Authoritative Audit
-$provider = EventLoggingProviderFactory::createDefault(example_pdo(), example_clock());
+$pdo = example_pdo();
+$provider = EventLoggingProviderFactory::createDefault($pdo, example_clock());
 $authoritativeAudit = $provider->authoritativeAudit();
 
 $command = new RecordAuthoritativeAuditCommand(
-    action: 'update_permissions',
+    action: 'role.assign',
     targetType: 'user',
     targetId: 123,
     riskLevel: 'HIGH',
@@ -33,11 +34,18 @@ $command = new RecordAuthoritativeAuditCommand(
 
 echo "Attempting to record authoritative audit...\n";
 
+$pdo->beginTransaction();
+
 try {
+    // ... the host changes the role here ...
     $authoritativeAudit->recordCommand($command);
+    $pdo->commit();
     echo "Recorded authoritative audit successfully.\n";
-} catch (AuthoritativeAuditStorageException $e) {
-    // The event was not stored: the host must stop or roll back the action it was auditing.
+} catch (Throwable $e) {
+    // The event was not stored, so the change must not be stored either.
+    if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
     fwrite(STDERR, "Failed to record authoritative audit: " . $e->getMessage() . "\n");
     exit(1);
 }

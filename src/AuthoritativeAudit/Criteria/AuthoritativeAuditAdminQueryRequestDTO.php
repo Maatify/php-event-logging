@@ -12,8 +12,8 @@ use Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditAdminQue
 /**
  * Filters, page and sort order of one admin page of authoritative audit events.
  *
- * Text is trimmed, and blank text means no filter. Text that is too long or not valid UTF-8 is rejected, also in the
- * sort fields.
+ * Text is trimmed, and blank text means no filter. Text that is longer than its column or not
+ * valid UTF-8 is rejected. The sort fields have their own limits.
  *
  * The sort key and direction fall back separately: an unsupported key becomes `occurred_at` and an unsupported
  * direction becomes `DESC`. An unsupported key with `ASC` therefore returns the oldest events first.

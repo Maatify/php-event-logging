@@ -28,7 +28,7 @@ final class AuthoritativeAuditRecorderTest extends TestCase
                     && $dto->targetType === 'user'
                     && $dto->targetId === 123
                     && $dto->riskLevel === 'HIGH'
-                    && $dto->actorType === 'SYSTEM' // Policy normalizes string actorType to uppercase?
+                    && $dto->actorType === 'SYSTEM'
                     && $dto->actorId === 456
                     && $dto->payload === ['key' => 'value']
                     && $dto->correlationId === 'corr-123'

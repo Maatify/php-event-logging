@@ -20,9 +20,11 @@ use Maatify\EventLogging\DeliveryOperations\Exception\DeliveryOperationsInvalidA
 final readonly class RecordDeliveryOperationCommand
 {
     /**
-     * @param int $attemptNo Number of this attempt; 0 when nothing was attempted yet.
-     * @param DateTimeImmutable|null $scheduledAt When the work is due.
-     * @param DateTimeImmutable|null $completedAt When the work ended.
+     * @param int $attemptNo Number of this attempt; 0 when nothing was attempted yet. An event with a number above
+     *     4,294,967,295 is not stored.
+     * @param DateTimeImmutable|null $scheduledAt When the work is due. An event with a date that MySQL cannot store, such as
+     *     one after the year 9999, is not stored.
+     * @param DateTimeImmutable|null $completedAt When the work ended, with the same limit as `$scheduledAt`.
      * @param string|null $provider External service that delivers, and its own identifier in `$providerMessageId`.
      * @param array<mixed>|null $metadata Extra details. Must not contain secrets; redaction finds them only by array
      *     key, not in other values or objects.
