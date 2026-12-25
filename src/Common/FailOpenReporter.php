@@ -70,14 +70,21 @@ final readonly class FailOpenReporter
             return $description;
         }
 
-        foreach ([$database->errorInfo[0] ?? null, $database->getCode()] as $state) {
+        try {
+            // A subclass can run its own code here, so the value is read only once.
+            $errorInfo = $database->errorInfo;
+        } catch (Throwable) {
+            $errorInfo = null;
+        }
+
+        foreach ([$errorInfo[0] ?? null, $database->getCode()] as $state) {
             if (is_string($state) && preg_match('/^[0-9A-Z]{5}$/D', $state) === 1) {
                 $description['sqlstate'] = $state;
                 break;
             }
         }
-        if (is_int($database->errorInfo[1] ?? null)) {
-            $description['driver_code'] = $database->errorInfo[1];
+        if (is_int($errorInfo[1] ?? null)) {
+            $description['driver_code'] = $errorInfo[1];
         }
 
         return $description;

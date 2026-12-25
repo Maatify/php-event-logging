@@ -46,6 +46,7 @@ try {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
     }
-    fwrite(STDERR, "Failed to record authoritative audit: " . $e->getMessage() . "\n");
+    // The message can contain data of the event, so report only the class.
+    fwrite(STDERR, "Failed to record authoritative audit: " . $e::class . "\n");
     exit(1);
 }
