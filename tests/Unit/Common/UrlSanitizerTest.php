@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\Tests\Unit\Common;
 
 use Maatify\EventLogging\Common\UrlSanitizer;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class UrlSanitizerTest extends TestCase
@@ -95,19 +96,39 @@ class UrlSanitizerTest extends TestCase
         $this->assertSame('/reset/token-abc', UrlSanitizer::sanitizePath('/reset/token-abc', ['', ' ']));
     }
 
-    public function testRedactsAUrlWhoseQueryIsTooDeepToInspect(): void
+    #[DataProvider('sensitiveUrls')]
+    public function testFindsASecretHoweverTheUrlIsWritten(string $url, string $expected): void
     {
-        // PHP itself drops such a query unless the host raised this limit, which `ini_set()` cannot do.
-        $script = 'require $argv[1]; echo ' . UrlSanitizer::class . '::sanitize("https://host/path?a" . str_repeat("[b]", 150) . "=1");';
-        $process = proc_open(
-            [PHP_BINARY, '-d', 'max_input_nesting_level=200', '-r', $script, dirname(__DIR__, 3) . '/vendor/autoload.php'],
-            [1 => ['pipe', 'w']],
-            $pipes,
-        );
-        $this->assertIsResource($process);
-        $output = stream_get_contents($pipes[1]);
+        $this->assertSame($expected, UrlSanitizer::sanitize($url, ['token', 'api.pin', 'user_pin']));
+    }
 
-        $this->assertSame(0, proc_close($process));
-        $this->assertSame('[redacted]', $output);
+    /** @return iterable<string, array{string, string}> */
+    public static function sensitiveUrls(): iterable
+    {
+        yield 'part with a dot' => ['https://h/?api.pin=1', 'https://h/?api.pin=%5Bredacted%5D'];
+        yield 'key that PHP reads with an underscore' => ['https://h/?user.pin=1&user+pin=2&user[pin=3', 'https://h/?user.pin=%5Bredacted%5D&user+pin=%5Bredacted%5D&user%5Bpin=%5Bredacted%5D'];
+        yield 'encoded key in other letter case' => ['https://h/?%54OKEN=1&API.PIN=2&USER.PIN=3', 'https://h/?TOKEN=%5Bredacted%5D&API.PIN=%5Bredacted%5D&USER.PIN=%5Bredacted%5D'];
+        yield 'repeated key' => ['https://h/?token=1&token=2', 'https://h/?token=%5Bredacted%5D&token=%5Bredacted%5D'];
+        yield 'value with an equals sign' => ['https://h/?token=1=2', 'https://h/?token=%5Bredacted%5D'];
+        yield 'deep key' => ['https://h/?a' . str_repeat('[b]', 150) . '[token]=1', 'https://h/?a' . str_repeat('%5Bb%5D', 150) . '%5Btoken%5D=%5Bredacted%5D'];
+        yield 'password with an at sign' => ['https://u:p@ss@h/', 'https://[redacted]@h/'];
+        yield 'user without a password' => ['https://secret@h/', 'https://[redacted]@h/'];
+    }
+
+    public function testKeepsEveryOtherParameter(): void
+    {
+        $this->assertSame(
+            'https://h/p?a.b=2&a_b=3&id=1&id=2&x%5B%5D=c%3Dd&empty=&bare=&s=1+2',
+            UrlSanitizer::sanitize('https://h/p?a.b=2&a_b=3&id=1&id=2&&x[]=c=d&empty=&bare&s=1%202'),
+        );
+        $this->assertSame('https://h/p', UrlSanitizer::sanitize('https://h/p?'));
+
+        $query = implode('&', array_map(static fn(int $number): string => "p$number=1", range(1, 1500)));
+        $this->assertSame("https://h/?$query", UrlSanitizer::sanitize("https://h/?$query"));
+    }
+
+    public function testSanitizePathFindsAnEncodedMarker(): void
+    {
+        $this->assertSame('/reset%2Dtoken/[redacted]', UrlSanitizer::sanitizePath('/reset%2Dtoken/abc'));
     }
 }

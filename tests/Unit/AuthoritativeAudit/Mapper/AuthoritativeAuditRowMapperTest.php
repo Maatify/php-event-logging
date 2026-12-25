@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\Tests\Unit\AuthoritativeAudit\Mapper;
 
-use DateTimeZone;
 use Maatify\EventLogging\AuthoritativeAudit\Mapper\AuthoritativeAuditRowMapper;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;

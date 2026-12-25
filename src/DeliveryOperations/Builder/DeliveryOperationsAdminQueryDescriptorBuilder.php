@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\DeliveryOperations\Builder;
 
-use DateTimeZone;
+use Maatify\EventLogging\Common\DateTimeFormat;
 use Maatify\EventLogging\DeliveryOperations\Criteria\DeliveryOperationsAdminQueryRequestDTO;
 use Maatify\PhpPersistence\Pagination\Criteria\PdoPaginationQueryDescriptor;
 
@@ -121,33 +121,31 @@ final class DeliveryOperationsAdminQueryDescriptorBuilder
             $params['error_message_like'] = '%' . $escaped . '%';
         }
 
-        $utc = new DateTimeZone('UTC');
-
         if ($request->scheduledAfter !== null) {
             $conditions[] = 'scheduled_at >= :scheduled_after';
-            $params['scheduled_after'] = $request->scheduledAfter->setTimezone($utc)->format('Y-m-d H:i:s.u');
+            $params['scheduled_after'] = DateTimeFormat::toUtcStorage($request->scheduledAfter);
         }
         if ($request->scheduledBefore !== null) {
             $conditions[] = 'scheduled_at <= :scheduled_before';
-            $params['scheduled_before'] = $request->scheduledBefore->setTimezone($utc)->format('Y-m-d H:i:s.u');
+            $params['scheduled_before'] = DateTimeFormat::toUtcStorage($request->scheduledBefore);
         }
 
         if ($request->completedAfter !== null) {
             $conditions[] = 'completed_at >= :completed_after';
-            $params['completed_after'] = $request->completedAfter->setTimezone($utc)->format('Y-m-d H:i:s.u');
+            $params['completed_after'] = DateTimeFormat::toUtcStorage($request->completedAfter);
         }
         if ($request->completedBefore !== null) {
             $conditions[] = 'completed_at <= :completed_before';
-            $params['completed_before'] = $request->completedBefore->setTimezone($utc)->format('Y-m-d H:i:s.u');
+            $params['completed_before'] = DateTimeFormat::toUtcStorage($request->completedBefore);
         }
 
         if ($request->after !== null) {
             $conditions[] = 'occurred_at >= :after';
-            $params['after'] = $request->after->setTimezone($utc)->format('Y-m-d H:i:s.u');
+            $params['after'] = DateTimeFormat::toUtcStorage($request->after);
         }
         if ($request->before !== null) {
             $conditions[] = 'occurred_at <= :before';
-            $params['before'] = $request->before->setTimezone($utc)->format('Y-m-d H:i:s.u');
+            $params['before'] = DateTimeFormat::toUtcStorage($request->before);
         }
 
         if ($request->metadataFilters !== null) {

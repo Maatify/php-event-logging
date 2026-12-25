@@ -11,7 +11,7 @@ It does not provide screens, routes, permissions, reports, archiving or a genera
 You need:
 
 - PHP `^8.4` with `ext-json`, `ext-mbstring`, `ext-pdo` and `ext-pdo_mysql`;
-- a MySQL database and a `PDO` connection that uses `utf8mb4`;
+- a MySQL database and a `PDO` connection that uses `utf8mb4` and [strict SQL mode](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#12-database-schema);
 - a clock that implements `Maatify\SharedCommon\Contracts\ClockInterface`. `Maatify\SharedCommon\Infrastructure\SystemClock` is ready to use;
 - optionally, a PSR-3 logger that receives recording problems.
 

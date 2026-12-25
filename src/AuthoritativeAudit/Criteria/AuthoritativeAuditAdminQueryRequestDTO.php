@@ -44,7 +44,7 @@ final readonly class AuthoritativeAuditAdminQueryRequestDTO implements JsonSeria
      * @param string|null $sortDirection `ASC` or `DESC`, in any letter case; another value of up to 4 characters
      *     means `DESC`.
      * @throws AuthoritativeAuditAdminQueryInvalidArgumentException When text is too long or not valid UTF-8, an ID is
-     *     below 1, or `$after` is later than `$before`.
+     *     below 1, the UTC year of a date is not from 0 to 9999, or `$after` is later than `$before`.
      */
     public function __construct(
         ?string $eventId = null,
@@ -80,6 +80,11 @@ final readonly class AuthoritativeAuditAdminQueryRequestDTO implements JsonSeria
         }
         $this->targetId = $targetId;
 
+        foreach (['after' => $after, 'before' => $before] as $field => $date) {
+            if ($date !== null && !DateTimeFormat::fitsStorage($date)) {
+                throw AuthoritativeAuditAdminQueryInvalidArgumentException::dateOutOfRange($field);
+            }
+        }
         if ($after !== null && $before !== null && $after > $before) {
             throw AuthoritativeAuditAdminQueryInvalidArgumentException::invalidDateRange();
         }

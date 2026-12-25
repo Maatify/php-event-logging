@@ -32,7 +32,7 @@ Git/PR history owns execution chronology. Active package documentation owns curr
 
 Each phase below must follow `AGENTS.md` and the pinned GitHub Phase Stack workflow:
 
-`Blueprint → Draft Integration PR → Work Units → Verification → Documentation Sweep → Final Review → Ready → Owner-controlled merge`
+`Blueprint → Work Units → Verification → Documentation Sweep → Final Review → Ready → Owner-controlled merge`
 
 No later phase may be treated as implicitly complete because an earlier CI run or historical review passed.
 

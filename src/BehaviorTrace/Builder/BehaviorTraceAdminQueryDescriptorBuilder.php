@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\BehaviorTrace\Builder;
 
-use DateTimeZone;
+use Maatify\EventLogging\Common\DateTimeFormat;
 use Maatify\EventLogging\BehaviorTrace\Criteria\BehaviorTraceAdminQueryRequestDTO;
 use Maatify\PhpPersistence\Pagination\Criteria\PdoPaginationQueryDescriptor;
 
@@ -91,15 +91,14 @@ final class BehaviorTraceAdminQueryDescriptorBuilder
             $params['correlation_id'] = $request->correlationId;
         }
 
-        $utc = new DateTimeZone('UTC');
         if ($request->after !== null) {
             $where[] = 'occurred_at >= :after';
-            $params['after'] = $request->after->setTimezone($utc)->format('Y-m-d H:i:s.u');
+            $params['after'] = DateTimeFormat::toUtcStorage($request->after);
         }
 
         if ($request->before !== null) {
             $where[] = 'occurred_at <= :before';
-            $params['before'] = $request->before->setTimezone($utc)->format('Y-m-d H:i:s.u');
+            $params['before'] = DateTimeFormat::toUtcStorage($request->before);
         }
 
         $whereClause = $where === [] ? '' : ' WHERE ' . implode(' AND ', $where);

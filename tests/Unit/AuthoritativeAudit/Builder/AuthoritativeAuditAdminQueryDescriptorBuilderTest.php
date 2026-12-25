@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\Tests\Unit\AuthoritativeAudit\Builder;
 
 use DateTimeImmutable;
-use DateTimeZone;
 use Maatify\EventLogging\AuthoritativeAudit\Criteria\AuthoritativeAuditAdminQueryRequestDTO;
 use Maatify\EventLogging\AuthoritativeAudit\Builder\AuthoritativeAuditAdminQueryDescriptorBuilder;
 use PHPUnit\Framework\Attributes\CoversClass;

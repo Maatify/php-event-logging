@@ -83,7 +83,7 @@ class DiagnosticsTelemetryDefaultPolicy implements DiagnosticsTelemetryPolicyInt
             return $enum;
         }
 
-        // Ad-hoc severity for unknown values from DB or input
+        // Unlisted severity
         return new class ($value) implements DiagnosticsTelemetrySeverityInterface {
             public function __construct(private readonly string $val) {}
             public function value(): string

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\Tests\Regression\AuthoritativeAudit;
 
 use DateTimeImmutable;
-use DateTimeZone;
 use Maatify\EventLogging\AuthoritativeAudit\Criteria\AuthoritativeAuditQueryDTO;
 use Maatify\EventLogging\AuthoritativeAudit\Repository\AuthoritativeAuditQueryInterface;
 use Maatify\EventLogging\AuthoritativeAudit\DTO\AuthoritativeAuditViewDTO;

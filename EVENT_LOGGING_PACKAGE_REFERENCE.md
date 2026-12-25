@@ -147,7 +147,7 @@ The recorders call the sanitizers where section 6 says so. The host can also cal
 | Method | Result |
 |---|---|
 | `MetadataSanitizer::sanitize(array $metadata, array $sensitiveKeys = …)` | The array with `[redacted]` in place of every value whose key contains a sensitive part, including keys of nested arrays. Default parts: `password`, `token`, `secret`, `key`, `authorization`, `cookie`. The given array does not change. Throws `JsonException` when the arrays have more than 100 nested levels, as an array that contains itself always has, or more than 100,000 values. What is under a redacted key or in an object is not examined and does not count |
-| `UrlSanitizer::sanitize(string $url, array $sensitiveKeys = …)` | The URL without its fragment. Credentials and the values of query keys that contain a sensitive part, including nested keys, become `[redacted]`. The query is encoded again. The path is not changed. A URL that cannot be parsed, or whose query exceeds the limits of `MetadataSanitizer`, becomes `[redacted]` |
+| `UrlSanitizer::sanitize(string $url, array $sensitiveKeys = …)` | The URL without its fragment. Credentials and the values of query keys that contain a sensitive part, including nested keys, become `[redacted]`. A key also matches in the form that PHP gives it, with `_` in place of dots and spaces. The other parameters stay in their order, repeated ones included, and the query is encoded again. The path is not changed. A URL that cannot be parsed becomes `[redacted]` |
 | `UrlSanitizer::sanitizePath(string $url, array $sensitiveKeys = …)` | Only the path. The segment after a marker segment becomes `[redacted]` |
 
 - Both URL methods use `token`, `secret`, `password`, `key` and `signature` by default. They return `[redacted]` for a URL that PHP cannot parse.
@@ -292,6 +292,7 @@ A writer is an implementation of the domain's storage interface: `AuthoritativeA
 
 - Actor, entity, subject and target each have a type filter and an ID filter, such as `actorType` and `actorId`.
 - Every query also accepts `after` and `before`, which are inclusive. Filters compare the whole value and are combined with AND.
+- A date or cursor time whose UTC year is below 0 or above 9999 throws `{Domain}InvalidArgumentException`, because MySQL cannot compare it.
 - Text is compared with the collation of the shipped tables, `utf8mb4_unicode_ci`. It ignores letter case, accents and spaces at the end, so `admin` finds `ADMIN`. It also treats some other different characters as equal, such as two emoji, or a full-width and an ordinary letter, and it ignores some invisible characters. A result can therefore contain a value that differs from the filter.
 - To continue with older events, pass the time and ID of the last event as `cursorOccurredAt` and `cursorId`. A query with only one of them throws `{Domain}InvalidArgumentException`.
 - The default `limit` is 50. A limit below 1 becomes 1, and there is no upper limit.
@@ -328,7 +329,7 @@ The constructor of the request throws `{Domain}AdminQueryInvalidArgumentExceptio
 
 - Text is compared as in [cursor reads](#8-cursor-reads), except in the DeliveryOperations filters `errorMessageLike` and `metadataFilters`.
 - Text is trimmed, and blank text means no filter. Text that is longer than its column or not valid UTF-8 is rejected.
-- An ID below 1 and a reversed range are rejected. `after` and `before` are inclusive and may be equal.
+- An ID below 1, a reversed range and a date whose UTC year is below 0 or above 9999 are rejected. `after` and `before` are inclusive and may be equal.
 - In AuditTrail and BehaviorTrace, an ID filter requires its type filter. In the other domains the two are independent.
 
 DeliveryOperations has these additional filters:
@@ -408,7 +409,7 @@ Database failures become storage exceptions under every PDO error mode, includin
 
 ## 12. Database schema
 
-The package supports MySQL only. It has one SQL file per domain in `schema/`; the [schema index](schema/README.md) lists the files and tables. The host applies them with its own migration tool, because the package never changes the database structure. The connection must use the `utf8mb4` character set.
+The package supports MySQL only. It has one SQL file per domain in `schema/`; the [schema index](schema/README.md) lists the files and tables. The host applies them with its own migration tool, because the package never changes the database structure. The connection must use the `utf8mb4` character set and strict SQL mode, `STRICT_TRANS_TABLES` or `STRICT_ALL_TABLES`. Strict mode is the default of MySQL 8.0. Without it, MySQL changes a value that does not fit its column and stores it without an error. Neither the fallback logger nor AuthoritativeAudit can notice that.
 
 Actor, target, entity and subject IDs come from the host and have no foreign keys.
 
@@ -436,6 +437,8 @@ The package does not provide:
 - archiving, retention, or a worker that copies AuthoritativeAudit events from the outbox to the log.
 
 [Deferred scope](docs/architecture/DEFERRED_SCOPE.md) records which of these may come later.
+
+Under the engineering standards, Operational Read / Reporting is **In Scope**, because the package owns the stored events of its six domains. Its current read contracts are the [cursor reads](#8-cursor-reads) and [Admin Query](#9-admin-query) of each domain. The only aggregates they return are the total and filtered counts of an Admin Query result.
 
 ## 15. Package-specific decisions
 

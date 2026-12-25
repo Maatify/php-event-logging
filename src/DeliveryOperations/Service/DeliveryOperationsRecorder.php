@@ -22,7 +22,6 @@ use Maatify\SharedCommon\Contracts\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Ramsey\Uuid\Uuid;
 use Throwable;
-use UnitEnum;
 
 /**
  * Records delivery operations and fails open.
@@ -114,9 +113,9 @@ class DeliveryOperationsRecorder
     public function recordCommand(RecordDeliveryOperationCommand $command): void
     {
         try {
-            $channelStr = $this->enumToString($command->channel);
-            $operationTypeStr = $this->enumToString($command->operationType);
-            $statusStr = $this->enumToString($command->status);
+            $channelStr = $this->text($command->channel);
+            $operationTypeStr = $this->text($command->operationType);
+            $statusStr = $this->text($command->status);
 
             $normalizedActorType = null;
             if ($command->actorType !== null) {
@@ -179,26 +178,8 @@ class DeliveryOperationsRecorder
     }
 
     /** Returns the backing value of an enum, or the text itself. */
-    private function enumToString(mixed $value): string
+    private function text(BackedEnum|string $value): string
     {
-        if ($value instanceof BackedEnum) {
-            return (string) $value->value;
-        }
-        if ($value instanceof UnitEnum) {
-            return $value->name;
-        }
-        if (is_object($value) && method_exists($value, 'value')) {
-            /** @var mixed $val */
-            $val = $value->value();
-            if (is_string($val) || is_int($val)) {
-                return (string) $val;
-            }
-        }
-
-        if (is_string($value) || is_int($value)) {
-            return (string) $value;
-        }
-
-        return '';
+        return is_string($value) ? $value : (string) $value->value;
     }
 }

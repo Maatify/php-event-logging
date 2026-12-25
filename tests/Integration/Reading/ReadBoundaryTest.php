@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\Tests\Integration\Reading;
 
 use Closure;
+use DateTimeImmutable;
 use Maatify\EventLogging\AuditTrail\Criteria\AuditTrailAdminQueryRequestDTO;
 use Maatify\EventLogging\AuditTrail\Criteria\AuditTrailQueryDTO;
 use Maatify\EventLogging\AuditTrail\Exception\AuditTrailStorageException;
@@ -18,6 +19,7 @@ use Maatify\EventLogging\AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditO
 use Maatify\EventLogging\AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditQueryMysqlRepository;
 use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditRecorder;
 use Maatify\EventLogging\BehaviorTrace\Criteria\BehaviorTraceAdminQueryRequestDTO;
+use Maatify\EventLogging\BehaviorTrace\Criteria\BehaviorTraceCursorDTO;
 use Maatify\EventLogging\BehaviorTrace\Criteria\BehaviorTraceQueryDTO;
 use Maatify\EventLogging\BehaviorTrace\DTO\BehaviorTraceViewDTO;
 use Maatify\EventLogging\BehaviorTrace\Enum\BehaviorTraceActorTypeInterface;
@@ -131,6 +133,45 @@ final class ReadBoundaryTest extends MysqlIntegrationTestCase
             $this->assertSame(PHP_INT_MAX, get_object_vars($event)['id']);
         }
         $this->assertSame(1, get_object_vars($paginate($this->connection()))['filtered']);
+    }
+
+    /** @param Closure(PDO, int|null): object $paginate */
+    #[DataProvider('adminPages')]
+    public function testAnAdminPageHasTheDocumentedSizeAndOrder(Closure $paginate): void
+    {
+        foreach ([[null, 20], [1, 1], [0, 1], [200, 200], [201, 200]] as [$perPage, $expected]) {
+            $page = get_object_vars($paginate($this->connection(), $perPage));
+            $this->assertSame([1, $expected, 'occurred_at', 'DESC'], [$page['page'], $page['perPage'], $page['sortBy'], $page['sortDirection']]);
+        }
+    }
+
+    /** @return iterable<string, array{Closure(PDO, int|null): object}> */
+    public static function adminPages(): iterable
+    {
+        yield 'AuditTrail' => [static fn(PDO $pdo, ?int $perPage): object => (new AuditTrailAdminQueryMysqlRepository($pdo))->paginate(new AuditTrailAdminQueryRequestDTO(perPage: $perPage))];
+        yield 'AuthoritativeAudit' => [static fn(PDO $pdo, ?int $perPage): object => (new AuthoritativeAuditAdminQueryMysqlRepository($pdo))->paginate(new AuthoritativeAuditAdminQueryRequestDTO(perPage: $perPage))];
+        yield 'BehaviorTrace' => [static fn(PDO $pdo, ?int $perPage): object => (new BehaviorTraceAdminQueryMysqlRepository($pdo))->paginate(new BehaviorTraceAdminQueryRequestDTO(perPage: $perPage))];
+        yield 'DeliveryOperations' => [static fn(PDO $pdo, ?int $perPage): object => (new DeliveryOperationsAdminQueryMysqlRepository($pdo))->paginate(new DeliveryOperationsAdminQueryRequestDTO(perPage: $perPage))];
+        yield 'DiagnosticsTelemetry' => [static fn(PDO $pdo, ?int $perPage): object => (new DiagnosticsTelemetryAdminQueryMysqlRepository($pdo))->paginate(new DiagnosticsTelemetryAdminQueryRequestDTO(perPage: $perPage))];
+        yield 'SecuritySignals' => [static fn(PDO $pdo, ?int $perPage): object => (new SecuritySignalsAdminQueryMysqlRepository($pdo))->paginate(new SecuritySignalsAdminQueryRequestDTO(perPage: $perPage))];
+    }
+
+    public function testTheOutermostDatesThatAQueryAcceptsFindEveryEvent(): void
+    {
+        $this->insertRows('BehaviorTrace', '1');
+        $first = new DateTimeImmutable('0000-01-01T00:00:00Z');
+        $last = new DateTimeImmutable('9999-12-31T23:59:59.999999Z');
+
+        foreach ([true, false] as $emulated) {
+            $pdo = $this->connection();
+            $pdo->setAttribute(PDO::ATTR_EMULATE_PREPARES, $emulated);
+            $cursorReads = new BehaviorTraceQueryMysqlRepository($pdo);
+
+            $this->assertCount(1, $cursorReads->find(new BehaviorTraceQueryDTO(after: $first, before: $last)));
+            $this->assertCount(1, $cursorReads->find(new BehaviorTraceQueryDTO(cursorOccurredAt: $last, cursorId: 1)));
+            $this->assertCount(1, iterator_to_array($cursorReads->read(new BehaviorTraceCursorDTO($first, 1)), false));
+            $this->assertSame(1, (new BehaviorTraceAdminQueryMysqlRepository($pdo))->paginate(new BehaviorTraceAdminQueryRequestDTO(after: $first, before: $last))->filtered);
+        }
     }
 
     /** @return iterable<string, array{string, Closure(PDO): iterable<object>, Closure(PDO): object, class-string<Throwable>}> */

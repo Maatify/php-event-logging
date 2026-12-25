@@ -12,7 +12,7 @@ use Maatify\EventLogging\AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditA
  *
  * Show the package-owned Admin Query offset-pagination API for authoritative audit logs.
  * Reads come from the materialized log; this example never reads the outbox.
- * This is intentionally distinct from the protected primitive cursor API in example 11.
+ * This is intentionally distinct from the cursor API in example 11.
  */
 
 $repository = new AuthoritativeAuditAdminQueryMysqlRepository(example_pdo());

@@ -8,7 +8,6 @@ use Maatify\EventLogging\DeliveryOperations\DTO\DeliveryOperationsAdminPageResul
 use Maatify\EventLogging\DeliveryOperations\Criteria\DeliveryOperationsAdminQueryRequestDTO;
 use Maatify\EventLogging\DeliveryOperations\Exception\DeliveryOperationsStorageException;
 use Maatify\EventLogging\DeliveryOperations\Exception\DeliveryOperationsAdminQueryExecutionException;
-use Maatify\EventLogging\DeliveryOperations\Exception\DeliveryOperationsAdminQueryInvalidArgumentException;
 
 /**
  * Reads delivery operations by page number, with totals. {@see DeliveryOperationsQueryInterface} reads them by

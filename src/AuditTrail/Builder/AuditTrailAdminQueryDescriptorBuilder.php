@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\AuditTrail\Builder;
 
-use DateTimeZone;
+use Maatify\EventLogging\Common\DateTimeFormat;
 use Maatify\EventLogging\AuditTrail\Criteria\AuditTrailAdminQueryRequestDTO;
 use Maatify\PhpPersistence\Pagination\Criteria\PdoPaginationQueryDescriptor;
 
@@ -103,16 +103,12 @@ final class AuditTrailAdminQueryDescriptorBuilder
 
         if ($request->after !== null) {
             $conditions[] = 'occurred_at >= :after';
-            $params['after'] = $request->after
-                ->setTimezone(new DateTimeZone('UTC'))
-                ->format('Y-m-d H:i:s.u');
+            $params['after'] = DateTimeFormat::toUtcStorage($request->after);
         }
 
         if ($request->before !== null) {
             $conditions[] = 'occurred_at <= :before';
-            $params['before'] = $request->before
-                ->setTimezone(new DateTimeZone('UTC'))
-                ->format('Y-m-d H:i:s.u');
+            $params['before'] = DateTimeFormat::toUtcStorage($request->before);
         }
 
         $whereSql = $conditions === []

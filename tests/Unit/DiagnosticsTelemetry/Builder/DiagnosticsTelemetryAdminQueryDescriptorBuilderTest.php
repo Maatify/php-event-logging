@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\Tests\Unit\DiagnosticsTelemetry\Builder;
 
 use DateTimeImmutable;
-use DateTimeZone;
 use Maatify\EventLogging\DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryAdminQueryRequestDTO;
 use Maatify\EventLogging\DiagnosticsTelemetry\Builder\DiagnosticsTelemetryAdminQueryDescriptorBuilder;
 use PHPUnit\Framework\Attributes\CoversClass;

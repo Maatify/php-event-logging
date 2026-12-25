@@ -91,7 +91,7 @@ class DiagnosticsTelemetryRecorder
      * Assigns the event ID and time, applies the policy, and stores the event. Never throws.
      *
      * Long text is cut to its column size and invalid UTF-8 is replaced; the actor type and severity from the policy
-     * is stored as given. Metadata values under sensitive array keys are redacted, but objects are not inspected.
+     * are stored as given. Metadata values under sensitive array keys are redacted, but objects are not inspected.
      * Metadata that is too large or cannot be encoded is replaced with an error marker. A duration that is
      * negative or does not fit its column is reported and recorded as unknown.
      */

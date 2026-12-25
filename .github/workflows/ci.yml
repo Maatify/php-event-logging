@@ -57,7 +57,14 @@ jobs:
           def is_relevant(path):
               return (
                   path.startswith(("src/", "tests/", "examples/", "schema/", ".github/workflows/"))
-                  or path in {".php-cs-fixer.dist.php", "composer.json", "phpstan.neon", "phpunit.xml.dist"}
+                  or path in {
+                      ".gitattributes",
+                      ".php-cs-fixer.dist.php",
+                      "EVENT_LOGGING_PACKAGE_REFERENCE.md",
+                      "composer.json",
+                      "phpstan.neon",
+                      "phpunit.xml.dist",
+                  }
               )
 
           changed_files = os.environ["CHANGED_FILES"].splitlines()

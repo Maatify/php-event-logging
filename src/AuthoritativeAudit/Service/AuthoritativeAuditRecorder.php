@@ -103,7 +103,7 @@ class AuthoritativeAuditRecorder
     private function riskLevel(AuthoritativeAuditRiskLevelEnum|string $riskLevel): string
     {
         if (is_string($riskLevel)) {
-            $riskLevel = AuthoritativeAuditRiskLevelEnum::tryFrom(strtoupper(trim($riskLevel)))
+            $riskLevel = AuthoritativeAuditRiskLevelEnum::tryFrom(strtoupper($riskLevel))
                 ?? throw new AuthoritativeAuditInvalidArgumentException('Authoritative audit risk level must be LOW, MEDIUM, HIGH or CRITICAL.');
         }
 
@@ -113,8 +113,8 @@ class AuthoritativeAuditRecorder
     /** @throws AuthoritativeAuditInvalidArgumentException When the normalized value is empty or exceeds its column. */
     private function actorType(AuthoritativeAuditActorTypeInterface|string $actorType): string
     {
-        $normalized = trim($this->policy->normalizeActorType($actorType));
-        if ($normalized === '' || mb_strlen($normalized, 'UTF-8') > self::MAX_ACTOR_TYPE_LENGTH) {
+        $normalized = $this->policy->normalizeActorType($actorType);
+        if (trim($normalized) === '' || mb_strlen($normalized, 'UTF-8') > self::MAX_ACTOR_TYPE_LENGTH) {
             throw new AuthoritativeAuditInvalidArgumentException('Authoritative audit actor type must have 1 to 32 characters.');
         }
 
