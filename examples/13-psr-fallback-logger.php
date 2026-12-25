@@ -35,10 +35,10 @@ $recorder = new AuditTrailRecorder(
 );
 
 $command = new RecordAuditTrailCommand(
-    eventKey: 'user_login',
+    eventKey: 'customer.view',
     actorType: 'user',
     actorId: 1,
-    entityType: 'session',
+    entityType: 'customer',
     entityId: 1,
 );
 

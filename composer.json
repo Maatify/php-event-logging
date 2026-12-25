@@ -27,7 +27,8 @@
   ],
   "support": {
     "issues": "https://github.com/Maatify/php-event-logging/issues",
-    "source": "https://github.com/Maatify/php-event-logging"
+    "source": "https://github.com/Maatify/php-event-logging",
+    "security": "https://github.com/Maatify/php-event-logging/security/policy"
   },
   "autoload": {
     "psr-4": {
@@ -43,8 +44,9 @@
     "ext-json": "*",
     "ext-mbstring": "*",
     "ext-pdo": "*",
-    "maatify/exceptions": "^1.1",
-    "maatify/php-persistence": "^1.0",
+    "ext-pdo_mysql": "*",
+    "maatify/exceptions": "^1.0",
+    "maatify/php-persistence": "^1.1",
     "maatify/shared-common": "^1.0",
     "php": "^8.4",
     "psr/log": "^3.0",

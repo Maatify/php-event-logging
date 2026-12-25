@@ -17,7 +17,7 @@ The `1.0.0` entry below is a historical record of the legacy `maatify/event-logg
 
 ### Changed
 - Moved `maatify/php-event-logging` to Proprietary licensing for the pre-stable successor package line (the historical `maatify/event-logging v1.0.0` record remains historical and is not rewritten).
-- Replaced the abandoned `maatify/persistence` dependency with `maatify/php-persistence` `^1.0`. The `getPrevious()` type of wrapped pagination failures changes accordingly.
+- Replaced the abandoned `maatify/persistence` dependency with `maatify/php-persistence` `^1.1`. The `getPrevious()` type of wrapped pagination failures changes accordingly.
 - Reorganized `src/` into the Multi Capability topology. This move changed no class names, and old namespaces have no aliases:
   - `{Domain}\Contract\*` moved to `{Domain}\Repository\*`, and policy interfaces to `{Domain}\Service\*`.
   - `{Domain}\Recorder\*` moved to `{Domain}\Service\*`.
@@ -85,6 +85,7 @@ The `1.0.0` entry below is a historical record of the legacy `maatify/event-logg
 - `DeliveryOperations` metadata filters accept keys that start with a digit.
 - Limits below 1 no longer produce invalid SQL in `AuditTrail` `find()` and in both `read()` methods.
 - `UrlSanitizer::sanitize()` redacts nested keys, credentials, and URLs it cannot parse, and drops fragments. It finds a custom sensitive part that contains a dot, and no longer renames keys or loses repeated or numerous parameters. A key also matches with `_` in place of every dot, space and `[`, and the parameters are always joined with `&`.
+- `composer.json` declares `ext-pdo_mysql`, which was required only through a dependency before, and accepts `maatify/exceptions` from 1.0.
 
 ### Removed
 - Removed `createWriter()` and `createLogger()` from the six domain factories. To build a writer alone, call the constructor of its MySQL class, for example `new BehaviorTraceWriterMysqlRepository($pdo)`. `{Domain}Factory::create()` is unchanged.
@@ -93,7 +94,9 @@ The `1.0.0` entry below is a historical record of the legacy `maatify/event-logg
 ### Security
 - Added `SECURITY.md` for explicit security policies and vulnerability reporting guidelines.
 
-## [1.0.0] - 2026-07-06
+## Predecessor: `maatify/event-logging` 1.0.0 - 2026-07-09
+
+This is the history of the [earlier package](https://github.com/Maatify/event-logging/releases/tag/v1.0.0). It is not a version of `maatify/php-event-logging`.
 
 ### Summary
 Initial stable release of `maatify/event-logging` under the strictly isolated `Maatify\EventLogging\` namespace. This is a framework-agnostic standalone Composer package with explicit dependencies (e.g., `ext-json`, `ext-pdo`, `psr/log`, `maatify/shared-common`, `maatify/exceptions`) and is intentionally not "dependency-free".
@@ -121,5 +124,3 @@ Initial stable release of `maatify/event-logging` under the strictly isolated `M
 - Completely devoid of generic tables (e.g., `logs`, `event_logs`).
 - Operates entirely free of framework-specific bindings and isolated from host application namespaces.
 - Contains absolutely zero UI components, admin controllers, route handling, permissions logic, or generic analytics inside the package boundary.
-
-[1.0.0]: https://github.com/Maatify/event-logging/releases/tag/v1.0.0

@@ -15,6 +15,15 @@ You need:
 - a clock that implements `Maatify\SharedCommon\Contracts\ClockInterface`. `Maatify\SharedCommon\Infrastructure\SystemClock` is ready to use;
 - optionally, a PSR-3 logger that receives recording problems.
 
+## The main calls
+
+| Call | You pass | You get | Boundary |
+|---|---|---|---|
+| `record()` or `recordCommand()` of a recorder | The values of one event, or a command object | Nothing. The event is stored | AuthoritativeAudit throws when it rejects the event or cannot store it. The other five domains never throw |
+| `paginate()` of an Admin Query | A request with filters, page and order | One page of events with totals | Throws when the database fails or a stored event is invalid |
+| `find()` of a cursor query | A query with filters, a limit and the position of the last event | A list of events, newest first | Throws when the database fails or a stored event is invalid |
+| `read()` in BehaviorTrace and DiagnosticsTelemetry | A cursor or `null`, and a limit | Events one by one, oldest first | Throws while you iterate |
+
 ## Capabilities
 
 | I want to | Walkthrough | Example |
@@ -29,6 +38,7 @@ You need:
 | Record an operational change | [Record in the other domains](#record-in-the-other-domains) | [06-behavior-trace-record.php](../../examples/06-behavior-trace-record.php) |
 | Record a technical condition | [Record in the other domains](#record-in-the-other-domains) | [07-diagnostics-telemetry-record.php](../../examples/07-diagnostics-telemetry-record.php) |
 | Record the state of a delivery | [Record in the other domains](#record-in-the-other-domains) | [08-delivery-operation-record.php](../../examples/08-delivery-operation-record.php) |
+| Remove secrets from a URL that I log | [Record in the other domains](#record-in-the-other-domains) | [04-audit-trail-record.php](../../examples/04-audit-trail-record.php) |
 | Notice events that were not stored | [Notice lost events](#notice-lost-events) | [13-psr-fallback-logger.php](../../examples/13-psr-fallback-logger.php) |
 | Show events on an administrative screen | [Read pages](#read-pages) | [09-admin-read-audit-trail.php](../../examples/09-admin-read-audit-trail.php), [10-admin-read-authoritative-audit.php](../../examples/10-admin-read-authoritative-audit.php) |
 | Read many events in sequence | [Read by cursor](#read-by-cursor) | [11-cursor-pagination.php](../../examples/11-cursor-pagination.php) |
@@ -167,7 +177,7 @@ Each domain has its own arguments, which examples 04 to 08 show. `recordCommand(
 
 **Boundary:** These recorders never throw. If the event cannot be stored, your request continues without it.
 
-If you log a URL yourself, such as in metadata, pass it through `UrlSanitizer::sanitize()` first. The [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#url-and-metadata-sanitizers) describes what it can recognize.
+If you log a URL yourself, such as in metadata, log only its path, and pass it through `UrlSanitizer::sanitizePath()` first. Use `UrlSanitizer::sanitize()` only when you must keep the query, because it does not change the path. The [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#url-and-metadata-sanitizers) describes what it can recognize.
 
 ### Notice lost events
 

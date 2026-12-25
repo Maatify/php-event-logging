@@ -254,7 +254,7 @@ class ArchitectureTest extends TestCase
 
         /** @var array<string, string> $require */
         $require = $composerData['require'] ?? [];
-        $this->assertSame('^1.1', $require['maatify/exceptions'] ?? null);
+        $this->assertSame('^1.0', $require['maatify/exceptions'] ?? null);
         $this->assertSame('^1.0', $require['maatify/shared-common'] ?? null);
 
         $bannedRequires = ['slim/', 'laravel/', 'illuminate/', 'symfony/', 'php-di/'];

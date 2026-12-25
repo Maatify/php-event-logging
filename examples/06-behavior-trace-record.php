@@ -18,12 +18,12 @@ $provider = EventLoggingProviderFactory::createDefault(example_pdo(), example_cl
 $behaviorTrace = $provider->behaviorTrace();
 
 $command = new RecordBehaviorTraceCommand(
-    action: 'click_button',
+    action: 'customer.update',
     actorType: 'user',
     actorId: 42,
-    entityType: 'button',
-    entityId: 1,
-    metadata: ['button_color' => 'blue'],
+    entityType: 'customer',
+    entityId: 123,
+    metadata: ['changed' => ['phone']],
 );
 
 $behaviorTrace->recordCommand($command);
