@@ -10,7 +10,8 @@ final class UrlSanitizer
     /**
      * Redacts credentials and sensitive query values, including nested ones, and drops the fragment.
      *
-     * The other parameters keep their names, order and repetitions. A URL that cannot be parsed is redacted
+     * Parameters end at `&` and at the characters of PHP's `arg_separator.input`. The other parameters keep their names, order
+     * and repetitions. A URL that cannot be parsed is redacted
      * completely, because its secrets cannot be located.
      *
      * @param list<string> $sensitiveKeys Case-insensitive parts of the query keys to redact.
@@ -32,11 +33,9 @@ final class UrlSanitizer
         }
 
         // `parse_str()` would rename keys and drop repeated or numerous parameters.
+        $separators = preg_quote('&' . ini_get('arg_separator.input'), '/');
         $parameters = [];
-        foreach (explode('&', $parts['query']) as $parameter) {
-            if ($parameter === '') {
-                continue;
-            }
+        foreach (preg_split("/[$separators]/", $parts['query'], -1, PREG_SPLIT_NO_EMPTY) ?: [] as $parameter) {
             [$key, $value] = array_map(urldecode(...), explode('=', $parameter, 2)) + [1 => ''];
             $parameters[] = urlencode($key) . '=' . urlencode(self::isSensitiveKey($key, $sensitiveKeys) ? '[redacted]' : $value);
         }
@@ -75,8 +74,7 @@ final class UrlSanitizer
     }
 
     /**
-     * Matches the key as it is written and as PHP reads it, with `_` in place of dots, spaces and
-     * an open bracket.
+     * Matches the key as it is written, and with `_` in place of every dot, space and `[`, which PHP can turn into it.
      *
      * @param list<string> $sensitiveKeys
      */

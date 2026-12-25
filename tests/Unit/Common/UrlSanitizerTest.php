@@ -107,6 +107,7 @@ class UrlSanitizerTest extends TestCase
     {
         yield 'part with a dot' => ['https://h/?api.pin=1', 'https://h/?api.pin=%5Bredacted%5D'];
         yield 'key that PHP reads with an underscore' => ['https://h/?user.pin=1&user+pin=2&user[pin=3', 'https://h/?user.pin=%5Bredacted%5D&user+pin=%5Bredacted%5D&user%5Bpin=%5Bredacted%5D'];
+        yield 'nested key that matches with an underscore' => ['https://h/?user[pin]=1', 'https://h/?user%5Bpin%5D=%5Bredacted%5D'];
         yield 'encoded key in other letter case' => ['https://h/?%54OKEN=1&API.PIN=2&USER.PIN=3', 'https://h/?TOKEN=%5Bredacted%5D&API.PIN=%5Bredacted%5D&USER.PIN=%5Bredacted%5D'];
         yield 'repeated key' => ['https://h/?token=1&token=2', 'https://h/?token=%5Bredacted%5D&token=%5Bredacted%5D'];
         yield 'value with an equals sign' => ['https://h/?token=1=2', 'https://h/?token=%5Bredacted%5D'];
@@ -125,6 +126,31 @@ class UrlSanitizerTest extends TestCase
 
         $query = implode('&', array_map(static fn(int $number): string => "p$number=1", range(1, 1500)));
         $this->assertSame("https://h/?$query", UrlSanitizer::sanitize("https://h/?$query"));
+    }
+
+    #[DataProvider('separators')]
+    public function testFindsASecretBehindEverySeparatorOfTheHost(string $separators): void
+    {
+        // `ini_set()` cannot change this setting.
+        $script = 'require $argv[1]; echo ' . UrlSanitizer::class . '::sanitize("https://h/?a=1;token=2&b=3&token=4");';
+        $process = proc_open(
+            [PHP_BINARY, '-d', "arg_separator.input=\"$separators\"", '-r', $script, dirname(__DIR__, 3) . '/vendor/autoload.php'],
+            [1 => ['pipe', 'w']],
+            $pipes,
+        );
+        $this->assertIsResource($process);
+        $output = stream_get_contents($pipes[1]);
+
+        $this->assertSame(0, proc_close($process));
+        $this->assertSame('https://h/?a=1&token=%5Bredacted%5D&b=3&token=%5Bredacted%5D', $output);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function separators(): iterable
+    {
+        yield 'semicolon and ampersand' => [';&'];
+        yield 'only semicolon' => [';'];
+        yield 'characters with a meaning in a pattern' => ['^]-/;'];
     }
 
     public function testSanitizePathFindsAnEncodedMarker(): void

@@ -50,7 +50,8 @@ The `1.0.0` entry below is a historical record of the legacy `maatify/event-logg
 - Dates are stored, filtered and compared in UTC in every domain, whatever timezone the host clock or query uses.
 - DTO dates serialize as ISO 8601 with microseconds instead of `DATE_ATOM`.
 - Commands and query DTOs throw `{Domain}InvalidArgumentException` instead of the native `InvalidArgumentException`. A query DTO with only one of the two cursor values is now rejected.
-- Cursor and Admin Query dates whose UTC year is below 0 or above 9999 are rejected. They used to return an empty or wrong result without an error.
+- The database connection must use strict SQL mode. Without it, MySQL can change a value that does not fit its column and store it without an error.
+- Cursor and Admin Query dates whose UTC year is below 0 or above 9999 are rejected. With native prepared statements they used to return an empty or wrong result without an error, and with emulated ones a storage exception.
 - `AuthoritativeAudit` rejects unknown risk levels and unusable actor types. It no longer removes spaces around them, so a risk level with spaces is rejected and an actor type keeps them.
 - Hydration raises the domain storage exception for a missing required value, an integer that PHP cannot represent, or a date that does not exist, instead of inventing or coercing it. JSON lists are returned instead of `null`.
 - `BehaviorTrace` and `DiagnosticsTelemetry` use separate types for the event to store and the stored event:
