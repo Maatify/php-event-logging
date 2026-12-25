@@ -37,6 +37,6 @@ Only an explicit, documented decision may change the order, and no domain may be
 ## Rules for both phases
 
 1. The work stays separate from recording and from cursor reads, and does not change them as a side effect.
-2. Every contract change is intentional, tested and listed in `CHANGELOG.md`, within the limits of [EL-DEC-001](../decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md).
+2. Every contract change is intentional, tested and listed in `CHANGELOG.md`, within the limits of [EL-DEC-008](../decisions/EL-DEC-008-PRE-STABLE-CONTRACT-FREEDOM.md).
 3. Schema changes need separate approval.
 4. The six domains stay isolated. AuthoritativeAudit stays fail-closed, and the other five stay fail-open at the recorder.

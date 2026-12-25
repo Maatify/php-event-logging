@@ -2,7 +2,7 @@
 
 This document explains the design of cursor reads, the way to read events in sequence. The [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#8-cursor-reads) owns the contract: the filters, the order, the cursor and what a traversal guarantees. Pages with totals belong to [Admin Query](ADMIN_QUERY_API_ARCHITECTURE.md), which has separate interfaces and rules.
 
-Cursor reads first shipped in the legacy package `maatify/event-logging` `v1.0.0`. That release is not a compatibility target. [EL-DEC-001](../decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md) allows this contract to change until the first versioned release.
+Cursor reads first shipped in the legacy package `maatify/event-logging` `v1.0.0`. That release is not a compatibility target. [EL-DEC-008](../decisions/EL-DEC-008-PRE-STABLE-CONTRACT-FREEDOM.md) allows this contract to change until the first Stable release.
 
 ## Design rules
 
@@ -18,7 +18,7 @@ Cursor reads first shipped in the legacy package `maatify/event-logging` `v1.0.0
 
 **One stable order.** `find()` must order by `occurred_at DESC, id DESC` in every domain. The ID separates events with the same time. `read()` in BehaviorTrace and DiagnosticsTelemetry uses the opposite direction, with the same tie-breaker.
 
-**`read()` in two domains only.** No reason for this difference is recorded. Adding `read()` to another domain adds a method to a public interface. Callers are not affected, but a host that implements the interface is, so the change is cheaper before the first release. It needs a separate decision, as [EL-DEC-005](../decisions/EL-DEC-005-STORED-AND-RETURNED-EVENTS.md) states.
+**`read()` in two domains only.** No reason for this difference is recorded. Adding `read()` to another domain adds a method to a public interface. Callers are not affected, but a host that implements the interface is, so the change is cheaper before the first Stable release. It needs a separate decision, as [EL-DEC-005](../decisions/EL-DEC-005-STORED-AND-RETURNED-EVENTS.md) states.
 
 **Visible failures.** Fail-open behavior belongs to the recorder, never to reading:
 

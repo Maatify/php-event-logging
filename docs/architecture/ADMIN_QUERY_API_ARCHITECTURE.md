@@ -6,7 +6,7 @@ This document explains how Admin Query is designed and records the Owner decisio
 
 The package reads events in two ways. [Cursor reads](PRIMITIVE_READ_QUERY_SUPPORT_DESIGN.md) suit sequential work such as exports. Admin Query suits administrative screens that need filters, pages and totals.
 
-The two have separate interfaces. Work on Admin Query or on reports must not change cursor reads as a side effect. Until the first versioned release, [EL-DEC-001](../decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md) governs contract changes.
+The two have separate interfaces. Work on Admin Query or on reports must not change cursor reads as a side effect. Until the first Stable release, [EL-DEC-008](../decisions/EL-DEC-008-PRE-STABLE-CONTRACT-FREEDOM.md) governs contract changes.
 
 ## Responsibilities
 

@@ -24,13 +24,14 @@ This document lists every Markdown file that the package owns and what each one 
 | `./docs/architecture/PRIMITIVE_READ_QUERY_SUPPORT_DESIGN.md` | Current | Design of cursor reads |
 | `./docs/architecture/ADMIN_QUERY_API_ARCHITECTURE.md` | Current | Design of Admin Query and its Owner decisions |
 | `./docs/decisions/DECISIONS_INDEX.md` | Current | Index of the Decision Records |
-| `./docs/decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md` | Current | Contracts may change until the first release |
+| `./docs/decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md` | Current | Superseded by EL-DEC-008 |
 | `./docs/decisions/EL-DEC-002-MULTI-CAPABILITY-SOURCE-TOPOLOGY.md` | Current | Layout of `src/` |
 | `./docs/decisions/EL-DEC-003-INCREMENTAL-INTEGRATION-INTO-MAIN.md` | Current | Superseded decision about delivery. EL-DEC-004 keeps parts of it in force |
 | `./docs/decisions/EL-DEC-004-SQUASH-DELIVERY-TO-MAIN.md` | Current | Squash merges and separate pull requests |
 | `./docs/decisions/EL-DEC-005-STORED-AND-RETURNED-EVENTS.md` | Current | Event types and reading in BehaviorTrace and DiagnosticsTelemetry |
 | `./docs/decisions/EL-DEC-006-STORAGE-WRITER-CONTRACT.md` | Current | Name and construction of the storage writers |
 | `./docs/decisions/EL-DEC-007-EXTENSIBLE-CLASSES.md` | Current | Which classes a host can extend |
+| `./docs/decisions/EL-DEC-008-PRE-STABLE-CONTRACT-FREEDOM.md` | Current | Contracts may change until the first Stable release, RC versions included |
 | `./docs/audits/DOCUMENTATION_INVENTORY.md` | Current | This list, which `AGENTS.md` §2.7 requires |
 | `./docs/architecture/DEFERRED_SCOPE.md` | Future | Capabilities that may come later, and what always belongs to the host |
 | `./docs/roadmap/ADMIN_QUERY_API_ROADMAP.md` | Future | Phases 5 and 6 of Admin Query. Neither is implemented, and Phase D of the closure sequence decides both |

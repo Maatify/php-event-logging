@@ -1,11 +1,12 @@
 # EL-DEC-001: Pre-release contract freedom
 
 - **Decision ID:** EL-DEC-001
-- **Status:** ACTIVE
+- **Status:** SUPERSEDED
 - **Date:** 2026-12-24
 - **Decision Authority:** Project Owner
+- **Superseded By:** [EL-DEC-008](EL-DEC-008-PRE-STABLE-CONTRACT-FREEDOM.md)
 - **Scope / Concern:** Public contract compatibility of `maatify/php-event-logging` before its first versioned release
-- **Canonical Contract / Current Owner:** `EVENT_LOGGING_PACKAGE_REFERENCE.md` for the current contract; the pinned Public Contract Evolution Standard for evolution rules
+- **Canonical Contract / Current Owner:** EL-DEC-008
 
 ## Context
 
