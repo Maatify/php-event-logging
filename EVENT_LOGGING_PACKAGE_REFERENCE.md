@@ -285,7 +285,7 @@ AuditTrail passes `referrerPath` through `UrlSanitizer::sanitizePath()` with the
 
 The host must record inside the transaction of the audited change, on the same connection, and roll back when recording throws. The event is then stored only if the change is. The package never starts, commits or rolls back a transaction.
 
-**The other five domains fail open.** `record()` and `recordCommand()` never throw. When an event cannot be stored, they return normally and report the failure to the fallback logger as an error. Without a logger, the event is lost silently. A failure of the logger itself is ignored.
+**The other five domains fail open.** `record()` and `recordCommand()` never throw. When an event cannot be stored, they return normally and report the failure to the fallback logger as an error. Without a logger, the event is lost silently. A failure of the logger itself is ignored. PHP can still run a destructor of a host object, such as a custom exception, after the recorder has finished. What that destructor throws is outside this rule.
 
 A report describes a failure only by these context keys:
 
@@ -296,9 +296,21 @@ A report describes a failure only by these context keys:
 | `sqlstate` | The SQLSTATE of the `PDOException` behind it, when there is one |
 | `driver_code` | The MySQL error number of the same `PDOException`, when it has one |
 
-Beside them, a report can contain the event key, signal type or action, and the size, severity or duration that caused a warning. The host must not put secrets in these fields. A report never contains the message or the trace of an exception, or the exception itself, because they can include values of the event.
+These other keys can appear:
 
-This limit applies only to reports. An exception that reaches the host, from AuthoritativeAudit, a writer or a read method, keeps the message of the database. The host must not show it to users or copy it into a log that must not contain event data.
+| Key | Domain | Value |
+|---|---|---|
+| `request_id`, `correlation_id` | All five | The identifiers of the event as they are stored. Missing when the event has none |
+| `event_key` | AuditTrail, DiagnosticsTelemetry | The event key |
+| `signal_type` | SecuritySignals | The signal type |
+| `action` | BehaviorTrace | The action |
+| `size` | All five | Size in bytes of metadata that exceeded the limit |
+| `severity`, `recorded_severity` | SecuritySignals | The severity that is not supported, and the one that was recorded |
+| `duration_ms` | DiagnosticsTelemetry | The duration that is out of range |
+
+DeliveryOperations reports carry no name of the event, only its identifiers. In AuditTrail, BehaviorTrace and DiagnosticsTelemetry, an error names it only when the writer failed, and in every domain an event that `record()` rejects as invalid has no name in its report. The host must not put secrets in these fields. A report never contains the message or the trace of an exception, or the exception itself, because they can include values of the event.
+
+This limit applies only to reports. An exception that reaches the host, from AuthoritativeAudit, a writer or a read method, can contain the text of the database or of the host's own code, such as an object in a payload that throws. The host must not show it to users or copy it into a log that must not contain event data.
 
 Fail-open behavior belongs to the recorder. The writers and all read methods throw.
 
@@ -446,7 +458,7 @@ Two calls throw an exception of PHP itself, which does not implement the interfa
 
 The package does not wrap what the host's own code throws, such as a policy, clock, writer or container. An object that throws while the outbox writer encodes the payload is the exception: it leads to `AuthoritativeAuditStorageException`. Where such a throwable reaches the caller, it arrives as the same object. It implements the interface only if the host chose such a type, so code that must handle every failure cannot rely on the interface alone.
 
-Database failures become storage exceptions under every PDO error mode, including a fetch that fails part-way. Storage exceptions use the `MAATIFY_ERROR` code, because the cause is not always the connection. Their message includes the database error, so the host should not show it to end users.
+Database failures become storage exceptions under every PDO error mode, including a fetch that fails part-way. Storage exceptions use the `MAATIFY_ERROR` code, because the cause is not always the connection. Their message includes the message of the original failure, so the [rule for exceptions that reach the host](#7-failure-behavior) applies.
 
 ## 12. Database schema
 

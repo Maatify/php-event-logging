@@ -77,7 +77,7 @@ class BehaviorTraceRecorder
                 metadata: $metadata,
             ));
         } catch (Throwable $e) {
-            $this->reporter->error('Behavior trace logging failed', $e);
+            $this->reporter->forEvent($requestId, $correlationId)->error('Behavior trace logging failed', $e);
         }
     }
 
@@ -90,6 +90,8 @@ class BehaviorTraceRecorder
      */
     public function recordCommand(RecordBehaviorTraceCommand $command): void
     {
+        $reporter = $this->reporter->forEvent($command->requestId, $command->correlationId);
+
         try {
             $action = TextLimiter::limit($command->action, 128);
             $entityType = TextLimiter::limitNullable($command->entityType, 64);
@@ -104,14 +106,14 @@ class BehaviorTraceRecorder
                 try {
                     $metadata = MetadataEncoder::encode(MetadataSanitizer::sanitize($command->metadata));
                     if (!$this->policy->validateMetadataSize($metadata)) {
-                        $this->reporter->warning('Behavior trace metadata exceeded limit. Dropping metadata.', [
+                        $reporter->warning('Behavior trace metadata exceeded limit. Dropping metadata.', [
                             'action' => $action,
                             'size' => strlen($metadata),
                         ]);
                         $metadata = '{"error":"Metadata dropped due to size limit"}';
                     }
                 } catch (JsonException $e) {
-                    $this->reporter->warning('Behavior trace metadata JSON encoding failed.', ['action' => $action], $e);
+                    $reporter->warning('Behavior trace metadata JSON encoding failed.', ['action' => $action], $e);
                     $metadata = '{"error":"Metadata dropped due to encoding error"}';
                 }
             }
@@ -136,10 +138,10 @@ class BehaviorTraceRecorder
                     occurredAt: $occurredAt,
                 ));
             } catch (Throwable $e) {
-                $this->reporter->error('Behavior trace logging failed', $e, ['action' => $action]);
+                $reporter->error('Behavior trace logging failed', $e, ['action' => $action]);
             }
         } catch (Throwable $e) {
-            $this->reporter->error('Behavior trace logging failed', $e);
+            $reporter->error('Behavior trace logging failed', $e);
         }
     }
 }

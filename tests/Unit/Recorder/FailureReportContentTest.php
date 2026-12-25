@@ -44,7 +44,7 @@ final class FailureReportContentTest extends TestCase
         $value->method('jsonSerialize')->willThrowException($failure);
         $clock = $this->createStub(ClockInterface::class);
         $clock->method('now')->willThrowException($failure);
-        $given = [...RecordedEvents::variants($event)['every field']['given'], 'requestId' => self::SECRET];
+        $given = [...RecordedEvents::variants($event)['every field']['given'], 'metadata' => ['note' => self::SECRET]];
         $working = $this->createStub($event['writer']);
         $failing = $this->createStub($event['writer']);
         $failing->method('write')->willThrowException($failure);
@@ -129,6 +129,45 @@ final class FailureReportContentTest extends TestCase
             // The class name of an anonymous class continues with a null byte and its file.
             ['exception_class' => 'RuntimeException@anonymous'],
         ];
+    }
+
+    /**
+     * PHP lets a subclass of `PDOException` run its own code whenever `errorInfo` is read.
+     *
+     * @param Event $event
+     */
+    #[DataProvider('failOpenDomains')]
+    public function testCodeThatRunsWhenAFailureIsReadCannotHideOrChangeTheReport(array $event): void
+    {
+        $unreadable = new class (self::SECRET) extends PDOException {
+            /** @var array<mixed>|null */
+            public ?array $errorInfo = null {
+                get => $this->errorInfo ?? throw new RuntimeException('Hook failed');
+            }
+        };
+        $changing = new class (self::SECRET) extends PDOException {
+            private int $reads = 0;
+
+            /** @var array<mixed>|null */
+            public ?array $errorInfo = ['23000', 1062, ''] {
+                get => ++$this->reads === 1 ? $this->errorInfo : ['Text', 'Text', 'Text'];
+            }
+        };
+        $given = RecordedEvents::variants($event)['every field']['given'];
+
+        foreach ([[$unreadable, []], [$changing, ['sqlstate' => '23000', 'driver_code' => 1062]]] as [$failure, $codes]) {
+            $writer = $this->createStub($event['writer']);
+            $writer->method('write')->willThrowException($failure);
+            $logger = new SpyLogger();
+
+            $this->call($event, $writer, new FixedClock(), $logger, 'record', $given);
+
+            $this->assertCount(1, $logger->logs);
+            $this->assertSame(
+                ['exception_class' => 'PDOException@anonymous', 'exception_code' => 0, ...$codes],
+                array_diff_key($logger->logs[0]['context'], ['event_key' => 1, 'signal_type' => 1, 'action' => 1, 'request_id' => 1, 'correlation_id' => 1]),
+            );
+        }
     }
 
     /** @return iterable<string, array{Event}> */

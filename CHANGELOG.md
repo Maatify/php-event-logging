@@ -67,7 +67,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `MetadataSanitizer::sanitize()` throws `JsonException` for more than 100 nested levels or 100,000 values. The recorders therefore replace metadata with more than 100,000 values in its arrays and report it, even when a custom policy allows its size.
 - `actorType` of `SecuritySignalsViewDTO`, and `actorType` and `targetType` of `AuthoritativeAuditViewDTO`, are no longer nullable. They were never null in a returned event.
 - A negative `DiagnosticsTelemetry` duration is recorded as null instead of 0, and an unsupported `SecuritySignals` severity is reported to the fallback logger.
-- The reports to the fallback logger describe a failure by `exception_class`, `exception_code`, `sqlstate` and `driver_code`. The context keys `exception` and `error`, which held the message of the exception, and `trace` in `DeliveryOperations` are gone.
+- The reports to the fallback logger describe a failure by `exception_class`, `exception_code`, `sqlstate` and `driver_code`. The context keys `exception` and `error`, which held the message of the exception, and `trace` in `DeliveryOperations` are gone. Every report also has the `request_id` and `correlation_id` of the event, when it has them.
 - `$sensitiveKeys` of `MetadataSanitizer::sanitize()`, `UrlSanitizer::sanitize()` and `UrlSanitizer::sanitizePath()` is null by default. A given list replaces every default rule, as before.
 - `EventLoggingBindings` propagates a container failure while resolving a registered logger instead of ignoring it.
 
