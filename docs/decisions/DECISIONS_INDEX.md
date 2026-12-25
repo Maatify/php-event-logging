@@ -13,6 +13,7 @@ This is the canonical current-state discovery surface for durable engineering de
 | EL-DEC-007 | Which classes a host can extend | ACTIVE | Inheritance of the public classes | [EL-DEC-007](EL-DEC-007-EXTENSIBLE-CLASSES.md) | [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md) | — | — |
 | EL-DEC-008 | Contract freedom until the first Stable release | ACTIVE | Public contract compatibility before the first Stable release | [EL-DEC-008](EL-DEC-008-PRE-STABLE-CONTRACT-FREEDOM.md) | [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md) | EL-DEC-001 | — |
 | EL-DEC-009 | Scope of the first release | ACTIVE | What the first release needs and what moves to a later one | [EL-DEC-009](EL-DEC-009-FIRST-RELEASE-SCOPE.md) | The record itself for the scope; the [release closure sequence](../blueprints/PRE_RC_RELEASE_CLOSURE_SEQUENCE.md) for the progress | — | — |
+| EL-DEC-010 | Content of failure reports | ACTIVE | What a fail-open recorder reports, and responsibility for exceptions that reach the host | [EL-DEC-010](EL-DEC-010-FAILURE-REPORT-CONTENT.md) | [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md) §7 | — | — |
 
 ## Owner decisions recorded before this index
 

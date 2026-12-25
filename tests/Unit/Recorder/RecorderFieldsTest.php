@@ -363,6 +363,18 @@ final class RecorderFieldsTest extends TestCase
             $this->assertCount(1, $logger->logs);
             $this->assertSame($expected, array_diff_key($logger->logs[0]['context'], ['exception_class' => 1, 'exception_code' => 1]));
         }
+
+        // Only a missing identifier is left out, not one that PHP treats as false.
+        foreach (['0', ''] as $id) {
+            $logger = new SpyLogger();
+            $this->call($event, $this->createStub($event['writer']), new FixedClock(), $logger, 'record', [...$given, 'requestId' => $id, 'correlationId' => $id]);
+
+            $this->assertCount(1, $logger->logs);
+            $this->assertSame(
+                ['request_id' => $id, 'correlation_id' => $id],
+                array_diff_key($logger->logs[0]['context'], ['exception_class' => 1, 'exception_code' => 1]),
+            );
+        }
     }
 
     public function testAReplacedSeverityOrDurationIsReportedWithTheIdentifiers(): void
