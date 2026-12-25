@@ -91,11 +91,10 @@ A report alone is insufficient. Every confirmed finding in the current-release s
 
 #### Current state
 
-The review of the complete library ran against the pinned standards, and [PR #54](https://github.com/Maatify/php-event-logging/pull/54) fixed its findings. Three findings needed an Owner decision, which [EL-DEC-009](../decisions/EL-DEC-009-FIRST-RELEASE-SCOPE.md) now gives. They are still open:
+The review of the complete library ran against the pinned standards, and [PR #54](https://github.com/Maatify/php-event-logging/pull/54) fixed its findings. Three findings needed an Owner decision, which [EL-DEC-009](../decisions/EL-DEC-009-FIRST-RELEASE-SCOPE.md) gives. The general rules in `AGENTS.md` that the pinned standards already own are removed. These two are still open:
 
 - the contact address;
-- the text of the license, with the license section of the README;
-- general rules in `AGENTS.md` that the pinned standards already own.
+- the text of the license, with the license section of the README.
 
 #### Exit condition
 

@@ -15,7 +15,7 @@ This document lists every Markdown file that the package owns and what each one 
 | `./SECURITY.md` | Current | How to report a vulnerability |
 | `./CONTRIBUTING.md` | Current | How to contribute, and the rules for examples |
 | `./CODE_OF_CONDUCT.md` | Current | Community conduct |
-| `./AGENTS.md` | Current | Rules for review and execution |
+| `./AGENTS.md` | Current | Activates the pinned standards, and the rules that only this project has |
 | `./TESTING_STRATEGY.md` | Current | Gates, what the tests must prove, and the open requirement about one-time codes and session secrets |
 | `./docs/architecture/LOGGING_ARCHITECTURE.md` | Current | Responsibilities, construction, isolation, and where a failure stops. It records that [issue #24](https://github.com/Maatify/php-event-logging/issues/24), the safe content of failure reports, is required before the first release |
 | `./docs/architecture/LOGGING_DOMAIN_RULES.md` | Current | How to choose a domain, and what an event may contain |
@@ -33,7 +33,7 @@ This document lists every Markdown file that the package owns and what each one 
 | `./docs/decisions/EL-DEC-007-EXTENSIBLE-CLASSES.md` | Current | Which classes a host can extend |
 | `./docs/decisions/EL-DEC-008-PRE-STABLE-CONTRACT-FREEDOM.md` | Current | Contracts may change until the first Stable release, RC versions included |
 | `./docs/decisions/EL-DEC-009-FIRST-RELEASE-SCOPE.md` | Current | What the first release needs, and what moves to a later one |
-| `./docs/audits/DOCUMENTATION_INVENTORY.md` | Current | This list, which `AGENTS.md` §2.7 requires |
+| `./docs/audits/DOCUMENTATION_INVENTORY.md` | Current | This list, which `AGENTS.md` §5 requires |
 | `./docs/architecture/DEFERRED_SCOPE.md` | Future | Capabilities that may come later, and what always belongs to the host |
 | `./docs/roadmap/ADMIN_QUERY_API_ROADMAP.md` | Future | Phases 5 and 6 of Admin Query. Neither is implemented, and EL-DEC-009 moved both to a later release |
 | `./docs/blueprints/PRE_RC_RELEASE_CLOSURE_SEQUENCE.md` | Future | The mandatory work before the first release |
@@ -42,7 +42,7 @@ This document lists every Markdown file that the package owns and what each one 
 
 No file is deleted because a date or a release has passed. Each deletion needs both of these, in the same pull request:
 
-- a check of the whole file, as `AGENTS.md` §2.7 requires, which shows that every rule, decision and commitment that still applies has another owner;
+- a check of the whole file, as `AGENTS.md` §5 requires, which shows that every rule, decision and commitment that still applies has another owner;
 - the correction of every reference to the file in the documents that remain.
 
 Git keeps the deleted files, so this inventory does not list them.
