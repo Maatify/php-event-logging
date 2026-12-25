@@ -80,11 +80,10 @@ The inventory is complete. It covered the roadmap, `DEFERRED_SCOPE.md`, the acti
 
 A commitment that appears after this inventory needs the same classification.
 
-The safe content of failure reports is implemented. [Issue #24](https://github.com/Maatify/php-event-logging/issues/24) stays open until the Owner accepts the result.
+One-time codes and session secrets are kept out of stored events, and the safe content of failure reports is implemented. [Issue #24](https://github.com/Maatify/php-event-logging/issues/24) stays open until the Owner accepts the result.
 
 #### Open work
 
-- one-time codes and session secrets;
 - MySQL 8.4 in CI, and the minimum MySQL version in the documents for consumers.
 
 #### Exit condition

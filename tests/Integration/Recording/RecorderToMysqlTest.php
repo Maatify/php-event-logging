@@ -410,11 +410,12 @@ final class RecorderToMysqlTest extends MysqlIntegrationTestCase
 
         $recorder->record('email', 'send', 'sent', metadata: ['value' => (object) ['list' => range(1, 100_001)]]);
         $recorder->record('email', 'send', 'sent', metadata: ['token' => CyclicArrays::tree()]);
+        $recorder->record('email', 'send', 'sent', metadata: ['otp' => '123456']);
 
         $this->assertSame([], $logger->logs);
         $statement = $pdo->query("SELECT COALESCE(JSON_LENGTH(metadata, '$.value.list'), metadata) FROM maa_event_logging_delivery_operations ORDER BY id");
         $this->assertNotFalse($statement);
-        $this->assertSame(['100001', '{"token": "[redacted]"}'], $statement->fetchAll(PDO::FETCH_COLUMN));
+        $this->assertSame(['100001', '{"token": "[redacted]"}', '{"otp": "[redacted]"}'], $statement->fetchAll(PDO::FETCH_COLUMN));
     }
 
     public function testAWriterStoresTheJsonTextItReceivesAndReportsInvalidText(): void

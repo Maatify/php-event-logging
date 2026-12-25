@@ -8,6 +8,7 @@ use Closure;
 use JsonException;
 use Maatify\EventLogging\Common\MetadataSanitizer;
 use Maatify\EventLogging\Tests\Support\CyclicArrays;
+use Maatify\EventLogging\Tests\Support\SecretKeys;
 use PHPUnit\Framework\Attributes\DataProviderExternal;
 use PHPUnit\Framework\TestCase;
 
@@ -144,5 +145,33 @@ class MetadataSanitizerTest extends TestCase
     public function testDoesNotFollowACycleUnderASensitiveKey(): void
     {
         $this->assertSame(['token' => '[redacted]'], MetadataSanitizer::sanitize(['token' => CyclicArrays::tree()]));
+    }
+
+    #[DataProviderExternal(SecretKeys::class, 'secret')]
+    public function testRedactsOneTimeCodesAndSessionSecrets(string $key): void
+    {
+        foreach (['123456', 123456, ['value' => '123456']] as $value) {
+            $this->assertSame(['data' => [$key => '[redacted]']], MetadataSanitizer::sanitize(['data' => [$key => $value]]));
+        }
+    }
+
+    #[DataProviderExternal(SecretKeys::class, 'harmless')]
+    public function testKeepsKeysThatOnlyResembleASecret(string $key): void
+    {
+        $this->assertSame([$key => '123456'], MetadataSanitizer::sanitize([$key => '123456']));
+    }
+
+    public function testKeepsAFlagAboutAOneTimeCodeOrSession(): void
+    {
+        $flags = ['require_otp' => true, 'new_session' => false, 'pin' => null];
+
+        $this->assertSame($flags, MetadataSanitizer::sanitize($flags));
+        $this->assertSame(['password' => '[redacted]'], MetadataSanitizer::sanitize(['password' => null]));
+    }
+
+    public function testACustomListReplacesEveryDefaultRule(): void
+    {
+        $this->assertSame(['otp' => '1', 'color' => '[redacted]'], MetadataSanitizer::sanitize(['otp' => '1', 'color' => 'red'], ['color']));
+        $this->assertSame(['otp' => '1', 'token' => '2'], MetadataSanitizer::sanitize(['otp' => '1', 'token' => '2'], []));
     }
 }

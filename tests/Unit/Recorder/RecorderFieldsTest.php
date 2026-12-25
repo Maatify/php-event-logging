@@ -12,6 +12,7 @@ use Maatify\EventLogging\AuditTrail\DTO\AuditTrailRecordDTO;
 use Maatify\EventLogging\AuditTrail\Repository\AuditTrailWriterInterface;
 use Maatify\EventLogging\AuditTrail\Service\AuditTrailPolicyInterface;
 use Maatify\EventLogging\AuditTrail\Service\AuditTrailRecorder;
+use Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditInvalidArgumentException;
 use Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditStorageException;
 use Maatify\EventLogging\AuthoritativeAudit\Repository\AuthoritativeAuditOutboxWriterInterface;
 use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditRecorder;
@@ -283,5 +284,47 @@ final class RecorderFieldsTest extends TestCase
         $record = [$recorder, $method];
         $this->assertIsCallable($record);
         $method === 'record' ? $record(...$arguments) : $record(new $event['command'](...$arguments));
+    }
+
+    /** @param Event $event */
+    #[DataProvider('failOpenDomains')]
+    public function testOneTimeCodesAndSessionSecretsNeverReachTheWriter(string $domain, array $event): void
+    {
+        $given = RecordedEvents::variants($event)['every field']['given'];
+        $given['metadata'] = ['otp' => '123456', 'login' => ['sessionId' => 'abc', 'sessions_ended' => 3]];
+        foreach (self::METHODS as $method) {
+            $stored = [];
+            $writer = $this->createMock($event['writer']);
+            $writer->expects($this->once())->method('write')->willReturnCallback(static function (object $record) use (&$stored): void {
+                $stored = get_object_vars($record);
+            });
+            $this->call($event, $writer, new FixedClock(), null, $method, $given);
+
+            $this->assertSame('{"otp":"[redacted]","login":{"sessionId":"[redacted]","sessions_ended":3}}', $stored['metadata'] ?? null, $domain);
+        }
+    }
+
+    public function testAOneTimeCodeInTheReferrerPathNeverReachesTheWriter(): void
+    {
+        $writer = $this->createMock(AuditTrailWriterInterface::class);
+        $writer->expects($this->once())->method('write')
+            ->with($this->callback(static fn(AuditTrailRecordDTO $record): bool => $record->referrerPath === '/login/otp/[redacted]'));
+
+        (new AuditTrailRecorder($writer, new FixedClock()))->record('view', 'USER', 1, 'doc', 1, referrerPath: '/login/otp/123456');
+    }
+
+    public function testAuthoritativeAuditRejectsOneTimeCodesAndSessionSecrets(): void
+    {
+        foreach ([['otp' => '123456'], ['login' => ['sessionId' => 'abc']]] as $payload) {
+            $writer = $this->createMock(AuthoritativeAuditOutboxWriterInterface::class);
+            $writer->expects($this->never())->method('write');
+            $caught = null;
+            try {
+                (new AuthoritativeAuditRecorder($writer, new FixedClock()))->record('update', 'doc', 1, 'LOW', 'USER', 1, $payload, 'corr');
+            } catch (AuthoritativeAuditInvalidArgumentException $caught) {
+            }
+            $this->assertNotNull($caught);
+            $this->assertStringNotContainsString('123456', $caught->getMessage());
+        }
     }
 }

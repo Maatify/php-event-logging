@@ -16,7 +16,7 @@ This document lists every Markdown file that the package owns and what each one 
 | `./CONTRIBUTING.md` | Current | How to contribute, and the rules for examples |
 | `./CODE_OF_CONDUCT.md` | Current | Community conduct |
 | `./AGENTS.md` | Current | Activates the pinned standards, and the rules that only this project has |
-| `./TESTING_STRATEGY.md` | Current | Gates, what the tests must prove, and the open requirement about one-time codes and session secrets |
+| `./TESTING_STRATEGY.md` | Current | Gates, and what the tests must prove |
 | `./docs/architecture/LOGGING_ARCHITECTURE.md` | Current | Responsibilities, construction, isolation, and where a failure stops |
 | `./docs/architecture/LOGGING_DOMAIN_RULES.md` | Current | How to choose a domain, and what an event may contain |
 | `./docs/architecture/AUTHORITATIVE_AUDIT_PIPELINE.md` | Current | The outbox and the log, and the requirements for a worker |

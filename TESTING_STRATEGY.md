@@ -53,7 +53,7 @@ These rules apply to every change. A new domain, filter, exception or extension 
 | Commands and request DTOs | Required fields, rejection of invalid values and structures, limits, and immutability |
 | Result DTOs | Construction, null handling, date format, and the exact JSON keys and values |
 | Policies and sanitizers | Allowed and normalized values, rejected input, metadata size limits, and the treatment of secrets that the [Package Reference](EVENT_LOGGING_PACKAGE_REFERENCE.md#metadata-and-secrets) gives each domain in metadata, payloads, URL queries and URL paths |
-| Recorders | Both ways to record, the injected clock, the policy and sanitizers applied before writing, and the DTO that reaches the writer |
+| Recorders | Both ways to record, one-time codes and session secrets that never reach a writer, the injected clock, the policy and sanitizers applied before writing, and the DTO that reaches the writer |
 | Factories, provider and container definitions | In all six domains, each one builds the right recorder and passes on the host's connection, clock and policy, where it accepts one. The five fail-open domains also receive the optional logger, and AuthoritativeAudit accepts none |
 | AuthoritativeAudit failures | Invalid input and every storage failure reach the caller as the documented exception, nothing is swallowed, and there is no fallback logger |
 | Failures in the other five domains | The recorder never throws, whatever the failure. A fallback logger that is present receives the expected report, with the right level and content, for a failed recording and for dropped or replaced data. The formatted output of a real logger contains no message, trace or value from the exception or from those before it. Recording also stays fail-open when there is no logger and when the logger itself fails. The report never causes another recording. A repository that is called directly still throws |
@@ -74,17 +74,6 @@ Test classes end with `Test`. Test methods start with `test` or use the `#[Test]
 ## Before the first release
 
 This gate applies to the first versioned release of any kind, including an RC. All gates above must pass on the exact commit to be released, including Integration on real MySQL and every example. The documentation must match the code, and the public contract must have no unintended change. The [release closure sequence](docs/blueprints/PRE_RC_RELEASE_CLOSURE_SEQUENCE.md) owns the full list. Passing the gates does not authorize a release.
-
-### Open requirement: one-time codes and session secrets
-
-The package must keep one-time codes and session secrets out of stored events, as it does for passwords and tokens, and tests must prove it. This is not met. The [default rules](EVENT_LOGGING_PACKAGE_REFERENCE.md#metadata-and-secrets) do not recognize keys such as `otp` or `session_id`:
-
-- The five fail-open domains store such values unchanged.
-- AuthoritativeAudit accepts a payload that contains them. It has its own policy and never changes a payload, so a longer key list for the other five domains would not close the requirement for it.
-
-[EL-DEC-009](docs/decisions/EL-DEC-009-FIRST-RELEASE-SCOPE.md) requires this before the first release: the five fail-open domains mask the value, and AuthoritativeAudit rejects the payload. The design still has to fix which keys count.
-
-Recognizing keys is never a complete protection. The host remains responsible for not passing secrets, as the [data rules](docs/architecture/LOGGING_DOMAIN_RULES.md#what-an-event-may-contain) demand.
 
 The evidence stays in Git and pull requests. It does not become a document in this repository.
 

@@ -146,12 +146,13 @@ The recorders call the sanitizers where section 6 says so. The host can also cal
 
 | Method | Result |
 |---|---|
-| `MetadataSanitizer::sanitize(array $metadata, array $sensitiveKeys = …)` | The array with `[redacted]` in place of every value whose key contains a sensitive part, including keys of nested arrays. Default parts: `password`, `token`, `secret`, `key`, `authorization`, `cookie`. The given array does not change. Throws `JsonException` when the arrays have more than 100 nested levels, as an array that contains itself always has, or more than 100,000 values. What is under a redacted key or in an object is not examined and does not count |
-| `UrlSanitizer::sanitize(string $url, array $sensitiveKeys = …)` | The URL without its fragment. Credentials and the values of query keys that contain a sensitive part, including nested keys, become `[redacted]`. A key also matches with `_` in place of every dot, space and `[`, because PHP can turn them into it. Parameters end at `&` and at the characters of PHP's `arg_separator.input`, and are joined with `&`. The other parameters stay in their order, repeated ones included, and the query is encoded again. The path is not changed. A URL that cannot be parsed becomes `[redacted]` |
+| `MetadataSanitizer::sanitize(array $metadata, array $sensitiveKeys = …)` | The array with `[redacted]` in place of every value whose key is sensitive, including keys of nested arrays. By default, these are the keys that the [five fail-open domains](#metadata-and-secrets) redact. The given array does not change. Throws `JsonException` when the arrays have more than 100 nested levels, as an array that contains itself always has, or more than 100,000 values. What is under a redacted key or in an object is not examined and does not count |
+| `UrlSanitizer::sanitize(string $url, array $sensitiveKeys = …)` | The URL without its fragment. Credentials and the values of sensitive query keys, including nested keys, become `[redacted]`. A key also matches with `_` in place of every dot, space and `[`, because PHP can turn them into it. Parameters end at `&` and at the characters of PHP's `arg_separator.input`, and are joined with `&`. The other parameters stay in their order, repeated ones included, and the query is encoded again. The path is not changed. A URL that cannot be parsed becomes `[redacted]` |
 | `UrlSanitizer::sanitizePath(string $url, array $sensitiveKeys = …)` | Only the path. The segment after a marker segment becomes `[redacted]` |
 
-- Both URL methods use `token`, `secret`, `password`, `key` and `signature` by default. They return `[redacted]` for a URL that PHP cannot parse.
-- All matching ignores letter case. `sanitize()` finds a part anywhere in a key, so `monkey` contains `key`. `sanitizePath()` finds a marker only as a whole word between `-`, `_`, `.` and the ends of a segment: `/reset-token/abc` becomes `/reset-token/[redacted]`, but `/tokens/abc` stays as it is.
+- Both URL methods look for `token`, `secret`, `password`, `key` and `signature` by default, and for the [names of one-time codes and session secrets](#names-of-one-time-codes-and-session-secrets) as a query key, a part of a nested one, or a whole path segment. They return `[redacted]` for a URL that PHP cannot parse.
+- A list in `$sensitiveKeys` replaces all these defaults, and null, its default value, uses them. An empty list redacts no key.
+- All matching ignores letter case. `sanitize()` finds a listed part anywhere in a key, so `monkey` contains `key`. `sanitizePath()` finds a listed marker only as a whole word between `-`, `_`, `.` and the ends of a segment: `/reset-token/abc` becomes `/reset-token/[redacted]`, but `/tokens/abc` stays as it is.
 - Only the one segment after a marker is redacted. A secret elsewhere in a path, under another key or in free text is not recognized.
 
 ### Internal classes
@@ -250,8 +251,27 @@ A DiagnosticsTelemetry duration that is negative or above 4,294,967,295 millisec
 
 The host must not pass secrets. The package recognizes them only by array key, including the keys of nested arrays. It does not inspect other values, free text or objects, although JSON encoding can include the properties of an object.
 
-- **The five fail-open domains** replace a value with `[redacted]` when its key contains `password`, `token`, `secret`, `key`, `authorization` or `cookie`, in any letter case.
-- **AuthoritativeAudit** stores the payload as given. Its default policy rejects a payload when a key contains `password`, `secret` or `token`, or when the arrays have more than 100 nested levels, as an array that contains itself always has.
+- **The five fail-open domains** replace a value with `[redacted]` when its key contains `password`, `token`, `secret`, `key`, `authorization` or `cookie`, in any letter case, or names a one-time code or a session secret.
+- **AuthoritativeAudit** stores the payload as given. Its default policy rejects a payload when a key contains `password`, `secret` or `token`, in any letter case, when a key names a one-time code or a session secret, or when the arrays have more than 100 nested levels, as an array that contains itself always has.
+
+#### Names of one-time codes and session secrets
+
+A key names such a secret when its last words are in this table. Words can be joined, or separated by any character that is not an ASCII letter or digit, or by letter case: `session_id`, `sessionId`, `SESSION-ID` and `sessionid` are the same. A number at the end is ignored.
+
+| Secret | Last words of the key |
+|---|---|
+| One-time code | `otp`, `totp`, `hotp`, `pin`, `passcode`, `one time code`, `one time pass`, `one time pin` |
+| One-time code | `code` after `otp`, `pin`, `verification`, `verify`, `confirmation`, `confirm`, `authentication`, `auth`, `authorization`, `login`, `sign in`, `access`, `security`, `recovery`, `backup`, `reset`, `activation`, `sms`, `mfa`, `2fa`, `tfa`, `two fa`, `two factor` or `step up` |
+| Session | `session`, or `id`, `key` or `cookie` after `session`, `sess`, `phpsess` or `jsess` |
+| Session | `sid`, `connect sid`, `cookie` or `set cookie`, only as the whole key |
+
+- The plural counts too, except `sessions` and the names in the last row.
+- Words after the secret make another name: `otp_attempts`, `session_count` and `sessions_ended` are kept.
+- A boolean or null in metadata or in a payload is not a secret, so `require_otp => true` is kept.
+- `code` alone, and any other name, is not recognized.
+- A public reference to a session needs a name that is not in the table, such as `session_ref`.
+
+#### Limits
 
 The default policies accept up to 65,535 bytes of encoded metadata in AuditTrail and SecuritySignals, and 65,536 bytes in BehaviorTrace, DiagnosticsTelemetry and DeliveryOperations. Whatever the policy allows, metadata may have at most 100 nested levels, which is the limit of MySQL, and 100,000 values in its arrays. What is under a redacted key does not count. Values that objects encode to count toward the nested levels and the encoded size, but not toward the 100,000 values. The package cannot protect the process from metadata whose JSON does not fit in memory. Metadata that exceeds a limit, contains itself, or cannot be encoded, for example because an object in it throws, is replaced as a whole with an object that has an `error` key. The event is still recorded, and the fallback logger receives a warning. Missing or empty metadata is returned as an empty array. When a custom policy accepts metadata with a key longer than 65,535 bytes, MySQL rejects it and the event is not stored.
 

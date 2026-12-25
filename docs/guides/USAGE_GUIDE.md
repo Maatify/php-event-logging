@@ -119,7 +119,7 @@ This example needs `php-di/php-di`, which the package only suggests. Install it 
 
 Record each event in one domain. The [domain rules](../architecture/LOGGING_DOMAIN_RULES.md) help with difficult cases.
 
-Never pass passwords, tokens or other secrets. The package recognizes them only by the name of an array key, so a secret in a text value is stored as it is.
+Never pass passwords, tokens, one-time codes, session IDs or other secrets. The package recognizes them only by the name of an array key, so a secret in a text value is stored as it is.
 
 ## Record an authoritative audit event
 

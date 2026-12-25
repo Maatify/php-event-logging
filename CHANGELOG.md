@@ -67,6 +67,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `actorType` of `SecuritySignalsViewDTO`, and `actorType` and `targetType` of `AuthoritativeAuditViewDTO`, are no longer nullable. They were never null in a returned event.
 - A negative `DiagnosticsTelemetry` duration is recorded as null instead of 0, and an unsupported `SecuritySignals` severity is reported to the fallback logger.
 - The reports to the fallback logger describe a failure by `exception_class`, `exception_code`, `sqlstate` and `driver_code`. The context keys `exception` and `error`, which held the message of the exception, and `trace` in `DeliveryOperations` are gone.
+- `$sensitiveKeys` of `MetadataSanitizer::sanitize()`, `UrlSanitizer::sanitize()` and `UrlSanitizer::sanitizePath()` is null by default. A given list replaces every default rule, as before.
 - `EventLoggingBindings` propagates a container failure while resolving a registered logger instead of ignoring it.
 
 ### Fixed
@@ -93,6 +94,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Removed an earlier pagination wrapper that no version ever contained. Admin Query replaces it.
 
 ### Security
+- One-time codes and session secrets are recognized by the name of their key, such as `otp` or `session_id`. The five fail-open domains redact them, `UrlSanitizer` redacts them in queries and paths, and the default policy of `AuthoritativeAudit` rejects the payload.
 - The reports to the fallback logger no longer contain messages or traces of exceptions, which can include values of the event.
 - Added `SECURITY.md` for explicit security policies and vulnerability reporting guidelines.
 
