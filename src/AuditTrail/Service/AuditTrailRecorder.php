@@ -88,7 +88,7 @@ class AuditTrailRecorder
                 userAgent: $userAgent,
             ));
         } catch (Throwable $e) {
-            $this->reporter->error('AuditTrail logging failed', $e);
+            $this->reporter->forEvent($requestId, $correlationId)->error('AuditTrail logging failed', $e);
         }
     }
 
@@ -101,6 +101,8 @@ class AuditTrailRecorder
      */
     public function recordCommand(RecordAuditTrailCommand $command): void
     {
+        $reporter = $this->reporter->forEvent($command->requestId, $command->correlationId);
+
         try {
             $eventKey = TextLimiter::limit($command->eventKey, 255);
             $referrerPath = $command->referrerPath === null
@@ -113,14 +115,14 @@ class AuditTrailRecorder
                 try {
                     $metadata = MetadataEncoder::encode(MetadataSanitizer::sanitize($command->metadata));
                     if (!$this->policy->validateMetadataSize($metadata)) {
-                        $this->reporter->warning('AuditTrail metadata exceeded limit. Dropping metadata.', [
+                        $reporter->warning('AuditTrail metadata exceeded limit. Dropping metadata.', [
                             'event_key' => $eventKey,
                             'size' => strlen($metadata),
                         ]);
                         $metadata = '{"error":"Metadata dropped due to size limit"}';
                     }
                 } catch (JsonException $e) {
-                    $this->reporter->warning('AuditTrail metadata JSON encoding failed.', ['event_key' => $eventKey], $e);
+                    $reporter->warning('AuditTrail metadata JSON encoding failed.', ['event_key' => $eventKey], $e);
                     $metadata = '{"error":"Metadata dropped due to encoding error"}';
                 }
             }
@@ -149,10 +151,10 @@ class AuditTrailRecorder
             try {
                 $this->writer->write($recordDTO);
             } catch (Throwable $e) {
-                $this->reporter->error('AuditTrail logging failed', $e, ['event_key' => $eventKey]);
+                $reporter->error('AuditTrail logging failed', $e, ['event_key' => $eventKey]);
             }
         } catch (Throwable $e) {
-            $this->reporter->error('AuditTrail logging failed', $e);
+            $reporter->error('AuditTrail logging failed', $e);
         }
     }
 }

@@ -16,6 +16,8 @@ use Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditInvalidA
 use Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditStorageException;
 use Maatify\EventLogging\AuthoritativeAudit\Repository\AuthoritativeAuditOutboxWriterInterface;
 use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditRecorder;
+use Maatify\EventLogging\DiagnosticsTelemetry\Repository\DiagnosticsTelemetryWriterInterface;
+use Maatify\EventLogging\DiagnosticsTelemetry\Service\DiagnosticsTelemetryRecorder;
 use Maatify\EventLogging\Factory\EventLoggingProviderFactory;
 use Maatify\EventLogging\SecuritySignals\DTO\SecuritySignalRecordDTO;
 use Maatify\EventLogging\SecuritySignals\Repository\SecuritySignalsWriterInterface;
@@ -127,7 +129,7 @@ final class RecorderFieldsTest extends TestCase
                     $this->call($event, $writer, $clock, $logger, $method, RecordedEvents::variants($event)['every field']['given']);
 
                     if ($logger instanceof SpyLogger) {
-                        $name = $domain === 'SecuritySignals' ? $this->eventName($domain, $event) : [];
+                        $name = $domain === 'SecuritySignals' ? $this->eventName($domain, $event) : $this->identifiers($event);
                         $this->assertReport('error', self::MESSAGES[$domain][0], [...$this->described($failure), ...$name], $logger);
                     }
                 }
@@ -249,7 +251,7 @@ final class RecorderFieldsTest extends TestCase
     }
 
     /**
-     * The event name as a report must show it: cut and repaired like the stored value.
+     * The event name and identifiers as a report must show them: cut and repaired like the stored values.
      *
      * @param Event $event
      * @return array<string, mixed>
@@ -257,11 +259,22 @@ final class RecorderFieldsTest extends TestCase
     private function eventName(string $domain, array $event): array
     {
         if (!isset(self::NAMES[$domain])) {
-            return [];
+            return $this->identifiers($event);
         }
         [$key, $field] = self::NAMES[$domain];
 
-        return [$key => $event['fields'][$field][1]];
+        return [$key => $event['fields'][$field][1], ...$this->identifiers($event)];
+    }
+
+    /**
+     * The identifiers that every report carries, as they are stored.
+     *
+     * @param Event $event
+     * @return array<string, mixed>
+     */
+    private function identifiers(array $event): array
+    {
+        return ['request_id' => $event['fields']['requestId'][1], 'correlation_id' => $event['fields']['correlationId'][1]];
     }
 
     /** @param array<string, mixed> $context */
@@ -326,5 +339,43 @@ final class RecorderFieldsTest extends TestCase
             $this->assertNotNull($caught);
             $this->assertStringNotContainsString('123456', $caught->getMessage());
         }
+    }
+
+    /** @param Event $event */
+    #[DataProvider('failOpenDomains')]
+    public function testAnInvalidEventIsReportedWithItsIdentifiers(string $domain, array $event): void
+    {
+        $required = self::NAMES[$domain][1] ?? 'channel';
+        $given = [...RecordedEvents::variants($event)['every field']['given'], $required => ' '];
+        $ids = $this->identifiers($event);
+
+        foreach ([[], ['requestId' => null], ['correlationId' => null], ['requestId' => null, 'correlationId' => null]] as $missing) {
+            $expected = $ids;
+            if (array_key_exists('requestId', $missing)) {
+                unset($expected['request_id']);
+            }
+            if (array_key_exists('correlationId', $missing)) {
+                unset($expected['correlation_id']);
+            }
+            $logger = new SpyLogger();
+            $this->call($event, $this->createStub($event['writer']), new FixedClock(), $logger, 'record', [...$given, ...$missing]);
+
+            $this->assertCount(1, $logger->logs);
+            $this->assertSame($expected, array_diff_key($logger->logs[0]['context'], ['exception_class' => 1, 'exception_code' => 1]));
+        }
+    }
+
+    public function testAReplacedSeverityOrDurationIsReportedWithTheIdentifiers(): void
+    {
+        $logger = new SpyLogger();
+        (new SecuritySignalsRecorder($this->createStub(SecuritySignalsWriterInterface::class), new FixedClock(), $logger))
+            ->record('login', 'HIGH', 'USER', 1, correlationId: 'corr', requestId: 'req');
+        (new DiagnosticsTelemetryRecorder($this->createStub(DiagnosticsTelemetryWriterInterface::class), new FixedClock(), $logger))
+            ->record('boot', 'INFO', 'USER', correlationId: 'corr', requestId: 'req', durationMs: -1);
+
+        $this->assertSame([
+            ['signal_type' => 'login', 'severity' => 'HIGH', 'recorded_severity' => 'INFO', 'request_id' => 'req', 'correlation_id' => 'corr'],
+            ['event_key' => 'boot', 'duration_ms' => -1, 'request_id' => 'req', 'correlation_id' => 'corr'],
+        ], array_column($logger->logs, 'context'));
     }
 }

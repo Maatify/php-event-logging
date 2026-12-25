@@ -44,7 +44,7 @@ final class FailureReportContentTest extends TestCase
         $value->method('jsonSerialize')->willThrowException($failure);
         $clock = $this->createStub(ClockInterface::class);
         $clock->method('now')->willThrowException($failure);
-        $given = [...RecordedEvents::variants($event)['every field']['given'], 'requestId' => self::SECRET];
+        $given = [...RecordedEvents::variants($event)['every field']['given'], 'metadata' => ['note' => self::SECRET]];
         $working = $this->createStub($event['writer']);
         $failing = $this->createStub($event['writer']);
         $failing->method('write')->willThrowException($failure);
@@ -165,7 +165,7 @@ final class FailureReportContentTest extends TestCase
             $this->assertCount(1, $logger->logs);
             $this->assertSame(
                 ['exception_class' => 'PDOException@anonymous', 'exception_code' => 0, ...$codes],
-                array_diff_key($logger->logs[0]['context'], ['event_key' => 1, 'signal_type' => 1, 'action' => 1]),
+                array_diff_key($logger->logs[0]['context'], ['event_key' => 1, 'signal_type' => 1, 'action' => 1, 'request_id' => 1, 'correlation_id' => 1]),
             );
         }
     }

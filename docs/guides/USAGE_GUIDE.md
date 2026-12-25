@@ -183,7 +183,7 @@ If you log a URL yourself, such as in metadata, log only its path, and pass it t
 
 Pass a PSR-3 logger when you create the provider or the recorder. It receives an error for each event that was not stored, and a warning when metadata was replaced, a SecuritySignals severity was not supported or a DiagnosticsTelemetry duration was out of range. Without a logger, you cannot tell that an event was lost.
 
-A report names the class and codes of the failure, such as the SQLSTATE and the MySQL error number, and never its message. The [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#7-failure-behavior) lists the context keys.
+A report names the class and codes of the failure, such as the SQLSTATE and the MySQL error number, and never its message. It also carries the request and correlation ID of the event, when you passed them. The [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#7-failure-behavior) lists the context keys.
 
 ## Read pages
 

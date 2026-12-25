@@ -81,7 +81,7 @@ class DiagnosticsTelemetryRecorder
                 metadata: $metadata,
             ));
         } catch (Throwable $e) {
-            $this->reporter->error('Telemetry logging failed', $e);
+            $this->reporter->forEvent($requestId, $correlationId)->error('Telemetry logging failed', $e);
         }
     }
 
@@ -95,6 +95,8 @@ class DiagnosticsTelemetryRecorder
      */
     public function recordCommand(RecordDiagnosticsTelemetryCommand $command): void
     {
+        $reporter = $this->reporter->forEvent($command->requestId, $command->correlationId);
+
         try {
             $eventKey = TextLimiter::limit($command->eventKey, 255);
             $correlationId = TextLimiter::limitNullable($command->correlationId, 36);
@@ -105,7 +107,7 @@ class DiagnosticsTelemetryRecorder
             $durationMs = $command->durationMs;
 
             if ($durationMs !== null && ($durationMs < 0 || $durationMs > self::MAX_DURATION_MS)) {
-                $this->reporter->warning('Telemetry duration is out of range. Recording it as unknown.', [
+                $reporter->warning('Telemetry duration is out of range. Recording it as unknown.', [
                     'event_key' => $eventKey,
                     'duration_ms' => $durationMs,
                 ]);
@@ -119,14 +121,14 @@ class DiagnosticsTelemetryRecorder
                 try {
                     $metadata = MetadataEncoder::encode(MetadataSanitizer::sanitize($command->metadata));
                     if (!$this->policy->validateMetadataSize($metadata)) {
-                        $this->reporter->warning('Telemetry metadata exceeded limit. Dropping metadata.', [
+                        $reporter->warning('Telemetry metadata exceeded limit. Dropping metadata.', [
                             'event_key' => $eventKey,
                             'size' => strlen($metadata),
                         ]);
                         $metadata = '{"error":"Metadata dropped due to size limit"}';
                     }
                 } catch (JsonException $e) {
-                    $this->reporter->warning('Telemetry metadata JSON encoding failed.', ['event_key' => $eventKey], $e);
+                    $reporter->warning('Telemetry metadata JSON encoding failed.', ['event_key' => $eventKey], $e);
                     $metadata = '{"error":"Metadata dropped due to encoding error"}';
                 }
             }
@@ -151,10 +153,10 @@ class DiagnosticsTelemetryRecorder
                     occurredAt: $occurredAt,
                 ));
             } catch (Throwable $e) {
-                $this->reporter->error('Telemetry logging failed', $e, ['event_key' => $eventKey]);
+                $reporter->error('Telemetry logging failed', $e, ['event_key' => $eventKey]);
             }
         } catch (Throwable $e) {
-            $this->reporter->error('Telemetry logging failed', $e);
+            $reporter->error('Telemetry logging failed', $e);
         }
     }
 }

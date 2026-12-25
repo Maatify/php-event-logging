@@ -18,7 +18,17 @@ use Throwable;
  */
 final readonly class FailOpenReporter
 {
-    public function __construct(private ?LoggerInterface $logger) {}
+    public function __construct(
+        private ?LoggerInterface $logger,
+        private ?string $requestId = null,
+        private ?string $correlationId = null,
+    ) {}
+
+    /** Returns a reporter that adds the identifiers of one event to its reports. */
+    public function forEvent(?string $requestId, ?string $correlationId): self
+    {
+        return new self($this->logger, $requestId, $correlationId);
+    }
 
     /**
      * Reports degraded data. The event is still recorded when the logger itself fails.
@@ -28,7 +38,7 @@ final readonly class FailOpenReporter
     public function warning(string $message, array $context, ?Throwable $failure = null): void
     {
         try {
-            $this->logger?->warning($message, $failure === null ? $context : [...$context, ...self::describe($failure)]);
+            $this->logger?->warning($message, [...$context, ...$this->identifiers(), ...($failure === null ? [] : self::describe($failure))]);
         } catch (Throwable) {
             // A failing fallback logger must not drop the event or reach the caller.
         }
@@ -42,10 +52,23 @@ final readonly class FailOpenReporter
     public function error(string $message, Throwable $failure, array $context = []): void
     {
         try {
-            $this->logger?->error($message, [...$context, ...self::describe($failure)]);
+            $this->logger?->error($message, [...$context, ...$this->identifiers(), ...self::describe($failure)]);
         } catch (Throwable) {
             // A failing fallback logger must not reach the caller.
         }
+    }
+
+    /**
+     * The identifiers as they are stored, without those that the event does not have.
+     *
+     * @return array<string, string>
+     */
+    private function identifiers(): array
+    {
+        return array_filter([
+            'request_id' => TextLimiter::limitNullable($this->requestId, 64),
+            'correlation_id' => TextLimiter::limitNullable($this->correlationId, 36),
+        ], static fn(?string $identifier): bool => $identifier !== null);
     }
 
     /**

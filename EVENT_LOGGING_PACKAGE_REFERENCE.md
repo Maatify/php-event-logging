@@ -300,6 +300,7 @@ These other keys can appear:
 
 | Key | Domain | Value |
 |---|---|---|
+| `request_id`, `correlation_id` | All five | The identifiers of the event as they are stored. Missing when the event has none |
 | `event_key` | AuditTrail, DiagnosticsTelemetry | The event key |
 | `signal_type` | SecuritySignals | The signal type |
 | `action` | BehaviorTrace | The action |
@@ -307,7 +308,7 @@ These other keys can appear:
 | `severity`, `recorded_severity` | SecuritySignals | The severity that is not supported, and the one that was recorded |
 | `duration_ms` | DiagnosticsTelemetry | The duration that is out of range |
 
-DeliveryOperations reports name no event. In AuditTrail, BehaviorTrace and DiagnosticsTelemetry, an error names it only when the writer failed, and in every domain an event that `record()` rejects as invalid has no name in its report. The host must not put secrets in these fields. A report never contains the message or the trace of an exception, or the exception itself, because they can include values of the event.
+DeliveryOperations reports carry no name of the event, only its identifiers. In AuditTrail, BehaviorTrace and DiagnosticsTelemetry, an error names it only when the writer failed, and in every domain an event that `record()` rejects as invalid has no name in its report. The host must not put secrets in these fields. A report never contains the message or the trace of an exception, or the exception itself, because they can include values of the event.
 
 This limit applies only to reports. An exception that reaches the host, from AuthoritativeAudit, a writer or a read method, can contain the text of the database or of the host's own code, such as an object in a payload that throws. The host must not show it to users or copy it into a log that must not contain event data.
 

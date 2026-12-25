@@ -97,7 +97,7 @@ class DeliveryOperationsRecorder
                 metadata: $metadata,
             ));
         } catch (Throwable $e) {
-            $this->reporter->error('DeliveryOperations logging failed', $e);
+            $this->reporter->forEvent($requestId, $correlationId)->error('DeliveryOperations logging failed', $e);
         }
     }
 
@@ -110,6 +110,8 @@ class DeliveryOperationsRecorder
      */
     public function recordCommand(RecordDeliveryOperationCommand $command): void
     {
+        $reporter = $this->reporter->forEvent($command->requestId, $command->correlationId);
+
         try {
             $channelStr = $this->text($command->channel);
             $operationTypeStr = $this->text($command->operationType);
@@ -135,11 +137,11 @@ class DeliveryOperationsRecorder
                 try {
                     $metadata = MetadataEncoder::encode(MetadataSanitizer::sanitize($command->metadata));
                     if (!$this->policy->validateMetadataSize($metadata)) {
-                        $this->reporter->warning('DeliveryOperations metadata too large', ['size' => strlen($metadata)]);
+                        $reporter->warning('DeliveryOperations metadata too large', ['size' => strlen($metadata)]);
                         $metadata = '{"error":"Metadata dropped: too large"}';
                     }
                 } catch (JsonException $e) {
-                    $this->reporter->warning('DeliveryOperations metadata encoding failed', [], $e);
+                    $reporter->warning('DeliveryOperations metadata encoding failed', [], $e);
                     $metadata = '{"error":"Metadata dropped: encoding error"}';
                 }
             }
@@ -168,7 +170,7 @@ class DeliveryOperationsRecorder
 
             $this->writer->write($dto);
         } catch (Throwable $e) {
-            $this->reporter->error('DeliveryOperations logging failed', $e);
+            $reporter->error('DeliveryOperations logging failed', $e);
         }
     }
 
