@@ -23,17 +23,20 @@ use Maatify\EventLogging\DiagnosticsTelemetry\Service\DiagnosticsTelemetryRecord
 use Maatify\EventLogging\SecuritySignals\Command\RecordSecuritySignalCommand;
 use Maatify\EventLogging\SecuritySignals\Repository\SecuritySignalsWriterInterface;
 use Maatify\EventLogging\SecuritySignals\Service\SecuritySignalsRecorder;
+use ReflectionMethod;
 
 /**
  * One event per domain with every field set. No two fields of an event hold the same value.
  *
- * Each field has the value that the host gives and the value that must be stored. Text is one character longer than
- * its column and, in the fail-open domains, starts with an invalid byte.
+ * Each field has the value that the host gives and the value that must be stored. Free text is one character longer
+ * than the recorder keeps and, in the fail-open domains, starts with an invalid byte.
+ *
+ * @phpstan-type Event array{recorder: class-string, command: class-string, writer: class-string, table: string, empty: string, fields: array<string, array{mixed, mixed}>}
  */
 final class RecordedEvents
 {
     /**
-     * @return iterable<string, array{recorder: class-string, command: class-string, writer: class-string, table: string, fields: array<string, array{mixed, mixed}>}>
+     * @return iterable<string, Event>
      */
     public static function all(): iterable
     {
@@ -42,6 +45,7 @@ final class RecordedEvents
             'command' => RecordAuthoritativeAuditCommand::class,
             'writer' => AuthoritativeAuditOutboxWriterInterface::class,
             'table' => 'maa_event_logging_authoritative_audit_outbox',
+            'empty' => '{}',
             'fields' => [
                 ...self::texts(['action' => 128, 'targetType' => 64, 'correlationId' => 36], ''),
                 'targetId' => [11, 11],
@@ -55,7 +59,7 @@ final class RecordedEvents
     }
 
     /**
-     * @return iterable<string, array{recorder: class-string, command: class-string, writer: class-string, table: string, fields: array<string, array{mixed, mixed}>}>
+     * @return iterable<string, Event>
      */
     public static function failOpen(): iterable
     {
@@ -67,6 +71,7 @@ final class RecordedEvents
             'command' => RecordAuditTrailCommand::class,
             'writer' => AuditTrailWriterInterface::class,
             'table' => 'maa_event_logging_audit_trail',
+            'empty' => '[]',
             'fields' => [
                 ...self::texts([
                     'eventKey' => 255,
@@ -89,6 +94,7 @@ final class RecordedEvents
             'command' => RecordSecuritySignalCommand::class,
             'writer' => SecuritySignalsWriterInterface::class,
             'table' => 'maa_event_logging_security_signals',
+            'empty' => '[]',
             'fields' => [
                 ...self::texts(['signalType' => 100, ...$request]),
                 'severity' => ['CRITICAL', 'CRITICAL'],
@@ -102,6 +108,7 @@ final class RecordedEvents
             'command' => RecordBehaviorTraceCommand::class,
             'writer' => BehaviorTraceWriterInterface::class,
             'table' => 'maa_event_logging_behavior_trace',
+            'empty' => '{}',
             'fields' => [
                 ...self::texts(['action' => 128, 'entityType' => 64, ...$request]),
                 'actorType' => [str_repeat('A', 33), str_repeat('A', 32)],
@@ -115,6 +122,7 @@ final class RecordedEvents
             'command' => RecordDiagnosticsTelemetryCommand::class,
             'writer' => DiagnosticsTelemetryWriterInterface::class,
             'table' => 'maa_event_logging_diagnostics_telemetry',
+            'empty' => '{}',
             'fields' => [
                 ...self::texts(['eventKey' => 255, ...$request]),
                 'severity' => [str_repeat('S', 17), str_repeat('S', 16)],
@@ -131,6 +139,7 @@ final class RecordedEvents
             'command' => RecordDeliveryOperationCommand::class,
             'writer' => DeliveryOperationsWriterInterface::class,
             'table' => 'maa_event_logging_delivery_operations',
+            'empty' => '{}',
             'fields' => [
                 ...self::texts([
                     'channel' => 32,
@@ -156,9 +165,42 @@ final class RecordedEvents
     }
 
     /**
+     * The event with every field, without the fields that may be missing, and with "0" as each text that may be missing.
+     *
+     * @param Event $event
+     * @return array<string, array{given: array<string, mixed>, stored: array<string, mixed>}>
+     */
+    public static function variants(array $event): array
+    {
+        $given = $stored = $zeros = [];
+        foreach ((new ReflectionMethod($event['command'], '__construct'))->getParameters() as $parameter) {
+            $name = $parameter->getName();
+            if ($parameter->allowsNull() && str_contains((string) $parameter->getType(), 'string')) {
+                $zeros[$name] = '0';
+            }
+            if ($parameter->isOptional()) {
+                $stored[$name] = $name === 'metadata' ? $event['empty'] : $parameter->getDefaultValue();
+            } elseif ($parameter->allowsNull()) {
+                $given[$name] = $stored[$name] = null;
+            } else {
+                [$given[$name], $stored[$name]] = $event['fields'][$name];
+            }
+        }
+
+        return [
+            'every field' => [
+                'given' => array_map(static fn(array $field): mixed => $field[0], $event['fields']),
+                'stored' => array_map(static fn(array $field): mixed => $field[1], $event['fields']),
+            ],
+            'missing fields' => ['given' => $given, 'stored' => $stored],
+            'zero as text' => ['given' => [...$given, ...$zeros], 'stored' => [...$stored, ...$zeros]],
+        ];
+    }
+
+    /**
      * Marks each text with its field name, so that a value in the wrong field is noticed.
      *
-     * @param array<string, int> $limits Column size in characters by field.
+     * @param array<string, int> $limits Characters that the recorder keeps, by field.
      * @return array<string, array{string, string}>
      */
     private static function texts(array $limits, string $invalid = "\xFF"): array

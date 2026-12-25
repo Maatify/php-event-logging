@@ -138,29 +138,37 @@ final class RecorderToMysqlTest extends MysqlIntegrationTestCase
         ];
 
         foreach (RecordedEvents::all() as $domain => $event) {
-            (new \ReflectionMethod($recorders[$domain], 'record'))->invokeArgs($recorders[$domain], array_map(static fn(array $field): mixed => $field[0], $event['fields']));
-
-            $expected = [isset($event['fields']['payload']) ? 'created_at' : 'occurred_at' => $time->format('Y-m-d H:i:s.u')];
-            foreach ($event['fields'] as $field => [, $stored]) {
-                $column = strtolower((string) preg_replace('/[A-Z]/', '_$0', $field));
-                $expected[$column] = match (true) {
-                    $stored instanceof DateTimeImmutable => $stored->format('Y-m-d H:i:s.u'),
-                    $field === 'metadata', $field === 'payload' => '{"n": 1}',
-                    default => $stored,
-                };
+            $variants = RecordedEvents::variants($event);
+            foreach ($variants as ['given' => $given]) {
+                (new \ReflectionMethod($recorders[$domain], 'record'))->invokeArgs($recorders[$domain], $given);
             }
-            $statement = $pdo->query("SELECT * FROM {$event['table']}");
+            $statement = $pdo->query("SELECT * FROM {$event['table']} ORDER BY id");
             $this->assertNotFalse($statement);
             $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
-            $this->assertCount(1, $rows, $domain);
-            $row = $rows[0];
-            $this->assertIsArray($row);
-            $this->assertIsString($row['event_id']);
-            $this->assertMatchesRegularExpression('/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/D', $row['event_id'], $domain);
-            unset($row['id'], $row['event_id']);
-            ksort($expected);
-            ksort($row);
-            $this->assertEquals($expected, $row, $domain);
+            $this->assertCount(count($variants), $rows, $domain);
+            $ids = [];
+
+            foreach (array_keys($variants) as $index => $variant) {
+                $expected = [$domain === 'AuthoritativeAudit' ? 'created_at' : 'occurred_at' => $time->format('Y-m-d H:i:s.u')];
+                foreach ($variants[$variant]['stored'] as $field => $stored) {
+                    $column = strtolower((string) preg_replace('/[A-Z]/', '_$0', $field));
+                    $expected[$column] = match (true) {
+                        $stored instanceof DateTimeImmutable => $stored->format('Y-m-d H:i:s.u'),
+                        $stored === ['n' => 1], $stored === '{"n":1}' => '{"n": 1}',
+                        default => $stored,
+                    };
+                }
+                $row = $rows[$index];
+                $this->assertIsArray($row);
+                $this->assertIsString($row['event_id']);
+                $this->assertMatchesRegularExpression('/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/D', $row['event_id'], $domain);
+                $ids[] = $row['event_id'];
+                unset($row['id'], $row['event_id']);
+                ksort($expected);
+                ksort($row);
+                $this->assertSame($expected, $row, "$domain, $variant");
+            }
+            $this->assertSame($ids, array_unique($ids), $domain);
         }
         $this->assertSame([], $logger->logs);
     }

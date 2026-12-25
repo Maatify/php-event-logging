@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\Tests\Support;
 
+use Error;
 use Psr\Log\AbstractLogger;
-use RuntimeException;
 
 class ThrowingLogger extends AbstractLogger
 {
@@ -14,6 +14,6 @@ class ThrowingLogger extends AbstractLogger
      */
     public function log($level, string|\Stringable $message, array $context = []): void
     {
-        throw new RuntimeException('Fallback logger failed');
+        throw new Error('Fallback logger failed');
     }
 }

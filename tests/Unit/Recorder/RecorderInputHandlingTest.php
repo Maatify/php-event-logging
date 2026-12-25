@@ -223,12 +223,12 @@ final class RecorderInputHandlingTest extends TestCase
         $writer->expects($this->once())->method('write')
             ->with($this->callback(static fn(DiagnosticsTelemetryRecordDTO $event): bool => $event->durationMs === null));
 
-        (new DiagnosticsTelemetryRecorder($writer, new FixedClock(), $logger))->record('boot', 'INFO', 'USER', durationMs: $duration);
+        (new DiagnosticsTelemetryRecorder($writer, new FixedClock(), $logger))->record(str_repeat('ع', 256), 'INFO', 'USER', durationMs: $duration);
 
         $this->assertSame([[
             'level' => 'warning',
             'message' => 'Telemetry duration is out of range. Recording it as unknown.',
-            'context' => ['event_key' => 'boot', 'duration_ms' => $duration],
+            'context' => ['event_key' => str_repeat('ع', 255), 'duration_ms' => $duration],
         ]], $logger->logs);
     }
 

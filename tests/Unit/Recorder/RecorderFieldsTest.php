@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\Tests\Unit\Recorder;
 
 use DateTimeImmutable;
+use Error;
+use JsonSerializable;
 use Maatify\EventLogging\AuditTrail\DTO\AuditTrailRecordDTO;
 use Maatify\EventLogging\AuditTrail\Repository\AuditTrailWriterInterface;
 use Maatify\EventLogging\AuditTrail\Service\AuditTrailPolicyInterface;
 use Maatify\EventLogging\AuditTrail\Service\AuditTrailRecorder;
+use Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditStorageException;
 use Maatify\EventLogging\AuthoritativeAudit\Repository\AuthoritativeAuditOutboxWriterInterface;
 use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditRecorder;
 use Maatify\EventLogging\Factory\EventLoggingProviderFactory;
@@ -20,121 +23,133 @@ use Maatify\EventLogging\Tests\Support\CountingFailingPdo;
 use Maatify\EventLogging\Tests\Support\FixedClock;
 use Maatify\EventLogging\Tests\Support\RecordedEvents;
 use Maatify\EventLogging\Tests\Support\SpyLogger;
+use Maatify\EventLogging\Tests\Support\ThrowingLogger;
 use Maatify\SharedCommon\Contracts\ClockInterface;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\Attributes\DataProviderExternal;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Throwable;
 
-/** What each recorder hands to its writer, and what it reports, through both of its methods. */
+/**
+ * What each recorder hands to its writer, and what it reports, through both of its methods.
+ *
+ * @phpstan-import-type Event from RecordedEvents
+ */
 #[CoversNothing]
 final class RecorderFieldsTest extends TestCase
 {
     private const array METHODS = ['record', 'recordCommand'];
 
-    /**
-     * @param class-string $recorder
-     * @param class-string $command
-     * @param class-string $writer
-     * @param array<string, array{mixed, mixed}> $fields
-     */
-    #[DataProviderExternal(RecordedEvents::class, 'all')]
-    public function testEveryFieldReachesTheWriterAndFitsItsColumn(string $recorder, string $command, string $writer, string $table, array $fields): void
+    /** Message of a lost event, of metadata that is too large, and of metadata that cannot be encoded. */
+    private const array MESSAGES = [
+        'AuditTrail' => ['AuditTrail logging failed', 'AuditTrail metadata exceeded limit. Dropping metadata.', 'AuditTrail metadata JSON encoding failed.'],
+        'SecuritySignals' => ['SecuritySignals logging failed', 'SecuritySignals metadata exceeded limit. Dropping metadata.', 'SecuritySignals metadata JSON encoding failed.'],
+        'BehaviorTrace' => ['Behavior trace logging failed', 'Behavior trace metadata exceeded limit. Dropping metadata.', 'Behavior trace metadata JSON encoding failed.'],
+        'DiagnosticsTelemetry' => ['Telemetry logging failed', 'Telemetry metadata exceeded limit. Dropping metadata.', 'Telemetry metadata JSON encoding failed.'],
+        'DeliveryOperations' => ['DeliveryOperations logging failed', 'DeliveryOperations metadata too large', 'DeliveryOperations metadata encoding failed'],
+    ];
+
+    /** Context key and field that name the event in a report. DeliveryOperations names none. */
+    private const array NAMES = [
+        'AuditTrail' => ['event_key', 'eventKey'],
+        'SecuritySignals' => ['signal_type', 'signalType'],
+        'BehaviorTrace' => ['action', 'action'],
+        'DiagnosticsTelemetry' => ['event_key', 'eventKey'],
+    ];
+
+    /** @param Event $event */
+    #[DataProvider('allDomains')]
+    public function testEveryFieldReachesTheWriterAndFitsItsColumn(string $domain, array $event): void
     {
         $time = new DateTimeImmutable('2030-05-06T07:08:09.000010+00:00');
-        $expected = [...array_map(static fn(array $field): mixed => $field[1], $fields), isset($fields['payload']) ? 'createdAt' : 'occurredAt' => $time];
-        ksort($expected);
+        $ids = [];
 
-        foreach (self::METHODS as $method) {
-            $stored = $this->store($recorder, $command, $writer, $method, array_map(static fn(array $field): mixed => $field[0], $fields), $time);
-            ksort($stored);
-            $this->assertSame($expected, $stored, $method);
-        }
-    }
-
-    /**
-     * @param class-string $recorder
-     * @param class-string $command
-     * @param class-string $writer
-     * @param array<string, array{mixed, mixed}> $fields
-     */
-    #[DataProviderExternal(RecordedEvents::class, 'failOpen')]
-    public function testFieldsThatTheHostLeavesOutStayEmpty(string $recorder, string $command, string $writer, string $table, array $fields): void
-    {
-        $given = [];
-        $expected = [];
-        foreach ((new \ReflectionMethod($command, '__construct'))->getParameters() as $parameter) {
-            $name = $parameter->getName();
-            if ($parameter->isOptional()) {
-                $expected[$name] = $parameter->getDefaultValue();
-            } elseif ($parameter->allowsNull()) {
-                $given[$name] = $expected[$name] = null;
-            } else {
-                [$given[$name], $expected[$name]] = $fields[$name];
-            }
-        }
-
-        foreach (self::METHODS as $method) {
-            $stored = $this->store($recorder, $command, $writer, $method, $given, new DateTimeImmutable('2030-01-01'));
-            unset($stored['metadata'], $stored['occurredAt'], $expected['metadata']);
-            ksort($stored);
+        foreach (RecordedEvents::variants($event) as $variant => ['given' => $given, 'stored' => $expected]) {
+            $expected[$domain === 'AuthoritativeAudit' ? 'createdAt' : 'occurredAt'] = $time;
             ksort($expected);
-            $this->assertSame($expected, $stored, $method);
+            foreach (self::METHODS as $method) {
+                $stored = [];
+                $writer = $this->createMock($event['writer']);
+                $writer->expects($this->once())->method('write')->willReturnCallback(static function (object $record) use (&$stored): void {
+                    $stored = get_object_vars($record);
+                });
+
+                $this->call($event, $writer, new FixedClock($time), null, $method, $given);
+
+                $this->assertIsString($stored['eventId']);
+                $this->assertMatchesRegularExpression('/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D', $stored['eventId']);
+                $ids[] = $stored['eventId'];
+                unset($stored['eventId']);
+                ksort($stored);
+                $this->assertSame($expected, $stored, "$variant, $method");
+            }
         }
+        $this->assertCount(6, array_unique($ids));
     }
 
-    /**
-     * @param class-string $recorder
-     * @param class-string $command
-     * @param class-string $writer
-     * @param array<string, mixed> $arguments
-     * @param array<string, mixed> $context
-     */
-    #[DataProvider('reports')]
-    public function testAFailedWriteIsReportedOnceAndNotRetried(string $recorder, string $command, string $writer, array $arguments, string $message, array $context): void
+    /** @param Event $event */
+    #[DataProvider('failOpenDomains')]
+    public function testAFailedWriteIsReportedOnceAndNeitherThrownNorRetried(string $domain, array $event): void
     {
-        foreach (self::METHODS as $method) {
-            foreach ([new SpyLogger(), null] as $logger) {
-                $failing = $this->createMock($writer);
-                $failing->expects($this->once())->method('write')->willThrowException(new RuntimeException('Disk full'));
+        foreach ($this->failures() as $failure) {
+            foreach (self::METHODS as $method) {
+                foreach ([new SpyLogger(), new ThrowingLogger(), null] as $logger) {
+                    $writer = $this->createMock($event['writer']);
+                    $writer->expects($this->once())->method('write')->willThrowException($failure);
 
-                $this->call(new $recorder($failing, new FixedClock(), $logger), $command, $method, $arguments);
+                    $this->call($event, $writer, new FixedClock(), $logger, $method, RecordedEvents::variants($event)['every field']['given']);
 
-                if ($logger !== null) {
-                    // Whether DeliveryOperations should report a trace is an open question of issue #24.
-                    unset($logger->logs[0]['context']['trace']);
-                    $this->assertEquals([['level' => 'error', 'message' => $message, 'context' => ['exception' => 'Disk full', ...$context]]], $logger->logs, $method);
+                    if ($logger instanceof SpyLogger) {
+                        $this->assertReport($domain, 'error', self::MESSAGES[$domain][0], ['exception' => 'No luck', ...$this->eventName($domain, $event)], $logger);
+                    }
                 }
             }
         }
     }
 
-    /**
-     * @param class-string $recorder
-     * @param class-string $command
-     * @param class-string $writer
-     * @param array<string, mixed> $arguments
-     */
-    #[DataProvider('reports')]
-    public function testAFailingClockIsReportedByBothMethods(string $recorder, string $command, string $writer, array $arguments, string $message): void
+    /** @param Event $event */
+    #[DataProvider('failOpenDomains')]
+    public function testAFailingClockIsReportedAndNotThrown(string $domain, array $event): void
     {
-        $clock = $this->createStub(ClockInterface::class);
-        $clock->method('now')->willThrowException(new RuntimeException('No time'));
+        foreach ($this->failures() as $failure) {
+            $clock = $this->createStub(ClockInterface::class);
+            $clock->method('now')->willThrowException($failure);
+            foreach (self::METHODS as $method) {
+                foreach ([new SpyLogger(), new ThrowingLogger(), null] as $logger) {
+                    $writer = $this->createMock($event['writer']);
+                    $writer->expects($this->never())->method('write');
 
-        foreach (self::METHODS as $method) {
-            foreach ([new SpyLogger(), null] as $logger) {
-                $unused = $this->createMock($writer);
-                $unused->expects($this->never())->method('write');
+                    $this->call($event, $writer, $clock, $logger, $method, RecordedEvents::variants($event)['every field']['given']);
 
-                $this->call(new $recorder($unused, $clock, $logger), $command, $method, $arguments);
-
-                if ($logger !== null) {
-                    $this->assertCount(1, $logger->logs, $method);
-                    $this->assertSame(['error', $message, 'No time'], [$logger->logs[0]['level'], $logger->logs[0]['message'], $logger->logs[0]['context']['exception']], $method);
+                    if ($logger instanceof SpyLogger) {
+                        $name = $domain === 'SecuritySignals' ? $this->eventName($domain, $event) : [];
+                        $this->assertReport($domain, 'error', self::MESSAGES[$domain][0], ['exception' => 'No luck', ...$name], $logger);
+                    }
                 }
             }
+        }
+    }
+
+    /** @param Event $event */
+    #[DataProvider('failOpenDomains')]
+    public function testMetadataThatIsDroppedIsReported(string $domain, array $event): void
+    {
+        $given = RecordedEvents::variants($event)['every field']['given'];
+        $name = $this->eventName($domain, $event);
+
+        $logger = new SpyLogger();
+        $this->call($event, $this->createStub($event['writer']), new FixedClock(), $logger, 'record', [...$given, 'metadata' => ['n' => str_repeat('x', 70_000)]]);
+        $this->assertReport($domain, 'warning', self::MESSAGES[$domain][1], ['size' => 70_008, ...$name], $logger);
+
+        foreach ($this->failures() as $failure) {
+            $value = $this->createStub(JsonSerializable::class);
+            $value->method('jsonSerialize')->willThrowException($failure);
+            $logger = new SpyLogger();
+            $this->call($event, $this->createStub($event['writer']), new FixedClock(), $logger, 'record', [...$given, 'metadata' => ['value' => $value]]);
+            $this->assertReport($domain, 'warning', self::MESSAGES[$domain][2], ['error' => 'No luck', ...$name], $logger);
         }
     }
 
@@ -172,41 +187,11 @@ final class RecorderFieldsTest extends TestCase
         (new AuthoritativeAuditRecorder($writer, new FixedClock()))->record('update', 'doc', 1, 'LOW', str_repeat('A', 32), 1, [], 'corr');
     }
 
-    /**
-     * @param class-string $recorder
-     * @param class-string $command
-     * @param class-string $writer
-     * @param array<string, mixed> $arguments
-     * @param array<string, mixed> $context
-     */
-    #[DataProvider('reports')]
-    public function testMetadataThatIsTooLargeIsReportedWithItsSize(string $recorder, string $command, string $writer, array $arguments, string $message, array $context, string $warning): void
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function testAFailedStatementIsExecutedOnlyOnce(bool $throws): void
     {
-        $logger = new SpyLogger();
-
-        $this->call(new $recorder($this->createStub($writer), new FixedClock(), $logger), $command, 'record', [...$arguments, 'metadata' => ['n' => str_repeat('x', 70_000)]]);
-
-        $this->assertEquals([['level' => 'warning', 'message' => $warning, 'context' => ['size' => 70_008, ...$context]]], $logger->logs);
-    }
-
-    /** @return iterable<string, array{class-string, class-string, class-string, array<string, mixed>, string, array<string, mixed>, string}> */
-    public static function reports(): iterable
-    {
-        $events = [
-            'AuditTrail' => [['eventKey' => 'view', 'actorType' => 'USER', 'actorId' => 1, 'entityType' => 'doc', 'entityId' => 1], 'AuditTrail logging failed', ['event_key' => 'view'], 'AuditTrail metadata exceeded limit. Dropping metadata.'],
-            'SecuritySignals' => [['signalType' => 'login', 'severity' => 'INFO', 'actorType' => 'USER', 'actorId' => 1], 'SecuritySignals logging failed', ['signal_type' => 'login'], 'SecuritySignals metadata exceeded limit. Dropping metadata.'],
-            'BehaviorTrace' => [['action' => 'update', 'actorType' => 'USER'], 'Behavior trace logging failed', ['action' => 'update'], 'Behavior trace metadata exceeded limit. Dropping metadata.'],
-            'DiagnosticsTelemetry' => [['eventKey' => 'boot', 'severity' => 'INFO', 'actorType' => 'USER'], 'Telemetry logging failed', ['event_key' => 'boot'], 'Telemetry metadata exceeded limit. Dropping metadata.'],
-            'DeliveryOperations' => [['channel' => 'email', 'operationType' => 'send', 'status' => 'sent'], 'DeliveryOperations logging failed', [], 'DeliveryOperations metadata too large'],
-        ];
-        foreach (RecordedEvents::failOpen() as $domain => $event) {
-            yield $domain => [$event['recorder'], $event['command'], $event['writer'], ...$events[$domain]];
-        }
-    }
-
-    public function testAFailedStatementIsExecutedOnlyOnce(): void
-    {
-        $pdo = new CountingFailingPdo();
+        $pdo = new CountingFailingPdo($throws);
         $provider = EventLoggingProviderFactory::createDefault($pdo, new FixedClock());
 
         $provider->auditTrail()->record('view', 'USER', 1, 'doc', 1);
@@ -216,48 +201,77 @@ final class RecorderFieldsTest extends TestCase
         $provider->deliveryOperations()->record('email', 'send', 'sent');
         $this->assertSame(5, $pdo->executions);
 
+        $caught = null;
         try {
             $provider->authoritativeAudit()->record('update', 'doc', 1, 'LOW', 'USER', 1, [], 'corr');
-            $this->fail('Expected the failure to reach the caller.');
-        } catch (Throwable) {
-            $this->assertSame(6, $pdo->executions);
+        } catch (AuthoritativeAuditStorageException $exception) {
+            $caught = $exception;
+        }
+        $this->assertNotNull($caught);
+        $this->assertSame(6, $pdo->executions);
+    }
+
+    /** @return iterable<string, array{string, Event}> */
+    public static function allDomains(): iterable
+    {
+        foreach (RecordedEvents::all() as $domain => $event) {
+            yield $domain => [$domain, $event];
         }
     }
 
-    /**
-     * Records one event and returns the fields that the writer received, without the generated event ID.
-     *
-     * @param class-string $recorder
-     * @param class-string $command
-     * @param class-string $writer
-     * @param array<string, mixed> $arguments
-     * @return array<mixed>
-     */
-    private function store(string $recorder, string $command, string $writer, string $method, array $arguments, DateTimeImmutable $time): array
+    /** @return iterable<string, array{string, Event}> */
+    public static function failOpenDomains(): iterable
     {
-        $stored = [];
-        $spy = $this->createMock($writer);
-        $spy->expects($this->once())->method('write')->willReturnCallback(static function (object $record) use (&$stored): void {
-            $stored = get_object_vars($record);
-        });
+        foreach (RecordedEvents::failOpen() as $domain => $event) {
+            yield $domain => [$domain, $event];
+        }
+    }
 
-        $this->call(new $recorder($spy, new FixedClock($time)), $command, $method, $arguments);
-
-        $this->assertIsString($stored['eventId']);
-        $this->assertMatchesRegularExpression('/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D', $stored['eventId']);
-        unset($stored['eventId']);
-
-        return $stored;
+    /** @return list<Throwable> */
+    private function failures(): array
+    {
+        return [new RuntimeException('No luck'), new Error('No luck')];
     }
 
     /**
-     * @param class-string $command
+     * The event name as a report must show it: cut and repaired like the stored value.
+     *
+     * @param Event $event
+     * @return array<string, mixed>
+     */
+    private function eventName(string $domain, array $event): array
+    {
+        if (!isset(self::NAMES[$domain])) {
+            return [];
+        }
+        [$key, $field] = self::NAMES[$domain];
+
+        return [$key => $event['fields'][$field][1]];
+    }
+
+    /** @param array<string, mixed> $context */
+    private function assertReport(string $domain, string $level, string $message, array $context, SpyLogger $logger): void
+    {
+        $this->assertCount(1, $logger->logs);
+        $log = $logger->logs[0];
+        if ($domain === 'DeliveryOperations') {
+            // Whether DeliveryOperations should report a trace is an open question of issue #24.
+            unset($log['context']['trace']);
+        }
+        ksort($context);
+        ksort($log['context']);
+        $this->assertSame(['level' => $level, 'message' => $message, 'context' => $context], $log);
+    }
+
+    /**
+     * @param Event $event
      * @param array<string, mixed> $arguments
      */
-    private function call(object $recorder, string $command, string $method, array $arguments): void
+    private function call(array $event, object $writer, ClockInterface $clock, ?LoggerInterface $logger, string $method, array $arguments): void
     {
+        $recorder = $logger === null ? new $event['recorder']($writer, $clock) : new $event['recorder']($writer, $clock, $logger);
         $record = [$recorder, $method];
         $this->assertIsCallable($record);
-        $method === 'record' ? $record(...$arguments) : $record(new $command(...$arguments));
+        $method === 'record' ? $record(...$arguments) : $record(new $event['command'](...$arguments));
     }
 }
