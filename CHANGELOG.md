@@ -84,7 +84,7 @@ The `1.0.0` entry below is a historical record of the legacy `maatify/event-logg
 - A failing fallback logger no longer drops an event whose metadata was rejected.
 - `DeliveryOperations` metadata filters accept keys that start with a digit.
 - Limits below 1 no longer produce invalid SQL in `AuditTrail` `find()` and in both `read()` methods.
-- `UrlSanitizer::sanitize()` redacts nested keys, credentials, and URLs it cannot parse, and drops fragments. It finds a custom sensitive part that contains a dot, and no longer renames keys or loses repeated or numerous parameters.
+- `UrlSanitizer::sanitize()` redacts nested keys, credentials, and URLs it cannot parse, and drops fragments. It finds a custom sensitive part that contains a dot, and no longer renames keys or loses repeated or numerous parameters. A key also matches with `_` in place of every dot, space and `[`, and the parameters are always joined with `&`.
 
 ### Removed
 - Removed `createWriter()` and `createLogger()` from the six domain factories. To build a writer alone, call the constructor of its MySQL class, for example `new BehaviorTraceWriterMysqlRepository($pdo)`. `{Domain}Factory::create()` is unchanged.
