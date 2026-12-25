@@ -3,9 +3,9 @@
 - **Status:** Active Release-Closure Program Definition
 - **Package:** `maatify/php-event-logging`
 - **Current lifecycle:** Development / Pre-Stable
-- **Current active phase:** Phase A — Pre-RC Contract & Surface Consolidation
+- **Current active phase:** Phase C — Fresh Full-Library Standards Review & Remediation
 
-> This document defines the mandatory sequence after the current contract/documentation consolidation work. It exists so a future Lead session can continue the release-closure program without reconstructing the intended order from chat history.
+> This document defines the mandatory work before the first release. It exists so a future Lead session can continue the release-closure program without reconstructing the intended order from chat history.
 
 ---
 
@@ -40,24 +40,15 @@ No later phase may be treated as implicitly complete because an earlier CI run o
 
 ## 3. Ordered Program
 
-### Phase A — Current Pre-RC Contract & Documentation Consolidation
+### Phase A — Pre-RC Contract & Documentation Consolidation
 
-This is the current phase. [EL-DEC-004](../decisions/EL-DEC-004-SQUASH-DELIVERY-TO-MAIN.md) delivers it in separate pull requests to `main`. PR #23 was the first.
+**Complete.** Every public contract was classified, the approved changes are in `main`, and every document that the package owns was reviewed. The Owner approved all recommendations of the classification on 2026-12-24. These permanent links show the evidence, and none of them is a current rule:
 
-Complete the work defined by:
+- the [Consolidation Blueprint](https://github.com/Maatify/php-event-logging/blob/74705965f1e98b6f069eea2cafdcb94e65e72c6f/docs/blueprints/PRE_RC_CONTRACT_SURFACE_CONSOLIDATION_BLUEPRINT.md), with the steps and the Definition of Done;
+- the [Contract Classification Matrix](https://github.com/Maatify/php-event-logging/blob/b287fe25d318ce846bf4efd247abb71d6a651ebe/docs/blueprints/PRE_RC_CONTRACT_CLASSIFICATION_MATRIX.md), which used the legacy surface at commit `9f15eab7840940898e420bffde9e491e8d800139` as its baseline;
+- the [retention matrix](https://github.com/Maatify/php-event-logging/blob/b287fe25d318ce846bf4efd247abb71d6a651ebe/docs/audits/DOCUMENTATION_INVENTORY.md) of the documents.
 
-- `docs/blueprints/PRE_RC_CONTRACT_SURFACE_CONSOLIDATION_BLUEPRINT.md`
-
-This phase includes:
-
-- Runtime contract inventory and `KEEP / REMOVE / REPLACE` classification;
-- recording/write-path review;
-- primitive read review;
-- Admin Query review;
-- composition/invocation review;
-- removal/replacement of approved compatibility/transitional pollution;
-- repository-wide Markdown rationalization and consolidation;
-- exact-head verification and final review.
+The result is described by the documents that own it, and [EL-DEC-005](../decisions/EL-DEC-005-STORED-AND-RETURNED-EVENTS.md), [EL-DEC-006](../decisions/EL-DEC-006-STORAGE-WRITER-CONTRACT.md) and [EL-DEC-007](../decisions/EL-DEC-007-EXTENSIBLE-CLASSES.md) record its decisions. The final review of `main` found defects, and [PR #52](https://github.com/Maatify/php-event-logging/pull/52) fixed them.
 
 This phase does **not** itself authorize release.
 
@@ -73,7 +64,7 @@ Before Phase C starts, compare the recorded Adoption Commit with the current sta
 
 ### Phase C — Fresh Full-Library Standards Review & Remediation
 
-**Owner decision (2026-12-24):** a full review ran against the refreshed standards before Phase A finished, and its findings are being fixed in Work Units of Phase A under [EL-DEC-001](../decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md). That review does not replace the fresh review below, which covers the final integrated state.
+**Owner decision (2026-12-24):** a full review ran against the refreshed standards before Phase A finished, and its findings were fixed in Phase A under [EL-DEC-001](../decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md). That review does not replace the fresh review below, which covers the final integrated state.
 
 After Phases A and B are integrated, perform a **new full review of the then-current library** against the freshly adopted exact standards set.
 
@@ -247,13 +238,12 @@ A phase gets its own collecting branch only when its Work Units cannot enter `ma
 Recommended sequence from the live repository state at execution time:
 
 1. Standards Adoption Refresh (Phase B), brought forward by Owner decision — complete;
-2. complete and integrate the Contract/Documentation Consolidation phase (Phase A);
-3. complete the appropriate final gate for that phase;
-4. start a dedicated Fresh Standards Review/Remediation phase;
-5. after compliance is clean, start the Roadmap/Deferred Commitment Closure program, split into real feature phases as required;
-6. after all required roadmap work is complete, run the Current-Release Scope Closure Audit;
-7. run Final Release Readiness Certification;
-8. request Owner release authorization separately.
+2. Contract/Documentation Consolidation (Phase A) — complete;
+3. start a dedicated Fresh Standards Review/Remediation phase;
+4. after compliance is clean, start the Roadmap/Deferred Commitment Closure program, split into real feature phases as required;
+5. after all required roadmap work is complete, run the Current-Release Scope Closure Audit;
+6. run Final Release Readiness Certification;
+7. request Owner release authorization separately.
 
 The merge of PR #23, or of any later Work Unit, into `main` does **not** satisfy Phases C–F and does not authorize an RC/Stable release. The later release-closure phases start from whatever exact live `main` state exists at that time.
 
@@ -267,13 +257,12 @@ A new Lead/chat session continuing the release-closure program must:
 
 1. read `AGENTS.md`;
 2. fetch latest exact `main` and open PR state;
-3. read `PRE_RC_CONTRACT_SURFACE_CONSOLIDATION_BLUEPRINT.md` if Phase A is still active;
-4. read this `PRE_RC_RELEASE_CLOSURE_SEQUENCE.md` completely;
-5. identify the last completed Phase from merged GitHub state, not chat memory;
-6. if entering Standards Adoption Refresh, fetch the intended exact upstream `Maatify-ltd/php-engineering-standards` commit and read that commit's `standards/STANDARDS_ADOPTION_STANDARD_AR.md` before doing any adoption work;
-7. if entering Standards Review, use only the freshly resolved local applicable Standards set;
-8. if entering Roadmap Closure, enumerate the live `docs/roadmap/` directory and current deferred commitments again;
-9. continue from the first incomplete mandatory gate.
+3. read this `PRE_RC_RELEASE_CLOSURE_SEQUENCE.md` completely;
+4. identify the last completed Phase from merged GitHub state, not chat memory;
+5. if entering Standards Adoption Refresh, fetch the intended exact upstream `Maatify-ltd/php-engineering-standards` commit and read that commit's `standards/STANDARDS_ADOPTION_STANDARD_AR.md` before doing any adoption work;
+6. if entering Standards Review, use only the freshly resolved local applicable Standards set;
+7. if entering Roadmap Closure, enumerate the live `docs/roadmap/` directory and current deferred commitments again;
+8. continue from the first incomplete mandatory gate.
 
 ---
 

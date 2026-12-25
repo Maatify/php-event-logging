@@ -421,15 +421,15 @@ class ArchitectureTest extends TestCase
         }
     }
 
-    public function testBackwardCompatibilityGuard(): void
+    public function testBehaviorTraceAndDiagnosticsTelemetryOfferSequentialRead(): void
     {
         $this->assertTrue(interface_exists(BehaviorTraceQueryInterface::class));
         $btRef = new ReflectionClass(BehaviorTraceQueryInterface::class);
-        $this->assertTrue($btRef->hasMethod('read'), "BehaviorTraceQueryInterface must retain legacy read() method");
+        $this->assertTrue($btRef->hasMethod('read'), 'BehaviorTraceQueryInterface must have read()');
 
         $this->assertTrue(interface_exists(DiagnosticsTelemetryQueryInterface::class));
         $dtRef = new ReflectionClass(DiagnosticsTelemetryQueryInterface::class);
-        $this->assertTrue($dtRef->hasMethod('read'), "DiagnosticsTelemetryQueryInterface must retain legacy read() method");
+        $this->assertTrue($dtRef->hasMethod('read'), 'DiagnosticsTelemetryQueryInterface must have read()');
     }
 
     public function testClockContractUsesSharedCommonAsSourceOfTruth(): void
