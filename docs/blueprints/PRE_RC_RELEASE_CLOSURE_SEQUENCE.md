@@ -48,7 +48,7 @@ No later phase may be treated as implicitly complete because an earlier CI run o
 - the [Contract Classification Matrix](https://github.com/Maatify/php-event-logging/blob/b287fe25d318ce846bf4efd247abb71d6a651ebe/docs/blueprints/PRE_RC_CONTRACT_CLASSIFICATION_MATRIX.md), which used the legacy surface at commit `9f15eab7840940898e420bffde9e491e8d800139` as its baseline;
 - the [retention matrix](https://github.com/Maatify/php-event-logging/blob/b287fe25d318ce846bf4efd247abb71d6a651ebe/docs/audits/DOCUMENTATION_INVENTORY.md) of the documents.
 
-The result is described by the documents that own it, and [EL-DEC-005](../decisions/EL-DEC-005-STORED-AND-RETURNED-EVENTS.md), [EL-DEC-006](../decisions/EL-DEC-006-STORAGE-WRITER-CONTRACT.md) and [EL-DEC-007](../decisions/EL-DEC-007-EXTENSIBLE-CLASSES.md) record its decisions. The final review of `main` found defects, and [PR #52](https://github.com/Maatify/php-event-logging/pull/52) fixed them.
+The result is described by the documents that own it, and [EL-DEC-005](../decisions/EL-DEC-005-STORED-AND-RETURNED-EVENTS.md), [EL-DEC-006](../decisions/EL-DEC-006-STORAGE-WRITER-CONTRACT.md) and [EL-DEC-007](../decisions/EL-DEC-007-EXTENSIBLE-CLASSES.md) record its decisions. The final review of `main` found defects. [PR #50](https://github.com/Maatify/php-event-logging/pull/50) and [PR #52](https://github.com/Maatify/php-event-logging/pull/52) fixed them, and [PR #51](https://github.com/Maatify/php-event-logging/pull/51) closed gaps in the tests.
 
 This phase does **not** itself authorize release.
 

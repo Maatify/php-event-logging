@@ -10,7 +10,7 @@
 
 ## Context
 
-The [Blueprint](https://github.com/Maatify/php-event-logging/blob/74705965f1e98b6f069eea2cafdcb94e65e72c6f/docs/blueprints/PRE_RC_CONTRACT_SURFACE_CONSOLIDATION_BLUEPRINT.md) collected the whole consolidation phase in PR #23, which was to be squash-merged into PR #6 and then into `main`. Seven reviewed Work Units later, PR #23 differs from `main` in 510 files, and more work was still planned for it.
+The [Blueprint](https://github.com/Maatify/php-event-logging/blob/0a967b2db151e55c09a64142540868c0e71e3679/docs/blueprints/PRE_RC_CONTRACT_SURFACE_CONSOLIDATION_BLUEPRINT.md) collected the whole consolidation phase in PR #23, which was to be squash-merged into PR #6 and then into `main`. Seven reviewed Work Units later, PR #23 differs from `main` in 510 files, and more work was still planned for it.
 
 The pinned GitHub Phase Stack Workflow does not require this. A collecting branch is optional (§1.2), and a pull request can target `main` directly when no separate collection is needed (§2.1).
 
