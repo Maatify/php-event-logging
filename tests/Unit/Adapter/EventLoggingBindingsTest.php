@@ -80,7 +80,7 @@ final class EventLoggingBindingsTest extends TestCase
         $this->assertInstanceOf(EventLoggingProvider::class, $provider);
         $this->assertInstanceOf(FakePdo::class, $pdo);
 
-        $provider->authoritativeAudit()->record('update', 'doc', 1, 'LOW', 'USER', 1, [], 'corr');
+        $provider->authoritativeAudit()->record('update', 'LOW', 'USER', 1, 'doc', 1, [], 'corr');
         $provider->auditTrail()->record('view', 'USER', 1, 'doc', 1);
         $provider->securitySignals()->record('login', 'INFO', 'USER', 1);
         $provider->behaviorTrace()->record('update', 'USER');

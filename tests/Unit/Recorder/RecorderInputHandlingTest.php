@@ -333,7 +333,7 @@ final class RecorderInputHandlingTest extends TestCase
         $writer->expects($this->never())->method('write');
 
         $this->expectException(AuthoritativeAuditInvalidArgumentException::class);
-        (new AuthoritativeAuditRecorder($writer, new FixedClock()))->record('update', 'doc', 1, $riskLevel, $actorType, 1, [], 'corr');
+        (new AuthoritativeAuditRecorder($writer, new FixedClock()))->record('update', $riskLevel, $actorType, 1, 'doc', 1, [], 'corr');
     }
 
     /** @return iterable<string, array{string, string}> */
@@ -353,7 +353,7 @@ final class RecorderInputHandlingTest extends TestCase
             static fn(AuthoritativeAuditOutboxWriteDTO $record): bool => $record->riskLevel === 'HIGH' && $record->actorType === 'HOST_ROLE',
         ));
 
-        (new AuthoritativeAuditRecorder($writer, new FixedClock()))->record('update', 'doc', 1, 'high', 'host_role', 1, [], 'corr');
+        (new AuthoritativeAuditRecorder($writer, new FixedClock()))->record('update', 'high', 'host_role', 1, 'doc', 1, [], 'corr');
     }
 
     public function testAuthoritativeAuditKeepsSpacesInTheActorType(): void
@@ -363,7 +363,7 @@ final class RecorderInputHandlingTest extends TestCase
             static fn(AuthoritativeAuditOutboxWriteDTO $record): bool => $record->actorType === ' ADMIN ',
         ));
 
-        (new AuthoritativeAuditRecorder($writer, new FixedClock()))->record('update', 'doc', 1, 'LOW', ' admin ', 1, [], 'corr');
+        (new AuthoritativeAuditRecorder($writer, new FixedClock()))->record('update', 'LOW', ' admin ', 1, 'doc', 1, [], 'corr');
     }
 
     public function testMetadataThatIsTooLargeIsDroppedWithoutBuildingItAgain(): void
@@ -395,7 +395,7 @@ final class RecorderInputHandlingTest extends TestCase
         $writer->expects($this->never())->method('write');
 
         $this->expectException(AuthoritativeAuditInvalidArgumentException::class);
-        (new AuthoritativeAuditRecorder($writer, new FixedClock()))->record('update', 'doc', 1, 'LOW', 'USER', 1, CyclicArrays::tree(), 'corr');
+        (new AuthoritativeAuditRecorder($writer, new FixedClock()))->record('update', 'LOW', 'USER', 1, 'doc', 1, CyclicArrays::tree(), 'corr');
     }
 
     /** @param class-string $queryClass */

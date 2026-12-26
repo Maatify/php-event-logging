@@ -133,7 +133,7 @@ final class RecorderFailureBoundaryTest extends TestCase
         $caught = null;
 
         try {
-            $build($this, $original, $pdo)->record('update', 'doc', 1, 'HIGH', 'ADMIN', 1, [], 'corr');
+            $build($this, $original, $pdo)->record('update', 'HIGH', 'ADMIN', 1, 'doc', 1, [], 'corr');
         } catch (RuntimeException $exception) {
             $caught = $exception;
         }

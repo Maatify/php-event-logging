@@ -39,11 +39,11 @@ final class AuthoritativeAuditRecorderTest extends TestCase
 
         $command = new RecordAuthoritativeAuditCommand(
             action: 'test-action',
-            targetType: 'user',
-            targetId: 123,
             riskLevel: AuthoritativeAuditRiskLevelEnum::HIGH,
             actorType: 'system',
             actorId: 456,
+            targetType: 'user',
+            targetId: 123,
             payload: ['key' => 'value'],
             correlationId: 'corr-123',
         );
@@ -73,11 +73,11 @@ final class AuthoritativeAuditRecorderTest extends TestCase
 
         $recorder->record(
             action: 'test-action',
-            targetType: 'user',
-            targetId: 123,
             riskLevel: AuthoritativeAuditRiskLevelEnum::HIGH,
             actorType: 'system',
             actorId: 456,
+            targetType: 'user',
+            targetId: 123,
             payload: ['key' => 'value'],
             correlationId: 'corr-123',
         );
@@ -94,11 +94,11 @@ final class AuthoritativeAuditRecorderTest extends TestCase
 
         $recorder->record(
             action: 'test-action',
-            targetType: 'user',
-            targetId: 123,
             riskLevel: AuthoritativeAuditRiskLevelEnum::HIGH,
             actorType: 'system',
             actorId: 456,
+            targetType: 'user',
+            targetId: 123,
             payload: ['password' => 'secret'], // Contains a secret, policy should reject
             correlationId: 'corr-123',
         );
@@ -117,11 +117,11 @@ final class AuthoritativeAuditRecorderTest extends TestCase
 
         $recorder->record(
             action: 'test-action',
-            targetType: 'user',
-            targetId: 123,
             riskLevel: AuthoritativeAuditRiskLevelEnum::HIGH,
             actorType: 'system',
             actorId: 456,
+            targetType: 'user',
+            targetId: 123,
             payload: ['key' => 'value'],
             correlationId: 'corr-123',
         );
@@ -140,7 +140,7 @@ final class AuthoritativeAuditRecorderTest extends TestCase
         mb_internal_encoding('ISO-8859-1');
 
         try {
-            (new AuthoritativeAuditRecorder($writer, new FixedClock()))->record($text, $text, 1, 'HIGH', 'ADMIN', 1, [], $text);
+            (new AuthoritativeAuditRecorder($writer, new FixedClock()))->record($text, 'HIGH', 'ADMIN', 1, $text, 1, [], $text);
         } finally {
             mb_internal_encoding($encoding);
         }

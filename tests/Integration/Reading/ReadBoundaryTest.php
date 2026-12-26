@@ -422,7 +422,7 @@ final class ReadBoundaryTest extends MysqlIntegrationTestCase
     {
         $recorder = new AuthoritativeAuditRecorder(new AuthoritativeAuditOutboxWriterMysqlRepository($this->connection()), new FixedClock());
 
-        $exception = $this->failureOf(static fn() => $recorder->record("bad\xB1", 'doc', 1, 'HIGH', 'ADMIN', 1, [], 'corr'));
+        $exception = $this->failureOf(static fn() => $recorder->record("bad\xB1", 'HIGH', 'ADMIN', 1, 'doc', 1, [], 'corr'));
 
         $this->assertInstanceOf(AuthoritativeAuditStorageException::class, $exception);
         $statement = $this->connection()->query('SELECT COUNT(*) FROM maa_event_logging_authoritative_audit_outbox');

@@ -57,6 +57,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `find()` queries now reject an invalid ID. An integer below 1 used to find nothing.
   - Record, view and query objects hold the ID as text, also in JSON: `123` became `"123"`. A custom writer receives text.
   - The columns are `VARCHAR(64) COLLATE utf8mb4_bin` instead of `BIGINT`. A host that already created the tables must change every such column with `ALTER TABLE`, for example `ALTER TABLE maa_event_logging_audit_trail MODIFY actor_id VARCHAR(64) COLLATE utf8mb4_bin NULL`.
+- `record()` and the command constructors have one argument order in every domain: what happened, the actor, the entity or target, the subject, the metadata or payload, the request data, and then the other fields. Named arguments keep working. Check every positional call, because PHP does not report each wrong place:
+  - `AuthoritativeAudit`: `riskLevel` and the actor now come before the target.
+  - `AuditTrail`: the referrer fields moved to the end.
+  - `BehaviorTrace`, `DiagnosticsTelemetry` and `DeliveryOperations`: `metadata` now comes directly before `correlationId`. In `DeliveryOperations`, the dates moved behind `requestId`.
+  - `SecuritySignals`: the order is the same, and `actorId` is now optional.
 - The database connection must use strict SQL mode. Without it, MySQL can change a value that does not fit its column and store it without an error.
 - Cursor and Admin Query dates whose UTC year is below 0 or above 9999 are rejected. With native prepared statements they used to return an empty or wrong result without an error, and with emulated ones a storage exception.
 - `AuthoritativeAudit` rejects unknown risk levels and unusable actor types. It no longer removes spaces around them, so a risk level with spaces is rejected and an actor type keeps them.

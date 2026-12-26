@@ -31,7 +31,7 @@ final readonly class RecordSecuritySignalCommand
         public string $signalType,
         public string|SecuritySignalSeverityEnum $severity,
         public string|SecuritySignalActorTypeEnum $actorType,
-        int|string|null $actorId,
+        int|string|null $actorId = null,
         public ?array $metadata = null,
         public ?string $correlationId = null,
         public ?string $requestId = null,

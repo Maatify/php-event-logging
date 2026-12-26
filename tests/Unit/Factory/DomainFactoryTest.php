@@ -87,10 +87,10 @@ final class DomainFactoryTest extends TestCase
 
         $table = 'maa_event_logging_authoritative_audit_outbox';
         yield 'AuthoritativeAuditFactory' => [$table, static function (PDO $pdo) use ($clock): void {
-            AuthoritativeAuditFactory::create($pdo, $clock)->record('update', 'doc', 1, 'HIGH', 'ADMIN', 1, [], 'c');
+            AuthoritativeAuditFactory::create($pdo, $clock)->record('update', 'HIGH', 'ADMIN', 1, 'doc', 1, [], 'c');
         }];
         yield 'provider authoritativeAudit' => [$table, static function (PDO $pdo, ?LoggerInterface $logger) use ($provider): void {
-            $provider($pdo, $logger)->authoritativeAudit()->record('update', 'doc', 1, 'HIGH', 'ADMIN', 1, [], 'c');
+            $provider($pdo, $logger)->authoritativeAudit()->record('update', 'HIGH', 'ADMIN', 1, 'doc', 1, [], 'c');
         }];
 
         $table = 'maa_event_logging_audit_trail';
@@ -163,7 +163,7 @@ final class DomainFactoryTest extends TestCase
         $policy = $this->createMock(AuthoritativeAuditPolicyInterface::class);
         $policy->method('normalizeActorType')->willReturn('HOST');
         $policy->expects($this->once())->method('validatePayload')->willReturn(true);
-        AuthoritativeAuditFactory::create($pdo, $clock, $policy)->record('update', 'doc', 1, 'HIGH', 'ADMIN', 1, $data, 'c');
+        AuthoritativeAuditFactory::create($pdo, $clock, $policy)->record('update', 'HIGH', 'ADMIN', 1, 'doc', 1, $data, 'c');
 
         $policy = $this->createMock(AuditTrailPolicyInterface::class);
         $policy->expects($this->once())->method('validateMetadataSize')->willReturn(true);

@@ -28,12 +28,12 @@ final readonly class RecordDeliveryOperationCommand
     /**
      * @param int $attemptNo Number of this attempt; 0 when nothing was attempted yet. An event with a number above
      *     4,294,967,295 is not stored.
+     * @param array<mixed>|null $metadata Extra details. Must not contain secrets; redaction finds them only by array
+     *     key, not in other values or objects.
      * @param DateTimeImmutable|null $scheduledAt When the work is due. An event with a date that MySQL cannot store, such as
      *     one after the year 9999, is not stored.
      * @param DateTimeImmutable|null $completedAt When the work ended, with the same limit as `$scheduledAt`.
      * @param string|null $provider External service that delivers, and its own identifier in `$providerMessageId`.
-     * @param array<mixed>|null $metadata Extra details. Must not contain secrets; redaction finds them only by array
-     *     key, not in other values or objects.
      * @throws DeliveryOperationsInvalidArgumentException When the channel, operation type or status is blank, an ID
      *     is not valid, or the attempt number is negative.
      */
@@ -46,15 +46,15 @@ final readonly class RecordDeliveryOperationCommand
         int|string|null $actorId = null,
         public ?string $targetType = null,
         int|string|null $targetId = null,
-        public ?DateTimeImmutable $scheduledAt = null,
-        public ?DateTimeImmutable $completedAt = null,
+        public ?array $metadata = null,
         public ?string $correlationId = null,
         public ?string $requestId = null,
+        public ?DateTimeImmutable $scheduledAt = null,
+        public ?DateTimeImmutable $completedAt = null,
         public ?string $provider = null,
         public ?string $providerMessageId = null,
         public ?string $errorCode = null,
         public ?string $errorMessage = null,
-        public ?array $metadata = null,
     ) {
         if (is_string($this->channel) && trim($this->channel) === '') {
             throw new DeliveryOperationsInvalidArgumentException('Delivery operation channel must not be empty.');

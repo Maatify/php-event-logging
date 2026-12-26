@@ -25,15 +25,15 @@ class RecordDeliveryOperationCommandTest extends TestCase
             123,
             'USER',
             456,
-            $sched,
-            $comp,
+            ['foo' => 'bar'],
             'corr',
             'req',
+            $sched,
+            $comp,
             'smtp',
             'msg-1',
             'err-0',
             'None',
-            ['foo' => 'bar'],
         );
 
         $this->assertSame('EMAIL', $command->channel);

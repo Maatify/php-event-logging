@@ -68,15 +68,15 @@ class DeliveryOperationsRecorder
         int|string|null $actorId = null,
         ?string $targetType = null,
         int|string|null $targetId = null,
-        ?DateTimeImmutable $scheduledAt = null,
-        ?DateTimeImmutable $completedAt = null,
+        ?array $metadata = null,
         ?string $correlationId = null,
         ?string $requestId = null,
+        ?DateTimeImmutable $scheduledAt = null,
+        ?DateTimeImmutable $completedAt = null,
         ?string $provider = null,
         ?string $providerMessageId = null,
         ?string $errorCode = null,
         ?string $errorMessage = null,
-        ?array $metadata = null,
     ): void {
         try {
             try {
@@ -89,15 +89,15 @@ class DeliveryOperationsRecorder
                     actorId: $actorId,
                     targetType: $targetType,
                     targetId: $targetId,
-                    scheduledAt: $scheduledAt,
-                    completedAt: $completedAt,
+                    metadata: $metadata,
                     correlationId: $correlationId,
                     requestId: $requestId,
+                    scheduledAt: $scheduledAt,
+                    completedAt: $completedAt,
                     provider: $provider,
                     providerMessageId: $providerMessageId,
                     errorCode: $errorCode,
                     errorMessage: $errorMessage,
-                    metadata: $metadata,
                 );
             } catch (DeliveryOperationsInvalidArgumentException $e) {
                 // Only the constructor of the command can throw here, so the message holds no value of the event.
