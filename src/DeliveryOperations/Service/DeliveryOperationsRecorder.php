@@ -10,6 +10,7 @@ use JsonException;
 use Maatify\EventLogging\Common\FailOpenReporter;
 use Maatify\EventLogging\Common\MetadataEncoder;
 use Maatify\EventLogging\Common\MetadataSanitizer;
+use Maatify\EventLogging\Common\RequestContext;
 use Maatify\EventLogging\Common\TextLimiter;
 use Maatify\EventLogging\DeliveryOperations\Command\RecordDeliveryOperationCommand;
 use Maatify\EventLogging\DeliveryOperations\DTO\DeliveryOperationRecordDTO;
@@ -35,7 +36,8 @@ class DeliveryOperationsRecorder
     private const int MAX_ERROR_MESSAGE_LENGTH = 16383;
 
     private readonly DeliveryOperationsPolicyInterface $policy;
-    private readonly FailOpenReporter $reporter;
+    private FailOpenReporter $reporter;
+    private RequestContext $requestContext;
 
     /**
      * @param LoggerInterface|null $fallbackLogger Receives failures and dropped data. Its own failures are ignored.
@@ -49,6 +51,22 @@ class DeliveryOperationsRecorder
     ) {
         $this->policy = $policy ?? new DeliveryOperationsDefaultPolicy();
         $this->reporter = new FailOpenReporter($fallbackLogger);
+        $this->requestContext = new RequestContext();
+    }
+
+    /**
+     * Returns a copy of this recorder that adds the request data to its events. This recorder does not change.
+     *
+     * An event keeps every value that it has itself, and gets the others from the context. The copy replaces a context
+     * that this recorder already has.
+     */
+    public function withRequestContext(RequestContext $context): static
+    {
+        $recorder = clone $this;
+        $recorder->requestContext = $context;
+        $recorder->reporter = $this->reporter->withIdentifiers($context->requestId, $context->correlationId);
+
+        return $recorder;
     }
 
     /**
@@ -138,8 +156,8 @@ class DeliveryOperationsRecorder
             $operationTypeStr = TextLimiter::limit($operationTypeStr, 64);
             $statusStr = TextLimiter::limit($statusStr, 32);
             $targetType = TextLimiter::limitNullable($command->targetType, 64);
-            $correlationId = TextLimiter::limitNullable($command->correlationId, 36);
-            $requestId = TextLimiter::limitNullable($command->requestId, 64);
+            $correlationId = TextLimiter::limitNullable($command->correlationId ?? $this->requestContext->correlationId, 36);
+            $requestId = TextLimiter::limitNullable($command->requestId ?? $this->requestContext->requestId, 64);
             $provider = TextLimiter::limitNullable($command->provider, 64);
             $providerMessageId = TextLimiter::limitNullable($command->providerMessageId, 128);
             $errorCode = TextLimiter::limitNullable($command->errorCode, 64);

@@ -111,6 +111,7 @@ interface AuditTrail\Service\AuditTrailPolicyInterface
 
 class AuditTrail\Service\AuditTrailRecorder
     __construct(AuditTrail\Repository\AuditTrailWriterInterface $writer, Maatify\SharedCommon\Contracts\ClockInterface $clock, ?Psr\Log\LoggerInterface $fallbackLogger = null, ?AuditTrail\Service\AuditTrailPolicyInterface $policy = null)
+    withRequestContext(Common\RequestContext $context): static
     record(string $eventKey, AuditTrail\Enum\AuditTrailActorTypeEnum|string $actorType, string|int|null $actorId, string $entityType, string|int|null $entityId, ?string $subjectType = null, string|int|null $subjectId = null, ?array $metadata = null, ?string $correlationId = null, ?string $requestId = null, ?string $routeName = null, ?string $ipAddress = null, ?string $userAgent = null, ?string $referrerRouteName = null, ?string $referrerPath = null, ?string $referrerHost = null): void
     recordCommand(AuditTrail\Command\RecordAuditTrailCommand $command): void
 
@@ -334,11 +335,15 @@ interface BehaviorTrace\Service\BehaviorTracePolicyInterface
 
 class BehaviorTrace\Service\BehaviorTraceRecorder
     __construct(BehaviorTrace\Repository\BehaviorTraceWriterInterface $writer, Maatify\SharedCommon\Contracts\ClockInterface $clock, ?Psr\Log\LoggerInterface $fallbackLogger = null, ?BehaviorTrace\Service\BehaviorTracePolicyInterface $policy = null)
+    withRequestContext(Common\RequestContext $context): static
     record(string $action, BehaviorTrace\Enum\BehaviorTraceActorTypeInterface|string $actorType, string|int|null $actorId = null, ?string $entityType = null, string|int|null $entityId = null, ?array $metadata = null, ?string $correlationId = null, ?string $requestId = null, ?string $routeName = null, ?string $ipAddress = null, ?string $userAgent = null): void
     recordCommand(BehaviorTrace\Command\RecordBehaviorTraceCommand $command): void
 
 final class Common\MetadataSanitizer
     static sanitize(array $metadata, ?array $sensitiveKeys = null): array
+
+final readonly class Common\RequestContext
+    __construct(public ?string $correlationId = null, public ?string $requestId = null, public ?string $routeName = null, public ?string $ipAddress = null, public ?string $userAgent = null, public ?string $referrerRouteName = null, public ?string $referrerPath = null, public ?string $referrerHost = null)
 
 final class Common\UrlSanitizer
     static sanitize(string $url, ?array $sensitiveKeys = null): string
@@ -489,6 +494,7 @@ interface DeliveryOperations\Service\DeliveryOperationsPolicyInterface
 
 class DeliveryOperations\Service\DeliveryOperationsRecorder
     __construct(DeliveryOperations\Repository\DeliveryOperationsWriterInterface $writer, Maatify\SharedCommon\Contracts\ClockInterface $clock, ?Psr\Log\LoggerInterface $fallbackLogger = null, ?DeliveryOperations\Service\DeliveryOperationsPolicyInterface $policy = null)
+    withRequestContext(Common\RequestContext $context): static
     record(DeliveryOperations\Enum\DeliveryChannelEnum|string $channel, DeliveryOperations\Enum\DeliveryOperationTypeEnum|string $operationType, DeliveryOperations\Enum\DeliveryStatusEnum|string $status, int $attemptNo = 0, DeliveryOperations\Enum\DeliveryActorTypeInterface|string|null $actorType = null, string|int|null $actorId = null, ?string $targetType = null, string|int|null $targetId = null, ?array $metadata = null, ?string $correlationId = null, ?string $requestId = null, ?DateTimeImmutable $scheduledAt = null, ?DateTimeImmutable $completedAt = null, ?string $provider = null, ?string $providerMessageId = null, ?string $errorCode = null, ?string $errorMessage = null): void
     recordCommand(DeliveryOperations\Command\RecordDeliveryOperationCommand $command): void
 
@@ -611,6 +617,7 @@ interface DiagnosticsTelemetry\Service\DiagnosticsTelemetryPolicyInterface
 
 class DiagnosticsTelemetry\Service\DiagnosticsTelemetryRecorder
     __construct(DiagnosticsTelemetry\Repository\DiagnosticsTelemetryWriterInterface $writer, Maatify\SharedCommon\Contracts\ClockInterface $clock, ?Psr\Log\LoggerInterface $fallbackLogger = null, ?DiagnosticsTelemetry\Service\DiagnosticsTelemetryPolicyInterface $policy = null)
+    withRequestContext(Common\RequestContext $context): static
     record(string $eventKey, DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface|string $severity, DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeInterface|string $actorType, string|int|null $actorId = null, ?array $metadata = null, ?string $correlationId = null, ?string $requestId = null, ?string $routeName = null, ?string $ipAddress = null, ?string $userAgent = null, ?int $durationMs = null): void
     recordCommand(DiagnosticsTelemetry\Command\RecordDiagnosticsTelemetryCommand $command): void
 
@@ -618,6 +625,7 @@ interface Exception\EventLoggingExceptionInterface : Stringable, Throwable
 
 final class Facade\EventLoggingProvider
     __construct(AuthoritativeAudit\Service\AuthoritativeAuditRecorder $authoritativeAudit, AuditTrail\Service\AuditTrailRecorder $auditTrail, SecuritySignals\Service\SecuritySignalsRecorder $securitySignals, BehaviorTrace\Service\BehaviorTraceRecorder $behaviorTrace, DiagnosticsTelemetry\Service\DiagnosticsTelemetryRecorder $diagnosticsTelemetry, DeliveryOperations\Service\DeliveryOperationsRecorder $deliveryOperations)
+    withRequestContext(Common\RequestContext $context): Facade\EventLoggingProvider
     authoritativeAudit(): AuthoritativeAudit\Service\AuthoritativeAuditRecorder
     auditTrail(): AuditTrail\Service\AuditTrailRecorder
     securitySignals(): SecuritySignals\Service\SecuritySignalsRecorder
@@ -739,5 +747,6 @@ interface SecuritySignals\Service\SecuritySignalsPolicyInterface
 
 class SecuritySignals\Service\SecuritySignalsRecorder
     __construct(SecuritySignals\Repository\SecuritySignalsWriterInterface $writer, Maatify\SharedCommon\Contracts\ClockInterface $clock, ?Psr\Log\LoggerInterface $fallbackLogger = null, ?SecuritySignals\Service\SecuritySignalsPolicyInterface $policy = null)
+    withRequestContext(Common\RequestContext $context): static
     record(string $signalType, SecuritySignals\Enum\SecuritySignalSeverityEnum|string $severity, SecuritySignals\Enum\SecuritySignalActorTypeEnum|string $actorType, string|int|null $actorId = null, ?array $metadata = null, ?string $correlationId = null, ?string $requestId = null, ?string $routeName = null, ?string $ipAddress = null, ?string $userAgent = null): void
     recordCommand(SecuritySignals\Command\RecordSecuritySignalCommand $command): void

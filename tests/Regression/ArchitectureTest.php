@@ -572,6 +572,7 @@ class ArchitectureTest extends TestCase
             'Common/MetadataSanitizer',
             'Common/Repository/Mysql/RowReader',
             'Common/Repository/Mysql/StatementExecutor',
+            'Common/RequestContext',
             'Common/SecretKeyName',
             'Common/TextLimiter',
             'Common/UrlSanitizer',
