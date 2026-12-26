@@ -24,7 +24,7 @@ You need:
 | `find()` of a reader, for large amounts of events | A query with filters, a limit and the position of the last event | A list of events, newest first | Throws when the database fails or a stored event is invalid |
 | `read()` of a reader, for large amounts of events | Optionally a cursor and a limit | Events one by one, oldest first | Throws while you iterate |
 | `summarize()` and `trend()` of a reader | A request with filters and a range of dates | Counts of events | Throws when the arguments are not valid or the database fails |
-| `archive()`, `deleteArchived()` and `deleteWithoutArchiving()` of the audit trail archiver, regularly | An age in days and optionally a limit | The number of moved or deleted events, and whether more are left | Throws when the database fails. Deleted events cannot be restored |
+| `archive()`, `deleteArchived()` and `deleteWithoutArchiving()` of an audit trail or behavior trace archiver, regularly | An age in days and optionally a limit | The number of moved or deleted events, and whether more are left | Throws when the database fails. Deleted events cannot be restored |
 | `run()` of the outbox worker, regularly | Optionally a limit | The numbers of copied, failed and waiting events | Throws when a database cannot be reached |
 
 ## Capabilities
@@ -112,7 +112,7 @@ Add a definition for `Psr\Log\LoggerInterface` to receive recording problems.
 
 This example needs `php-di/php-di`, which the package only suggests. Install it in your application if you use it.
 
-**Boundary:** The container must pass itself, or another object with a `get()` method, to each closure. A container that calls factories in another way needs an adapter. If the logger is optional in your container, it also needs a `has()` method. The definitions cover both providers, the recorders, the readers, the outbox worker, the audit trail archiver and the interfaces for reading. All of them use the one `PDO` of the container. To use your own implementation of one of these interfaces, define it after `...EventLoggingBindings::definitions()`, so that it replaces the entry of the package. The reader and the reading provider then use it. To read from another connection, build the readers with `EventLoggingProviderFactory::createReader()` yourself.
+**Boundary:** The container must pass itself, or another object with a `get()` method, to each closure. A container that calls factories in another way needs an adapter. If the logger is optional in your container, it also needs a `has()` method. The definitions cover both providers, the recorders, the readers, the outbox worker, the audit trail and behavior trace archivers and the interfaces for reading. All of them use the one `PDO` of the container. To use your own implementation of one of these interfaces, define it after `...EventLoggingBindings::definitions()`, so that it replaces the entry of the package. The reader and the reading provider then use it. To read from another connection, build the readers with `EventLoggingProviderFactory::createReader()` yourself.
 
 ## Choose the domain
 
@@ -385,7 +385,7 @@ Do not use cursor reads where every event must be processed exactly once.
 
 ## Archive and delete old events
 
-An archive keeps the table of recent events small. Only AuditTrail has one so far. Create the archive table from [`schema.maa_event_logging_audit_trail_archive.sql`](../../schema/schema.maa_event_logging_audit_trail_archive.sql) in the same database, and run the archiver regularly, such as once a day from cron:
+An archive keeps the table of recent events small. Only AuditTrail and BehaviorTrace have one so far. This example is for AuditTrail, and `BehaviorTraceFactory` has the same methods. Create the archive table from its file in the [schema index](../../schema/README.md#canonical-table-names) in the same database, and run the archiver regularly, such as once a day from cron:
 
 ```php
 use Maatify\EventLogging\AuditTrail\Factory\AuditTrailFactory;

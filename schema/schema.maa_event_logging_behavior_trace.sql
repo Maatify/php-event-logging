@@ -11,8 +11,9 @@
 --   - maa_event_logging_behavior_trace
 --
 -- Rows and ownership:
---   - Append-only for the package: it inserts and reads, and never updates or deletes rows.
---   - Retention, archiving and cleanup belong to the host.
+--   - The package inserts and reads rows, and never updates them. It moves or deletes old rows only when the host runs
+--     BehaviorTraceArchiver, and the host sets their age.
+--   - Do not empty the table with TRUNCATE. It restarts the ids, which archived events still use.
 --
 -- Uniqueness:
 --   - event_id is unique. No other column or combination is unique.

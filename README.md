@@ -128,7 +128,7 @@ The [Usage Guide](docs/guides/USAGE_GUIDE.md) continues with authoritative audit
 * **Read large amounts of events:** `find()` on a reader, newest first, and `read()`, oldest first.
 * **Count events for reports:** `summarize()` and `trend()` on every reader.
 * **Make authoritative audit events readable:** `run()` on `AuthoritativeAuditOutboxWorker`, which the host calls regularly.
-* **Archive and delete old events:** `AuditTrailArchiver`, which the host calls regularly with its own retention period. Only AuditTrail has it so far.
+* **Archive and delete old events:** `AuditTrailArchiver` and `BehaviorTraceArchiver`, which the host calls regularly with its own retention period. The other domains do not have one yet.
 * **Construct:** `EventLoggingProviderFactory`, one factory per domain, or `EventLoggingBindings::definitions()` for a container.
 * **Customize:** one policy interface per domain.
 

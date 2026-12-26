@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use JsonSerializable;
 use Maatify\EventLogging\AuditTrail\Mapper\AuditTrailRowMapper;
 use Maatify\EventLogging\AuthoritativeAudit\Mapper\AuthoritativeAuditRowMapper;
+use Maatify\EventLogging\BehaviorTrace\Mapper\BehaviorTraceRowMapper;
 use Maatify\EventLogging\Exception\EventLoggingExceptionInterface;
 use Maatify\EventLogging\Exception\RowHydrationException;
 use Maatify\EventLogging\Tests\Support\FakePdo;
@@ -137,6 +138,20 @@ final class ReadContractsTest extends TestCase
     }
 
     #[DataProvider('domains')]
+    public function testFindRaisesALimitBelowOneToOne(string $domain): void
+    {
+        foreach ([0, -5] as $limit) {
+            $pdo = new FakePdo();
+            $repository = self::create("$domain\\Repository\\Mysql\\{$domain}QueryMysqlRepository", ['pdo' => $pdo]);
+            $this->assertTrue(method_exists($repository, 'find'));
+
+            $repository->find(self::create("$domain\\Criteria\\{$domain}QueryDTO", ['limit' => $limit]));
+
+            $this->assertStringEndsWith(' LIMIT 1', $pdo->lastStatement->queryString ?? '');
+        }
+    }
+
+    #[DataProvider('domains')]
     public function testReadContinuesAfterItsCursorAndQueriesOnlyWhenItIsIterated(string $domain): void
     {
         $table = 'maa_event_logging_' . self::DOMAINS[$domain];
@@ -156,6 +171,7 @@ final class ReadContractsTest extends TestCase
                 match ($domain) {
                     'AuthoritativeAudit' => AuthoritativeAuditRowMapper::SELECT . ' WHERE 1=1 AND',
                     'AuditTrail' => 'SELECT ' . AuditTrailRowMapper::COLUMNS . " FROM $table WHERE",
+                    'BehaviorTrace' => 'SELECT ' . BehaviorTraceRowMapper::COLUMNS . " FROM $table WHERE",
                     default => "SELECT * FROM $table WHERE 1=1 AND",
                 }
                 . ' (occurred_at > :last_occurred_at OR (occurred_at = :last_occurred_at_eq AND id > :last_id))'

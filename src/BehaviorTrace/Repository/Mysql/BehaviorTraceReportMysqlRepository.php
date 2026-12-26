@@ -14,6 +14,7 @@ use Maatify\EventLogging\BehaviorTrace\Repository\BehaviorTraceReportInterface;
 use Maatify\EventLogging\Common\DTO\ActorCountDTO;
 use Maatify\EventLogging\Common\DTO\ValueCountDTO;
 use Maatify\EventLogging\Common\Enum\TrendIntervalEnum;
+use Maatify\EventLogging\Common\Repository\Mysql\EventTables;
 use Maatify\EventLogging\Common\Repository\Mysql\RowReader;
 use Maatify\EventLogging\Common\Repository\Mysql\StatementExecutor;
 use Maatify\EventLogging\Common\TrendPeriods;
@@ -21,16 +22,22 @@ use Maatify\EventLogging\Exception\RowHydrationException;
 use PDO;
 use PDOException;
 
-/** Counts the events of the MySQL table `maa_event_logging_behavior_trace`. It never starts or ends a transaction. */
+/**
+ * Counts the events of the MySQL table `maa_event_logging_behavior_trace`, and of its archive table if the host wants it.
+ * It never starts or ends a transaction.
+ */
 final class BehaviorTraceReportMysqlRepository implements BehaviorTraceReportInterface
 {
-    private const string TABLE = 'maa_event_logging_behavior_trace';
+    private const string COLUMNS = 'action, actor_type, actor_id, entity_type, occurred_at';
     private const int MAX_TOP = 100;
 
     private BehaviorTraceAdminQueryDescriptorBuilder $filters;
+    private EventTables $tables;
 
-    public function __construct(private PDO $pdo)
+    /** @param bool $includeArchive Whether to count the archive table as well, which must then exist. */
+    public function __construct(private PDO $pdo, bool $includeArchive = false)
     {
+        $this->tables = new EventTables('maa_event_logging_behavior_trace', $includeArchive);
         $this->filters = new BehaviorTraceAdminQueryDescriptorBuilder();
     }
 
@@ -133,11 +140,9 @@ final class BehaviorTraceReportMysqlRepository implements BehaviorTraceReportInt
     {
         $filtered = $this->filters->buildFilteredWhereAndParams($request);
 
-        return StatementExecutor::fetchAll(StatementExecutor::execute(
-            $this->pdo,
-            "SELECT $select FROM " . self::TABLE . $filtered['whereSql'] . $end,
-            $filtered['params'],
-        ));
+        [$sql, $params] = $this->tables->aggregate($select, self::COLUMNS, $filtered['whereSql'], $filtered['params'], $end);
+
+        return StatementExecutor::fetchAll(StatementExecutor::execute($this->pdo, $sql, $params));
     }
 
     private static function storageFailure(PDOException|RowHydrationException $e): BehaviorTraceStorageException

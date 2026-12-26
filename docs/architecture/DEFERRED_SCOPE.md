@@ -8,7 +8,7 @@ All six domains have [reports](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#reports)
 
 ## Archiving and retention
 
-[EL-DEC-020](../decisions/EL-DEC-020-ARCHIVING-AND-RETENTION.md) decided the design, and the [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#archiving-and-retention) describes the behavior. AuditTrail is implemented. The other domains follow the same design, one at a time, in this order: BehaviorTrace, SecuritySignals, AuthoritativeAudit, DiagnosticsTelemetry, DeliveryOperations. In AuthoritativeAudit, only the log can be moved and nothing is deleted. The outbox stays the authoritative record, so losing the archive loses no audit evidence.
+[EL-DEC-020](../decisions/EL-DEC-020-ARCHIVING-AND-RETENTION.md) decided the design, and the [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#archiving-and-retention) describes the behavior. AuditTrail and BehaviorTrace are implemented. The other domains follow the same design, one at a time, in this order: SecuritySignals, AuthoritativeAudit, DiagnosticsTelemetry, DeliveryOperations. In AuthoritativeAudit, only the log can be moved and nothing is deleted. The outbox stays the authoritative record, so losing the archive loses no audit evidence.
 
 The package works correctly without archiving. Archiving to MongoDB is rejected, and partitioning is not part of the design.
 

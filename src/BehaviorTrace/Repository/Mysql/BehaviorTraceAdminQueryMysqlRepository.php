@@ -12,6 +12,7 @@ use Maatify\EventLogging\BehaviorTrace\Exception\BehaviorTraceAdminQueryExecutio
 use Maatify\EventLogging\BehaviorTrace\Exception\BehaviorTraceStorageException;
 use Maatify\EventLogging\BehaviorTrace\Mapper\BehaviorTraceRowMapper;
 use Maatify\EventLogging\BehaviorTrace\Repository\BehaviorTraceAdminQueryInterface;
+use Maatify\EventLogging\Common\Repository\Mysql\EventTables;
 use Maatify\EventLogging\Exception\RowHydrationException;
 use Maatify\PhpPersistence\Pagination\Config\PaginationConfig;
 use Maatify\PhpPersistence\Pagination\Criteria\PageRequest;
@@ -24,7 +25,7 @@ use Maatify\PhpPersistence\Pagination\ValueObject\SortWhitelist;
 use PDO;
 use PDOException;
 
-/** Reads admin pages from the MySQL table `maa_event_logging_behavior_trace`. */
+/** Reads admin pages from the MySQL table `maa_event_logging_behavior_trace`, and from its archive table if the host wants it. */
 final class BehaviorTraceAdminQueryMysqlRepository implements BehaviorTraceAdminQueryInterface
 {
     private BehaviorTraceRowMapper $mapper;
@@ -33,11 +34,11 @@ final class BehaviorTraceAdminQueryMysqlRepository implements BehaviorTraceAdmin
 
     private PdoPaginator $paginator;
 
-    public function __construct(
-        private PDO $pdo,
-    ) {
+    /** @param bool $includeArchive Whether to read the archive table as well, which must then exist. */
+    public function __construct(private PDO $pdo, bool $includeArchive = false)
+    {
         $this->mapper = new BehaviorTraceRowMapper();
-        $this->descriptorBuilder = new BehaviorTraceAdminQueryDescriptorBuilder();
+        $this->descriptorBuilder = new BehaviorTraceAdminQueryDescriptorBuilder($includeArchive);
         $this->paginator = new PdoPaginator();
     }
 
@@ -125,9 +126,9 @@ final class BehaviorTraceAdminQueryMysqlRepository implements BehaviorTraceAdmin
             defaultSortDirection: SortDirectionEnum::Desc,
             tieBreakerSortBy: 'id',
             tieBreakerDirection: SortDirectionEnum::Desc,
-            defaultPerPage: 20,
+            defaultPerPage: EventTables::DEFAULT_PER_PAGE,
             minPerPage: 1,
-            maxPerPage: 200,
+            maxPerPage: EventTables::MAX_PER_PAGE,
         );
     }
 }

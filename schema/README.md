@@ -15,6 +15,7 @@ This directory holds one SQL file per logging domain, and one for each optional 
 | DiagnosticsTelemetry | [`schema.maa_event_logging_diagnostics_telemetry.sql`](schema.maa_event_logging_diagnostics_telemetry.sql) | `maa_event_logging_diagnostics_telemetry` |
 | DeliveryOperations | [`schema.maa_event_logging_delivery_operations.sql`](schema.maa_event_logging_delivery_operations.sql) | `maa_event_logging_delivery_operations` |
 | AuditTrail archive, optional | [`schema.maa_event_logging_audit_trail_archive.sql`](schema.maa_event_logging_audit_trail_archive.sql) | `maa_event_logging_audit_trail_archive` |
+| BehaviorTrace archive, optional | [`schema.maa_event_logging_behavior_trace_archive.sql`](schema.maa_event_logging_behavior_trace_archive.sql) | `maa_event_logging_behavior_trace_archive` |
 
 ## Applying the schema
 
