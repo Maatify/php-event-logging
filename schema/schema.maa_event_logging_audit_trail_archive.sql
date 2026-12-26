@@ -5,7 +5,8 @@
 --
 -- Purpose:
 --   - Optional. Old audit trail events that the host has moved out of maa_event_logging_audit_trail.
---   - The columns must stay the same as in that table. A run stops when they differ, and changes nothing.
+--   - The columns must stay the same as in that table. When they differ, archive() of AuditTrailArchiver throws and moves
+--     nothing. Its deletions do not compare them.
 --
 -- Tables:
 --   - maa_event_logging_audit_trail_archive

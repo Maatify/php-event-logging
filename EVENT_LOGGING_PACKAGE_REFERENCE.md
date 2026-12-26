@@ -593,7 +593,7 @@ Reading a row follows these rules:
 - Events are handled in batches of up to 1000, each with its own transaction, so a failure or a crash leaves every event in exactly one table. When a run fails, it throws, the batches before the failure stay done, and the next run continues. The connection must be in autocommit mode without an open transaction. Otherwise the methods throw before they change anything.
 - Several runs can work at the same time. A recorder does not wait for a run.
 - The database account needs `SELECT` and `DELETE` on both tables, and `INSERT` on the archive table.
-- When the server writes a binary log, its `binlog_format` must be `ROW`, the default of MySQL, or `MIXED`. With `STATEMENT`, a run that finds events to move or delete throws and changes nothing. MySQL 8.0 does not report the wrong format while there are no such events.
+- When the server writes a binary log, its `binlog_format` must be `ROW`, the default of MySQL, or `MIXED`. With `STATEMENT`, every run throws and changes nothing.
 - Do not empty the original table with `TRUNCATE`. It restarts the IDs, and an event whose ID the archive already has cannot be moved.
 
 A reader from `AuditTrailFactory::createReader($pdo, includeArchive: true)` reads both tables as if they were one: `paginate()` and its totals, `find()`, `read()`, `summarize()` and `trend()`. The archive table must then exist. Without the option, a reader uses only the original table, and an event disappears from its results when it is moved. A late page takes longer with the archive, because MySQL first collects all events up to that page from both tables.
@@ -621,7 +621,7 @@ DTOs are immutable and implement `JsonSerializable`:
 | Exception | Raised when |
 |---|---|
 | `{Domain}InvalidArgumentException` | A command, a cursor query or the age given to an archiver is invalid. In AuthoritativeAudit also when the recorder rejects the payload, the risk level or the actor type, and when the outbox worker gets a maximum of attempts below 1 |
-| `{Domain}StorageException` | The database fails, including during pagination, a stored row is invalid, or the outbox writer cannot encode the payload. Also when the outbox worker or an archiver gets a connection with an open transaction or without autocommit, and when the archive table is missing or has other columns |
+| `{Domain}StorageException` | The database fails, including during pagination, a stored row is invalid, or the outbox writer cannot encode the payload. Also when the outbox worker or an archiver gets a connection with an open transaction or without autocommit, when the archive table is missing, and when `archive()` finds different columns in it |
 | `{Domain}AdminQueryInvalidArgumentException` | An Admin Query request is invalid, or a [report](#reports) gets an invalid argument or a request without its dates |
 | `{Domain}AdminQueryExecutionException` | `maatify/php-persistence` rejects the pagination configuration or the query definition, before the database is involved |
 
