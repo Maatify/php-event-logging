@@ -72,14 +72,14 @@ A change that comes after this review follows the pinned standards in its own pu
 
 ### Phase D — Roadmap & Deferred-Commitment Closure
 
-**Open.** [EL-DEC-009](../decisions/EL-DEC-009-FIRST-RELEASE-SCOPE.md) records what the first release needs, and every item that it requires is implemented. Phases 0 to 4 of Admin Query are complete as well. The Owner accepted the failure reports after an independent review, and [issue #24](https://github.com/Maatify/php-event-logging/issues/24) holds the evidence.
+**Open.** [EL-DEC-009](../decisions/EL-DEC-009-FIRST-RELEASE-SCOPE.md) records what the first release needs, and every item that it requires is implemented. Phases 0 to 5 of Admin Query are complete as well. The Owner accepted the failure reports after an independent review, and [issue #24](https://github.com/Maatify/php-event-logging/issues/24) holds the evidence.
 
 [EL-DEC-017](../decisions/EL-DEC-017-NOTHING-MOVES-PAST-THE-FIRST-RELEASE.md) then added the work that EL-DEC-009 had moved to a later release. It is done in this order:
 
 | Item | State |
 |---|---|
 | Outbox worker | Implemented, as [EL-DEC-018](../decisions/EL-DEC-018-OUTBOX-WORKER.md) decided |
-| Reports for each domain | In progress, as [EL-DEC-019](../decisions/EL-DEC-019-REPORTS.md) decided. The [roadmap](../roadmap/ADMIN_QUERY_API_ROADMAP.md) lists the domains |
+| Reports for each domain | Implemented, as [EL-DEC-019](../decisions/EL-DEC-019-REPORTS.md) decided |
 | Archiving and retention | Not started |
 | Delivery retries | Not started |
 | Closure: test measurements, host integration documentation, check of the host repositories | Not started |

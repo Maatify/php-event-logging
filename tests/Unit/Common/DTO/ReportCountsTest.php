@@ -21,7 +21,7 @@ final class ReportCountsTest extends TestCase
         $this->assertSame(['value' => 'view', 'events' => 3], (new ValueCountDTO('view', 3))->jsonSerialize());
         $this->assertSame(['value' => null, 'events' => 3], (new ValueCountDTO(null, 3))->jsonSerialize());
         $this->assertSame(['actorType' => 'user', 'actorId' => '7', 'events' => 3], (new ActorCountDTO('user', '7', 3))->jsonSerialize());
-        $this->assertSame(['actorType' => null, 'actorId' => null, 'events' => 3], (new ActorCountDTO(null, null, 3))->jsonSerialize());
+        $this->assertSame(['actorType' => 'user', 'actorId' => null, 'events' => 3], (new ActorCountDTO('user', null, 3))->jsonSerialize());
         $this->assertSame(
             ['start' => '2025-04-25T01:00:00.000000+03:00', 'events' => 3],
             (new TrendPointDTO(new DateTimeImmutable('2025-04-25T01:00:00+03:00'), 3))->jsonSerialize(),

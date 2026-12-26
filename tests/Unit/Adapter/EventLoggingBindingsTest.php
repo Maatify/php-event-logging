@@ -25,6 +25,7 @@ use Maatify\EventLogging\BehaviorTrace\Service\BehaviorTraceReader;
 use Maatify\EventLogging\BehaviorTrace\Service\BehaviorTraceRecorder;
 use Maatify\EventLogging\DeliveryOperations\Repository\DeliveryOperationsAdminQueryInterface;
 use Maatify\EventLogging\DeliveryOperations\Repository\DeliveryOperationsQueryInterface;
+use Maatify\EventLogging\DeliveryOperations\Repository\DeliveryOperationsReportInterface;
 use Maatify\EventLogging\DeliveryOperations\Service\DeliveryOperationsReader;
 use Maatify\EventLogging\DeliveryOperations\Service\DeliveryOperationsRecorder;
 use Maatify\EventLogging\DiagnosticsTelemetry\Repository\DiagnosticsTelemetryAdminQueryInterface;
@@ -89,6 +90,7 @@ final class EventLoggingBindingsTest extends TestCase
             DiagnosticsTelemetryAdminQueryInterface::class,
             DiagnosticsTelemetryReportInterface::class,
             DeliveryOperationsAdminQueryInterface::class,
+            DeliveryOperationsReportInterface::class,
         ], array_keys(EventLoggingBindings::definitions()));
 
         $container = $this->container(false);

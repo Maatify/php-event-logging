@@ -4,7 +4,7 @@ This document owns the capabilities that the package does not have yet. [EL-DEC-
 
 ## Reporting and dashboards
 
-AuthoritativeAudit, AuditTrail, SecuritySignals, BehaviorTrace and DiagnosticsTelemetry have [reports](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#reports). DeliveryOperations has none yet, and no aggregates except the counts of an Admin Query result. [EL-DEC-019](../decisions/EL-DEC-019-REPORTS.md) approved the design for all six, and the [Admin Query roadmap](../roadmap/ADMIN_QUERY_API_ROADMAP.md) calls the work Phase 5. A query across domains would need its own Owner decision.
+All six domains have [reports](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#reports), as [EL-DEC-019](../decisions/EL-DEC-019-REPORTS.md) decided. A query across domains would need its own Owner decision.
 
 ## Archiving
 

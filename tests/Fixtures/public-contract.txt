@@ -430,7 +430,7 @@ class BehaviorTrace\Service\BehaviorTraceRecorder
     recordCommand(BehaviorTrace\Command\RecordBehaviorTraceCommand $command): void
 
 final readonly class Common\DTO\ActorCountDTO : JsonSerializable
-    __construct(public ?string $actorType, public ?string $actorId, public int $events)
+    __construct(public string $actorType, public ?string $actorId, public int $events)
     jsonSerialize(): array
 
 final readonly class Common\DTO\TrendPointDTO : JsonSerializable
@@ -514,6 +514,18 @@ final readonly class DeliveryOperations\DTO\DeliveryOperationsAdminPageResultDTO
     getIterator(): ArrayIterator
     jsonSerialize(): array
 
+final readonly class DeliveryOperations\DTO\DeliveryOperationsChannelStatusCountDTO : JsonSerializable
+    __construct(public string $channel, public string $status, public int $events)
+    jsonSerialize(): array
+
+final readonly class DeliveryOperations\DTO\DeliveryOperationsProviderStatusCountDTO : JsonSerializable
+    __construct(public ?string $provider, public string $status, public int $events)
+    jsonSerialize(): array
+
+final readonly class DeliveryOperations\DTO\DeliveryOperationsSummaryDTO : JsonSerializable
+    __construct(public int $events, public int $actors, public array $topStatuses, public array $topChannelStatuses, public array $topProviderStatuses, public array $topErrorCodes)
+    jsonSerialize(): array
+
 final readonly class DeliveryOperations\DTO\DeliveryOperationsViewDTO : JsonSerializable
     __construct(public int $id, public string $eventId, public string $channel, public string $operationType, public ?string $actorType, public ?string $actorId, public ?string $targetType, public ?string $targetId, public string $status, public int $attemptNo, public ?DateTimeImmutable $scheduledAt, public ?DateTimeImmutable $completedAt, public ?string $correlationId, public ?string $requestId, public ?string $provider, public ?string $providerMessageId, public ?string $errorCode, public ?string $errorMessage, public ?array $metadata, public DateTimeImmutable $occurredAt)
     jsonSerialize(): mixed
@@ -558,6 +570,9 @@ final class DeliveryOperations\Exception\DeliveryOperationsAdminQueryInvalidArgu
     static invalidMetadataPath(): DeliveryOperations\Exception\DeliveryOperationsAdminQueryInvalidArgumentException
     static invalidMetadataValue(): DeliveryOperations\Exception\DeliveryOperationsAdminQueryInvalidArgumentException
     static dateOutOfRange(string $field): DeliveryOperations\Exception\DeliveryOperationsAdminQueryInvalidArgumentException
+    static missingDateRange(): DeliveryOperations\Exception\DeliveryOperationsAdminQueryInvalidArgumentException
+    static invalidTop(int $max): DeliveryOperations\Exception\DeliveryOperationsAdminQueryInvalidArgumentException
+    static tooManyPeriods(int $max): DeliveryOperations\Exception\DeliveryOperationsAdminQueryInvalidArgumentException
 
 final class DeliveryOperations\Exception\DeliveryOperationsInvalidArgumentException extends Maatify\Exceptions\Exception\Validation\InvalidArgumentMaatifyException : Exception\EventLoggingExceptionInterface
     static incompleteCursor(): DeliveryOperations\Exception\DeliveryOperationsInvalidArgumentException
@@ -577,6 +592,10 @@ interface DeliveryOperations\Repository\DeliveryOperationsQueryInterface
     find(DeliveryOperations\Criteria\DeliveryOperationsQueryDTO $query): array
     read(?DeliveryOperations\Criteria\DeliveryOperationsCursorDTO $cursor, int $limit = 100): iterable
 
+interface DeliveryOperations\Repository\DeliveryOperationsReportInterface
+    summarize(DeliveryOperations\Criteria\DeliveryOperationsAdminQueryRequestDTO $request, int $top = 10): DeliveryOperations\DTO\DeliveryOperationsSummaryDTO
+    trend(DeliveryOperations\Criteria\DeliveryOperationsAdminQueryRequestDTO $request, Common\Enum\TrendIntervalEnum $interval, DateTimeZone $timeZone): array
+
 interface DeliveryOperations\Repository\DeliveryOperationsWriterInterface
     write(DeliveryOperations\DTO\DeliveryOperationRecordDTO $dto): void
 
@@ -588,6 +607,11 @@ final class DeliveryOperations\Repository\Mysql\DeliveryOperationsQueryMysqlRepo
     __construct(PDO $pdo)
     find(DeliveryOperations\Criteria\DeliveryOperationsQueryDTO $query): array
     read(?DeliveryOperations\Criteria\DeliveryOperationsCursorDTO $cursor, int $limit = 100): iterable
+
+final class DeliveryOperations\Repository\Mysql\DeliveryOperationsReportMysqlRepository : DeliveryOperations\Repository\DeliveryOperationsReportInterface
+    __construct(PDO $pdo)
+    summarize(DeliveryOperations\Criteria\DeliveryOperationsAdminQueryRequestDTO $request, int $top = 10): DeliveryOperations\DTO\DeliveryOperationsSummaryDTO
+    trend(DeliveryOperations\Criteria\DeliveryOperationsAdminQueryRequestDTO $request, Common\Enum\TrendIntervalEnum $interval, DateTimeZone $timeZone): array
 
 final class DeliveryOperations\Repository\Mysql\DeliveryOperationsWriterMysqlRepository : DeliveryOperations\Repository\DeliveryOperationsWriterInterface
     __construct(PDO $pdo)
@@ -601,11 +625,13 @@ interface DeliveryOperations\Service\DeliveryOperationsPolicyInterface
     normalizeActorType(DeliveryOperations\Enum\DeliveryActorTypeInterface|string $actorType): string
     validateMetadataSize(string $json): bool
 
-final readonly class DeliveryOperations\Service\DeliveryOperationsReader : DeliveryOperations\Repository\DeliveryOperationsAdminQueryInterface, DeliveryOperations\Repository\DeliveryOperationsQueryInterface
-    __construct(DeliveryOperations\Repository\DeliveryOperationsAdminQueryInterface $pages, DeliveryOperations\Repository\DeliveryOperationsQueryInterface $cursorReads)
+final readonly class DeliveryOperations\Service\DeliveryOperationsReader : DeliveryOperations\Repository\DeliveryOperationsAdminQueryInterface, DeliveryOperations\Repository\DeliveryOperationsQueryInterface, DeliveryOperations\Repository\DeliveryOperationsReportInterface
+    __construct(DeliveryOperations\Repository\DeliveryOperationsAdminQueryInterface $pages, DeliveryOperations\Repository\DeliveryOperationsQueryInterface $cursorReads, DeliveryOperations\Repository\DeliveryOperationsReportInterface $reports)
     paginate(DeliveryOperations\Criteria\DeliveryOperationsAdminQueryRequestDTO $request): DeliveryOperations\DTO\DeliveryOperationsAdminPageResultDTO
     find(DeliveryOperations\Criteria\DeliveryOperationsQueryDTO $query): array
     read(?DeliveryOperations\Criteria\DeliveryOperationsCursorDTO $cursor = null, int $limit = 100): iterable
+    summarize(DeliveryOperations\Criteria\DeliveryOperationsAdminQueryRequestDTO $request, int $top = 10): DeliveryOperations\DTO\DeliveryOperationsSummaryDTO
+    trend(DeliveryOperations\Criteria\DeliveryOperationsAdminQueryRequestDTO $request, Common\Enum\TrendIntervalEnum $interval, DateTimeZone $timeZone): array
 
 class DeliveryOperations\Service\DeliveryOperationsRecorder
     __construct(DeliveryOperations\Repository\DeliveryOperationsWriterInterface $writer, Maatify\SharedCommon\Contracts\ClockInterface $clock, ?Psr\Log\LoggerInterface $fallbackLogger = null, ?DeliveryOperations\Service\DeliveryOperationsPolicyInterface $policy = null)
