@@ -139,10 +139,10 @@ Each domain has its own namespace, `Maatify\EventLogging\{Domain}\`.
 | `Factory` | `DeliveryOperationsFactory` |
 | `Command` | `RecordDeliveryOperationCommand` |
 | `Service` | `DeliveryOperationsDefaultPolicy`, `DeliveryOperationsPolicyInterface`, `DeliveryOperationsReader`, `DeliveryOperationsRecorder` |
-| `Repository` | `DeliveryOperationsAdminQueryInterface`, `DeliveryOperationsQueryInterface`, `DeliveryOperationsWriterInterface` |
-| `Repository\Mysql` | `DeliveryOperationsAdminQueryMysqlRepository`, `DeliveryOperationsQueryMysqlRepository`, `DeliveryOperationsWriterMysqlRepository` |
+| `Repository` | `DeliveryOperationsAdminQueryInterface`, `DeliveryOperationsQueryInterface`, `DeliveryOperationsReportInterface`, `DeliveryOperationsWriterInterface` |
+| `Repository\Mysql` | `DeliveryOperationsAdminQueryMysqlRepository`, `DeliveryOperationsQueryMysqlRepository`, `DeliveryOperationsReportMysqlRepository`, `DeliveryOperationsWriterMysqlRepository` |
 | `Criteria` | `DeliveryOperationsAdminQueryRequestDTO`, `DeliveryOperationsCursorDTO`, `DeliveryOperationsQueryDTO` |
-| `DTO` | `DeliveryOperationRecordDTO`, `DeliveryOperationsAdminPageResultDTO`, `DeliveryOperationsViewDTO` |
+| `DTO` | `DeliveryOperationRecordDTO`, `DeliveryOperationsAdminPageResultDTO`, `DeliveryOperationsChannelStatusCountDTO`, `DeliveryOperationsProviderStatusCountDTO`, `DeliveryOperationsSummaryDTO`, `DeliveryOperationsViewDTO` |
 | `Enum` | `DeliveryActorTypeInterface`, `DeliveryChannelEnum`, `DeliveryOperationTypeEnum`, `DeliveryStatusEnum` |
 | `Exception` | `DeliveryOperationsAdminQueryExecutionException`, `DeliveryOperationsAdminQueryInvalidArgumentException`, `DeliveryOperationsInvalidArgumentException`, `DeliveryOperationsStorageException` |
 
@@ -195,7 +195,7 @@ The host chooses the domain. No class routes an event by a domain name, and no d
 
 The accessors of both providers are `authoritativeAudit()`, `auditTrail()`, `securitySignals()`, `behaviorTrace()`, `diagnosticsTelemetry()` and `deliveryOperations()`.
 
-`EventLoggingBindings::definitions()` covers both providers, the six recorders, the six readers, the outbox worker with its default settings, the cursor query and Admin Query interfaces of the six domains, and the [report](#reports) interfaces of AuthoritativeAudit, AuditTrail, SecuritySignals, BehaviorTrace and DiagnosticsTelemetry. All of them use the one `PDO` of the container. The readers use the interface entries of the container, and the reading provider uses its reader entries, so an entry that the host replaces takes effect in both. The container must provide `PDO` and `Maatify\SharedCommon\Contracts\ClockInterface`. It may lack `Psr\Log\LoggerInterface` when its `has()` method reports that; a container without `has()` is always asked for the logger. Exceptions of the container reach the host unchanged. A closure that receives anything without a `get()` method throws `LogicException`.
+`EventLoggingBindings::definitions()` covers both providers, the six recorders, the six readers, the outbox worker with its default settings, and the cursor query, Admin Query and [report](#reports) interfaces of the six domains. All of them use the one `PDO` of the container. The readers use the interface entries of the container, and the reading provider uses its reader entries, so an entry that the host replaces takes effect in both. The container must provide `PDO` and `Maatify\SharedCommon\Contracts\ClockInterface`. It may lack `Psr\Log\LoggerInterface` when its `has()` method reports that; a container without `has()` is always asked for the logger. Exceptions of the container reach the host unchanged. A closure that receives anything without a `get()` method throws `LogicException`.
 
 ### Readers
 
@@ -206,9 +206,9 @@ A host reads the events of a domain through its `{Domain}Reader`:
 | `paginate({Domain}AdminQueryRequestDTO $request)` | The normal way to read: numbered pages with filters and totals. See [Admin Query](#9-admin-query) |
 | `find({Domain}QueryDTO $query)` | Large amounts of events, newest first. See [cursor reads](#8-cursor-reads) |
 | `read(?{Domain}CursorDTO $cursor = null, int $limit = 100)` | Large amounts of events, oldest first. See [cursor reads](#8-cursor-reads) |
-| `summarize()` and `trend()`, only in AuthoritativeAudit, AuditTrail, SecuritySignals, BehaviorTrace and DiagnosticsTelemetry so far | Counts for dashboards. See [reports](#reports) |
+| `summarize()` and `trend()` | Counts for dashboards. See [reports](#reports) |
 
-A reader implements `{Domain}AdminQueryInterface`, `{Domain}QueryInterface` and, where the domain has reports, `{Domain}ReportInterface`. Its constructor takes one implementation of each, in this order, and it passes every call to them. Results and exceptions are therefore those of the interfaces. Only the default of `$cursor` is an addition.
+A reader implements `{Domain}AdminQueryInterface`, `{Domain}QueryInterface` and `{Domain}ReportInterface`. Its constructor takes one implementation of each, in this order, and it passes every call to them. Results and exceptions are therefore those of the interfaces. Only the default of `$cursor` is an addition.
 
 Recording and reading are separate, so `EventLoggingProvider` gives no access to stored events, and a reader can use another connection, such as one to a read replica.
 
@@ -481,7 +481,7 @@ The counts and the events are separate reads, so concurrent writes can make them
 
 ### Reports
 
-`{Domain}ReportInterface` counts events for dashboards. AuthoritativeAudit, AuditTrail, SecuritySignals, BehaviorTrace and DiagnosticsTelemetry have it, and [EL-DEC-019](docs/decisions/EL-DEC-019-REPORTS.md) requires it in DeliveryOperations before the first release.
+`{Domain}ReportInterface` counts events for dashboards, as [EL-DEC-019](docs/decisions/EL-DEC-019-REPORTS.md) decided.
 
 | Method | Result |
 |---|---|
@@ -500,7 +500,7 @@ The counts and the events are separate reads, so concurrent writes can make them
 | Field | Meaning |
 |---|---|
 | `events` | Number of matching events, equal to `filtered` of a page |
-| `actors` | Number of different actors, by type and ID. The events of one actor type without an ID count as one actor |
+| `actors` | Number of different actors, by type and ID. The events of one actor type without an ID count as one actor. A DeliveryOperations event without an actor type and ID has no actor |
 
 The lists of the most frequent values follow, in this order:
 
@@ -511,8 +511,9 @@ The lists of the most frequent values follow, in this order:
 | SecuritySignals | `topSignalTypes`, `topSeverities`, `topActors`, `topIpAddresses` |
 | BehaviorTrace | `topActions`, `topActors`, `topEntityTypes` |
 | DiagnosticsTelemetry | `topEventKeys`, `topSeverities`, `topRouteNames` |
+| DeliveryOperations | `topStatuses`, `topChannelStatuses`, `topProviderStatuses`, `topErrorCodes` |
 
-`topActors` is a list of `ActorCountDTO` with `actorType`, `actorId` and `events`. `actorId` is null for events without an ID. The other lists, except `topEventKeys` in DiagnosticsTelemetry, contain `ValueCountDTO` with `value` and `events`. `value` is null for SecuritySignals events without an IP address, for BehaviorTrace events without an entity type and for DiagnosticsTelemetry events without a route name.
+`topActors` is a list of `ActorCountDTO` with `actorType`, `actorId` and `events`. `actorId` is null for events without an ID. The other lists, except the three below, contain `ValueCountDTO` with `value` and `events`. `value` is null for SecuritySignals events without an IP address, for BehaviorTrace events without an entity type, for DiagnosticsTelemetry events without a route name and for DeliveryOperations events without an error code.
 
 In DiagnosticsTelemetry, `topEventKeys` contains `DiagnosticsTelemetryEventKeyCountDTO`, which has two more fields after `value` and `events`:
 
@@ -522,6 +523,15 @@ In DiagnosticsTelemetry, `topEventKeys` contains `DiagnosticsTelemetryEventKeyCo
 | `longestDurationMs` | Longest `durationMs` of these events |
 
 Events without a duration count in `events` but not in the average. Both fields are null when no event of the key has a duration.
+
+In DeliveryOperations, two lists count each combination of two fields:
+
+| List | Entries |
+|---|---|
+| `topChannelStatuses` | `DeliveryOperationsChannelStatusCountDTO` with `channel`, `status` and `events` |
+| `topProviderStatuses` | `DeliveryOperationsProviderStatusCountDTO` with `provider`, `status` and `events`. `provider` is null for events without a provider |
+
+DeliveryOperations reports count events and not messages. A message that was queued, sent and delivered can have three events.
 
 A list starts with the highest count, and equal counts are ordered by value, null first. Values that the [collation of the tables](#8-cursor-reads) treats as equal, such as `View` and `view`, are counted together under one of their spellings. IDs are compared exactly.
 
@@ -613,7 +623,7 @@ The columns of [host identifiers](#host-identifiers) are `VARCHAR(64)` with the 
 | `AuthoritativeAuditActorTypeInterface`, `BehaviorTraceActorTypeInterface`, `DiagnosticsTelemetryActorTypeInterface`, `DeliveryActorTypeInterface` | The matching domain |
 | `DiagnosticsTelemetrySeverityInterface` | DiagnosticsTelemetry |
 | The storage and query interfaces in `Repository`, except the internal queue | All six |
-| `AuthoritativeAuditReportInterface`, `AuditTrailReportInterface`, `SecuritySignalsReportInterface`, `BehaviorTraceReportInterface`, `DiagnosticsTelemetryReportInterface` | The matching domain |
+| `AuthoritativeAuditReportInterface`, `AuditTrailReportInterface`, `SecuritySignalsReportInterface`, `BehaviorTraceReportInterface`, `DiagnosticsTelemetryReportInterface`, `DeliveryOperationsReportInterface` | The matching domain |
 | Subclasses of `{Domain}DefaultPolicy` and `{Domain}Recorder` | All six |
 
 Every other class is `final`. To replace storage or reading, implement the interface.
@@ -631,7 +641,7 @@ The package does not provide:
 
 [Deferred scope](docs/architecture/DEFERRED_SCOPE.md) records which of these are still to come.
 
-Under the engineering standards, Operational Read / Reporting is **In Scope**, because the package owns the stored events of its six domains. Its current read contracts are the [cursor reads](#8-cursor-reads) and [Admin Query](#9-admin-query) of each domain, and the [reports](#reports) of AuthoritativeAudit, AuditTrail, SecuritySignals, BehaviorTrace and DiagnosticsTelemetry. DeliveryOperations returns only the total and filtered counts of an Admin Query result as aggregates.
+Under the engineering standards, Operational Read / Reporting is **In Scope**, because the package owns the stored events of its six domains. Its current read contracts are the [cursor reads](#8-cursor-reads), [Admin Query](#9-admin-query) and [reports](#reports) of each domain.
 
 ## 15. Package-specific decisions
 

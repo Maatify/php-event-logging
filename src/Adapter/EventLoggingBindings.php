@@ -32,8 +32,10 @@ use Maatify\EventLogging\BehaviorTrace\Service\BehaviorTraceReader;
 use Maatify\EventLogging\BehaviorTrace\Service\BehaviorTraceRecorder;
 use Maatify\EventLogging\DeliveryOperations\Repository\DeliveryOperationsAdminQueryInterface;
 use Maatify\EventLogging\DeliveryOperations\Repository\DeliveryOperationsQueryInterface;
+use Maatify\EventLogging\DeliveryOperations\Repository\DeliveryOperationsReportInterface;
 use Maatify\EventLogging\DeliveryOperations\Repository\Mysql\DeliveryOperationsAdminQueryMysqlRepository;
 use Maatify\EventLogging\DeliveryOperations\Repository\Mysql\DeliveryOperationsQueryMysqlRepository;
+use Maatify\EventLogging\DeliveryOperations\Repository\Mysql\DeliveryOperationsReportMysqlRepository;
 use Maatify\EventLogging\DeliveryOperations\Service\DeliveryOperationsReader;
 use Maatify\EventLogging\DeliveryOperations\Service\DeliveryOperationsRecorder;
 use Maatify\EventLogging\DiagnosticsTelemetry\Repository\DiagnosticsTelemetryAdminQueryInterface;
@@ -64,9 +66,7 @@ final class EventLoggingBindings
 {
     /**
      * Returns one plain closure per service: the two providers, the six recorders, the six readers, the
-     * authoritative audit outbox worker, the cursor query and Admin Query interfaces of the six domains, and the
-     * report interfaces of the authoritative audit, the audit trail, the security signals, the behavior trace and the
-     * diagnostics telemetry.
+     * authoritative audit outbox worker, the cursor query, Admin Query and report interfaces of the six domains.
      *
      * The container must provide `PDO` and `ClockInterface`. Recording and reading use the same connection.
      * The readers use the query and report interfaces of the container, and the reading provider uses its readers. An
@@ -136,6 +136,7 @@ final class EventLoggingBindings
             DeliveryOperationsReader::class => static fn($container): DeliveryOperationsReader => new DeliveryOperationsReader(
                 self::service($container, DeliveryOperationsAdminQueryInterface::class),
                 self::service($container, DeliveryOperationsQueryInterface::class),
+                self::service($container, DeliveryOperationsReportInterface::class),
             ),
             AuthoritativeAuditOutboxWorker::class => static fn($container): AuthoritativeAuditOutboxWorker => AuthoritativeAuditFactory::createOutboxWorker(self::pdo($container), self::clock($container)),
             AuthoritativeAuditAdminQueryInterface::class => static fn($container): AuthoritativeAuditAdminQueryInterface => new AuthoritativeAuditAdminQueryMysqlRepository(self::pdo($container)),
@@ -149,6 +150,7 @@ final class EventLoggingBindings
             DiagnosticsTelemetryAdminQueryInterface::class => static fn($container): DiagnosticsTelemetryAdminQueryInterface => new DiagnosticsTelemetryAdminQueryMysqlRepository(self::pdo($container)),
             DiagnosticsTelemetryReportInterface::class => static fn($container): DiagnosticsTelemetryReportInterface => new DiagnosticsTelemetryReportMysqlRepository(self::pdo($container)),
             DeliveryOperationsAdminQueryInterface::class => static fn($container): DeliveryOperationsAdminQueryInterface => new DeliveryOperationsAdminQueryMysqlRepository(self::pdo($container)),
+            DeliveryOperationsReportInterface::class => static fn($container): DeliveryOperationsReportInterface => new DeliveryOperationsReportMysqlRepository(self::pdo($container)),
         ];
     }
 

@@ -6,6 +6,7 @@ namespace Maatify\EventLogging\DeliveryOperations\Factory;
 
 use Maatify\EventLogging\DeliveryOperations\Repository\Mysql\DeliveryOperationsAdminQueryMysqlRepository;
 use Maatify\EventLogging\DeliveryOperations\Repository\Mysql\DeliveryOperationsQueryMysqlRepository;
+use Maatify\EventLogging\DeliveryOperations\Repository\Mysql\DeliveryOperationsReportMysqlRepository;
 use Maatify\EventLogging\DeliveryOperations\Service\DeliveryOperationsReader;
 use Maatify\SharedCommon\Contracts\ClockInterface;
 use Maatify\EventLogging\DeliveryOperations\Service\DeliveryOperationsPolicyInterface;
@@ -34,6 +35,10 @@ final class DeliveryOperationsFactory
     /** @param PDO $pdo Connection to read from. It can differ from the one that records, such as a read replica. */
     public static function createReader(PDO $pdo): DeliveryOperationsReader
     {
-        return new DeliveryOperationsReader(new DeliveryOperationsAdminQueryMysqlRepository($pdo), new DeliveryOperationsQueryMysqlRepository($pdo));
+        return new DeliveryOperationsReader(
+            new DeliveryOperationsAdminQueryMysqlRepository($pdo),
+            new DeliveryOperationsQueryMysqlRepository($pdo),
+            new DeliveryOperationsReportMysqlRepository($pdo),
+        );
     }
 }

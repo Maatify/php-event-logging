@@ -1,25 +1,25 @@
 # Admin Query API Roadmap
 
-This document owns the order of the Admin Query work that remains. Phases 0 to 4 are complete: all six logging domains have Admin Query. The [architecture](../architecture/ADMIN_QUERY_API_ARCHITECTURE.md) describes the result.
+This document owns the order of the Admin Query work that remains. Phases 0 to 5 are complete: all six logging domains have Admin Query and reports. The [architecture](../architecture/ADMIN_QUERY_API_ARCHITECTURE.md) describes the result.
 
 Nothing here authorizes an implementation, a tag or a release. [EL-DEC-017](../decisions/EL-DEC-017-NOTHING-MOVES-PAST-THE-FIRST-RELEASE.md) requires both phases before the first release and sets their place in the remaining work.
 
 ## Phase 5 — Reporting and dashboard summary contracts
 
-**Status:** In progress. The Owner approved the design for all six domains in [EL-DEC-019](../decisions/EL-DEC-019-REPORTS.md).
+**Status:** Complete. The Owner approved the design for all six domains in [EL-DEC-019](../decisions/EL-DEC-019-REPORTS.md).
 
-Implement the [reports](../architecture/ADMIN_QUERY_API_ARCHITECTURE.md#reports) of all six domains: counts, trends and summaries that fit each domain.
+It covered the [reports](../architecture/ADMIN_QUERY_API_ARCHITECTURE.md#reports) of all six domains: counts, trends and summaries that fit each domain.
 
-The work proceeds one domain at a time. Each domain needs its own implementation, tests, documentation and review. The order is:
+The work proceeded one domain at a time, each with its own implementation, tests, documentation and review:
 
 1. AuditTrail: implemented
 2. BehaviorTrace: implemented
 3. SecuritySignals: implemented
 4. AuthoritativeAudit: implemented
 5. DiagnosticsTelemetry: implemented
-6. DeliveryOperations
+6. DeliveryOperations: implemented
 
-Only an explicit, documented decision may change the order, and no domain may be left out. A query across domains needs a separate architecture decision. Reporting must not be mixed into changes of Admin Query pagination.
+A query across domains needs a separate architecture decision. Reporting must not be mixed into changes of Admin Query pagination.
 
 ## Phase 6 — Host integration documentation and validation
 

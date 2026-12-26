@@ -9,7 +9,7 @@ use Maatify\EventLogging\DeliveryOperations\Criteria\DeliveryOperationsAdminQuer
 use Maatify\PhpPersistence\Pagination\Criteria\PdoPaginationQueryDescriptor;
 
 /**
- * Builds the trusted SQL of an admin page: the total count, the filtered count and the rows.
+ * Builds the trusted SQL of an admin page: the total count, the filtered count and the rows. Reports use its filters.
  *
  * The filtered count and the rows share the same conditions and parameters. The paginator adds sorting and limits.
  *
@@ -28,25 +28,24 @@ final class DeliveryOperationsAdminQueryDescriptorBuilder
         $filteredCountSql = 'SELECT COUNT(*) FROM maa_event_logging_delivery_operations' . $whereSql;
         $dataSql = 'SELECT id, event_id, channel, operation_type, actor_type, actor_id, target_type, target_id, status, attempt_no, scheduled_at, completed_at, correlation_id, request_id, provider, provider_message_id, error_code, error_message, metadata, occurred_at FROM maa_event_logging_delivery_operations' . $whereSql;
 
-        /** @var array<string, string|int|bool|null> $typedParams */
-        $typedParams = $params;
-
         return new PdoPaginationQueryDescriptor(
             totalSql: $totalSql,
             totalParams: [],
             filteredCountSql: $filteredCountSql,
-            filteredCountParams: $typedParams,
+            filteredCountParams: $params,
             dataSql: $dataSql,
-            dataParams: $typedParams,
+            dataParams: $params,
         );
     }
 
     /**
+     * Combines the given filters with AND.
+     *
      * `whereSql` is empty without filters; otherwise it starts with ` WHERE `.
      *
-     * @return array{whereSql: string, params: array<string, string|int|float|bool|null>}
+     * @return array{whereSql: string, params: array<string, string|int>}
      */
-    private function buildFilteredWhereAndParams(DeliveryOperationsAdminQueryRequestDTO $request): array
+    public function buildFilteredWhereAndParams(DeliveryOperationsAdminQueryRequestDTO $request): array
     {
         $conditions = [];
         $params = [];

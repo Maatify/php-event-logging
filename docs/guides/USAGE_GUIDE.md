@@ -23,7 +23,7 @@ You need:
 | `paginate()` of a reader | A request with filters, page and order | One page of events with totals | Throws when the database fails or a stored event is invalid |
 | `find()` of a reader, for large amounts of events | A query with filters, a limit and the position of the last event | A list of events, newest first | Throws when the database fails or a stored event is invalid |
 | `read()` of a reader, for large amounts of events | Optionally a cursor and a limit | Events one by one, oldest first | Throws while you iterate |
-| `summarize()` and `trend()` of the AuthoritativeAudit, AuditTrail, SecuritySignals, BehaviorTrace and DiagnosticsTelemetry readers | A request with filters and a range of dates | Counts of events | Throws when the arguments are not valid or the database fails |
+| `summarize()` and `trend()` of a reader | A request with filters and a range of dates | Counts of events | Throws when the arguments are not valid or the database fails |
 | `run()` of the outbox worker, regularly | Optionally a limit | The numbers of copied, failed and waiting events | Throws when a database cannot be reached |
 
 ## Capabilities
@@ -263,7 +263,7 @@ If you need only one domain, use its factory, such as `AuditTrailFactory::create
 - `paginate()` for screens and searches. Start here.
 - `find()` and `read()` for [large amounts of events](#read-by-cursor), such as an export.
 
-The readers of AuthoritativeAudit, AuditTrail, SecuritySignals, BehaviorTrace and DiagnosticsTelemetry also [count events for reports](#count-events-for-reports).
+The readers also [count events for reports](#count-events-for-reports).
 
 **Boundary:** Code that only records needs no reader. The connection can differ from the one that records. A read replica can be a moment behind, so an event that you have just recorded may be missing there. AuthoritativeAudit returns or counts an event only after the [outbox worker](#make-authoritative-audit-events-readable) has copied it.
 
@@ -302,7 +302,7 @@ The other domains follow the same pattern with their own [filters](../../EVENT_L
 
 ## Count events for reports
 
-Use `summarize()` and `trend()` for a dashboard. Both take the request of [`paginate()`](#read-pages) with its filters. The dates are required, and the page and order are ignored. Only AuthoritativeAudit, AuditTrail, SecuritySignals, BehaviorTrace and DiagnosticsTelemetry have reports so far:
+Use `summarize()` and `trend()` for a dashboard. Both take the request of [`paginate()`](#read-pages) with its filters. The dates are required, and the page and order are ignored:
 
 ```php
 use Maatify\EventLogging\AuditTrail\Criteria\AuditTrailAdminQueryRequestDTO;
@@ -322,9 +322,9 @@ $summary = $auditTrail->summarize($request, top: 5);
 $days = $auditTrail->trend($request, TrendIntervalEnum::DAY, $zone);
 ```
 
-**Result:** `$summary->events` and `$summary->actors` are totals. `$summary->topEventKeys`, `$summary->topActors` and `$summary->topEntityTypes` start with the highest count. `$days` has one entry for each of the 30 days, with its `start` and its number of `events`, which can be 0. All of them can be passed to `json_encode()`. The readers of AuthoritativeAudit, SecuritySignals, BehaviorTrace and DiagnosticsTelemetry work the same way, with [their own lists](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#reports). AuthoritativeAudit has `topActions`, `topRiskLevels`, `topActors` and `topTargetTypes`. SecuritySignals has `topSignalTypes`, `topSeverities`, `topActors` and `topIpAddresses`. BehaviorTrace has `topActions`, `topActors` and `topEntityTypes`. DiagnosticsTelemetry has `topEventKeys`, `topSeverities` and `topRouteNames`, and each of its event keys also has `averageDurationMs` and `longestDurationMs`. Events without an IP address, an entity type or a route name are counted under a `value` of null.
+**Result:** `$summary->events` and `$summary->actors` are totals. `$summary->topEventKeys`, `$summary->topActors` and `$summary->topEntityTypes` start with the highest count. `$days` has one entry for each of the 30 days, with its `start` and its number of `events`, which can be 0. All of them can be passed to `json_encode()`. The readers of the other domains work the same way, with [their own lists](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#reports). AuthoritativeAudit has `topActions`, `topRiskLevels`, `topActors` and `topTargetTypes`. SecuritySignals has `topSignalTypes`, `topSeverities`, `topActors` and `topIpAddresses`. BehaviorTrace has `topActions`, `topActors` and `topEntityTypes`. DiagnosticsTelemetry has `topEventKeys`, `topSeverities` and `topRouteNames`, and each of its event keys also has `averageDurationMs` and `longestDurationMs`. DeliveryOperations has `topStatuses`, `topChannelStatuses`, `topProviderStatuses` and `topErrorCodes`. Events without an IP address, an entity type, a route name or an error code are counted under a `value` of null, and events without a provider under a `provider` of null.
 
-**Boundary:** A report reads every event that matches, so a long range on a large table takes time. Offer your users ranges that your database can answer quickly. The first and last period contain only the events inside the range. `before` is inclusive: midnight of the next day as `before` adds a period for that day.
+**Boundary:** DeliveryOperations counts events and not messages, because one message has an event for each status that you record. A report reads every event that matches, so a long range on a large table takes time. Offer your users ranges that your database can answer quickly. The first and last period contain only the events inside the range. `before` is inclusive: midnight of the next day as `before` adds a period for that day.
 
 ## Read by cursor
 

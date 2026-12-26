@@ -37,9 +37,6 @@ final class EventReadersTest extends TestCase
         'DeliveryOperations' => 'maa_event_logging_delivery_operations',
     ];
 
-    /** Domains whose reader also counts events. */
-    private const array REPORTS = ['AuthoritativeAudit', 'AuditTrail', 'SecuritySignals', 'BehaviorTrace', 'DiagnosticsTelemetry'];
-
     #[DataProvider('domains')]
     public function testAReaderPassesEachCallToItsInterfaceAndReturnsTheResult(string $domain): void
     {
@@ -61,8 +58,8 @@ final class EventReadersTest extends TestCase
             return $read;
         });
 
-        $reports = in_array($domain, self::REPORTS, true) ? [$this->createStub(self::type("$domain\\Repository\\{$domain}ReportInterface"))] : [];
-        $reader = self::create("$domain\\Service\\{$domain}Reader", $pages, $cursorReads, ...$reports);
+        $reports = $this->createStub(self::type("$domain\\Repository\\{$domain}ReportInterface"));
+        $reader = self::create("$domain\\Service\\{$domain}Reader", $pages, $cursorReads, $reports);
 
         $this->assertInstanceOf(self::type("$domain\\Repository\\{$domain}AdminQueryInterface"), $reader);
         $this->assertInstanceOf(self::type("$domain\\Repository\\{$domain}QueryInterface"), $reader);
@@ -73,7 +70,7 @@ final class EventReadersTest extends TestCase
         $this->assertSame([[$cursor, 5], [null, 100]], $calls);
     }
 
-    #[DataProvider('reportDomains')]
+    #[DataProvider('domains')]
     public function testAReaderPassesEachReportToItsInterfaceAndReturnsTheResult(string $domain): void
     {
         $request = self::create("$domain\\Criteria\\{$domain}AdminQueryRequestDTO");
@@ -107,16 +104,15 @@ final class EventReadersTest extends TestCase
     #[DataProvider('entryPoints')]
     public function testEveryEntryPointReadsTheTableOfItsDomainOnTheGivenConnection(string $domain, string $entryPoint): void
     {
+        $day = new DateTimeImmutable('2025-01-01');
+        $request = (new ReflectionClass(self::type("$domain\\Criteria\\{$domain}AdminQueryRequestDTO")))->newInstanceArgs(['after' => $day, 'before' => $day]);
         $arguments = [
             'paginate' => [self::create("$domain\\Criteria\\{$domain}AdminQueryRequestDTO")],
             'find' => [self::create("$domain\\Criteria\\{$domain}QueryDTO")],
             'read' => [],
+            'summarize' => [$request],
+            'trend' => [$request, TrendIntervalEnum::DAY, new DateTimeZone('UTC')],
         ];
-        if (in_array($domain, self::REPORTS, true)) {
-            $day = new DateTimeImmutable('2025-01-01');
-            $request = (new ReflectionClass(self::type("$domain\\Criteria\\{$domain}AdminQueryRequestDTO")))->newInstanceArgs(['after' => $day, 'before' => $day]);
-            $arguments += ['summarize' => [$request], 'trend' => [$request, TrendIntervalEnum::DAY, new DateTimeZone('UTC')]];
-        }
 
         foreach ($arguments as $method => $values) {
             $pdo = new class extends PDO {
@@ -216,14 +212,6 @@ final class EventReadersTest extends TestCase
         }
     }
 
-    /** @return iterable<string, array{string}> */
-    public static function reportDomains(): iterable
-    {
-        foreach (self::REPORTS as $domain) {
-            yield $domain => [$domain];
-        }
-    }
-
     /** @return iterable<string, array{string, string}> */
     public static function entryPoints(): iterable
     {
@@ -246,7 +234,7 @@ final class EventReadersTest extends TestCase
                 "$domain\\Service\\{$domain}Reader",
                 $container->get(self::type("$domain\\Repository\\{$domain}AdminQueryInterface")),
                 $container->get(self::type("$domain\\Repository\\{$domain}QueryInterface")),
-                ...(in_array($domain, self::REPORTS, true) ? [$container->get(self::type("$domain\\Repository\\{$domain}ReportInterface"))] : []),
+                $container->get(self::type("$domain\\Repository\\{$domain}ReportInterface")),
             ),
         };
         self::assertIsObject($reader);
