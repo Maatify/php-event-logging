@@ -40,7 +40,7 @@ final class BehaviorTraceQueryMysqlRepositoryRegressionTest extends TestCase
         $this->assertSame(100, $read->getParameters()[1]->getDefaultValue());
 
         $constructor = new ReflectionMethod(BehaviorTraceQueryMysqlRepository::class, '__construct');
-        $this->assertSame(['pdo'], array_map(static fn(ReflectionParameter $parameter): string => $parameter->getName(), $constructor->getParameters()));
+        $this->assertSame(['pdo', 'includeArchive'], array_map(static fn(ReflectionParameter $parameter): string => $parameter->getName(), $constructor->getParameters()));
         $this->assertSame('PDO', (string) $constructor->getParameters()[0]->getType());
     }
 
@@ -77,7 +77,7 @@ final class BehaviorTraceQueryMysqlRepositoryRegressionTest extends TestCase
         $repository->find(new BehaviorTraceQueryDTO(cursorOccurredAt: $cursorAt, cursorId: 10, limit: 25));
 
         $this->assertNotNull($pdo->lastStatement);
-        $this->assertStringContainsString('SELECT *', $pdo->lastStatement->queryString);
+        $this->assertStringContainsString('SELECT id, event_id, ', $pdo->lastStatement->queryString);
         $this->assertStringContainsString('(occurred_at < :cursor_at_before OR (occurred_at = :cursor_at_equal AND id < :cursor_id))', $pdo->lastStatement->queryString);
         $this->assertStringNotContainsString(':cursor_at OR', $pdo->lastStatement->queryString);
         $this->assertStringContainsString('ORDER BY occurred_at DESC, id DESC', $pdo->lastStatement->queryString);

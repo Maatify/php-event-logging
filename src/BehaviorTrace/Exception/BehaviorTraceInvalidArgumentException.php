@@ -9,7 +9,7 @@ use Maatify\EventLogging\Exception\EventLoggingExceptionInterface;
 use Maatify\Exceptions\Exception\Validation\InvalidArgumentMaatifyException;
 
 /**
- * Rejects an invalid behavior trace command value or primitive query.
+ * Rejects an invalid behavior trace command value, primitive query or age of old events.
  */
 final class BehaviorTraceInvalidArgumentException extends InvalidArgumentMaatifyException implements EventLoggingExceptionInterface
 {
@@ -27,5 +27,10 @@ final class BehaviorTraceInvalidArgumentException extends InvalidArgumentMaatify
     public static function dateOutOfRange(string $field): self
     {
         return new self('Date is outside the years 0 to 9999 in UTC: ' . $field);
+    }
+    /** The age of the events to move or delete is out of range. */
+    public static function invalidAge(int $max): self
+    {
+        return new self('olderThanDays must be from 1 to ' . $max);
     }
 }

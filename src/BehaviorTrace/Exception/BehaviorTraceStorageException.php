@@ -10,9 +10,10 @@ use Maatify\Exceptions\Enum\ErrorCodeEnum;
 use Maatify\Exceptions\Exception\System\SystemMaatifyException;
 
 /**
- * A behavior trace event could not be written or read.
+ * A behavior trace event could not be written, read, moved or deleted.
  *
- * The recorder catches it. Queries let it reach the caller.
+ * The recorder catches it. Queries and the archiver let it reach the caller. The archiver also throws it when it cannot
+ * use the connection or the archive table.
  */
 final class BehaviorTraceStorageException extends SystemMaatifyException implements EventLoggingExceptionInterface
 {

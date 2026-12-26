@@ -9,6 +9,7 @@ use DateTimeZone;
 use Maatify\EventLogging\BehaviorTrace\Criteria\BehaviorTraceQueryDTO;
 use Maatify\EventLogging\BehaviorTrace\Criteria\BehaviorTraceCursorDTO;
 use Maatify\EventLogging\BehaviorTrace\Exception\BehaviorTraceStorageException;
+use Maatify\EventLogging\BehaviorTrace\Mapper\BehaviorTraceRowMapper;
 use Maatify\EventLogging\BehaviorTrace\Repository\Mysql\BehaviorTraceQueryMysqlRepository;
 use Maatify\EventLogging\Tests\Support\FakePdo;
 use Maatify\EventLogging\Tests\Support\ThrowingStatementPdo;
@@ -26,7 +27,7 @@ class BehaviorTraceQueryMysqlRepositoryTest extends TestCase
 
         $this->assertNotNull($pdo->lastStatement);
         $this->assertEquals(
-            'SELECT * FROM maa_event_logging_behavior_trace  ORDER BY occurred_at DESC, id DESC LIMIT 50',
+            'SELECT ' . BehaviorTraceRowMapper::COLUMNS . ' FROM maa_event_logging_behavior_trace ORDER BY occurred_at DESC, id DESC LIMIT 50',
             $pdo->lastStatement->queryString,
         );
         $this->assertEmpty($pdo->lastStatement->executedParams);

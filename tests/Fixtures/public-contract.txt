@@ -376,12 +376,14 @@ final class BehaviorTrace\Exception\BehaviorTraceInvalidArgumentException extend
     static incompleteCursor(): BehaviorTrace\Exception\BehaviorTraceInvalidArgumentException
     static invalidId(string $field): BehaviorTrace\Exception\BehaviorTraceInvalidArgumentException
     static dateOutOfRange(string $field): BehaviorTrace\Exception\BehaviorTraceInvalidArgumentException
+    static invalidAge(int $max): BehaviorTrace\Exception\BehaviorTraceInvalidArgumentException
 
 final class BehaviorTrace\Exception\BehaviorTraceStorageException extends Maatify\Exceptions\Exception\System\SystemMaatifyException : Exception\EventLoggingExceptionInterface
 
 final class BehaviorTrace\Factory\BehaviorTraceFactory
     static create(PDO $pdo, Maatify\SharedCommon\Contracts\ClockInterface $clock, ?Psr\Log\LoggerInterface $psrLogger = null, ?BehaviorTrace\Service\BehaviorTracePolicyInterface $policy = null): BehaviorTrace\Service\BehaviorTraceRecorder
-    static createReader(PDO $pdo): BehaviorTrace\Service\BehaviorTraceReader
+    static createReader(PDO $pdo, bool $includeArchive = false): BehaviorTrace\Service\BehaviorTraceReader
+    static createArchiver(PDO $pdo, Maatify\SharedCommon\Contracts\ClockInterface $clock): BehaviorTrace\Service\BehaviorTraceArchiver
 
 interface BehaviorTrace\Repository\BehaviorTraceAdminQueryInterface
     paginate(BehaviorTrace\Criteria\BehaviorTraceAdminQueryRequestDTO $request): BehaviorTrace\DTO\BehaviorTraceAdminPageResultDTO
@@ -398,22 +400,28 @@ interface BehaviorTrace\Repository\BehaviorTraceWriterInterface
     write(BehaviorTrace\DTO\BehaviorTraceRecordDTO $dto): void
 
 final class BehaviorTrace\Repository\Mysql\BehaviorTraceAdminQueryMysqlRepository : BehaviorTrace\Repository\BehaviorTraceAdminQueryInterface
-    __construct(PDO $pdo)
+    __construct(PDO $pdo, bool $includeArchive = false)
     paginate(BehaviorTrace\Criteria\BehaviorTraceAdminQueryRequestDTO $request): BehaviorTrace\DTO\BehaviorTraceAdminPageResultDTO
 
 final class BehaviorTrace\Repository\Mysql\BehaviorTraceQueryMysqlRepository : BehaviorTrace\Repository\BehaviorTraceQueryInterface
-    __construct(PDO $pdo)
+    __construct(PDO $pdo, bool $includeArchive = false)
     find(BehaviorTrace\Criteria\BehaviorTraceQueryDTO $query): array
     read(?BehaviorTrace\Criteria\BehaviorTraceCursorDTO $cursor, int $limit = 100): iterable
 
 final class BehaviorTrace\Repository\Mysql\BehaviorTraceReportMysqlRepository : BehaviorTrace\Repository\BehaviorTraceReportInterface
-    __construct(PDO $pdo)
+    __construct(PDO $pdo, bool $includeArchive = false)
     summarize(BehaviorTrace\Criteria\BehaviorTraceAdminQueryRequestDTO $request, int $top = 10): BehaviorTrace\DTO\BehaviorTraceSummaryDTO
     trend(BehaviorTrace\Criteria\BehaviorTraceAdminQueryRequestDTO $request, Common\Enum\TrendIntervalEnum $interval, DateTimeZone $timeZone): array
 
 final class BehaviorTrace\Repository\Mysql\BehaviorTraceWriterMysqlRepository : BehaviorTrace\Repository\BehaviorTraceWriterInterface
     __construct(PDO $pdo)
     write(BehaviorTrace\DTO\BehaviorTraceRecordDTO $dto): void
+
+final readonly class BehaviorTrace\Service\BehaviorTraceArchiver
+    __construct(BehaviorTrace\Repository\BehaviorTraceArchiveInterface $archive, Maatify\SharedCommon\Contracts\ClockInterface $clock)
+    archive(int $olderThanDays, int $limit = 10000): Common\DTO\RetentionRunResultDTO
+    deleteArchived(int $olderThanDays, int $limit = 10000): Common\DTO\RetentionRunResultDTO
+    deleteWithoutArchiving(int $olderThanDays, int $limit = 10000): Common\DTO\RetentionRunResultDTO
 
 class BehaviorTrace\Service\BehaviorTraceDefaultPolicy : BehaviorTrace\Service\BehaviorTracePolicyInterface
     normalizeActorType(BehaviorTrace\Enum\BehaviorTraceActorTypeInterface|string $actorType): BehaviorTrace\Enum\BehaviorTraceActorTypeInterface

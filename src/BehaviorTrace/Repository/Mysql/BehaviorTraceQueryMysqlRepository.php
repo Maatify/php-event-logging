@@ -11,21 +11,24 @@ use Maatify\EventLogging\BehaviorTrace\Exception\BehaviorTraceStorageException;
 use Maatify\EventLogging\BehaviorTrace\Mapper\BehaviorTraceRowMapper;
 use Maatify\EventLogging\BehaviorTrace\Repository\BehaviorTraceQueryInterface;
 use Maatify\EventLogging\Common\DateTimeFormat;
+use Maatify\EventLogging\Common\Repository\Mysql\EventTables;
 use Maatify\EventLogging\Common\Repository\Mysql\StatementExecutor;
 use Maatify\EventLogging\Exception\RowHydrationException;
 use PDO;
 use PDOException;
 
-/** Reads behavior trace events from the MySQL table `maa_event_logging_behavior_trace`. */
+/** Reads behavior trace events from the MySQL table `maa_event_logging_behavior_trace`, and from its archive table if the host wants it. */
 final class BehaviorTraceQueryMysqlRepository implements BehaviorTraceQueryInterface
 {
-    private const TABLE_NAME = 'maa_event_logging_behavior_trace';
-
     private BehaviorTraceRowMapper $mapper;
+    private EventTables $tables;
 
+    /** @param bool $includeArchive Whether to read the archive table as well, which must then exist. */
     public function __construct(
         private readonly PDO $pdo,
+        bool $includeArchive = false,
     ) {
+        $this->tables = new EventTables('maa_event_logging_behavior_trace', $includeArchive);
         $this->mapper = new BehaviorTraceRowMapper();
     }
 
@@ -92,9 +95,9 @@ final class BehaviorTraceQueryMysqlRepository implements BehaviorTraceQueryInter
             $params['cursor_id'] = $query->cursorId;
         }
 
-        $whereClause = $conditions === [] ? '' : 'WHERE ' . implode(' AND ', $conditions);
+        $whereClause = $conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions);
         $limit = max(1, $query->limit);
-        $sql = sprintf('SELECT * FROM %s %s ORDER BY occurred_at DESC, id DESC LIMIT %d', self::TABLE_NAME, $whereClause, $limit);
+        [$sql, $params] = $this->tables->select(BehaviorTraceRowMapper::COLUMNS, $whereClause, $params, " ORDER BY occurred_at DESC, id DESC LIMIT $limit");
 
         try {
             $rows = StatementExecutor::fetchAll(StatementExecutor::execute($this->pdo, $sql, $params));
@@ -114,21 +117,17 @@ final class BehaviorTraceQueryMysqlRepository implements BehaviorTraceQueryInter
      */
     public function read(?BehaviorTraceCursorDTO $cursor, int $limit = 100): iterable
     {
-        $sql = sprintf(
-            'SELECT * FROM %s WHERE 1=1',
-            self::TABLE_NAME,
-        );
-
+        $where = '';
         $params = [];
 
         if ($cursor) {
-            $sql .= ' AND (occurred_at > :last_occurred_at OR (occurred_at = :last_occurred_at_eq AND id > :last_id))';
+            $where = ' WHERE (occurred_at > :last_occurred_at OR (occurred_at = :last_occurred_at_eq AND id > :last_id))';
             $params[':last_occurred_at'] = DateTimeFormat::toUtcStorage($cursor->lastOccurredAt);
             $params[':last_occurred_at_eq'] = DateTimeFormat::toUtcStorage($cursor->lastOccurredAt);
             $params[':last_id'] = $cursor->lastId;
         }
 
-        $sql .= ' ORDER BY occurred_at ASC, id ASC LIMIT ' . max(1, $limit);
+        [$sql, $params] = $this->tables->select(BehaviorTraceRowMapper::COLUMNS, $where, $params, ' ORDER BY occurred_at ASC, id ASC LIMIT ' . max(1, $limit));
 
         foreach ($this->readRows($sql, $params) as $row) {
             yield $this->mapRow($row);

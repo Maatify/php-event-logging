@@ -6,6 +6,7 @@ namespace Maatify\EventLogging\Tests\Unit\Adapter;
 
 use DateTimeImmutable;
 use Maatify\EventLogging\Adapter\EventLoggingBindings;
+use Maatify\EventLogging\AuditTrail\Factory\AuditTrailFactory;
 use Maatify\EventLogging\AuditTrail\Repository\AuditTrailAdminQueryInterface;
 use Maatify\EventLogging\AuditTrail\Repository\AuditTrailReportInterface;
 use Maatify\EventLogging\AuditTrail\Repository\AuditTrailQueryInterface;
@@ -19,9 +20,11 @@ use Maatify\EventLogging\AuthoritativeAudit\Repository\AuthoritativeAuditReportI
 use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditOutboxWorker;
 use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditReader;
 use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditRecorder;
+use Maatify\EventLogging\BehaviorTrace\Factory\BehaviorTraceFactory;
 use Maatify\EventLogging\BehaviorTrace\Repository\BehaviorTraceAdminQueryInterface;
 use Maatify\EventLogging\BehaviorTrace\Repository\BehaviorTraceQueryInterface;
 use Maatify\EventLogging\BehaviorTrace\Repository\BehaviorTraceReportInterface;
+use Maatify\EventLogging\BehaviorTrace\Service\BehaviorTraceArchiver;
 use Maatify\EventLogging\BehaviorTrace\Service\BehaviorTraceReader;
 use Maatify\EventLogging\BehaviorTrace\Service\BehaviorTraceRecorder;
 use Maatify\EventLogging\DeliveryOperations\Repository\DeliveryOperationsAdminQueryInterface;
@@ -81,6 +84,7 @@ final class EventLoggingBindingsTest extends TestCase
             DeliveryOperationsReader::class,
             AuthoritativeAuditOutboxWorker::class,
             AuditTrailArchiver::class,
+            BehaviorTraceArchiver::class,
             AuthoritativeAuditAdminQueryInterface::class,
             AuthoritativeAuditReportInterface::class,
             AuditTrailAdminQueryInterface::class,
@@ -110,6 +114,18 @@ final class EventLoggingBindingsTest extends TestCase
         $this->assertInstanceOf(ClockInterface::class, $clock);
 
         $this->assertEquals(AuthoritativeAuditFactory::createOutboxWorker($pdo, $clock), $container->get(AuthoritativeAuditOutboxWorker::class));
+    }
+
+    public function testTheArchiversUseTheConnectionAndTheClockOfTheHost(): void
+    {
+        $container = new BindingsContainer(false, clock: new FixedClock(new DateTimeImmutable('2031-05-06T07:08:09.000010+00:00')));
+        $pdo = $container->get(PDO::class);
+        $clock = $container->get(ClockInterface::class);
+        $this->assertInstanceOf(PDO::class, $pdo);
+        $this->assertInstanceOf(ClockInterface::class, $clock);
+
+        $this->assertEquals(AuditTrailFactory::createArchiver($pdo, $clock), $container->get(AuditTrailArchiver::class));
+        $this->assertEquals(BehaviorTraceFactory::createArchiver($pdo, $clock), $container->get(BehaviorTraceArchiver::class));
     }
 
     public function testRecordersComeFromTheSharedProvider(): void
