@@ -4,6 +4,7 @@
 - **Status:** ACTIVE
 - **Date:** 2026-12-25
 - **Decision Authority:** Project Owner
+- **Supersedes:** EL-DEC-009, required item 1, only for the reason of a rejected event
 - **Scope / Concern:** When the failure report of a fail-open recorder can contain the message of an exception
 - **Canonical Contract / Current Owner:** [Package Reference §7](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#7-failure-behavior)
 

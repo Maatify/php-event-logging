@@ -440,7 +440,7 @@ The counts and the events are separate reads, so concurrent writes can make them
 
 ## 10. Stored events
 
-**AuthoritativeAudit reads only `maa_event_logging_authoritative_audit_log`.** The recorder writes only to the outbox, and the package does not copy events from the outbox to the log. The outbox is the authoritative record. Until the host fills the log, both read methods return no events. The log has no risk level column, and the payload belongs in its `changes` column.
+**AuthoritativeAudit reads only `maa_event_logging_authoritative_audit_log`.** The recorder writes only to the outbox, and the package does not copy events from the outbox to the log. The outbox is the authoritative record. Until the host fills the log, `find()`, `read()` and `paginate()` return no events. The log has no risk level column, and the payload belongs in its `changes` column.
 
 Dates are stored, filtered and compared in UTC, whatever timezone they carry.
 

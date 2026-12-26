@@ -7,14 +7,18 @@ namespace Maatify\EventLogging\Tests\Unit\Reading;
 use DateTimeImmutable;
 use JsonSerializable;
 use Maatify\EventLogging\Exception\EventLoggingExceptionInterface;
+use Maatify\EventLogging\Exception\RowHydrationException;
 use Maatify\EventLogging\Tests\Support\FakePdo;
 use Maatify\PhpPersistence\Pagination\Criteria\PdoPaginationQueryDescriptor;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use PDO;
+use PDOStatement;
 use ReflectionClass;
 use ReflectionNamedType;
 use ReflectionParameter;
+use Throwable;
 
 /** Checks the rules that the read types of all six domains share. */
 #[CoversNothing]
@@ -128,6 +132,57 @@ final class ReadContractsTest extends TestCase
             yield "$domain find" => [$domain, 'find'];
             yield "$domain read" => [$domain, 'read'];
         }
+    }
+
+    #[DataProvider('domains')]
+    public function testReadContinuesAfterItsCursorAndQueriesOnlyWhenItIsIterated(string $domain): void
+    {
+        $table = 'maa_event_logging_' . self::DOMAINS[$domain] . ($domain === 'AuthoritativeAudit' ? '_log' : '');
+        $cursor = self::create("$domain\\Criteria\\{$domain}CursorDTO", [
+            'lastOccurredAt' => new DateTimeImmutable('2024-06-01T02:30:00.123456+03:00'),
+            'lastId' => 7,
+        ]);
+
+        foreach ([0, -5] as $limit) {
+            $pdo = new FakePdo();
+            $events = self::events($domain, $pdo, $cursor, $limit);
+            $this->assertNull($pdo->lastStatement, 'The query ran before the first event was requested.');
+
+            $this->assertSame([], iterator_to_array($events, false));
+            $this->assertNotNull($pdo->lastStatement);
+            $this->assertSame(
+                "SELECT * FROM $table WHERE 1=1"
+                . ' AND (occurred_at > :last_occurred_at OR (occurred_at = :last_occurred_at_eq AND id > :last_id))'
+                . ' ORDER BY occurred_at ASC, id ASC LIMIT 1',
+                $pdo->lastStatement->queryString,
+            );
+            $this->assertSame([
+                ':last_occurred_at' => '2024-05-31 23:30:00.123456',
+                ':last_occurred_at_eq' => '2024-05-31 23:30:00.123456',
+                ':last_id' => 7,
+            ], $pdo->lastStatement->executedParams);
+        }
+    }
+
+    #[DataProvider('domains')]
+    public function testReadReportsAnInvalidRowAsAStorageFailure(string $domain): void
+    {
+        $statement = $this->createStub(PDOStatement::class);
+        $statement->method('execute')->willReturn(true);
+        $statement->method('errorCode')->willReturn('00000');
+        $statement->method('fetch')->willReturn(['id' => 'invalid'], false);
+        $pdo = $this->createStub(PDO::class);
+        $pdo->method('prepare')->willReturn($statement);
+
+        $caught = null;
+        try {
+            iterator_to_array(self::events($domain, $pdo, null, 100), false);
+        } catch (Throwable $caught) {
+        }
+
+        $this->assertNotNull($caught);
+        $this->assertSame("Maatify\\EventLogging\\$domain\\Exception\\{$domain}StorageException", $caught::class);
+        $this->assertInstanceOf(RowHydrationException::class, $caught->getPrevious());
     }
 
     #[DataProvider('textLimits')]
@@ -326,6 +381,17 @@ final class ReadContractsTest extends TestCase
             DateTimeImmutable::class => new DateTimeImmutable(sprintf('2024-01-01T10:00:%02d.123456+02:00', $position)),
             default => $position,
         };
+    }
+
+    /** @return iterable<mixed> */
+    private static function events(string $domain, PDO $pdo, ?object $cursor, int $limit): iterable
+    {
+        $repository = self::create("$domain\\Repository\\Mysql\\{$domain}QueryMysqlRepository", ['pdo' => $pdo]);
+        self::assertTrue(method_exists($repository, 'read'));
+        $events = $repository->read($cursor, $limit);
+        self::assertIsIterable($events);
+
+        return $events;
     }
 
     /** Page numbers also accept both types, but only an ID of the host becomes text. */

@@ -11,7 +11,7 @@ namespace Maatify\EventLogging\Common;
  */
 final class HostId
 {
-    /** What a valid identifier looks like, for the messages of the commands. */
+    /** What a valid identifier looks like, for the messages of the commands and cursor queries. */
     public const string RULE = 'must be a positive integer or 1 to 64 visible ASCII characters when provided.';
 
     /** Tells whether the column can hold the identifier unchanged. An integer below 1 is not an identifier. */
@@ -26,7 +26,7 @@ final class HostId
         return $id === null ? null : (string) $id;
     }
 
-    /** Trims the text of a filter. Blank text means no filter. */
+    /** Trims the text of an Admin Query filter. Blank text means no filter. */
     public static function trim(int|string|null $id): int|string|null
     {
         if (! is_string($id)) {

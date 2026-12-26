@@ -55,8 +55,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The IDs of actors, entities, subjects and targets are text, so that a host can use UUIDs and other text IDs:
   - Recorders, commands and filters accept an integer or text of 1 to 64 visible ASCII characters. IDs are compared exactly, including letter case.
   - `find()` queries now reject an invalid ID. An integer below 1 used to find nothing.
-  - Record, view and query objects hold the ID as text, also in JSON: `123` became `"123"`. A custom writer receives text.
-  - The columns are `VARCHAR(64) COLLATE utf8mb4_bin` instead of `BIGINT`. A host that already created the tables must change every such column with `ALTER TABLE`, for example `ALTER TABLE maa_event_logging_audit_trail MODIFY actor_id VARCHAR(64) COLLATE utf8mb4_bin NULL`.
+  - Commands and record, view and query objects hold the ID as text, also in JSON: `123` became `"123"`. A custom writer receives text.
+  - A subclass of a recorder that overrides `record()` must accept `int|string|null` for the IDs. Otherwise PHP does not load it.
+  - The columns are `VARCHAR(64) COLLATE utf8mb4_bin` instead of `BIGINT`. A host that already created the tables must change every such column with `ALTER TABLE … MODIFY` and the full column definition from `schema/`, because `MODIFY` drops what it does not repeat, such as the comment. For example: `ALTER TABLE maa_event_logging_audit_trail MODIFY actor_id VARCHAR(64) COLLATE utf8mb4_bin NULL COMMENT 'Host-provided actor identifier; no foreign key.'`. The columns are:
+    - `actor_id` in all seven tables, which include the outbox and the log of `AuthoritativeAudit`;
+    - `target_id` in that outbox and log, and in `DeliveryOperations`;
+    - `entity_id` in `AuditTrail` and `BehaviorTrace`;
+    - `subject_id` in `AuditTrail`.
 - `record()` and the command constructors have one argument order in every domain: what happened, the actor, the entity or target, the subject, the metadata or payload, the request data, and then the other fields. Named arguments keep working. Check every positional call, because PHP does not report each wrong place:
   - `AuthoritativeAudit`: `riskLevel` and the actor now come before the target.
   - `AuditTrail`: the referrer fields moved to the end.
@@ -98,7 +103,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `DeliveryOperations` rejects a metadata filter path that ends with a newline.
 - A failing fallback logger no longer drops an event whose metadata was rejected.
 - `DeliveryOperations` metadata filters accept keys that start with a digit.
-- Limits below 1 no longer produce invalid SQL in `AuditTrail` `find()` and in both `read()` methods.
+- Limits below 1 no longer produce invalid SQL in `AuditTrail` `find()` and in `read()` of `BehaviorTrace` and `DiagnosticsTelemetry`.
 - `UrlSanitizer::sanitize()` redacts nested keys, credentials, and URLs it cannot parse, and drops fragments. It finds a custom sensitive part that contains a dot, and no longer renames keys or loses repeated or numerous parameters. A key also matches with `_` in place of every dot, space and `[`, and the parameters are always joined with `&`.
 - `composer.json` declares `ext-pdo_mysql`, which was required only through a dependency before, and accepts `maatify/exceptions` from 1.0.
 
