@@ -6,6 +6,7 @@ namespace Maatify\EventLogging\DiagnosticsTelemetry\Factory;
 
 use Maatify\EventLogging\DiagnosticsTelemetry\Repository\Mysql\DiagnosticsTelemetryAdminQueryMysqlRepository;
 use Maatify\EventLogging\DiagnosticsTelemetry\Repository\Mysql\DiagnosticsTelemetryQueryMysqlRepository;
+use Maatify\EventLogging\DiagnosticsTelemetry\Repository\Mysql\DiagnosticsTelemetryReportMysqlRepository;
 use Maatify\EventLogging\DiagnosticsTelemetry\Service\DiagnosticsTelemetryReader;
 use Maatify\SharedCommon\Contracts\ClockInterface;
 use Maatify\EventLogging\DiagnosticsTelemetry\Service\DiagnosticsTelemetryPolicyInterface;
@@ -34,6 +35,10 @@ final class DiagnosticsTelemetryFactory
     /** @param PDO $pdo Connection to read from. It can differ from the one that records, such as a read replica. */
     public static function createReader(PDO $pdo): DiagnosticsTelemetryReader
     {
-        return new DiagnosticsTelemetryReader(new DiagnosticsTelemetryAdminQueryMysqlRepository($pdo), new DiagnosticsTelemetryQueryMysqlRepository($pdo));
+        return new DiagnosticsTelemetryReader(
+            new DiagnosticsTelemetryAdminQueryMysqlRepository($pdo),
+            new DiagnosticsTelemetryQueryMysqlRepository($pdo),
+            new DiagnosticsTelemetryReportMysqlRepository($pdo),
+        );
     }
 }

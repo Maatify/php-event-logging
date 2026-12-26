@@ -9,7 +9,7 @@ use Maatify\EventLogging\DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryAdmin
 use Maatify\PhpPersistence\Pagination\Criteria\PdoPaginationQueryDescriptor;
 
 /**
- * Builds the trusted SQL of an admin page: the total count, the filtered count and the rows.
+ * Builds the trusted SQL of an admin page: the total count, the filtered count and the rows. Reports use its filters.
  *
  * The filtered count and the rows share the same conditions and parameters. The paginator adds sorting and limits.
  *
@@ -39,11 +39,13 @@ final class DiagnosticsTelemetryAdminQueryDescriptorBuilder
     }
 
     /**
+     * Combines the given filters with AND.
+     *
      * `whereSql` is empty without filters; otherwise it starts with ` WHERE `.
      *
-     * @return array{whereSql: string, params: array<string, string|int|bool|null>}
+     * @return array{whereSql: string, params: array<string, string>}
      */
-    private function buildFilteredWhereAndParams(DiagnosticsTelemetryAdminQueryRequestDTO $request): array
+    public function buildFilteredWhereAndParams(DiagnosticsTelemetryAdminQueryRequestDTO $request): array
     {
         $conditions = [];
         $params = [];

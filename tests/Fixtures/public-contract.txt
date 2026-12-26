@@ -647,9 +647,17 @@ final readonly class DiagnosticsTelemetry\DTO\DiagnosticsTelemetryAdminPageResul
     getIterator(): ArrayIterator
     jsonSerialize(): array
 
+final readonly class DiagnosticsTelemetry\DTO\DiagnosticsTelemetryEventKeyCountDTO : JsonSerializable
+    __construct(public string $value, public int $events, public ?int $averageDurationMs, public ?int $longestDurationMs)
+    jsonSerialize(): array
+
 final readonly class DiagnosticsTelemetry\DTO\DiagnosticsTelemetryRecordDTO : JsonSerializable
     __construct(public string $eventId, public string $eventKey, public string $severity, public string $actorType, public ?string $actorId, public ?string $correlationId, public ?string $requestId, public ?string $routeName, public ?string $ipAddress, public ?string $userAgent, public ?int $durationMs, public string $metadata, public DateTimeImmutable $occurredAt)
     jsonSerialize(): mixed
+
+final readonly class DiagnosticsTelemetry\DTO\DiagnosticsTelemetrySummaryDTO : JsonSerializable
+    __construct(public int $events, public int $actors, public array $topEventKeys, public array $topSeverities, public array $topRouteNames)
+    jsonSerialize(): array
 
 final readonly class DiagnosticsTelemetry\DTO\DiagnosticsTelemetryViewDTO : JsonSerializable
     __construct(public int $id, public string $eventId, public string $eventKey, public string $severity, public string $actorType, public ?string $actorId, public ?string $correlationId, public ?string $requestId, public ?string $routeName, public ?string $ipAddress, public ?string $userAgent, public ?int $durationMs, public ?array $metadata, public DateTimeImmutable $occurredAt)
@@ -686,6 +694,9 @@ final class DiagnosticsTelemetry\Exception\DiagnosticsTelemetryAdminQueryInvalid
     static invalidEncoding(string $field): DiagnosticsTelemetry\Exception\DiagnosticsTelemetryAdminQueryInvalidArgumentException
     static invalidDateRange(): DiagnosticsTelemetry\Exception\DiagnosticsTelemetryAdminQueryInvalidArgumentException
     static dateOutOfRange(string $field): DiagnosticsTelemetry\Exception\DiagnosticsTelemetryAdminQueryInvalidArgumentException
+    static missingDateRange(): DiagnosticsTelemetry\Exception\DiagnosticsTelemetryAdminQueryInvalidArgumentException
+    static invalidTop(int $max): DiagnosticsTelemetry\Exception\DiagnosticsTelemetryAdminQueryInvalidArgumentException
+    static tooManyPeriods(int $max): DiagnosticsTelemetry\Exception\DiagnosticsTelemetryAdminQueryInvalidArgumentException
 
 final class DiagnosticsTelemetry\Exception\DiagnosticsTelemetryInvalidArgumentException extends Maatify\Exceptions\Exception\Validation\InvalidArgumentMaatifyException : Exception\EventLoggingExceptionInterface
     static incompleteCursor(): DiagnosticsTelemetry\Exception\DiagnosticsTelemetryInvalidArgumentException
@@ -705,6 +716,10 @@ interface DiagnosticsTelemetry\Repository\DiagnosticsTelemetryQueryInterface
     find(DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryQueryDTO $query): array
     read(?DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryCursorDTO $cursor, int $limit = 100): iterable
 
+interface DiagnosticsTelemetry\Repository\DiagnosticsTelemetryReportInterface
+    summarize(DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryAdminQueryRequestDTO $request, int $top = 10): DiagnosticsTelemetry\DTO\DiagnosticsTelemetrySummaryDTO
+    trend(DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryAdminQueryRequestDTO $request, Common\Enum\TrendIntervalEnum $interval, DateTimeZone $timeZone): array
+
 interface DiagnosticsTelemetry\Repository\DiagnosticsTelemetryWriterInterface
     write(DiagnosticsTelemetry\DTO\DiagnosticsTelemetryRecordDTO $dto): void
 
@@ -716,6 +731,11 @@ final class DiagnosticsTelemetry\Repository\Mysql\DiagnosticsTelemetryQueryMysql
     __construct(PDO $pdo)
     find(DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryQueryDTO $query): array
     read(?DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryCursorDTO $cursor, int $limit = 100): iterable
+
+final class DiagnosticsTelemetry\Repository\Mysql\DiagnosticsTelemetryReportMysqlRepository : DiagnosticsTelemetry\Repository\DiagnosticsTelemetryReportInterface
+    __construct(PDO $pdo)
+    summarize(DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryAdminQueryRequestDTO $request, int $top = 10): DiagnosticsTelemetry\DTO\DiagnosticsTelemetrySummaryDTO
+    trend(DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryAdminQueryRequestDTO $request, Common\Enum\TrendIntervalEnum $interval, DateTimeZone $timeZone): array
 
 final class DiagnosticsTelemetry\Repository\Mysql\DiagnosticsTelemetryWriterMysqlRepository : DiagnosticsTelemetry\Repository\DiagnosticsTelemetryWriterInterface
     __construct(PDO $pdo)
@@ -731,11 +751,13 @@ interface DiagnosticsTelemetry\Service\DiagnosticsTelemetryPolicyInterface
     normalizeSeverity(DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface|string $severity): DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface
     validateMetadataSize(string $json): bool
 
-final readonly class DiagnosticsTelemetry\Service\DiagnosticsTelemetryReader : DiagnosticsTelemetry\Repository\DiagnosticsTelemetryAdminQueryInterface, DiagnosticsTelemetry\Repository\DiagnosticsTelemetryQueryInterface
-    __construct(DiagnosticsTelemetry\Repository\DiagnosticsTelemetryAdminQueryInterface $pages, DiagnosticsTelemetry\Repository\DiagnosticsTelemetryQueryInterface $cursorReads)
+final readonly class DiagnosticsTelemetry\Service\DiagnosticsTelemetryReader : DiagnosticsTelemetry\Repository\DiagnosticsTelemetryAdminQueryInterface, DiagnosticsTelemetry\Repository\DiagnosticsTelemetryQueryInterface, DiagnosticsTelemetry\Repository\DiagnosticsTelemetryReportInterface
+    __construct(DiagnosticsTelemetry\Repository\DiagnosticsTelemetryAdminQueryInterface $pages, DiagnosticsTelemetry\Repository\DiagnosticsTelemetryQueryInterface $cursorReads, DiagnosticsTelemetry\Repository\DiagnosticsTelemetryReportInterface $reports)
     paginate(DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryAdminQueryRequestDTO $request): DiagnosticsTelemetry\DTO\DiagnosticsTelemetryAdminPageResultDTO
     find(DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryQueryDTO $query): array
     read(?DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryCursorDTO $cursor = null, int $limit = 100): iterable
+    summarize(DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryAdminQueryRequestDTO $request, int $top = 10): DiagnosticsTelemetry\DTO\DiagnosticsTelemetrySummaryDTO
+    trend(DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryAdminQueryRequestDTO $request, Common\Enum\TrendIntervalEnum $interval, DateTimeZone $timeZone): array
 
 class DiagnosticsTelemetry\Service\DiagnosticsTelemetryRecorder
     __construct(DiagnosticsTelemetry\Repository\DiagnosticsTelemetryWriterInterface $writer, Maatify\SharedCommon\Contracts\ClockInterface $clock, ?Psr\Log\LoggerInterface $fallbackLogger = null, ?DiagnosticsTelemetry\Service\DiagnosticsTelemetryPolicyInterface $policy = null)

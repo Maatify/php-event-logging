@@ -38,8 +38,10 @@ use Maatify\EventLogging\DeliveryOperations\Service\DeliveryOperationsReader;
 use Maatify\EventLogging\DeliveryOperations\Service\DeliveryOperationsRecorder;
 use Maatify\EventLogging\DiagnosticsTelemetry\Repository\DiagnosticsTelemetryAdminQueryInterface;
 use Maatify\EventLogging\DiagnosticsTelemetry\Repository\DiagnosticsTelemetryQueryInterface;
+use Maatify\EventLogging\DiagnosticsTelemetry\Repository\DiagnosticsTelemetryReportInterface;
 use Maatify\EventLogging\DiagnosticsTelemetry\Repository\Mysql\DiagnosticsTelemetryAdminQueryMysqlRepository;
 use Maatify\EventLogging\DiagnosticsTelemetry\Repository\Mysql\DiagnosticsTelemetryQueryMysqlRepository;
+use Maatify\EventLogging\DiagnosticsTelemetry\Repository\Mysql\DiagnosticsTelemetryReportMysqlRepository;
 use Maatify\EventLogging\DiagnosticsTelemetry\Service\DiagnosticsTelemetryReader;
 use Maatify\EventLogging\DiagnosticsTelemetry\Service\DiagnosticsTelemetryRecorder;
 use Maatify\EventLogging\Facade\EventLoggingProvider;
@@ -63,7 +65,8 @@ final class EventLoggingBindings
     /**
      * Returns one plain closure per service: the two providers, the six recorders, the six readers, the
      * authoritative audit outbox worker, the cursor query and Admin Query interfaces of the six domains, and the
-     * report interfaces of the authoritative audit, the audit trail, the security signals and the behavior trace.
+     * report interfaces of the authoritative audit, the audit trail, the security signals, the behavior trace and the
+     * diagnostics telemetry.
      *
      * The container must provide `PDO` and `ClockInterface`. Recording and reading use the same connection.
      * The readers use the query and report interfaces of the container, and the reading provider uses its readers. An
@@ -128,6 +131,7 @@ final class EventLoggingBindings
             DiagnosticsTelemetryReader::class => static fn($container): DiagnosticsTelemetryReader => new DiagnosticsTelemetryReader(
                 self::service($container, DiagnosticsTelemetryAdminQueryInterface::class),
                 self::service($container, DiagnosticsTelemetryQueryInterface::class),
+                self::service($container, DiagnosticsTelemetryReportInterface::class),
             ),
             DeliveryOperationsReader::class => static fn($container): DeliveryOperationsReader => new DeliveryOperationsReader(
                 self::service($container, DeliveryOperationsAdminQueryInterface::class),
@@ -143,6 +147,7 @@ final class EventLoggingBindings
             BehaviorTraceAdminQueryInterface::class => static fn($container): BehaviorTraceAdminQueryInterface => new BehaviorTraceAdminQueryMysqlRepository(self::pdo($container)),
             BehaviorTraceReportInterface::class => static fn($container): BehaviorTraceReportInterface => new BehaviorTraceReportMysqlRepository(self::pdo($container)),
             DiagnosticsTelemetryAdminQueryInterface::class => static fn($container): DiagnosticsTelemetryAdminQueryInterface => new DiagnosticsTelemetryAdminQueryMysqlRepository(self::pdo($container)),
+            DiagnosticsTelemetryReportInterface::class => static fn($container): DiagnosticsTelemetryReportInterface => new DiagnosticsTelemetryReportMysqlRepository(self::pdo($container)),
             DeliveryOperationsAdminQueryInterface::class => static fn($container): DeliveryOperationsAdminQueryInterface => new DeliveryOperationsAdminQueryMysqlRepository(self::pdo($container)),
         ];
     }

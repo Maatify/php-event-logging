@@ -38,7 +38,7 @@ final class EventReadersTest extends TestCase
     ];
 
     /** Domains whose reader also counts events. */
-    private const array REPORTS = ['AuthoritativeAudit', 'AuditTrail', 'SecuritySignals', 'BehaviorTrace'];
+    private const array REPORTS = ['AuthoritativeAudit', 'AuditTrail', 'SecuritySignals', 'BehaviorTrace', 'DiagnosticsTelemetry'];
 
     #[DataProvider('domains')]
     public function testAReaderPassesEachCallToItsInterfaceAndReturnsTheResult(string $domain): void
