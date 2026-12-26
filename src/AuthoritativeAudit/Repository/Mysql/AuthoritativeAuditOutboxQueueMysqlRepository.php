@@ -28,6 +28,19 @@ final readonly class AuthoritativeAuditOutboxQueueMysqlRepository implements Aut
 {
     private const string PENDING = 'maa_event_logging_authoritative_audit_pending';
 
+    private const string INSERT_INTO_LOG = 'INSERT INTO maa_event_logging_authoritative_audit_log'
+        . ' (event_id, actor_type, actor_id, action, target_type, target_id, risk_level, changes, correlation_id, occurred_at)';
+
+    private const string SELECT_EVENT = 'SELECT event_id, actor_type, actor_id, action, target_type, target_id, risk_level, payload,'
+        . ' correlation_id, created_at FROM maa_event_logging_authoritative_audit_outbox WHERE event_id = :event_id';
+
+    /** Keeps a row that the log already has, so copying an event twice is harmless. */
+    private const string KEEP_EXISTING = ' ON DUPLICATE KEY UPDATE maa_event_logging_authoritative_audit_log.event_id'
+        . ' = maa_event_logging_authoritative_audit_log.event_id';
+
+    /** Room for the statement itself in a packet to the server of the log. */
+    private const int PACKET_RESERVE = 4096;
+
     public function __construct(private PDO $pdo, private PDO $logPdo) {}
 
     /** A limit below 1 is raised to 1. */
@@ -65,19 +78,18 @@ final readonly class AuthoritativeAuditOutboxQueueMysqlRepository implements Aut
                 return false;
             }
 
-            $events = $this->rows($this->pdo, <<<'SQL'
-                SELECT event_id, actor_type, actor_id, action, target_type, target_id, risk_level, payload, correlation_id, created_at
-                FROM maa_event_logging_authoritative_audit_outbox WHERE event_id = :event_id
-            SQL, [':event_id' => (new RowReader($pending[0]))->requiredString('event_id')]);
-            if ($events === []) {
+            $eventId = [':event_id' => (new RowReader($pending[0]))->requiredString('event_id')];
+            if ($this->rows($this->pdo, 'SELECT 1 FROM maa_event_logging_authoritative_audit_outbox WHERE event_id = :event_id', $eventId) === []) {
                 throw new AuthoritativeAuditStorageException('The outbox has no row for the event.');
             }
 
             if ($this->logPdo === $this->pdo) {
-                $this->insertIntoLog($events[0]);
+                // The server copies the row itself, so the size of a statement does not limit the event.
+                StatementExecutor::execute($this->pdo, self::INSERT_INTO_LOG . ' ' . self::SELECT_EVENT . self::KEEP_EXISTING, $eventId);
             } else {
                 // The log must be committed before the event leaves the queue. After a crash in between, it is copied again.
-                $this->transaction($this->logPdo, fn() => $this->insertIntoLog($events[0]));
+                $event = $this->rows($this->pdo, self::SELECT_EVENT, $eventId)[0] ?? [];
+                $this->transaction($this->logPdo, fn() => $this->insertIntoLog($event));
             }
             StatementExecutor::execute($this->pdo, sprintf('DELETE FROM %s WHERE id = :id', self::PENDING), [':id' => $id]);
 
@@ -159,23 +171,14 @@ final readonly class AuthoritativeAuditOutboxQueueMysqlRepository implements Aut
     }
 
     /**
-     * Keeps a row that the log already has, so copying an event twice is harmless.
-     *
      * @param array<string, mixed> $event Row of the outbox.
      *
-     * @throws PDOException|RowHydrationException
+     * @throws AuthoritativeAuditStorageException|PDOException|RowHydrationException
      */
     private function insertIntoLog(array $event): void
     {
         $reader = new RowReader($event);
-
-        StatementExecutor::execute($this->logPdo, <<<'SQL'
-            INSERT INTO maa_event_logging_authoritative_audit_log
-                (event_id, actor_type, actor_id, action, target_type, target_id, risk_level, changes, correlation_id, occurred_at)
-            VALUES
-                (:event_id, :actor_type, :actor_id, :action, :target_type, :target_id, :risk_level, :changes, :correlation_id, :occurred_at)
-            ON DUPLICATE KEY UPDATE event_id = event_id
-        SQL, [
+        $values = [
             ':event_id' => $reader->requiredString('event_id'),
             ':actor_type' => $reader->requiredString('actor_type'),
             ':actor_id' => $reader->nullableId('actor_id'),
@@ -186,7 +189,21 @@ final readonly class AuthoritativeAuditOutboxQueueMysqlRepository implements Aut
             ':changes' => $reader->requiredString('payload'),
             ':correlation_id' => $reader->requiredString('correlation_id'),
             ':occurred_at' => $reader->requiredString('created_at'),
-        ]);
+        ];
+
+        // The server closes the connection when a packet is too large. That would look like a lost database and stop
+        // every run at this event. Emulated statements send the values as quoted text, which is longer.
+        $emulated = (bool) $this->logPdo->getAttribute(PDO::ATTR_EMULATE_PREPARES);
+        $size = self::PACKET_RESERVE;
+        foreach ($values as $value) {
+            $size += strlen($emulated ? (string) $this->logPdo->quote((string) $value) : (string) $value);
+        }
+        $limit = $this->rows($this->logPdo, 'SELECT @@max_allowed_packet AS packet', [])[0] ?? [];
+        if ($size > (new RowReader($limit))->requiredInt('packet')) {
+            throw new AuthoritativeAuditStorageException('The event is larger than max_allowed_packet of the log allows.');
+        }
+
+        StatementExecutor::execute($this->logPdo, self::INSERT_INTO_LOG . ' VALUES (' . implode(', ', array_keys($values)) . ')' . self::KEEP_EXISTING, $values);
     }
 
     /**

@@ -346,7 +346,7 @@ foreach ($events->behaviorTrace()->read($cursor, limit: 1000) as $event) {
 A cursor marks a time, and events do not always become visible in time order. A slow transaction or a server with a slower clock can add an event behind a position that you have already passed. Neither method then returns it, and a saved cursor alone does not tell you.
 
 - **For one consistent export,** run all batches in one `REPEATABLE READ` transaction. You then read the events that were visible at its first read.
-- **For repeated runs,** start each run somewhat before the saved cursor and skip the event IDs that you have already processed. Choose an overlap that is longer than your slowest transaction and your clock differences. An event that arrives even later is still missed.
+- **For repeated runs,** start each run somewhat before the saved cursor and skip the event IDs that you have already processed. Choose an overlap that is longer than your slowest transaction and your clock differences. An event that arrives even later is still missed. In AuthoritativeAudit, the overlap must also cover the delay of the outbox worker, which includes the time between runs and repeated attempts. An event that was set aside can be older than any overlap.
 - **Save the cursor after the work is done.** If the job stops in between, it processes some events again, so repeating the work must be harmless.
 
 Do not use cursor reads where every event must be processed exactly once.

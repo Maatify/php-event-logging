@@ -4,7 +4,7 @@ This document owns the design rules for storage. The [schema index](../../schema
 
 ## Database
 
-- MySQL is the only supported storage, in production and in tests. SQLite, MongoDB, Redis and writing to two databases at once are not supported.
+- MySQL is the only supported storage, in production and in tests. SQLite, MongoDB and Redis are not supported. The package does not write to two databases at once, with one exception: the outbox worker can copy AuthoritativeAudit events to a [log in another MySQL database](AUTHORITATIVE_AUDIT_PIPELINE.md#a-log-in-another-database).
 - The minimum version is MySQL 8.0, as [EL-DEC-009](../decisions/EL-DEC-009-FIRST-RELEASE-SCOPE.md) decided. CI also tests 8.4. The [testing strategy](../../TESTING_STRATEGY.md#real-mysql) names the exact versions. MySQL 5.7, which earlier documents named, is not supported.
 - The host creates and configures the `PDO` connection. The package never opens a connection or changes the database structure.
 

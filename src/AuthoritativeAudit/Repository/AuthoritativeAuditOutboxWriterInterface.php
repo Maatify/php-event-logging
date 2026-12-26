@@ -11,6 +11,8 @@ use Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditStorageE
  * Stores authoritative audit events in the outbox.
  *
  * An implementation must write inside the caller's transaction and must throw when it cannot store the event.
+ * It must also add the event ID and time to `maa_event_logging_authoritative_audit_pending` in the same transaction.
+ * Otherwise the outbox worker does not find the event.
  */
 interface AuthoritativeAuditOutboxWriterInterface
 {

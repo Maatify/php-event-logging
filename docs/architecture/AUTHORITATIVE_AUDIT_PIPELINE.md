@@ -34,7 +34,7 @@ The [Usage Guide](../guides/USAGE_GUIDE.md#record-an-authoritative-audit-event) 
 Each event has its own short transaction:
 
 1. Lock the pending row by its primary key. When another worker holds it, skip the event.
-2. Read the outbox row and insert it into the log. A row that the log already has stays as it is.
+2. Insert the outbox row into the log. In one database, the server copies it itself. A row that the log already has stays as it is.
 3. Delete the pending row and commit.
 
 This design follows from these rules:
@@ -51,6 +51,8 @@ The columns differ in two names: `payload` becomes `changes`, and `created_at` b
 ## A log in another database
 
 The log can be in another database, such as an audit warehouse. The worker then gets a second connection for it, and the reader uses that connection too. The two databases have no common transaction, so the worker commits the log first and removes the pending row afterwards. After a crash between the two steps, the event is copied again, which changes nothing.
+
+The event then passes through PHP, so `max_allowed_packet` of the log's server must be large enough for it. The worker checks this first and counts a larger event as failed, because the server would otherwise close the connection.
 
 ## Maintenance
 

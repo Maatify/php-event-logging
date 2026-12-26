@@ -121,12 +121,15 @@ final class AuthoritativeAuditOutboxWorkerTest extends MysqlIntegrationTestCase
         $pending = $this->rows(self::PENDING)[0];
         $this->worker()->run();
         $log = $this->rows(self::LOG);
-        $this->connection()->prepare('INSERT INTO ' . self::PENDING . ' (event_id, created_at) VALUES (?, ?)')
-            ->execute([$pending['event_id'], $pending['created_at']]);
 
-        $this->assertSame(1, $this->worker()->run()->copied);
-        $this->assertSame($log, $this->rows(self::LOG));
-        $this->assertSame([], $this->rows(self::PENDING));
+        foreach ([null, MysqlTestDatabase::connect()] as $logPdo) {
+            $this->connection()->prepare('INSERT INTO ' . self::PENDING . ' (event_id, created_at) VALUES (?, ?)')
+                ->execute([$pending['event_id'], $pending['created_at']]);
+
+            $this->assertSame(1, AuthoritativeAuditFactory::createOutboxWorker($this->connection(), $this->clock(), $logPdo)->run()->copied);
+            $this->assertSame($log, $this->rows(self::LOG));
+            $this->assertSame([], $this->rows(self::PENDING));
+        }
     }
 
     public function testTheDocumentedStatementRebuildsTheLog(): void
@@ -254,6 +257,72 @@ final class AuthoritativeAuditOutboxWorkerTest extends MysqlIntegrationTestCase
         $this->assertSame(['new', 'a long action'], $this->copiedActions());
     }
 
+    /** @param array<int, mixed> $options */
+    #[DataProvider('statementModes')]
+    public function testAnEventThatIsTooLargeForTheLogIsCountedAndDoesNotStopTheOthers(array $options, int $quotes, bool $fits): void
+    {
+        $this->record('large', ['text' => str_repeat('"', $quotes)]);
+        $this->record('small');
+        $logPdo = $this->specialLog($options, packet: 10_000);
+
+        $result = AuthoritativeAuditFactory::createOutboxWorker(MysqlTestDatabase::connect(), $this->clock(), $logPdo)->run();
+
+        $this->assertSame($fits ? [2, 0] : [1, 1], [$result->copied, $result->failed]);
+        $this->assertSame($fits ? ['large', 'small'] : ['small'], $this->copiedActions());
+        if (! $fits) {
+            $this->assertSame([1, '2030-01-01 10:01:00.123456', null, 'The event is larger than max_allowed_packet of the log allows.'], $this->state());
+        }
+
+        // One database copies the row on the server and has no such limit.
+        $this->assertSame($fits ? 0 : 1, $this->worker('2030-01-01T11:00:00+00:00')->run()->copied);
+    }
+
+    /** @return iterable<string, array{array<int, mixed>, int, bool}> */
+    public static function statementModes(): iterable
+    {
+        // JSON stores a quote as two bytes, and an emulated statement sends these as four.
+        yield 'native, too large' => [[], 3_000, false];
+        yield 'native, fits' => [[], 2_000, true];
+        yield 'emulated, too large' => [[PDO::ATTR_EMULATE_PREPARES => true], 2_000, false];
+        yield 'emulated, fits' => [[PDO::ATTR_EMULATE_PREPARES => true], 1_000, true];
+    }
+
+    public function testAnEventStaysInTheQueueWhenTheLogIsNotCommitted(): void
+    {
+        $this->record('role.assign');
+        $logPdo = $this->specialLog([PDO::ATTR_ERRMODE => PDO::ERRMODE_SILENT], commits: false);
+
+        $result = AuthoritativeAuditFactory::createOutboxWorker(MysqlTestDatabase::connect(), $this->clock(), $logPdo)->run();
+
+        $this->assertSame([0, 1, 1], [$result->copied, $result->failed, $result->status->pending]);
+        $this->assertSame([], $this->rows(self::LOG));
+    }
+
+    public function testEventsAreReturnedToTheQueueOneByOne(): void
+    {
+        $this->record('first');
+        $this->record('second');
+        $this->connection()->exec('RENAME TABLE ' . self::LOG . ' TO hidden_log');
+        $this->assertSame(2, $this->worker(maxAttempts: 1)->run()->status->setAside);
+        $this->connection()->exec('RENAME TABLE hidden_log TO ' . self::LOG);
+        $other = MysqlTestDatabase::connect();
+        $other->beginTransaction();
+        $held = $other->query('SELECT id FROM ' . self::PENDING . ' ORDER BY id DESC LIMIT 1 FOR UPDATE');
+        $this->assertNotFalse($held);
+        $held->fetchAll();
+        $this->connection()->exec('SET SESSION innodb_lock_wait_timeout = 1');
+
+        // One statement for both events would undo the first one, and would lock a range while it waits for the second.
+        try {
+            $this->worker()->retrySetAside();
+            $this->fail('The call reported success.');
+        } catch (AuthoritativeAuditStorageException) {
+            $this->assertSame([null, '2030-01-01 10:00:00.123456'], array_column($this->rows(self::PENDING), 'set_aside_at'));
+        }
+        $other->rollBack();
+        $this->assertSame(1, $this->worker()->retrySetAside());
+    }
+
     public function testAnotherWorkerAndTheRecorderDoNotWaitForAnEventInProgress(): void
     {
         $this->record('held');
@@ -355,6 +424,47 @@ final class AuthoritativeAuditOutboxWorkerTest extends MysqlIntegrationTestCase
             }
         }
         $this->assertSame([], $this->rows(self::OUTBOX));
+    }
+
+    /**
+     * Connection to the log that reports a smaller packet size, or that loses the transaction at its commit.
+     *
+     * @param array<int, mixed> $options
+     */
+    private function specialLog(array $options = [], ?int $packet = null, bool $commits = true): PDO
+    {
+        $options += [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_EMULATE_PREPARES => false];
+
+        return new class (
+            (string) getenv('EVENT_LOGGING_TEST_MYSQL_DSN'),
+            (string) getenv('EVENT_LOGGING_TEST_MYSQL_USER'),
+            (string) getenv('EVENT_LOGGING_TEST_MYSQL_PASSWORD'),
+            $options,
+            $packet,
+            $commits,
+        ) extends PDO {
+            /** @param array<int, mixed> $options */
+            public function __construct(string $dsn, string $user, string $password, array $options, private readonly ?int $packet, private readonly bool $commits)
+            {
+                parent::__construct($dsn, $user, $password, $options);
+            }
+
+            /** @param array<int, mixed> $options */
+            public function prepare(string $query, array $options = []): \PDOStatement|false
+            {
+                return parent::prepare($this->packet === null ? $query : str_replace('@@max_allowed_packet', (string) $this->packet, $query), $options);
+            }
+
+            public function commit(): bool
+            {
+                if ($this->commits) {
+                    return parent::commit();
+                }
+                parent::rollBack();
+
+                return false;
+            }
+        };
     }
 
     /** @param array<mixed> $payload */
