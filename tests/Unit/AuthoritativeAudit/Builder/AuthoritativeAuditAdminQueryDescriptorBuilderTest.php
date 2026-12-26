@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\Tests\Unit\AuthoritativeAudit\Builder;
 
 use DateTimeImmutable;
+use Maatify\EventLogging\AuthoritativeAudit\Mapper\AuthoritativeAuditRowMapper;
 use Maatify\EventLogging\AuthoritativeAudit\Criteria\AuthoritativeAuditAdminQueryRequestDTO;
 use Maatify\EventLogging\AuthoritativeAudit\Builder\AuthoritativeAuditAdminQueryDescriptorBuilder;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -44,7 +45,7 @@ final class AuthoritativeAuditAdminQueryDescriptorBuilderTest extends TestCase
         $this->assertSame('SELECT COUNT(*) FROM maa_event_logging_authoritative_audit_log', $descriptor->filteredCountSql);
         $this->assertSame([], $descriptor->filteredCountParams);
 
-        $this->assertSame('SELECT id, event_id, actor_type, actor_id, action, target_type, target_id, risk_level, ip_address, user_agent, correlation_id, changes, occurred_at FROM maa_event_logging_authoritative_audit_log', $descriptor->dataSql);
+        $this->assertSame(AuthoritativeAuditRowMapper::SELECT, $descriptor->dataSql);
         $this->assertSame([], $descriptor->dataParams);
     }
 
@@ -73,7 +74,7 @@ final class AuthoritativeAuditAdminQueryDescriptorBuilderTest extends TestCase
         $this->assertSame([], $descriptor->totalParams);
 
         $this->assertSame('SELECT COUNT(*) FROM maa_event_logging_authoritative_audit_log' . $expectedWhereSql, $descriptor->filteredCountSql);
-        $this->assertSame('SELECT id, event_id, actor_type, actor_id, action, target_type, target_id, risk_level, ip_address, user_agent, correlation_id, changes, occurred_at FROM maa_event_logging_authoritative_audit_log' . $expectedWhereSql, $descriptor->dataSql);
+        $this->assertSame(AuthoritativeAuditRowMapper::SELECT . $expectedWhereSql, $descriptor->dataSql);
 
         $expectedParams = [
             'event_id' => 'event-1',
@@ -101,7 +102,7 @@ final class AuthoritativeAuditAdminQueryDescriptorBuilderTest extends TestCase
         $expectedWhereSql = ' WHERE occurred_at >= :after AND occurred_at <= :before';
 
         $this->assertSame('SELECT COUNT(*) FROM maa_event_logging_authoritative_audit_log' . $expectedWhereSql, $descriptor->filteredCountSql);
-        $this->assertSame('SELECT id, event_id, actor_type, actor_id, action, target_type, target_id, risk_level, ip_address, user_agent, correlation_id, changes, occurred_at FROM maa_event_logging_authoritative_audit_log' . $expectedWhereSql, $descriptor->dataSql);
+        $this->assertSame(AuthoritativeAuditRowMapper::SELECT . $expectedWhereSql, $descriptor->dataSql);
 
         $expectedParams = [
             'after' => '2023-01-01 10:00:00.000000',
@@ -140,7 +141,7 @@ final class AuthoritativeAuditAdminQueryDescriptorBuilderTest extends TestCase
             $expectedWhereSql = ' WHERE ' . $expectedCondition;
             $this->assertSame('SELECT COUNT(*) FROM maa_event_logging_authoritative_audit_log' . $expectedWhereSql, $descriptor->filteredCountSql, "Failed on field: $field");
             $this->assertSame($expectedParams, $descriptor->filteredCountParams, "Failed on field: $field");
-            $this->assertSame('SELECT id, event_id, actor_type, actor_id, action, target_type, target_id, risk_level, ip_address, user_agent, correlation_id, changes, occurred_at FROM maa_event_logging_authoritative_audit_log' . $expectedWhereSql, $descriptor->dataSql, "Failed on field: $field");
+            $this->assertSame(AuthoritativeAuditRowMapper::SELECT . $expectedWhereSql, $descriptor->dataSql, "Failed on field: $field");
             $this->assertSame($expectedParams, $descriptor->dataParams, "Failed on field: $field");
         }
 
@@ -151,7 +152,7 @@ final class AuthoritativeAuditAdminQueryDescriptorBuilderTest extends TestCase
         $descriptorAfter = $this->builder->build($requestAfter);
         $expectedWhereSqlAfter = ' WHERE occurred_at >= :after';
         $this->assertSame('SELECT COUNT(*) FROM maa_event_logging_authoritative_audit_log' . $expectedWhereSqlAfter, $descriptorAfter->filteredCountSql);
-        $this->assertSame('SELECT id, event_id, actor_type, actor_id, action, target_type, target_id, risk_level, ip_address, user_agent, correlation_id, changes, occurred_at FROM maa_event_logging_authoritative_audit_log' . $expectedWhereSqlAfter, $descriptorAfter->dataSql);
+        $this->assertSame(AuthoritativeAuditRowMapper::SELECT . $expectedWhereSqlAfter, $descriptorAfter->dataSql);
         $this->assertSame(['after' => '2023-01-01 10:00:00.000000'], $descriptorAfter->filteredCountParams);
         $this->assertSame(['after' => '2023-01-01 10:00:00.000000'], $descriptorAfter->dataParams);
 
@@ -159,7 +160,7 @@ final class AuthoritativeAuditAdminQueryDescriptorBuilderTest extends TestCase
         $descriptorBefore = $this->builder->build($requestBefore);
         $expectedWhereSqlBefore = ' WHERE occurred_at <= :before';
         $this->assertSame('SELECT COUNT(*) FROM maa_event_logging_authoritative_audit_log' . $expectedWhereSqlBefore, $descriptorBefore->filteredCountSql);
-        $this->assertSame('SELECT id, event_id, actor_type, actor_id, action, target_type, target_id, risk_level, ip_address, user_agent, correlation_id, changes, occurred_at FROM maa_event_logging_authoritative_audit_log' . $expectedWhereSqlBefore, $descriptorBefore->dataSql);
+        $this->assertSame(AuthoritativeAuditRowMapper::SELECT . $expectedWhereSqlBefore, $descriptorBefore->dataSql);
         $this->assertSame(['before' => '2023-01-01 10:00:00.000000'], $descriptorBefore->filteredCountParams);
         $this->assertSame(['before' => '2023-01-01 10:00:00.000000'], $descriptorBefore->dataParams);
     }

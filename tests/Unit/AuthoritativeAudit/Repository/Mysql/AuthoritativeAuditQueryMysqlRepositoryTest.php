@@ -6,6 +6,7 @@ namespace Maatify\EventLogging\Tests\Unit\AuthoritativeAudit\Repository\Mysql;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Maatify\EventLogging\AuthoritativeAudit\Mapper\AuthoritativeAuditRowMapper;
 use Maatify\EventLogging\AuthoritativeAudit\Criteria\AuthoritativeAuditQueryDTO;
 use Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditStorageException;
 use Maatify\EventLogging\AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditQueryMysqlRepository;
@@ -25,7 +26,7 @@ class AuthoritativeAuditQueryMysqlRepositoryTest extends TestCase
 
         $this->assertNotNull($pdo->lastStatement);
         $this->assertEquals(
-            'SELECT * FROM maa_event_logging_authoritative_audit_log  ORDER BY occurred_at DESC, id DESC LIMIT 50',
+            AuthoritativeAuditRowMapper::SELECT . '  ORDER BY occurred_at DESC, id DESC LIMIT 50',
             $pdo->lastStatement->queryString,
         );
         $this->assertEmpty($pdo->lastStatement->executedParams);

@@ -19,8 +19,6 @@ use PDOException;
 /** Reads authoritative audit events from the MySQL table `maa_event_logging_authoritative_audit_log`. */
 final class AuthoritativeAuditQueryMysqlRepository implements AuthoritativeAuditQueryInterface
 {
-    private const TABLE_NAME = 'maa_event_logging_authoritative_audit_log';
-
     private readonly AuthoritativeAuditRowMapper $mapper;
 
     public function __construct(private readonly PDO $pdo)
@@ -87,7 +85,7 @@ final class AuthoritativeAuditQueryMysqlRepository implements AuthoritativeAudit
 
         $where = $conditions === [] ? '' : 'WHERE ' . implode(' AND ', $conditions);
         $limit = max(1, $query->limit);
-        $sql = sprintf('SELECT * FROM %s %s ORDER BY occurred_at DESC, id DESC LIMIT %d', self::TABLE_NAME, $where, $limit);
+        $sql = sprintf('%s %s ORDER BY occurred_at DESC, id DESC LIMIT %d', AuthoritativeAuditRowMapper::SELECT, $where, $limit);
 
         try {
             $stmt = StatementExecutor::execute($this->pdo, $sql, $params);
@@ -108,10 +106,7 @@ final class AuthoritativeAuditQueryMysqlRepository implements AuthoritativeAudit
      */
     public function read(?AuthoritativeAuditCursorDTO $cursor, int $limit = 100): iterable
     {
-        $sql = sprintf(
-            'SELECT * FROM %s WHERE 1=1',
-            self::TABLE_NAME,
-        );
+        $sql = AuthoritativeAuditRowMapper::SELECT . ' WHERE 1=1';
 
         $params = [];
 

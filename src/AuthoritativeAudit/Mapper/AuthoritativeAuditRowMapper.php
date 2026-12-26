@@ -16,6 +16,17 @@ use Maatify\EventLogging\Exception\RowHydrationException;
 final class AuthoritativeAuditRowMapper
 {
     /**
+     * Start of every query that reads events.
+     *
+     * The subquery keeps `changes` out of the sort. MySQL sorts with all other selected columns, and one payload that is
+     * larger than `sort_buffer_size`, 256 KB by default, would make the query fail for every event.
+     */
+    public const string SELECT = 'SELECT id, event_id, actor_type, actor_id, action, target_type, target_id, risk_level, ip_address, user_agent,'
+        . ' correlation_id, occurred_at, (SELECT payload.changes FROM maa_event_logging_authoritative_audit_log payload'
+        . ' WHERE payload.id = maa_event_logging_authoritative_audit_log.id) AS changes'
+        . ' FROM maa_event_logging_authoritative_audit_log';
+
+    /**
      * @param array<string, mixed> $row
      *
      * @throws RowHydrationException When a column that the schema requires is missing or invalid.

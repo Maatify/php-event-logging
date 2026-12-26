@@ -6,6 +6,7 @@ namespace Maatify\EventLogging\Tests\Unit\Reading;
 
 use DateTimeImmutable;
 use JsonSerializable;
+use Maatify\EventLogging\AuthoritativeAudit\Mapper\AuthoritativeAuditRowMapper;
 use Maatify\EventLogging\Exception\EventLoggingExceptionInterface;
 use Maatify\EventLogging\Exception\RowHydrationException;
 use Maatify\EventLogging\Tests\Support\FakePdo;
@@ -137,7 +138,7 @@ final class ReadContractsTest extends TestCase
     #[DataProvider('domains')]
     public function testReadContinuesAfterItsCursorAndQueriesOnlyWhenItIsIterated(string $domain): void
     {
-        $table = 'maa_event_logging_' . self::DOMAINS[$domain] . ($domain === 'AuthoritativeAudit' ? '_log' : '');
+        $table = 'maa_event_logging_' . self::DOMAINS[$domain];
         $cursor = self::create("$domain\\Criteria\\{$domain}CursorDTO", [
             'lastOccurredAt' => new DateTimeImmutable('2024-06-01T02:30:00.123456+03:00'),
             'lastId' => 7,
@@ -151,7 +152,7 @@ final class ReadContractsTest extends TestCase
             $this->assertSame([], iterator_to_array($events, false));
             $this->assertNotNull($pdo->lastStatement);
             $this->assertSame(
-                "SELECT * FROM $table WHERE 1=1"
+                ($domain === 'AuthoritativeAudit' ? AuthoritativeAuditRowMapper::SELECT : "SELECT * FROM $table") . ' WHERE 1=1'
                 . ' AND (occurred_at > :last_occurred_at OR (occurred_at = :last_occurred_at_eq AND id > :last_id))'
                 . ' ORDER BY occurred_at ASC, id ASC LIMIT 1',
                 $pdo->lastStatement->queryString,

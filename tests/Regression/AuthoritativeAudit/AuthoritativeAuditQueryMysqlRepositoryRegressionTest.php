@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\Tests\Regression\AuthoritativeAudit;
 
 use DateTimeImmutable;
+use Maatify\EventLogging\AuthoritativeAudit\Mapper\AuthoritativeAuditRowMapper;
 use Maatify\EventLogging\AuthoritativeAudit\Criteria\AuthoritativeAuditQueryDTO;
 use Maatify\EventLogging\AuthoritativeAudit\Repository\AuthoritativeAuditQueryInterface;
 use Maatify\EventLogging\AuthoritativeAudit\DTO\AuthoritativeAuditViewDTO;
@@ -243,7 +244,7 @@ final class AuthoritativeAuditQueryMysqlRepositoryRegressionTest extends TestCas
         $sql = $stmt->queryString;
         $params = $stmt->executedParams;
 
-        $this->assertStringContainsString('SELECT * FROM maa_event_logging_authoritative_audit_log', $sql);
+        $this->assertStringStartsWith(AuthoritativeAuditRowMapper::SELECT, $sql);
         $this->assertStringContainsString('(occurred_at < :cursor_at_before OR (occurred_at = :cursor_at_equal AND id < :cursor_id))', $sql);
         $this->assertStringNotContainsString(':cursor_at ', $sql); // ensure old one is absent
 

@@ -6,6 +6,9 @@ namespace Maatify\EventLogging\Tests\Integration\AuthoritativeAudit;
 
 use Closure;
 use DateTimeImmutable;
+use Maatify\EventLogging\AuthoritativeAudit\Criteria\AuthoritativeAuditAdminQueryRequestDTO;
+use Maatify\EventLogging\AuthoritativeAudit\Criteria\AuthoritativeAuditQueryDTO;
+use Maatify\EventLogging\AuthoritativeAudit\DTO\AuthoritativeAuditViewDTO;
 use Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditStorageException;
 use Maatify\EventLogging\AuthoritativeAudit\Factory\AuthoritativeAuditFactory;
 use Maatify\EventLogging\AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditOutboxQueueMysqlRepository;
@@ -142,7 +145,7 @@ final class AuthoritativeAuditOutboxWorkerTest extends MysqlIntegrationTestCase
         $this->connection()->exec('DELETE FROM ' . self::LOG);
         $document = file_get_contents(__DIR__ . '/../../../docs/architecture/AUTHORITATIVE_AUDIT_PIPELINE.md');
         $this->assertIsString($document);
-        $this->assertSame(1, preg_match('/```sql\n(.+?)```/s', $document, $matches));
+        $this->assertSame(1, preg_match('/```sql\n(INSERT.+?)```/s', $document, $matches));
 
         $this->assertSame(2, $this->connection()->exec($matches[1] ?? ''));
         $this->assertSame(3, $this->worker()->run()->copied);
@@ -255,6 +258,27 @@ final class AuthoritativeAuditOutboxWorkerTest extends MysqlIntegrationTestCase
         $this->assertSame(['new'], $this->copiedActions());
         $worker->run(-5);
         $this->assertSame(['new', 'a long action'], $this->copiedActions());
+    }
+
+    public function testAPayloadThatIsLargerThanTheSortBufferDoesNotStopReading(): void
+    {
+        $buffer = $this->connection()->query('SELECT @@sort_buffer_size');
+        $this->assertNotFalse($buffer);
+        $size = $buffer->fetchColumn();
+        $this->assertIsInt($size);
+        $payload = ['text' => str_repeat('x', 2 * $size)];
+        $this->record('small');
+        $this->record('large', $payload);
+        $this->record('small');
+        $this->worker()->run();
+        $reader = AuthoritativeAuditFactory::createReader($this->connection());
+
+        $expected = [[], $payload, []];
+        $changes = static fn(AuthoritativeAuditViewDTO $event): ?array => $event->changes;
+        $this->assertSame($expected, array_map($changes, [...$reader->read()]));
+        $this->assertSame($expected, array_map($changes, $reader->find(new AuthoritativeAuditQueryDTO(targetType: 'user'))));
+        $page = $reader->paginate(new AuthoritativeAuditAdminQueryRequestDTO(targetType: 'user'));
+        $this->assertSame($expected, array_map($changes, $page->items));
     }
 
     /** @param array<int, mixed> $options */

@@ -56,6 +56,14 @@ The event then passes through PHP, so `max_allowed_packet` of the log's server m
 
 ## Maintenance
 
+Run the statements of this section with the isolation level `READ COMMITTED`:
+
+```sql
+SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED;
+```
+
+With the default level of MySQL they lock ranges of both tables. A host transaction that records events at the same time could then wait or end in a deadlock, and its change would be lost.
+
 - **Events that were set aside** stay in the pending table with the class and codes of their last failure. Fix the cause and call `retrySetAside()`.
 - **To rebuild the log,** or to copy events that have no pending row, add the missing rows and let the worker run:
 
@@ -68,7 +76,7 @@ WHERE p.event_id IS NULL
 ORDER BY o.id;
 ```
 
-Events that the log already has are copied again without an effect. On a large outbox, add a range of `o.id` and work in parts, because the statement locks the rows that it reads.
+Events that the log already has are copied again without an effect. On a large outbox, add a range of `o.id` and work in parts, so that no single transaction gets too large.
 
 - **An event without an outbox row** has the last error `The outbox has no row for the event.` Retrying does not help. It means that the host recorded outside a transaction and the outbox row failed, or that someone deleted the outbox row. Find out which change has no audit record, and then remove the pending rows:
 
