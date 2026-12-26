@@ -15,7 +15,7 @@ Host transaction: business change + outbox row + pending row
         ↓ commit
 Outbox worker, which the host runs regularly
         ↓
-Log table → cursor reads and Admin Query
+Log table → cursor reads, Admin Query and reports
 ```
 
 - When the outbox and the log differ, the outbox is right. Losing the log loses no audit evidence.

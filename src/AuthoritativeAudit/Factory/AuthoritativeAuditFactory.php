@@ -6,6 +6,7 @@ namespace Maatify\EventLogging\AuthoritativeAudit\Factory;
 
 use Maatify\EventLogging\AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditAdminQueryMysqlRepository;
 use Maatify\EventLogging\AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditQueryMysqlRepository;
+use Maatify\EventLogging\AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditReportMysqlRepository;
 use Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditInvalidArgumentException;
 use Maatify\EventLogging\AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditOutboxQueueMysqlRepository;
 use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditOutboxWorker;
@@ -38,7 +39,11 @@ final class AuthoritativeAuditFactory
     /** @param PDO $pdo Connection to read from. It can differ from the one that records, such as a read replica. */
     public static function createReader(PDO $pdo): AuthoritativeAuditReader
     {
-        return new AuthoritativeAuditReader(new AuthoritativeAuditAdminQueryMysqlRepository($pdo), new AuthoritativeAuditQueryMysqlRepository($pdo));
+        return new AuthoritativeAuditReader(
+            new AuthoritativeAuditAdminQueryMysqlRepository($pdo),
+            new AuthoritativeAuditQueryMysqlRepository($pdo),
+            new AuthoritativeAuditReportMysqlRepository($pdo),
+        );
     }
 
     /**

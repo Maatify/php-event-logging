@@ -14,8 +14,10 @@ use Maatify\EventLogging\AuditTrail\Service\AuditTrailReader;
 use Maatify\EventLogging\AuditTrail\Service\AuditTrailRecorder;
 use Maatify\EventLogging\AuthoritativeAudit\Repository\AuthoritativeAuditAdminQueryInterface;
 use Maatify\EventLogging\AuthoritativeAudit\Repository\AuthoritativeAuditQueryInterface;
+use Maatify\EventLogging\AuthoritativeAudit\Repository\AuthoritativeAuditReportInterface;
 use Maatify\EventLogging\AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditAdminQueryMysqlRepository;
 use Maatify\EventLogging\AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditQueryMysqlRepository;
+use Maatify\EventLogging\AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditReportMysqlRepository;
 use Maatify\EventLogging\AuthoritativeAudit\Factory\AuthoritativeAuditFactory;
 use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditOutboxWorker;
 use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditReader;
@@ -61,7 +63,7 @@ final class EventLoggingBindings
     /**
      * Returns one plain closure per service: the two providers, the six recorders, the six readers, the
      * authoritative audit outbox worker, the cursor query and Admin Query interfaces of the six domains, and the
-     * report interfaces of the audit trail, the security signals and the behavior trace.
+     * report interfaces of the authoritative audit, the audit trail, the security signals and the behavior trace.
      *
      * The container must provide `PDO` and `ClockInterface`. Recording and reading use the same connection.
      * The readers use the query and report interfaces of the container, and the reading provider uses its readers. An
@@ -106,6 +108,7 @@ final class EventLoggingBindings
             AuthoritativeAuditReader::class => static fn($container): AuthoritativeAuditReader => new AuthoritativeAuditReader(
                 self::service($container, AuthoritativeAuditAdminQueryInterface::class),
                 self::service($container, AuthoritativeAuditQueryInterface::class),
+                self::service($container, AuthoritativeAuditReportInterface::class),
             ),
             AuditTrailReader::class => static fn($container): AuditTrailReader => new AuditTrailReader(
                 self::service($container, AuditTrailAdminQueryInterface::class),
@@ -132,6 +135,7 @@ final class EventLoggingBindings
             ),
             AuthoritativeAuditOutboxWorker::class => static fn($container): AuthoritativeAuditOutboxWorker => AuthoritativeAuditFactory::createOutboxWorker(self::pdo($container), self::clock($container)),
             AuthoritativeAuditAdminQueryInterface::class => static fn($container): AuthoritativeAuditAdminQueryInterface => new AuthoritativeAuditAdminQueryMysqlRepository(self::pdo($container)),
+            AuthoritativeAuditReportInterface::class => static fn($container): AuthoritativeAuditReportInterface => new AuthoritativeAuditReportMysqlRepository(self::pdo($container)),
             AuditTrailAdminQueryInterface::class => static fn($container): AuditTrailAdminQueryInterface => new AuditTrailAdminQueryMysqlRepository(self::pdo($container)),
             AuditTrailReportInterface::class => static fn($container): AuditTrailReportInterface => new AuditTrailReportMysqlRepository(self::pdo($container)),
             SecuritySignalsAdminQueryInterface::class => static fn($container): SecuritySignalsAdminQueryInterface => new SecuritySignalsAdminQueryMysqlRepository(self::pdo($container)),

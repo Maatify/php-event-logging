@@ -12,7 +12,7 @@ Host code
   → MySQL         the tables of that domain
 ```
 
-Reading does not pass through the recorder. Each domain has its own [cursor reads](PRIMITIVE_READ_QUERY_SUPPORT_DESIGN.md) and its own [Admin Query](ADMIN_QUERY_API_ARCHITECTURE.md). In AuthoritativeAudit, the [outbox worker](AUTHORITATIVE_AUDIT_PIPELINE.md) first copies the events to the table that is read. AuditTrail, SecuritySignals and BehaviorTrace also have [reports](ADMIN_QUERY_API_ARCHITECTURE.md#reports). The `{Domain}Reader` offers all of them in one object. It only passes calls on and has no query of its own.
+Reading does not pass through the recorder. Each domain has its own [cursor reads](PRIMITIVE_READ_QUERY_SUPPORT_DESIGN.md) and its own [Admin Query](ADMIN_QUERY_API_ARCHITECTURE.md). In AuthoritativeAudit, the [outbox worker](AUTHORITATIVE_AUDIT_PIPELINE.md) first copies the events to the table that is read. AuthoritativeAudit, AuditTrail, SecuritySignals and BehaviorTrace also have [reports](ADMIN_QUERY_API_ARCHITECTURE.md#reports). The `{Domain}Reader` offers all of them in one object. It only passes calls on and has no query of its own.
 
 ## Responsibilities
 
