@@ -588,7 +588,7 @@ Reading a row follows these rules:
 
 - The age of an event is counted from `occurred_at` to the time of the host's clock, in days of 24 hours. `$olderThanDays` must be from 1 to 36500; another value throws `AuditTrailInvalidArgumentException`. An event of exactly this age stays.
 - A run handles up to `$limit` events, the oldest first. A lower limit than 1 becomes 1.
-- Each method returns a `RetentionRunResultDTO`: `events`, the number of events moved or deleted, and `hasMore`, whether events of this age are still there. That is the case when the limit was reached, or when another run or transaction holds an event.
+- Each method returns a `RetentionRunResultDTO`: `events`, the number of events moved or deleted, and `hasMore`, whether events of this age are still there when the run ends. The cause can be the limit, or another run or transaction that holds an event.
 - The archive table is optional. Create it from `schema/schema.maa_event_logging_audit_trail_archive.sql`, in the database of the original table. When it is missing, or when the names, types, collations or nullability of its columns differ from the original table, `archive()` throws `AuditTrailStorageException` and moves nothing. A host that changes one of the tables must therefore change both.
 - Events are handled in batches of up to 1000, each with its own transaction, so a failure or a crash leaves every event in exactly one table. When a run fails, it throws, the batches before the failure stay done, and the next run continues. The connection must be in autocommit mode without an open transaction. Otherwise the methods throw before they change anything.
 - Several runs can work at the same time. A recorder does not wait for a run.

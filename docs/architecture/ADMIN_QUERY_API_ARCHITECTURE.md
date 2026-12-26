@@ -24,7 +24,7 @@ This package must not copy or replace the mechanics of `maatify/php-persistence`
 
 **Counts and events agree on the filters.**
 
-- `total` counts the rows that the package's mandatory conditions allow. There are none today, so it counts the whole table.
+- `total` counts the rows that the package's mandatory conditions allow. There are none today, so it counts everything that the reader reads: the whole table, or both tables with the [archive](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#archiving-and-retention).
 - `filtered` and the page of events use the same conditions and parameters, which one method builds.
 - A mandatory condition that is added later, such as an ownership or visibility rule, must apply to all three queries.
 - Every domain must prove this agreement with focused Unit tests and with Integration tests on real MySQL that use native prepared statements. The proof covers mandatory conditions, null handling, date boundaries, type and ID pairs, and parameter normalization, where they apply to the domain.
@@ -33,7 +33,7 @@ This package must not copy or replace the mechanics of `maatify/php-persistence`
 
 - A caller can never supply a column name or an SQL expression. Sort keys come from a fixed list.
 - Every query names its columns instead of using `SELECT *`.
-- The SQL given to the paginator has no `ORDER BY`, `LIMIT` or `OFFSET` of its own. Only a page that includes the archive has them inside its derived table, where each table is limited to the rows up to the end of the page, so that MySQL does not read all of both. The SQL follows the other rules of `PdoPaginationQueryDescriptor` for SQL and parameters.
+- The SQL given to the paginator has no `ORDER BY`, `LIMIT` or `OFFSET` of its own. Only a page that includes the archive has them inside its derived table, where each table is limited to the rows up to the end of the page, so that MySQL does not read all of both. The paginator still decides the page and applies its own order, limit and offset. The SQL follows the other rules of `PdoPaginationQueryDescriptor` for SQL and parameters.
 - A named placeholder appears only once in a statement, because native prepared statements do not allow it to be reused. Cursor reads follow the same rule.
 
 **Fixed order.** Every domain has a default order and a tie-breaker. `id` is only the tie-breaker, and a caller cannot sort by it.
