@@ -5,6 +5,7 @@
 - **Date:** 2026-12-26
 - **Decision Authority:** Project Owner
 - **Supersedes:** the last consequence of [EL-DEC-016](EL-DEC-016-EVENT-READERS.md)
+- **Superseded By:** in part. [EL-DEC-020](EL-DEC-020-ARCHIVING-AND-RETENTION.md) replaces the statement that only the worker runs its own transactions
 - **Scope / Concern:** How AuthoritativeAudit events get from the outbox to the log
 - **Canonical Contract / Current Owner:** [Package Reference §10](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#outbox-worker) for the behavior; the [pipeline document](../architecture/AUTHORITATIVE_AUDIT_PIPELINE.md) for the design
 

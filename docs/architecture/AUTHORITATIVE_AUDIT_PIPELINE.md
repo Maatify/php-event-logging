@@ -20,7 +20,7 @@ Log table → cursor reads, Admin Query and reports
 
 - When the outbox and the log differ, the outbox is right. Losing the log loses no audit evidence.
 - Outbox rows are immutable: once written, an event is never changed.
-- Outbox rows are not deleted by default. That is a separate retention rule, which [Deferred scope](DEFERRED_SCOPE.md#retention) owns.
+- Outbox rows are not deleted. That is a separate retention rule, which [EL-DEC-020](../decisions/EL-DEC-020-ARCHIVING-AND-RETENTION.md) owns: the package never deletes them.
 - The package reads only the log. While no worker runs, new events do not appear there, and the rows that it already holds stay readable.
 
 ## Why it fails closed

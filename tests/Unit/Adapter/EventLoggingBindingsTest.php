@@ -9,6 +9,7 @@ use Maatify\EventLogging\Adapter\EventLoggingBindings;
 use Maatify\EventLogging\AuditTrail\Repository\AuditTrailAdminQueryInterface;
 use Maatify\EventLogging\AuditTrail\Repository\AuditTrailReportInterface;
 use Maatify\EventLogging\AuditTrail\Repository\AuditTrailQueryInterface;
+use Maatify\EventLogging\AuditTrail\Service\AuditTrailArchiver;
 use Maatify\EventLogging\AuditTrail\Service\AuditTrailReader;
 use Maatify\EventLogging\AuditTrail\Service\AuditTrailRecorder;
 use Maatify\EventLogging\AuthoritativeAudit\Factory\AuthoritativeAuditFactory;
@@ -79,6 +80,7 @@ final class EventLoggingBindingsTest extends TestCase
             DiagnosticsTelemetryReader::class,
             DeliveryOperationsReader::class,
             AuthoritativeAuditOutboxWorker::class,
+            AuditTrailArchiver::class,
             AuthoritativeAuditAdminQueryInterface::class,
             AuthoritativeAuditReportInterface::class,
             AuditTrailAdminQueryInterface::class,

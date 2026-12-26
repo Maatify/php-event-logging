@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Maatify\EventLogging\AuditTrail\Criteria\AuditTrailQueryDTO;
 use Maatify\EventLogging\AuditTrail\Exception\AuditTrailStorageException;
+use Maatify\EventLogging\AuditTrail\Mapper\AuditTrailRowMapper;
 use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailQueryMysqlRepository;
 use Maatify\EventLogging\Tests\Support\FakePdo;
 use Maatify\EventLogging\Tests\Support\ThrowingStatementPdo;
@@ -24,7 +25,7 @@ class AuditTrailQueryMysqlRepositoryTest extends TestCase
         $repository->find($query);
 
         $this->assertNotNull($pdo->lastStatement);
-        $this->assertStringContainsString('SELECT *', $pdo->lastStatement->queryString);
+        $this->assertStringContainsString('SELECT ' . AuditTrailRowMapper::COLUMNS, $pdo->lastStatement->queryString);
         $this->assertStringContainsString('FROM maa_event_logging_audit_trail', $pdo->lastStatement->queryString);
         $this->assertStringContainsString('ORDER BY occurred_at DESC, id DESC', $pdo->lastStatement->queryString);
         $this->assertStringContainsString('LIMIT 50', $pdo->lastStatement->queryString);

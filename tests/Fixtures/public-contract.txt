@@ -79,12 +79,14 @@ final class AuditTrail\Exception\AuditTrailInvalidArgumentException extends Maat
     static incompleteCursor(): AuditTrail\Exception\AuditTrailInvalidArgumentException
     static invalidId(string $field): AuditTrail\Exception\AuditTrailInvalidArgumentException
     static dateOutOfRange(string $field): AuditTrail\Exception\AuditTrailInvalidArgumentException
+    static invalidAge(int $max): AuditTrail\Exception\AuditTrailInvalidArgumentException
 
 final class AuditTrail\Exception\AuditTrailStorageException extends Maatify\Exceptions\Exception\System\SystemMaatifyException : Exception\EventLoggingExceptionInterface
 
 final class AuditTrail\Factory\AuditTrailFactory
     static create(PDO $pdo, Maatify\SharedCommon\Contracts\ClockInterface $clock, ?Psr\Log\LoggerInterface $psrLogger = null, ?AuditTrail\Service\AuditTrailPolicyInterface $policy = null): AuditTrail\Service\AuditTrailRecorder
-    static createReader(PDO $pdo): AuditTrail\Service\AuditTrailReader
+    static createReader(PDO $pdo, bool $includeArchive = false): AuditTrail\Service\AuditTrailReader
+    static createArchiver(PDO $pdo, Maatify\SharedCommon\Contracts\ClockInterface $clock): AuditTrail\Service\AuditTrailArchiver
 
 interface AuditTrail\Repository\AuditTrailAdminQueryInterface
     paginate(AuditTrail\Criteria\AuditTrailAdminQueryRequestDTO $request): AuditTrail\DTO\AuditTrailAdminPageResultDTO
@@ -101,22 +103,28 @@ interface AuditTrail\Repository\AuditTrailWriterInterface
     write(AuditTrail\DTO\AuditTrailRecordDTO $record): void
 
 final class AuditTrail\Repository\Mysql\AuditTrailAdminQueryMysqlRepository : AuditTrail\Repository\AuditTrailAdminQueryInterface
-    __construct(PDO $pdo)
+    __construct(PDO $pdo, bool $includeArchive = false)
     paginate(AuditTrail\Criteria\AuditTrailAdminQueryRequestDTO $request): AuditTrail\DTO\AuditTrailAdminPageResultDTO
 
 final class AuditTrail\Repository\Mysql\AuditTrailQueryMysqlRepository : AuditTrail\Repository\AuditTrailQueryInterface
-    __construct(PDO $pdo)
+    __construct(PDO $pdo, bool $includeArchive = false)
     find(AuditTrail\Criteria\AuditTrailQueryDTO $query): array
     read(?AuditTrail\Criteria\AuditTrailCursorDTO $cursor, int $limit = 100): iterable
 
 final class AuditTrail\Repository\Mysql\AuditTrailReportMysqlRepository : AuditTrail\Repository\AuditTrailReportInterface
-    __construct(PDO $pdo)
+    __construct(PDO $pdo, bool $includeArchive = false)
     summarize(AuditTrail\Criteria\AuditTrailAdminQueryRequestDTO $request, int $top = 10): AuditTrail\DTO\AuditTrailSummaryDTO
     trend(AuditTrail\Criteria\AuditTrailAdminQueryRequestDTO $request, Common\Enum\TrendIntervalEnum $interval, DateTimeZone $timeZone): array
 
 final class AuditTrail\Repository\Mysql\AuditTrailWriterMysqlRepository : AuditTrail\Repository\AuditTrailWriterInterface
     __construct(PDO $pdo)
     write(AuditTrail\DTO\AuditTrailRecordDTO $record): void
+
+final readonly class AuditTrail\Service\AuditTrailArchiver
+    __construct(AuditTrail\Repository\AuditTrailArchiveInterface $archive, Maatify\SharedCommon\Contracts\ClockInterface $clock)
+    archive(int $olderThanDays, int $limit = 10000): Common\DTO\RetentionRunResultDTO
+    deleteArchived(int $olderThanDays, int $limit = 10000): Common\DTO\RetentionRunResultDTO
+    deleteWithoutArchiving(int $olderThanDays, int $limit = 10000): Common\DTO\RetentionRunResultDTO
 
 class AuditTrail\Service\AuditTrailDefaultPolicy : AuditTrail\Service\AuditTrailPolicyInterface
     normalizeActorType(AuditTrail\Enum\AuditTrailActorTypeEnum|string $actorType): string
@@ -432,6 +440,10 @@ class BehaviorTrace\Service\BehaviorTraceRecorder
 final readonly class Common\DTO\ActorCountDTO : JsonSerializable
     __construct(public string $actorType, public ?string $actorId, public int $events)
     jsonSerialize(): array
+
+final readonly class Common\DTO\RetentionRunResultDTO : JsonSerializable
+    __construct(public int $events, public bool $hasMore)
+    jsonSerialize(): mixed
 
 final readonly class Common\DTO\TrendPointDTO : JsonSerializable
     __construct(public DateTimeImmutable $start, public int $events)

@@ -15,6 +15,11 @@ use Maatify\EventLogging\Exception\RowHydrationException;
  */
 final class AuditTrailRowMapper
 {
+    /** Every column that `map()` reads. */
+    public const string COLUMNS = 'id, event_id, actor_type, actor_id, event_key, entity_type, entity_id, '
+        . 'subject_type, subject_id, referrer_route_name, referrer_path, referrer_host, '
+        . 'correlation_id, request_id, route_name, ip_address, user_agent, metadata, occurred_at';
+
     /**
      * @param array<string, mixed> $row
      *

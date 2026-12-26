@@ -9,12 +9,12 @@ use Maatify\EventLogging\AuthoritativeAudit\DTO\AuthoritativeAuditOutboxStatusDT
 use Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditStorageException;
 use Maatify\EventLogging\AuthoritativeAudit\Repository\AuthoritativeAuditOutboxQueueInterface;
 use Maatify\EventLogging\Common\DateTimeFormat;
+use Maatify\EventLogging\Common\Repository\Mysql\OwnTransaction;
 use Maatify\EventLogging\Common\Repository\Mysql\RowReader;
 use Maatify\EventLogging\Common\Repository\Mysql\StatementExecutor;
 use Maatify\EventLogging\Exception\RowHydrationException;
 use PDO;
 use PDOException;
-use Throwable;
 
 /**
  * Keeps the queue in the MySQL table `maa_event_logging_authoritative_audit_pending`. The log can be in another database.
@@ -68,7 +68,7 @@ final readonly class AuthoritativeAuditOutboxQueueMysqlRepository implements Aut
 
     public function copy(int $id, DateTimeImmutable $now): bool
     {
-        return $this->guard(fn(): bool => $this->transaction($this->pdo, function () use ($id, $now): bool {
+        return $this->guard(fn(): bool => OwnTransaction::run($this->pdo, function () use ($id, $now): bool {
             $pending = $this->rows($this->pdo, sprintf(
                 'SELECT event_id FROM %s WHERE id = :id AND set_aside_at IS NULL AND (next_attempt_at IS NULL OR next_attempt_at <= :now)'
                 . ' FOR UPDATE SKIP LOCKED',
@@ -89,7 +89,7 @@ final readonly class AuthoritativeAuditOutboxQueueMysqlRepository implements Aut
             } else {
                 // The log must be committed before the event leaves the queue. After a crash in between, it is copied again.
                 $event = $this->rows($this->pdo, self::SELECT_EVENT, $eventId)[0] ?? [];
-                $this->transaction($this->logPdo, fn() => $this->insertIntoLog($event));
+                OwnTransaction::run($this->logPdo, fn() => $this->insertIntoLog($event));
             }
             StatementExecutor::execute($this->pdo, sprintf('DELETE FROM %s WHERE id = :id', self::PENDING), [':id' => $id]);
 
@@ -157,14 +157,12 @@ final readonly class AuthoritativeAuditOutboxQueueMysqlRepository implements Aut
     /**
      * Rows that the host has not committed must not be taken as stored.
      *
-     * The server is asked, because PDO does not notice a `SET autocommit` statement. Such a query opens no transaction.
-     *
      * @throws AuthoritativeAuditStorageException|PDOException|RowHydrationException
      */
     private function assertCommitsByItself(): void
     {
         foreach ([$this->pdo, $this->logPdo] as $pdo) {
-            if ($pdo->inTransaction() || (new RowReader($this->rows($pdo, 'SELECT @@autocommit AS autocommit', [])[0] ?? []))->requiredInt('autocommit') !== 1) {
+            if (! OwnTransaction::isPossible($pdo)) {
                 throw new AuthoritativeAuditStorageException('The outbox worker needs connections in autocommit mode without an open transaction.');
             }
         }
@@ -216,36 +214,6 @@ final readonly class AuthoritativeAuditOutboxQueueMysqlRepository implements Aut
     private function rows(PDO $pdo, string $sql, array $parameters): array
     {
         return StatementExecutor::fetchAll(StatementExecutor::execute($pdo, $sql, $parameters));
-    }
-
-    /**
-     * @template T
-     * @param callable(): T $work
-     * @return T
-     * @throws PDOException Also when PDO only returns false.
-     */
-    private function transaction(PDO $pdo, callable $work): mixed
-    {
-        if (! $pdo->beginTransaction()) {
-            throw new PDOException('The transaction could not be started.');
-        }
-
-        try {
-            $result = $work();
-            if (! $pdo->commit()) {
-                throw new PDOException('The transaction could not be committed.');
-            }
-        } catch (Throwable $failure) {
-            try {
-                $pdo->rollBack();
-            } catch (PDOException) {
-                // The first failure is the one to report. A lost connection or a failed commit leaves no transaction.
-            }
-
-            throw $failure;
-        }
-
-        return $result;
     }
 
     /**

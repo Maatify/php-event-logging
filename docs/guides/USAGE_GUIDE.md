@@ -6,7 +6,7 @@ This guide shows how to use `maatify/php-event-logging` in a host application. T
 
 Use it when a PHP application needs to store events in MySQL, keep different kinds of events apart, and read them back for administrators, exports or investigations.
 
-It does not provide screens, routes, permissions, archiving or a general-purpose logger. The host builds these on top of the package.
+It does not provide screens, routes, permissions or a general-purpose logger. The host builds these on top of the package.
 
 You need:
 
@@ -24,6 +24,7 @@ You need:
 | `find()` of a reader, for large amounts of events | A query with filters, a limit and the position of the last event | A list of events, newest first | Throws when the database fails or a stored event is invalid |
 | `read()` of a reader, for large amounts of events | Optionally a cursor and a limit | Events one by one, oldest first | Throws while you iterate |
 | `summarize()` and `trend()` of a reader | A request with filters and a range of dates | Counts of events | Throws when the arguments are not valid or the database fails |
+| `archive()`, `deleteArchived()` and `deleteWithoutArchiving()` of the audit trail archiver, regularly | An age in days and optionally a limit | The number of moved or deleted events, and whether more are left | Throws when the database fails. Deleted events cannot be restored |
 | `run()` of the outbox worker, regularly | Optionally a limit | The numbers of copied, failed and waiting events | Throws when a database cannot be reached |
 
 ## Capabilities
@@ -48,6 +49,7 @@ You need:
 | Show or search events on a screen | [Read pages](#read-pages) | [09-admin-read-audit-trail.php](../../examples/09-admin-read-audit-trail.php), [10-admin-read-authoritative-audit.php](../../examples/10-admin-read-authoritative-audit.php) |
 | Show counts and charts on a dashboard | [Count events for reports](#count-events-for-reports) | [17-audit-trail-report.php](../../examples/17-audit-trail-report.php) |
 | Export or migrate large amounts of events | [Read by cursor](#read-by-cursor) | [11-cursor-pagination.php](../../examples/11-cursor-pagination.php) |
+| Archive or delete old events | [Archive and delete old events](#archive-and-delete-old-events) | [18-archive.php](../../examples/18-archive.php) |
 | Change the rules of a domain | [Use your own policy](#use-your-own-policy) | [12-custom-policy.php](../../examples/12-custom-policy.php) |
 
 ## Install
@@ -110,7 +112,7 @@ Add a definition for `Psr\Log\LoggerInterface` to receive recording problems.
 
 This example needs `php-di/php-di`, which the package only suggests. Install it in your application if you use it.
 
-**Boundary:** The container must pass itself, or another object with a `get()` method, to each closure. A container that calls factories in another way needs an adapter. If the logger is optional in your container, it also needs a `has()` method. The definitions cover both providers, the recorders, the readers, the outbox worker and the interfaces for reading. All of them use the one `PDO` of the container. To use your own implementation of one of these interfaces, define it after `...EventLoggingBindings::definitions()`, so that it replaces the entry of the package. The reader and the reading provider then use it. To read from another connection, build the readers with `EventLoggingProviderFactory::createReader()` yourself.
+**Boundary:** The container must pass itself, or another object with a `get()` method, to each closure. A container that calls factories in another way needs an adapter. If the logger is optional in your container, it also needs a `has()` method. The definitions cover both providers, the recorders, the readers, the outbox worker, the audit trail archiver and the interfaces for reading. All of them use the one `PDO` of the container. To use your own implementation of one of these interfaces, define it after `...EventLoggingBindings::definitions()`, so that it replaces the entry of the package. The reader and the reading provider then use it. To read from another connection, build the readers with `EventLoggingProviderFactory::createReader()` yourself.
 
 ## Choose the domain
 
@@ -380,6 +382,34 @@ A cursor marks a time, and events do not always become visible in time order. A 
 - **Save the cursor after the work is done.** If the job stops in between, it processes some events again, so repeating the work must be harmless.
 
 Do not use cursor reads where every event must be processed exactly once.
+
+## Archive and delete old events
+
+An archive keeps the table of recent events small. Only AuditTrail has one so far. Create the archive table from [`schema.maa_event_logging_audit_trail_archive.sql`](../../schema/schema.maa_event_logging_audit_trail_archive.sql) in the same database, and run the archiver regularly, such as once a day from cron:
+
+```php
+use Maatify\EventLogging\AuditTrail\Factory\AuditTrailFactory;
+
+$archiver = AuditTrailFactory::createArchiver($pdo, $clock);
+
+do {
+    $result = $archiver->archive(olderThanDays: 90);
+} while ($result->events > 0 && $result->hasMore);
+
+$archiver->deleteArchived(olderThanDays: 730); // Deletes events permanently
+```
+
+To show archived events as well, create the reader with `includeArchive`:
+
+```php
+$auditTrail = AuditTrailFactory::createReader($pdo, includeArchive: true);
+```
+
+**Result:** Events older than 90 days are in the archive table, and the reader returns and counts the events of both tables as if they were in one. A reader without `includeArchive` sees only the recent ones, and is faster on a large archive.
+
+If you do not need old events at all, call `$archiver->deleteWithoutArchiving(olderThanDays: 90)` instead. It needs no archive table.
+
+**Boundary:** You decide how long events are kept, and your legal duties apply. The package has no default and never deletes an event by itself. Do not call the archiver inside a transaction. When you change a column of one table, change the other as well, or `archive()` throws. Use a reader with `includeArchive` for an export that can run at the same time as the archiver, because an event that is moved during the export disappears from the other reader.
 
 ## Use your own policy
 

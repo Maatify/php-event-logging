@@ -10,6 +10,8 @@ use Maatify\EventLogging\AuditTrail\Repository\AuditTrailReportInterface;
 use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailAdminQueryMysqlRepository;
 use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailQueryMysqlRepository;
 use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailReportMysqlRepository;
+use Maatify\EventLogging\AuditTrail\Factory\AuditTrailFactory;
+use Maatify\EventLogging\AuditTrail\Service\AuditTrailArchiver;
 use Maatify\EventLogging\AuditTrail\Service\AuditTrailReader;
 use Maatify\EventLogging\AuditTrail\Service\AuditTrailRecorder;
 use Maatify\EventLogging\AuthoritativeAudit\Repository\AuthoritativeAuditAdminQueryInterface;
@@ -66,9 +68,11 @@ final class EventLoggingBindings
 {
     /**
      * Returns one plain closure per service: the two providers, the six recorders, the six readers, the
-     * authoritative audit outbox worker, the cursor query, Admin Query and report interfaces of the six domains.
+     * authoritative audit outbox worker, the audit trail archiver, and the cursor query, Admin Query and report
+     * interfaces of the six domains.
      *
-     * The container must provide `PDO` and `ClockInterface`. Recording and reading use the same connection.
+     * The container must provide `PDO` and `ClockInterface`. Recording and reading use the same connection. The readers do
+     * not include archived events. A host that wants them replaces the reader with that of the domain's factory.
      * The readers use the query and report interfaces of the container, and the reading provider uses its readers. An
      * entry that the host replaces therefore takes effect in both.
      *
@@ -139,6 +143,7 @@ final class EventLoggingBindings
                 self::service($container, DeliveryOperationsReportInterface::class),
             ),
             AuthoritativeAuditOutboxWorker::class => static fn($container): AuthoritativeAuditOutboxWorker => AuthoritativeAuditFactory::createOutboxWorker(self::pdo($container), self::clock($container)),
+            AuditTrailArchiver::class => static fn($container): AuditTrailArchiver => AuditTrailFactory::createArchiver(self::pdo($container), self::clock($container)),
             AuthoritativeAuditAdminQueryInterface::class => static fn($container): AuthoritativeAuditAdminQueryInterface => new AuthoritativeAuditAdminQueryMysqlRepository(self::pdo($container)),
             AuthoritativeAuditReportInterface::class => static fn($container): AuthoritativeAuditReportInterface => new AuthoritativeAuditReportMysqlRepository(self::pdo($container)),
             AuditTrailAdminQueryInterface::class => static fn($container): AuditTrailAdminQueryInterface => new AuditTrailAdminQueryMysqlRepository(self::pdo($container)),

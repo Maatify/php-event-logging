@@ -21,8 +21,9 @@ This is the canonical current-state discovery surface for durable engineering de
 | EL-DEC-015 | Request data given once | ACTIVE | How the events of one request share their request data | [EL-DEC-015](EL-DEC-015-REQUEST-CONTEXT.md) | [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md) §6 | — | — |
 | EL-DEC-016 | One reader for each domain | ACTIVE | How a host gets the read methods of a domain | [EL-DEC-016](EL-DEC-016-EVENT-READERS.md) | [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md) §5 | — | EL-DEC-018 (last consequence) |
 | EL-DEC-017 | Nothing moves past the first release | ACTIVE | What happens to the work that EL-DEC-009 moved to a later release | [EL-DEC-017](EL-DEC-017-NOTHING-MOVES-PAST-THE-FIRST-RELEASE.md) | The record itself for the scope; the [release closure sequence](../blueprints/PRE_RC_RELEASE_CLOSURE_SEQUENCE.md) for the progress | EL-DEC-009 (all later items except 3, second and third consequence) | — |
-| EL-DEC-018 | Outbox worker | ACTIVE | How AuthoritativeAudit events get from the outbox to the log | [EL-DEC-018](EL-DEC-018-OUTBOX-WORKER.md) | [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md) §10 | EL-DEC-016 (last consequence) | — |
+| EL-DEC-018 | Outbox worker | ACTIVE | How AuthoritativeAudit events get from the outbox to the log | [EL-DEC-018](EL-DEC-018-OUTBOX-WORKER.md) | [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md) §10 | EL-DEC-016 (last consequence) | EL-DEC-020 (second consequence, in part) |
 | EL-DEC-019 | Reports for each domain | ACTIVE | How a host gets counts, trends and summaries of the stored events | [EL-DEC-019](EL-DEC-019-REPORTS.md) | [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md) §9 | — | — |
+| EL-DEC-020 | Archiving and retention | ACTIVE | How old events leave the original tables, how they are read afterwards, and who decides about it | [EL-DEC-020](EL-DEC-020-ARCHIVING-AND-RETENTION.md) | [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md) §10 | EL-DEC-018 (second consequence, in part) | — |
 
 ## Owner decisions recorded before this index
 
