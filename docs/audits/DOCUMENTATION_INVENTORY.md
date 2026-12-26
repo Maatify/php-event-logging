@@ -35,6 +35,7 @@ This document lists every Markdown file that the package owns and what each one 
 | `./docs/decisions/EL-DEC-009-FIRST-RELEASE-SCOPE.md` | Current | What the first release needs, and what moves to a later one |
 | `./docs/decisions/EL-DEC-010-FAILURE-REPORT-CONTENT.md` | Current | What a failure report contains |
 | `./docs/decisions/EL-DEC-011-REASON-OF-A-REJECTED-EVENT.md` | Current | The reason in the report of a rejected event |
+| `./docs/decisions/EL-DEC-012-HOST-IDENTIFIERS-AS-TEXT.md` | Current | Type of the actor, entity, subject and target IDs |
 | `./docs/audits/DOCUMENTATION_INVENTORY.md` | Current | This list, which `AGENTS.md` §5 requires |
 | `./docs/architecture/DEFERRED_SCOPE.md` | Future | Capabilities that may come later, and what always belongs to the host |
 | `./docs/roadmap/ADMIN_QUERY_API_ROADMAP.md` | Future | Phases 5 and 6 of Admin Query. Neither is implemented, and EL-DEC-009 moved both to a later release |

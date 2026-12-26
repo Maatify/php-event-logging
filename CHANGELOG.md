@@ -51,6 +51,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dates are stored, filtered and compared in UTC in every domain, whatever timezone the host clock or query uses.
 - DTO dates serialize as ISO 8601 with microseconds instead of `DATE_ATOM`.
 - Commands and query DTOs throw `{Domain}InvalidArgumentException` instead of the native `InvalidArgumentException`. A query DTO with only one of the two cursor values is now rejected.
+- The IDs of actors, entities, subjects and targets are text, so that a host can use UUIDs and other text IDs:
+  - Recorders, commands and filters accept an integer or text of 1 to 64 visible ASCII characters. IDs are compared exactly, including letter case.
+  - Record, view and query objects hold the ID as text, also in JSON: `123` became `"123"`. A custom writer receives text.
+  - The columns are `VARCHAR(64) COLLATE utf8mb4_bin` instead of `BIGINT`. A host that already created the tables must change every such column with `ALTER TABLE`, for example `ALTER TABLE maa_event_logging_audit_trail MODIFY actor_id VARCHAR(64) COLLATE utf8mb4_bin NULL`.
 - The database connection must use strict SQL mode. Without it, MySQL can change a value that does not fit its column and store it without an error.
 - Cursor and Admin Query dates whose UTC year is below 0 or above 9999 are rejected. With native prepared statements they used to return an empty or wrong result without an error, and with emulated ones a storage exception.
 - `AuthoritativeAudit` rejects unknown risk levels and unusable actor types. It no longer removes spaces around them, so a risk level with spaces is rejected and an actor type keeps them.

@@ -15,6 +15,7 @@ This is the canonical current-state discovery surface for durable engineering de
 | EL-DEC-009 | Scope of the first release | ACTIVE | What the first release needs and what moves to a later one | [EL-DEC-009](EL-DEC-009-FIRST-RELEASE-SCOPE.md) | The record itself for the scope; the [release closure sequence](../blueprints/PRE_RC_RELEASE_CLOSURE_SEQUENCE.md) for the progress | — | — |
 | EL-DEC-010 | Content of failure reports | ACTIVE | What a fail-open recorder reports, and responsibility for exceptions that reach the host | [EL-DEC-010](EL-DEC-010-FAILURE-REPORT-CONTENT.md) | [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md) §7 | — | — |
 | EL-DEC-011 | Reason of a rejected event | ACTIVE | When a failure report can contain the message of an exception | [EL-DEC-011](EL-DEC-011-REASON-OF-A-REJECTED-EVENT.md) | [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md) §7 | — | — |
+| EL-DEC-012 | Host identifiers are text | ACTIVE | Type of the actor, entity, subject and target IDs | [EL-DEC-012](EL-DEC-012-HOST-IDENTIFIERS-AS-TEXT.md) | [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md) §6 | — | — |
 
 ## Owner decisions recorded before this index
 

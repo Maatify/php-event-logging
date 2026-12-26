@@ -196,11 +196,22 @@ Every recorder has two methods with the same behavior: `record()` takes separate
 
 A command constructor throws `{Domain}InvalidArgumentException` when:
 
-- an ID is below 1;
+- an actor, entity, subject or target ID is not [valid](#host-identifiers);
 - a required text is blank: the action, target type and correlation ID in AuthoritativeAudit; the event key and entity type in AuditTrail; the signal type in SecuritySignals; the action in BehaviorTrace; the event key in DiagnosticsTelemetry; the channel, operation type and status in DeliveryOperations;
 - a DeliveryOperations attempt number is negative.
 
 In the five fail-open domains `record()` catches this exception. Code that constructs a command itself receives it.
+
+### Host identifiers
+
+The IDs of actors, entities, subjects and targets come from the host. They have no foreign keys, and these rules apply in all six domains:
+
+- An ID is an integer from 1, or text of 1 to 64 visible ASCII characters without spaces, such as a UUID or a ULID. Another value is rejected. An ID is never cut.
+- An integer is stored as its decimal text, so `123` and `"123"` are the same ID. Text is not read as a number, so `"0123"` is another ID.
+- An ID that the package returns, serializes or passes to a custom writer is always text or null.
+- IDs are compared exactly, including letter case. The host must always write an ID in the same form.
+
+The row ID and the cursor belong to the package and are integers.
 
 ### Text limits
 
@@ -287,7 +298,7 @@ The host must record inside the transaction of the audited change, on the same c
 
 **The other five domains fail open.** `record()` and `recordCommand()` never throw, except as described below for arguments of the wrong type. When an event cannot be stored, they return normally and report the failure to the fallback logger as an error. Without a logger, the event is lost silently. A failure of the logger itself is ignored. PHP can still run a destructor of a host object, such as a custom exception, after the recorder has finished. What that destructor throws is outside this rule.
 
-PHP checks the types of the arguments before a recorder runs. An argument that does not have the declared type, such as a UUID for an ID that must be an integer, therefore throws PHP's `TypeError` in every domain, and nothing is reported.
+PHP checks the types of the arguments before a recorder runs. An argument that does not have the declared type, such as an array for an ID, therefore throws PHP's `TypeError` in every domain, and nothing is reported.
 
 A report describes a failure by these context keys:
 
@@ -338,10 +349,10 @@ A writer is an implementation of the domain's storage interface: `AuthoritativeA
 | DiagnosticsTelemetry | actor, `eventKey`, `severity`, `requestId`, `correlationId` | `DiagnosticsTelemetryViewDTO` |
 | DeliveryOperations | actor, target, `channel`, `operationType`, `status`, `requestId`, `correlationId` | `DeliveryOperationsViewDTO` |
 
-- Actor, entity, subject and target each have a type filter and an ID filter, such as `actorType` and `actorId`.
+- Actor, entity, subject and target each have a type filter and an ID filter, such as `actorType` and `actorId`. The ID filter accepts an integer or text and follows the rules for [host identifiers](#host-identifiers), except that a value that no ID can have finds nothing instead of being rejected.
 - Every query also accepts `after` and `before`, which are inclusive. Filters compare the whole value and are combined with AND.
 - A date or cursor time whose UTC year is below 0 or above 9999 throws `{Domain}InvalidArgumentException`, because MySQL cannot compare it.
-- Text is compared with the collation of the shipped tables, `utf8mb4_unicode_ci`. It ignores letter case, accents and spaces at the end, so `admin` finds `ADMIN`. It also treats some other different characters as equal, such as two emoji, or a full-width and an ordinary letter, and it ignores some invisible characters. A result can therefore contain a value that differs from the filter.
+- Other text is compared with the collation of the shipped tables, `utf8mb4_unicode_ci`. It ignores letter case, accents and spaces at the end, so `admin` finds `ADMIN`. It also treats some other different characters as equal, such as two emoji, or a full-width and an ordinary letter, and it ignores some invisible characters. A result can therefore contain a value that differs from the filter.
 - To continue with older events, pass the time and ID of the last event as `cursorOccurredAt` and `cursorId`. A query with only one of them throws `{Domain}InvalidArgumentException`.
 - The default `limit` is 50. A limit below 1 becomes 1, and there is no upper limit.
 
@@ -377,7 +388,7 @@ The constructor of the request throws `{Domain}AdminQueryInvalidArgumentExceptio
 
 - Text is compared as in [cursor reads](#8-cursor-reads), except in the DeliveryOperations filters `errorMessageLike` and `metadataFilters`.
 - Text is trimmed, and blank text means no filter. Text that is longer than its column or not valid UTF-8 is rejected.
-- An ID below 1, a reversed range and a date whose UTC year is below 0 or above 9999 are rejected. `after` and `before` are inclusive and may be equal.
+- An ID that is not [valid](#host-identifiers), a reversed range and a date whose UTC year is below 0 or above 9999 are rejected. `after` and `before` are inclusive and may be equal.
 - In AuditTrail and BehaviorTrace, an ID filter requires its type filter. In the other domains the two are independent.
 
 DeliveryOperations has these additional filters:
@@ -424,7 +435,7 @@ Dates are stored, filtered and compared in UTC, whatever timezone they carry.
 
 Reading a row follows these rules:
 
-- A missing required value, an integer that does not fit a PHP `int`, or a date that does not exist raises the domain's storage exception. The value is never replaced.
+- A missing required value, a host identifier that is neither text nor an integer, a number that does not fit a PHP `int`, or a date that does not exist raises the domain's storage exception. The value is never replaced.
 - JSON objects and lists become arrays. Scalar or corrupt JSON becomes null, and so does SQL `NULL` in the DiagnosticsTelemetry `metadata` column. The package never writes such a `NULL`.
 - Text, including the actor type and the severity, is returned exactly as it is stored. A policy applies only to recording, so reading never calls it.
 
@@ -467,7 +478,7 @@ Database failures become storage exceptions under every PDO error mode, includin
 
 The package supports MySQL only, from version 8.0. It is tested on 8.0 and 8.4. MySQL 5.7 is not supported. It has one SQL file per domain in `schema/`; the [schema index](schema/README.md) lists the files and tables. The host applies them with its own migration tool, because the package never changes the database structure. The connection must use the `utf8mb4` character set and strict SQL mode, `STRICT_TRANS_TABLES` or `STRICT_ALL_TABLES`. Strict mode is the default of MySQL 8.0 and 8.4. Without it, MySQL changes a value that does not fit its column and stores it without an error. Neither the fallback logger nor AuthoritativeAudit can notice that.
 
-Actor, target, entity and subject IDs come from the host and have no foreign keys.
+The columns of [host identifiers](#host-identifiers) are `VARCHAR(64)` with the collation `utf8mb4_bin`. All other text uses `utf8mb4_unicode_ci`.
 
 ## 13. Extension points
 
