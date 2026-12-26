@@ -189,6 +189,10 @@ final readonly class AuthoritativeAudit\DTO\AuthoritativeAuditOutboxWriteDTO : J
     __construct(public string $eventId, public string $actorType, public ?string $actorId, public string $action, public string $targetType, public ?string $targetId, public string $riskLevel, public array $payload, public string $correlationId, public DateTimeImmutable $createdAt)
     jsonSerialize(): mixed
 
+final readonly class AuthoritativeAudit\DTO\AuthoritativeAuditSummaryDTO : JsonSerializable
+    __construct(public int $events, public int $actors, public array $topActions, public array $topRiskLevels, public array $topActors, public array $topTargetTypes)
+    jsonSerialize(): array
+
 final readonly class AuthoritativeAudit\DTO\AuthoritativeAuditViewDTO : JsonSerializable
     __construct(public int $id, public string $eventId, public string $actorType, public ?string $actorId, public string $action, public string $targetType, public ?string $targetId, public string $riskLevel, public ?string $ipAddress, public ?string $userAgent, public ?string $correlationId, public ?array $changes, public DateTimeImmutable $occurredAt)
     jsonSerialize(): mixed
@@ -211,6 +215,9 @@ final class AuthoritativeAudit\Exception\AuthoritativeAuditAdminQueryInvalidArgu
     static invalidEncoding(string $field): AuthoritativeAudit\Exception\AuthoritativeAuditAdminQueryInvalidArgumentException
     static invalidDateRange(): AuthoritativeAudit\Exception\AuthoritativeAuditAdminQueryInvalidArgumentException
     static dateOutOfRange(string $field): AuthoritativeAudit\Exception\AuthoritativeAuditAdminQueryInvalidArgumentException
+    static missingDateRange(): AuthoritativeAudit\Exception\AuthoritativeAuditAdminQueryInvalidArgumentException
+    static invalidTop(int $max): AuthoritativeAudit\Exception\AuthoritativeAuditAdminQueryInvalidArgumentException
+    static tooManyPeriods(int $max): AuthoritativeAudit\Exception\AuthoritativeAuditAdminQueryInvalidArgumentException
 
 final class AuthoritativeAudit\Exception\AuthoritativeAuditInvalidArgumentException extends Maatify\Exceptions\Exception\Validation\InvalidArgumentMaatifyException : Exception\EventLoggingExceptionInterface
     static incompleteCursor(): AuthoritativeAudit\Exception\AuthoritativeAuditInvalidArgumentException
@@ -234,6 +241,10 @@ interface AuthoritativeAudit\Repository\AuthoritativeAuditQueryInterface
     find(AuthoritativeAudit\Criteria\AuthoritativeAuditQueryDTO $query): array
     read(?AuthoritativeAudit\Criteria\AuthoritativeAuditCursorDTO $cursor, int $limit = 100): iterable
 
+interface AuthoritativeAudit\Repository\AuthoritativeAuditReportInterface
+    summarize(AuthoritativeAudit\Criteria\AuthoritativeAuditAdminQueryRequestDTO $request, int $top = 10): AuthoritativeAudit\DTO\AuthoritativeAuditSummaryDTO
+    trend(AuthoritativeAudit\Criteria\AuthoritativeAuditAdminQueryRequestDTO $request, Common\Enum\TrendIntervalEnum $interval, DateTimeZone $timeZone): array
+
 final class AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditAdminQueryMysqlRepository : AuthoritativeAudit\Repository\AuthoritativeAuditAdminQueryInterface
     __construct(PDO $pdo)
     paginate(AuthoritativeAudit\Criteria\AuthoritativeAuditAdminQueryRequestDTO $request): AuthoritativeAudit\DTO\AuthoritativeAuditAdminPageResultDTO
@@ -246,6 +257,11 @@ final class AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditQueryMysqlRepo
     __construct(PDO $pdo)
     find(AuthoritativeAudit\Criteria\AuthoritativeAuditQueryDTO $query): array
     read(?AuthoritativeAudit\Criteria\AuthoritativeAuditCursorDTO $cursor, int $limit = 100): iterable
+
+final class AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditReportMysqlRepository : AuthoritativeAudit\Repository\AuthoritativeAuditReportInterface
+    __construct(PDO $pdo)
+    summarize(AuthoritativeAudit\Criteria\AuthoritativeAuditAdminQueryRequestDTO $request, int $top = 10): AuthoritativeAudit\DTO\AuthoritativeAuditSummaryDTO
+    trend(AuthoritativeAudit\Criteria\AuthoritativeAuditAdminQueryRequestDTO $request, Common\Enum\TrendIntervalEnum $interval, DateTimeZone $timeZone): array
 
 class AuthoritativeAudit\Service\AuthoritativeAuditDefaultPolicy : AuthoritativeAudit\Service\AuthoritativeAuditPolicyInterface
     normalizeActorType(AuthoritativeAudit\Enum\AuthoritativeAuditActorTypeInterface|string $actorType): string
@@ -261,11 +277,13 @@ interface AuthoritativeAudit\Service\AuthoritativeAuditPolicyInterface
     normalizeActorType(AuthoritativeAudit\Enum\AuthoritativeAuditActorTypeInterface|string $actorType): string
     validatePayload(array $payload): bool
 
-final readonly class AuthoritativeAudit\Service\AuthoritativeAuditReader : AuthoritativeAudit\Repository\AuthoritativeAuditAdminQueryInterface, AuthoritativeAudit\Repository\AuthoritativeAuditQueryInterface
-    __construct(AuthoritativeAudit\Repository\AuthoritativeAuditAdminQueryInterface $pages, AuthoritativeAudit\Repository\AuthoritativeAuditQueryInterface $cursorReads)
+final readonly class AuthoritativeAudit\Service\AuthoritativeAuditReader : AuthoritativeAudit\Repository\AuthoritativeAuditAdminQueryInterface, AuthoritativeAudit\Repository\AuthoritativeAuditQueryInterface, AuthoritativeAudit\Repository\AuthoritativeAuditReportInterface
+    __construct(AuthoritativeAudit\Repository\AuthoritativeAuditAdminQueryInterface $pages, AuthoritativeAudit\Repository\AuthoritativeAuditQueryInterface $cursorReads, AuthoritativeAudit\Repository\AuthoritativeAuditReportInterface $reports)
     paginate(AuthoritativeAudit\Criteria\AuthoritativeAuditAdminQueryRequestDTO $request): AuthoritativeAudit\DTO\AuthoritativeAuditAdminPageResultDTO
     find(AuthoritativeAudit\Criteria\AuthoritativeAuditQueryDTO $query): array
     read(?AuthoritativeAudit\Criteria\AuthoritativeAuditCursorDTO $cursor = null, int $limit = 100): iterable
+    summarize(AuthoritativeAudit\Criteria\AuthoritativeAuditAdminQueryRequestDTO $request, int $top = 10): AuthoritativeAudit\DTO\AuthoritativeAuditSummaryDTO
+    trend(AuthoritativeAudit\Criteria\AuthoritativeAuditAdminQueryRequestDTO $request, Common\Enum\TrendIntervalEnum $interval, DateTimeZone $timeZone): array
 
 class AuthoritativeAudit\Service\AuthoritativeAuditRecorder
     __construct(AuthoritativeAudit\Repository\AuthoritativeAuditOutboxWriterInterface $writer, Maatify\SharedCommon\Contracts\ClockInterface $clock, ?AuthoritativeAudit\Service\AuthoritativeAuditPolicyInterface $policy = null)
