@@ -6,17 +6,13 @@ Nothing here authorizes an implementation, a tag or a release. [EL-DEC-017](../d
 
 ## Phase 5 — Reporting and dashboard summary contracts
 
-**Status:** Not started. It can start only when all of these are true:
+**Status:** In progress. The Owner approved the design for all six domains in [EL-DEC-019](../decisions/EL-DEC-019-REPORTS.md).
 
-- pagination is complete and stable in all six domains;
-- the pre-RC consolidation is complete, as [Phase A](../blueprints/PRE_RC_RELEASE_CLOSURE_SEQUENCE.md#phase-a--pre-rc-contract--documentation-consolidation) of the closure sequence records;
-- the Owner has approved the design.
+Implement the [reports](../architecture/ADMIN_QUERY_API_ARCHITECTURE.md#reports) of all six domains: counts, trends and summaries that fit each domain.
 
-Define and implement reporting contracts for all six domains, such as counts, trends, aggregates and dashboard summaries that fit each domain.
+The work proceeds one domain at a time. Each domain needs its own implementation, tests, documentation and review. The order is:
 
-The work proceeds one domain at a time. Each domain needs its own reviewed design, implementation, tests and documentation. The order is:
-
-1. AuditTrail
+1. AuditTrail: implemented
 2. BehaviorTrace
 3. SecuritySignals
 4. AuthoritativeAudit

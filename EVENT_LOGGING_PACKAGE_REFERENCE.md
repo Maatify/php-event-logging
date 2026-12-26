@@ -49,6 +49,10 @@ Capabilities:
 | `Facade\EventLoggingProvider` | Gives access to the six recorders |
 | `Facade\EventReadingProvider` | Gives access to the six readers |
 | `Adapter\EventLoggingBindings` | Optional container definitions |
+| `Common\DTO\ActorCountDTO` | Number of events of one actor in a [report](#reports) |
+| `Common\DTO\TrendPointDTO` | Number of events in one period of a trend |
+| `Common\DTO\ValueCountDTO` | Number of events with one value in a report |
+| `Common\Enum\TrendIntervalEnum` | Length of the periods of a trend |
 | `Common\MetadataSanitizer` | Redacts array values by the name of their key |
 | `Common\RequestContext` | Request data that several events share |
 | `Common\UrlSanitizer` | Redacts credentials and sensitive values in URLs and paths |
@@ -79,10 +83,10 @@ Each domain has its own namespace, `Maatify\EventLogging\{Domain}\`.
 | `Factory` | `AuditTrailFactory` |
 | `Command` | `RecordAuditTrailCommand` |
 | `Service` | `AuditTrailDefaultPolicy`, `AuditTrailPolicyInterface`, `AuditTrailReader`, `AuditTrailRecorder` |
-| `Repository` | `AuditTrailAdminQueryInterface`, `AuditTrailQueryInterface`, `AuditTrailWriterInterface` |
-| `Repository\Mysql` | `AuditTrailAdminQueryMysqlRepository`, `AuditTrailQueryMysqlRepository`, `AuditTrailWriterMysqlRepository` |
+| `Repository` | `AuditTrailAdminQueryInterface`, `AuditTrailQueryInterface`, `AuditTrailReportInterface`, `AuditTrailWriterInterface` |
+| `Repository\Mysql` | `AuditTrailAdminQueryMysqlRepository`, `AuditTrailQueryMysqlRepository`, `AuditTrailReportMysqlRepository`, `AuditTrailWriterMysqlRepository` |
 | `Criteria` | `AuditTrailAdminQueryRequestDTO`, `AuditTrailCursorDTO`, `AuditTrailQueryDTO` |
-| `DTO` | `AuditTrailAdminPageResultDTO`, `AuditTrailRecordDTO`, `AuditTrailViewDTO` |
+| `DTO` | `AuditTrailAdminPageResultDTO`, `AuditTrailRecordDTO`, `AuditTrailSummaryDTO`, `AuditTrailViewDTO` |
 | `Enum` | `AuditTrailActorTypeEnum` |
 | `Exception` | `AuditTrailAdminQueryExecutionException`, `AuditTrailAdminQueryInvalidArgumentException`, `AuditTrailInvalidArgumentException`, `AuditTrailStorageException` |
 
@@ -159,7 +163,7 @@ The recorders call the sanitizers where section 6 says so. The host can also cal
 
 ### Internal classes
 
-A type marked `@internal` is not public API, and its signature can change in any release. This covers every class in `{Domain}\Builder` and `{Domain}\Mapper`, `Exception\RowHydrationException`, `AuthoritativeAuditOutboxQueueInterface` with its MySQL class, and everything in `Common` except the two sanitizers and `RequestContext`. Because the queue is internal, so is the constructor of `AuthoritativeAuditOutboxWorker`.
+A type marked `@internal` is not public API, and its signature can change in any release. This covers every class in `{Domain}\Builder` and `{Domain}\Mapper`, `Exception\RowHydrationException`, `AuthoritativeAuditOutboxQueueInterface` with its MySQL class, and everything in `Common` that the table of [package-wide classes](#package-wide-classes) does not list. Because the queue is internal, so is the constructor of `AuthoritativeAuditOutboxWorker`.
 
 The other MySQL classes in `Repository\Mysql` are public so that the host can construct them in its composition root. Application code should depend on the interfaces in `Repository`.
 
@@ -191,7 +195,7 @@ The host chooses the domain. No class routes an event by a domain name, and no d
 
 The accessors of both providers are `authoritativeAudit()`, `auditTrail()`, `securitySignals()`, `behaviorTrace()`, `diagnosticsTelemetry()` and `deliveryOperations()`.
 
-`EventLoggingBindings::definitions()` covers both providers, the six recorders, the six readers, the outbox worker with its default settings, and the cursor query and Admin Query interfaces of the six domains. All of them use the one `PDO` of the container. The readers use the interface entries of the container, and the reading provider uses its reader entries, so an entry that the host replaces takes effect in both. The container must provide `PDO` and `Maatify\SharedCommon\Contracts\ClockInterface`. It may lack `Psr\Log\LoggerInterface` when its `has()` method reports that; a container without `has()` is always asked for the logger. Exceptions of the container reach the host unchanged. A closure that receives anything without a `get()` method throws `LogicException`.
+`EventLoggingBindings::definitions()` covers both providers, the six recorders, the six readers, the outbox worker with its default settings, the cursor query and Admin Query interfaces of the six domains, and `AuditTrailReportInterface`. All of them use the one `PDO` of the container. The readers use the interface entries of the container, and the reading provider uses its reader entries, so an entry that the host replaces takes effect in both. The container must provide `PDO` and `Maatify\SharedCommon\Contracts\ClockInterface`. It may lack `Psr\Log\LoggerInterface` when its `has()` method reports that; a container without `has()` is always asked for the logger. Exceptions of the container reach the host unchanged. A closure that receives anything without a `get()` method throws `LogicException`.
 
 ### Readers
 
@@ -202,8 +206,9 @@ A host reads the events of a domain through its `{Domain}Reader`:
 | `paginate({Domain}AdminQueryRequestDTO $request)` | The normal way to read: numbered pages with filters and totals. See [Admin Query](#9-admin-query) |
 | `find({Domain}QueryDTO $query)` | Large amounts of events, newest first. See [cursor reads](#8-cursor-reads) |
 | `read(?{Domain}CursorDTO $cursor = null, int $limit = 100)` | Large amounts of events, oldest first. See [cursor reads](#8-cursor-reads) |
+| `summarize()` and `trend()`, only in AuditTrail so far | Counts for dashboards. See [reports](#reports) |
 
-A reader implements `{Domain}AdminQueryInterface` and `{Domain}QueryInterface`. Its constructor takes one implementation of each, in this order, and it passes every call to them. Results and exceptions are therefore those of the interfaces. Only the default of `$cursor` is an addition.
+A reader implements `{Domain}AdminQueryInterface`, `{Domain}QueryInterface` and, where the domain has reports, `{Domain}ReportInterface`. Its constructor takes one implementation of each, in this order, and it passes every call to them. Results and exceptions are therefore those of the interfaces. Only the default of `$cursor` is an addition.
 
 Recording and reading are separate, so `EventLoggingProvider` gives no access to stored events, and a reader can use another connection, such as one to a read replica.
 
@@ -474,6 +479,40 @@ Some of these columns have no index. The host decides who may run such a query o
 
 The counts and the events are separate reads, so concurrent writes can make them disagree. When they must agree, the host must call `paginate()` in a transaction whose isolation level gives all reads one snapshot, such as `REPEATABLE READ`. An open transaction alone does not guarantee that.
 
+### Reports
+
+`{Domain}ReportInterface` counts events for dashboards. AuditTrail has it, and [EL-DEC-019](docs/decisions/EL-DEC-019-REPORTS.md) requires it in the other domains before the first release.
+
+| Method | Result |
+|---|---|
+| `summarize({Domain}AdminQueryRequestDTO $request, int $top = 10)` | `{Domain}SummaryDTO`: totals and the most frequent values |
+| `trend({Domain}AdminQueryRequestDTO $request, TrendIntervalEnum $interval, DateTimeZone $timeZone)` | A list of `TrendPointDTO`, one for each period, oldest first |
+
+- Both use the filters of the [request](#request), which decide the same events as for a page. `after` and `before` are required here. `page`, `perPage`, `sortBy` and `sortDirection` have no effect.
+- `$top` is the longest length of each list, from 1 to 100.
+- A missing date, an invalid `$top` or a trend of more than 1000 periods throws `{Domain}AdminQueryInvalidArgumentException` before any query.
+- Reports only read, and they use no transaction of their own. The totals and lists of a summary are separate reads, so the rule for [counts that must agree](#result) applies.
+- A report reads every matching event. The host decides which ranges it offers on a large table.
+
+**Summary.** The fields of `AuditTrailSummaryDTO` are, in this order:
+
+| Field | Meaning |
+|---|---|
+| `events` | Number of matching events, equal to `filtered` of a page |
+| `actors` | Number of different actors, by type and ID. The events of one actor type without an ID count as one actor |
+| `topEventKeys` | List of `ValueCountDTO` with `value` and `events` |
+| `topActors` | List of `ActorCountDTO` with `actorType`, `actorId` and `events`. `actorId` is null for events without an ID |
+| `topEntityTypes` | List of `ValueCountDTO` |
+
+A list starts with the highest count, and equal counts are ordered by value. Values that the [collation of the tables](#8-cursor-reads) treats as equal, such as `View` and `view`, are counted together under one of their spellings. IDs are compared exactly.
+
+**Trend.** A `TrendPointDTO` has `start`, a date in the given time zone, and `events`. Each period ends where the next one starts.
+
+- The periods are those of the clock and calendar of the time zone: `HOUR`, `DAY`, `WEEK` from Monday, and `MONTH`. A day has 23 or 25 hours when the clock changes, and starts later than 00:00 when the clock skips midnight. An hour that happens twice gives two periods.
+- Rarely, a clock changes in the middle of an hour or goes back over midnight. An event close to such a change can be counted in the period before or after, but no event is lost or counted twice.
+- The first period contains `after` and the last one contains `before`. The `start` of the first one can be earlier than `after`, but only events inside the range are counted. A period without events has 0.
+- MySQL has no 29 February in the year 0. A trend counts events from January and February of that year one day too late.
+
 ## 10. Stored events
 
 **AuthoritativeAudit reads only `maa_event_logging_authoritative_audit_log`.** The recorder writes to the outbox, which is the authoritative record. `find()`, `read()` and `paginate()` return an event only after the [outbox worker](#outbox-worker) has copied it. The payload is then in `changes`, and `ipAddress` and `userAgent` are null, because the outbox does not have them.
@@ -530,7 +569,7 @@ DTOs are immutable and implement `JsonSerializable`:
 |---|---|
 | `{Domain}InvalidArgumentException` | A command or a cursor query is invalid. In AuthoritativeAudit also when the recorder rejects the payload, the risk level or the actor type, and when the outbox worker gets a maximum of attempts below 1 |
 | `{Domain}StorageException` | The database fails, including during pagination, a stored row is invalid, or the outbox writer cannot encode the payload. Also when the outbox worker gets a connection with an open transaction or without autocommit |
-| `{Domain}AdminQueryInvalidArgumentException` | An Admin Query request is invalid |
+| `{Domain}AdminQueryInvalidArgumentException` | An Admin Query request is invalid, or a [report](#reports) gets an invalid argument or a request without its dates |
 | `{Domain}AdminQueryExecutionException` | `maatify/php-persistence` rejects the pagination configuration or the query definition, before the database is involved |
 
 All of them implement `EventLoggingExceptionInterface`. The storage and execution exceptions keep the original failure as `getPrevious()`: a `PDOException`, a `JsonException`, or an exception of the pagination library or the row mapper. When an object in an AuthoritativeAudit payload throws something other than a `JsonException`, that exception is the `getPrevious()` of the `JsonException`. The storage exception for a connection that the outbox worker cannot use has no `getPrevious()`.
@@ -554,7 +593,7 @@ The columns of [host identifiers](#host-identifiers) are `VARCHAR(64)` with the 
 | `{Domain}PolicyInterface` | All six |
 | `AuthoritativeAuditActorTypeInterface`, `BehaviorTraceActorTypeInterface`, `DiagnosticsTelemetryActorTypeInterface`, `DeliveryActorTypeInterface` | The matching domain |
 | `DiagnosticsTelemetrySeverityInterface` | DiagnosticsTelemetry |
-| The storage and query interfaces in `Repository`, except the internal queue | All six |
+| The storage, query and report interfaces in `Repository`, except the internal queue | All six |
 | Subclasses of `{Domain}DefaultPolicy` and `{Domain}Recorder` | All six |
 
 Every other class is `final`. To replace storage or reading, implement the interface.
@@ -567,12 +606,12 @@ The package does not provide:
 
 - a generic logger, recorder, repository or table, or anything that works across domains. The one exception is input: a [request context](#request-context) gives several domains the same request data;
 - controllers, routes, permissions, user interfaces, exports, translated text or the names behind actor IDs;
-- reports, dashboards, free-text search or arbitrary filters;
+- dashboards, free-text search or arbitrary filters;
 - archiving, retention, or a scheduler that runs the outbox worker.
 
 [Deferred scope](docs/architecture/DEFERRED_SCOPE.md) records which of these are still to come.
 
-Under the engineering standards, Operational Read / Reporting is **In Scope**, because the package owns the stored events of its six domains. Its current read contracts are the [cursor reads](#8-cursor-reads) and [Admin Query](#9-admin-query) of each domain. The only aggregates they return are the total and filtered counts of an Admin Query result.
+Under the engineering standards, Operational Read / Reporting is **In Scope**, because the package owns the stored events of its six domains. Its current read contracts are the [cursor reads](#8-cursor-reads) and [Admin Query](#9-admin-query) of each domain, and the [reports](#reports) of AuditTrail. The other domains return only the total and filtered counts of an Admin Query result as aggregates.
 
 ## 15. Package-specific decisions
 

@@ -36,6 +36,7 @@
 * **Fail-closed authoritative audit**: the audit event and the change it describes are stored together or not at all.
 * **Fail-open recording in the other domains**: a logging problem never interrupts the host and can be reported to a PSR-3 logger.
 * **Two ways to read**: numbered pages with totals, and cursors for sequential work.
+* **Reports for dashboards**: totals, most frequent values, and counts for each hour, day, week or month in your time zone. AuditTrail has them so far.
 * **No framework required**: use the factories, optional container definitions or your own wiring.
 
 ---
@@ -107,7 +108,7 @@ $page = $events->auditTrail()->paginate(new AuditTrailAdminQueryRequestDTO(
 ));
 ```
 
-The [Usage Guide](docs/guides/USAGE_GUIDE.md) continues with authoritative audit events and their worker, request data shared by several events, reading, containers and custom policies. The [examples](examples/) are runnable scripts.
+The [Usage Guide](docs/guides/USAGE_GUIDE.md) continues with authoritative audit events and their worker, request data shared by several events, reading, reports, containers and custom policies. The [examples](examples/) are runnable scripts.
 
 ---
 
@@ -125,6 +126,7 @@ The [Usage Guide](docs/guides/USAGE_GUIDE.md) continues with authoritative audit
 * **Record:** `record()` or `recordCommand()` on a recorder. `EventLoggingProvider` gives access to all six.
 * **Read pages:** `paginate()` on a `{Domain}Reader`, with filters and totals. `EventReadingProvider` gives access to all six readers.
 * **Read large amounts of events:** `find()` on a reader, newest first, and `read()`, oldest first.
+* **Count events for reports:** `summarize()` and `trend()` on the reader of AuditTrail. The other domains follow.
 * **Make authoritative audit events readable:** `run()` on `AuthoritativeAuditOutboxWorker`, which the host calls regularly.
 * **Construct:** `EventLoggingProviderFactory`, one factory per domain, or `EventLoggingBindings::definitions()` for a container.
 * **Customize:** one policy interface per domain.

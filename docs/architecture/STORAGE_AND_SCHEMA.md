@@ -22,6 +22,6 @@ This document owns the design rules for storage. The [schema index](../../schema
 
 PDO can return a numeric column as text. A row mapper must accept such a value and convert it safely instead of requiring a PHP integer.
 
-Every read uses one domain's tables. The [cursor design](PRIMITIVE_READ_QUERY_SUPPORT_DESIGN.md) and the [Admin Query architecture](ADMIN_QUERY_API_ARCHITECTURE.md) own the two ways to read.
+Every read uses one domain's tables. The [cursor design](PRIMITIVE_READ_QUERY_SUPPORT_DESIGN.md) and the [Admin Query architecture](ADMIN_QUERY_API_ARCHITECTURE.md) own the two ways to read. The latter also owns the reports.
 
 [Deferred scope](DEFERRED_SCOPE.md) owns archiving and retention.

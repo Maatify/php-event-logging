@@ -39,7 +39,7 @@ final class SourceTopologyTest extends TestCase
 
     public function testEverySourceDirectoryBelongsToTheTopology(): void
     {
-        $allowed = [...self::PACKAGE_WIDE, 'Common/Repository/Mysql'];
+        $allowed = [...self::PACKAGE_WIDE, 'Common/DTO', 'Common/Enum', 'Common/Repository/Mysql'];
         foreach (self::CAPABILITIES as $capability) {
             foreach (self::RESPONSIBILITIES as $responsibility) {
                 $allowed[] = "{$capability}/{$responsibility}";

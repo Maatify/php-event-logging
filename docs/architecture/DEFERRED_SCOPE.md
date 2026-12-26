@@ -1,10 +1,10 @@
 # Deferred Scope
 
-This document owns the capabilities that the package does not have yet. [EL-DEC-017](../decisions/EL-DEC-017-NOTHING-MOVES-PAST-THE-FIRST-RELEASE.md) requires all of them before the first release and sets their order. Nothing here is implemented, and nothing here authorizes an implementation: the Owner approves the design of each item first.
+This document owns the capabilities that the package does not have yet. [EL-DEC-017](../decisions/EL-DEC-017-NOTHING-MOVES-PAST-THE-FIRST-RELEASE.md) requires all of them before the first release and sets their order. Nothing here is implemented, except where a section says so. Nothing here authorizes an implementation: the Owner approves the design of each item first.
 
 ## Reporting and dashboards
 
-The package has no reports, trends or dashboard summaries, and no aggregates except the counts of an Admin Query result. The [Admin Query roadmap](../roadmap/ADMIN_QUERY_API_ROADMAP.md) calls them Phase 5. They would be separate for each domain. A query across domains would need its own Owner decision.
+AuditTrail has [reports](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#reports). The other five domains have none yet, and no aggregates except the counts of an Admin Query result. [EL-DEC-019](../decisions/EL-DEC-019-REPORTS.md) approved the design for all six, and the [Admin Query roadmap](../roadmap/ADMIN_QUERY_API_ROADMAP.md) calls the work Phase 5. A query across domains would need its own Owner decision.
 
 ## Archiving
 

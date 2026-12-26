@@ -566,7 +566,11 @@ class ArchitectureTest extends TestCase
         // A new shared type belongs here only when several domains need it and it is no generic logger or record.
         $this->assertSame([
             'Adapter/EventLoggingBindings',
+            'Common/DTO/ActorCountDTO',
+            'Common/DTO/TrendPointDTO',
+            'Common/DTO/ValueCountDTO',
             'Common/DateTimeFormat',
+            'Common/Enum/TrendIntervalEnum',
             'Common/FailOpenReporter',
             'Common/FailureDescription',
             'Common/HostId',
@@ -577,6 +581,7 @@ class ArchitectureTest extends TestCase
             'Common/RequestContext',
             'Common/SecretKeyName',
             'Common/TextLimiter',
+            'Common/TrendPeriods',
             'Common/UrlSanitizer',
             'Exception/EventLoggingExceptionInterface',
             'Exception/RowHydrationException',

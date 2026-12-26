@@ -1,6 +1,6 @@
 # Admin Query Architecture
 
-This document explains how Admin Query is designed and records the Owner decisions behind it. All six logging domains implement it. The [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#9-admin-query) owns the contract, and the [roadmap](../roadmap/ADMIN_QUERY_API_ROADMAP.md) owns the work that remains.
+This document explains how Admin Query and the reports are designed and records the Owner decisions about Admin Query. All six logging domains implement Admin Query. The [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#9-admin-query) owns the contract, and the [roadmap](../roadmap/ADMIN_QUERY_API_ROADMAP.md) owns the work that remains.
 
 ## Two ways to read
 
@@ -52,6 +52,16 @@ An invalid request throws its own exception directly. This exception is separate
 **No transactions.** A repository never starts, commits or rolls back a transaction.
 
 Joins, caching, approximate counts and cursor pagination are not part of Admin Query. Adding one needs its own approval.
+
+## Reports
+
+Reports count events for the same screens: `summarize()` and `trend()`, as [EL-DEC-019](../decisions/EL-DEC-019-REPORTS.md) decided. The [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#reports) owns the contract. The design rules above apply to them, with these additions:
+
+- **The filters come from Admin Query.** A report takes the Admin Query request and uses the conditions and parameters that the same method builds for a page, so its number of events equals `filtered`. A new filter or mandatory condition therefore reaches the reports as well, and an Integration test proves the agreement for every filter.
+- **Separate interface and repository.** `{Domain}ReportInterface` is not part of `{Domain}AdminQueryInterface`, so work on reports does not change pagination. Its repository also takes only a `PDO`. It does not use the paginator.
+- **PHP calculates the periods.** `CONVERT_TZ()` returns null on a server without time zone tables, and an offset alone is wrong when the clock changes. PHP finds the first instant of each period, and the query sorts the events into them in one pass, with integers that the package calculated.
+- **Limits before the query.** A missing date, a wrong length of the lists or too many periods is rejected before the database is used, with the exception for an invalid Admin Query request.
+- **Only shared shapes are shared.** The count of a value, the count of an actor, a point of a trend and the interval mean the same in every domain and are in `Common`. The summary, the grouped columns and the queries belong to the domain.
 
 ## Owner decisions
 

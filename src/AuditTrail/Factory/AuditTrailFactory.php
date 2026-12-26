@@ -6,6 +6,7 @@ namespace Maatify\EventLogging\AuditTrail\Factory;
 
 use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailAdminQueryMysqlRepository;
 use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailQueryMysqlRepository;
+use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailReportMysqlRepository;
 use Maatify\EventLogging\AuditTrail\Service\AuditTrailReader;
 use Maatify\EventLogging\AuditTrail\Service\AuditTrailPolicyInterface;
 use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailWriterMysqlRepository;
@@ -34,6 +35,10 @@ final class AuditTrailFactory
     /** @param PDO $pdo Connection to read from. It can differ from the one that records, such as a read replica. */
     public static function createReader(PDO $pdo): AuditTrailReader
     {
-        return new AuditTrailReader(new AuditTrailAdminQueryMysqlRepository($pdo), new AuditTrailQueryMysqlRepository($pdo));
+        return new AuditTrailReader(
+            new AuditTrailAdminQueryMysqlRepository($pdo),
+            new AuditTrailQueryMysqlRepository($pdo),
+            new AuditTrailReportMysqlRepository($pdo),
+        );
     }
 }

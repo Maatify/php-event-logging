@@ -46,6 +46,10 @@ final readonly class AuditTrail\DTO\AuditTrailRecordDTO : JsonSerializable
     __construct(public string $eventId, public string $actorType, public ?string $actorId, public string $eventKey, public string $entityType, public ?string $entityId, public ?string $subjectType, public ?string $subjectId, public ?string $referrerRouteName, public ?string $referrerPath, public ?string $referrerHost, public ?string $correlationId, public ?string $requestId, public ?string $routeName, public ?string $ipAddress, public ?string $userAgent, public string $metadata, public DateTimeImmutable $occurredAt)
     jsonSerialize(): mixed
 
+final readonly class AuditTrail\DTO\AuditTrailSummaryDTO : JsonSerializable
+    __construct(public int $events, public int $actors, public array $topEventKeys, public array $topActors, public array $topEntityTypes)
+    jsonSerialize(): array
+
 final readonly class AuditTrail\DTO\AuditTrailViewDTO : JsonSerializable
     __construct(public int $id, public string $eventId, public string $actorType, public ?string $actorId, public string $eventKey, public string $entityType, public ?string $entityId, public ?string $subjectType, public ?string $subjectId, public ?string $referrerRouteName, public ?string $referrerPath, public ?string $referrerHost, public ?string $correlationId, public ?string $requestId, public ?string $routeName, public ?string $ipAddress, public ?string $userAgent, public ?array $metadata, public DateTimeImmutable $occurredAt)
     jsonSerialize(): mixed
@@ -67,6 +71,9 @@ final class AuditTrail\Exception\AuditTrailAdminQueryInvalidArgumentException ex
     static invalidEncoding(string $field): AuditTrail\Exception\AuditTrailAdminQueryInvalidArgumentException
     static invalidDateRange(): AuditTrail\Exception\AuditTrailAdminQueryInvalidArgumentException
     static dateOutOfRange(string $field): AuditTrail\Exception\AuditTrailAdminQueryInvalidArgumentException
+    static missingDateRange(): AuditTrail\Exception\AuditTrailAdminQueryInvalidArgumentException
+    static invalidTop(int $max): AuditTrail\Exception\AuditTrailAdminQueryInvalidArgumentException
+    static tooManyPeriods(int $max): AuditTrail\Exception\AuditTrailAdminQueryInvalidArgumentException
 
 final class AuditTrail\Exception\AuditTrailInvalidArgumentException extends Maatify\Exceptions\Exception\Validation\InvalidArgumentMaatifyException : Exception\EventLoggingExceptionInterface
     static incompleteCursor(): AuditTrail\Exception\AuditTrailInvalidArgumentException
@@ -86,6 +93,10 @@ interface AuditTrail\Repository\AuditTrailQueryInterface
     find(AuditTrail\Criteria\AuditTrailQueryDTO $query): array
     read(?AuditTrail\Criteria\AuditTrailCursorDTO $cursor, int $limit = 100): iterable
 
+interface AuditTrail\Repository\AuditTrailReportInterface
+    summarize(AuditTrail\Criteria\AuditTrailAdminQueryRequestDTO $request, int $top = 10): AuditTrail\DTO\AuditTrailSummaryDTO
+    trend(AuditTrail\Criteria\AuditTrailAdminQueryRequestDTO $request, Common\Enum\TrendIntervalEnum $interval, DateTimeZone $timeZone): array
+
 interface AuditTrail\Repository\AuditTrailWriterInterface
     write(AuditTrail\DTO\AuditTrailRecordDTO $record): void
 
@@ -97,6 +108,11 @@ final class AuditTrail\Repository\Mysql\AuditTrailQueryMysqlRepository : AuditTr
     __construct(PDO $pdo)
     find(AuditTrail\Criteria\AuditTrailQueryDTO $query): array
     read(?AuditTrail\Criteria\AuditTrailCursorDTO $cursor, int $limit = 100): iterable
+
+final class AuditTrail\Repository\Mysql\AuditTrailReportMysqlRepository : AuditTrail\Repository\AuditTrailReportInterface
+    __construct(PDO $pdo)
+    summarize(AuditTrail\Criteria\AuditTrailAdminQueryRequestDTO $request, int $top = 10): AuditTrail\DTO\AuditTrailSummaryDTO
+    trend(AuditTrail\Criteria\AuditTrailAdminQueryRequestDTO $request, Common\Enum\TrendIntervalEnum $interval, DateTimeZone $timeZone): array
 
 final class AuditTrail\Repository\Mysql\AuditTrailWriterMysqlRepository : AuditTrail\Repository\AuditTrailWriterInterface
     __construct(PDO $pdo)
@@ -110,11 +126,13 @@ interface AuditTrail\Service\AuditTrailPolicyInterface
     normalizeActorType(AuditTrail\Enum\AuditTrailActorTypeEnum|string $actorType): string
     validateMetadataSize(string $json): bool
 
-final readonly class AuditTrail\Service\AuditTrailReader : AuditTrail\Repository\AuditTrailAdminQueryInterface, AuditTrail\Repository\AuditTrailQueryInterface
-    __construct(AuditTrail\Repository\AuditTrailAdminQueryInterface $pages, AuditTrail\Repository\AuditTrailQueryInterface $cursorReads)
+final readonly class AuditTrail\Service\AuditTrailReader : AuditTrail\Repository\AuditTrailAdminQueryInterface, AuditTrail\Repository\AuditTrailQueryInterface, AuditTrail\Repository\AuditTrailReportInterface
+    __construct(AuditTrail\Repository\AuditTrailAdminQueryInterface $pages, AuditTrail\Repository\AuditTrailQueryInterface $cursorReads, AuditTrail\Repository\AuditTrailReportInterface $reports)
     paginate(AuditTrail\Criteria\AuditTrailAdminQueryRequestDTO $request): AuditTrail\DTO\AuditTrailAdminPageResultDTO
     find(AuditTrail\Criteria\AuditTrailQueryDTO $query): array
     read(?AuditTrail\Criteria\AuditTrailCursorDTO $cursor = null, int $limit = 100): iterable
+    summarize(AuditTrail\Criteria\AuditTrailAdminQueryRequestDTO $request, int $top = 10): AuditTrail\DTO\AuditTrailSummaryDTO
+    trend(AuditTrail\Criteria\AuditTrailAdminQueryRequestDTO $request, Common\Enum\TrendIntervalEnum $interval, DateTimeZone $timeZone): array
 
 class AuditTrail\Service\AuditTrailRecorder
     __construct(AuditTrail\Repository\AuditTrailWriterInterface $writer, Maatify\SharedCommon\Contracts\ClockInterface $clock, ?Psr\Log\LoggerInterface $fallbackLogger = null, ?AuditTrail\Service\AuditTrailPolicyInterface $policy = null)
@@ -374,6 +392,24 @@ class BehaviorTrace\Service\BehaviorTraceRecorder
     withRequestContext(Common\RequestContext $context): static
     record(string $action, BehaviorTrace\Enum\BehaviorTraceActorTypeInterface|string $actorType, string|int|null $actorId = null, ?string $entityType = null, string|int|null $entityId = null, ?array $metadata = null, ?string $correlationId = null, ?string $requestId = null, ?string $routeName = null, ?string $ipAddress = null, ?string $userAgent = null): void
     recordCommand(BehaviorTrace\Command\RecordBehaviorTraceCommand $command): void
+
+final readonly class Common\DTO\ActorCountDTO : JsonSerializable
+    __construct(public ?string $actorType, public ?string $actorId, public int $events)
+    jsonSerialize(): array
+
+final readonly class Common\DTO\TrendPointDTO : JsonSerializable
+    __construct(public DateTimeImmutable $start, public int $events)
+    jsonSerialize(): array
+
+final readonly class Common\DTO\ValueCountDTO : JsonSerializable
+    __construct(public ?string $value, public int $events)
+    jsonSerialize(): array
+
+enum Common\Enum\TrendIntervalEnum : BackedEnum, UnitEnum
+    case HOUR = "hour"
+    case DAY = "day"
+    case WEEK = "week"
+    case MONTH = "month"
 
 final class Common\MetadataSanitizer
     static sanitize(array $metadata, ?array $sensitiveKeys = null): array

@@ -79,7 +79,7 @@ A change that comes after this review follows the pinned standards in its own pu
 | Item | State |
 |---|---|
 | Outbox worker | Implemented, as [EL-DEC-018](../decisions/EL-DEC-018-OUTBOX-WORKER.md) decided |
-| Reports for each domain | Not started |
+| Reports for each domain | In progress, as [EL-DEC-019](../decisions/EL-DEC-019-REPORTS.md) decided. The [roadmap](../roadmap/ADMIN_QUERY_API_ROADMAP.md) lists the domains |
 | Archiving and retention | Not started |
 | Delivery retries | Not started |
 | Closure: test measurements, host integration documentation, check of the host repositories | Not started |

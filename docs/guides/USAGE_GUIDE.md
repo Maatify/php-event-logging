@@ -6,7 +6,7 @@ This guide shows how to use `maatify/php-event-logging` in a host application. T
 
 Use it when a PHP application needs to store events in MySQL, keep different kinds of events apart, and read them back for administrators, exports or investigations.
 
-It does not provide screens, routes, permissions, reports, archiving or a general-purpose logger. The host builds these on top of the package.
+It does not provide screens, routes, permissions, archiving or a general-purpose logger. The host builds these on top of the package.
 
 You need:
 
@@ -23,6 +23,7 @@ You need:
 | `paginate()` of a reader | A request with filters, page and order | One page of events with totals | Throws when the database fails or a stored event is invalid |
 | `find()` of a reader, for large amounts of events | A query with filters, a limit and the position of the last event | A list of events, newest first | Throws when the database fails or a stored event is invalid |
 | `read()` of a reader, for large amounts of events | Optionally a cursor and a limit | Events one by one, oldest first | Throws while you iterate |
+| `summarize()` and `trend()` of the AuditTrail reader | A request with filters and a range of dates | Counts of events | Throws when the arguments are not valid or the database fails |
 | `run()` of the outbox worker, regularly | Optionally a limit | The numbers of copied, failed and waiting events | Throws when a database cannot be reached |
 
 ## Capabilities
@@ -45,6 +46,7 @@ You need:
 | Notice events that were not stored | [Notice lost events](#notice-lost-events) | [13-psr-fallback-logger.php](../../examples/13-psr-fallback-logger.php) |
 | Get the readers | [Get the readers](#get-the-readers) | [09-admin-read-audit-trail.php](../../examples/09-admin-read-audit-trail.php) |
 | Show or search events on a screen | [Read pages](#read-pages) | [09-admin-read-audit-trail.php](../../examples/09-admin-read-audit-trail.php), [10-admin-read-authoritative-audit.php](../../examples/10-admin-read-authoritative-audit.php) |
+| Show counts and charts on a dashboard | [Count events for reports](#count-events-for-reports) | [17-audit-trail-report.php](../../examples/17-audit-trail-report.php) |
 | Export or migrate large amounts of events | [Read by cursor](#read-by-cursor) | [11-cursor-pagination.php](../../examples/11-cursor-pagination.php) |
 | Change the rules of a domain | [Use your own policy](#use-your-own-policy) | [12-custom-policy.php](../../examples/12-custom-policy.php) |
 
@@ -256,10 +258,12 @@ $events = EventLoggingProviderFactory::createReader($pdo);
 $auditTrail = $events->auditTrail();
 ```
 
-If you need only one domain, use its factory, such as `AuditTrailFactory::createReader($pdo)`. Every reader has the same three methods:
+If you need only one domain, use its factory, such as `AuditTrailFactory::createReader($pdo)`. Every reader has these three methods:
 
 - `paginate()` for screens and searches. Start here.
 - `find()` and `read()` for [large amounts of events](#read-by-cursor), such as an export.
+
+The reader of AuditTrail also [counts events for reports](#count-events-for-reports).
 
 **Boundary:** Code that only records needs no reader. The connection can differ from the one that records. A read replica can be a moment behind, so an event that you have just recorded may be missing there. AuthoritativeAudit returns an event only after the [outbox worker](#make-authoritative-audit-events-readable) has copied it.
 
@@ -295,6 +299,32 @@ $page = $events->auditTrail()->paginate($request);
 **Boundary:** Check the user's permissions before you query. Reads throw a storage exception when the database fails. The message contains database details, so do not show it to users.
 
 The other domains follow the same pattern with their own [filters](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#9-admin-query).
+
+## Count events for reports
+
+Use `summarize()` and `trend()` for a dashboard. Both take the request of [`paginate()`](#read-pages) with its filters. The dates are required, and the page and order are ignored. Only AuditTrail has reports so far:
+
+```php
+use Maatify\EventLogging\AuditTrail\Criteria\AuditTrailAdminQueryRequestDTO;
+use Maatify\EventLogging\Common\Enum\TrendIntervalEnum;
+use Maatify\EventLogging\Factory\EventLoggingProviderFactory;
+
+$auditTrail = EventLoggingProviderFactory::createReader($pdo)->auditTrail();
+$zone = new DateTimeZone('Africa/Cairo');
+
+$request = new AuditTrailAdminQueryRequestDTO(
+    entityType: 'customer',
+    after: new DateTimeImmutable('today -29 days', $zone),
+    before: new DateTimeImmutable('now', $zone),
+);
+
+$summary = $auditTrail->summarize($request, top: 5);
+$days = $auditTrail->trend($request, TrendIntervalEnum::DAY, $zone);
+```
+
+**Result:** `$summary->events` and `$summary->actors` are totals. `$summary->topEventKeys`, `$summary->topActors` and `$summary->topEntityTypes` start with the highest count. `$days` has one entry for each of the 30 days, with its `start` and its number of `events`, which can be 0. All of them can be passed to `json_encode()`.
+
+**Boundary:** A report reads every event that matches, so a long range on a large table takes time. Offer your users ranges that your database can answer quickly. The first and last period contain only the events inside the range. `before` is inclusive: midnight of the next day as `before` adds a period for that day.
 
 ## Read by cursor
 
