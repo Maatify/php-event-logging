@@ -97,10 +97,10 @@ Each domain has its own namespace, `Maatify\EventLogging\{Domain}\`.
 | `Factory` | `SecuritySignalsFactory` |
 | `Command` | `RecordSecuritySignalCommand` |
 | `Service` | `SecuritySignalsDefaultPolicy`, `SecuritySignalsPolicyInterface`, `SecuritySignalsReader`, `SecuritySignalsRecorder` |
-| `Repository` | `SecuritySignalsAdminQueryInterface`, `SecuritySignalsQueryInterface`, `SecuritySignalsWriterInterface` |
-| `Repository\Mysql` | `SecuritySignalsAdminQueryMysqlRepository`, `SecuritySignalsQueryMysqlRepository`, `SecuritySignalsWriterMysqlRepository` |
+| `Repository` | `SecuritySignalsAdminQueryInterface`, `SecuritySignalsQueryInterface`, `SecuritySignalsReportInterface`, `SecuritySignalsWriterInterface` |
+| `Repository\Mysql` | `SecuritySignalsAdminQueryMysqlRepository`, `SecuritySignalsQueryMysqlRepository`, `SecuritySignalsReportMysqlRepository`, `SecuritySignalsWriterMysqlRepository` |
 | `Criteria` | `SecuritySignalsAdminQueryRequestDTO`, `SecuritySignalsCursorDTO`, `SecuritySignalsQueryDTO` |
-| `DTO` | `SecuritySignalRecordDTO`, `SecuritySignalsAdminPageResultDTO`, `SecuritySignalsViewDTO` |
+| `DTO` | `SecuritySignalRecordDTO`, `SecuritySignalsAdminPageResultDTO`, `SecuritySignalsSummaryDTO`, `SecuritySignalsViewDTO` |
 | `Enum` | `SecuritySignalActorTypeEnum`, `SecuritySignalSeverityEnum` |
 | `Exception` | `SecuritySignalsAdminQueryExecutionException`, `SecuritySignalsAdminQueryInvalidArgumentException`, `SecuritySignalsInvalidArgumentException`, `SecuritySignalsStorageException` |
 
@@ -195,7 +195,7 @@ The host chooses the domain. No class routes an event by a domain name, and no d
 
 The accessors of both providers are `authoritativeAudit()`, `auditTrail()`, `securitySignals()`, `behaviorTrace()`, `diagnosticsTelemetry()` and `deliveryOperations()`.
 
-`EventLoggingBindings::definitions()` covers both providers, the six recorders, the six readers, the outbox worker with its default settings, the cursor query and Admin Query interfaces of the six domains, and the [report](#reports) interfaces of AuditTrail and BehaviorTrace. All of them use the one `PDO` of the container. The readers use the interface entries of the container, and the reading provider uses its reader entries, so an entry that the host replaces takes effect in both. The container must provide `PDO` and `Maatify\SharedCommon\Contracts\ClockInterface`. It may lack `Psr\Log\LoggerInterface` when its `has()` method reports that; a container without `has()` is always asked for the logger. Exceptions of the container reach the host unchanged. A closure that receives anything without a `get()` method throws `LogicException`.
+`EventLoggingBindings::definitions()` covers both providers, the six recorders, the six readers, the outbox worker with its default settings, the cursor query and Admin Query interfaces of the six domains, and the [report](#reports) interfaces of AuditTrail, SecuritySignals and BehaviorTrace. All of them use the one `PDO` of the container. The readers use the interface entries of the container, and the reading provider uses its reader entries, so an entry that the host replaces takes effect in both. The container must provide `PDO` and `Maatify\SharedCommon\Contracts\ClockInterface`. It may lack `Psr\Log\LoggerInterface` when its `has()` method reports that; a container without `has()` is always asked for the logger. Exceptions of the container reach the host unchanged. A closure that receives anything without a `get()` method throws `LogicException`.
 
 ### Readers
 
@@ -206,7 +206,7 @@ A host reads the events of a domain through its `{Domain}Reader`:
 | `paginate({Domain}AdminQueryRequestDTO $request)` | The normal way to read: numbered pages with filters and totals. See [Admin Query](#9-admin-query) |
 | `find({Domain}QueryDTO $query)` | Large amounts of events, newest first. See [cursor reads](#8-cursor-reads) |
 | `read(?{Domain}CursorDTO $cursor = null, int $limit = 100)` | Large amounts of events, oldest first. See [cursor reads](#8-cursor-reads) |
-| `summarize()` and `trend()`, only in AuditTrail and BehaviorTrace so far | Counts for dashboards. See [reports](#reports) |
+| `summarize()` and `trend()`, only in AuditTrail, SecuritySignals and BehaviorTrace so far | Counts for dashboards. See [reports](#reports) |
 
 A reader implements `{Domain}AdminQueryInterface`, `{Domain}QueryInterface` and, where the domain has reports, `{Domain}ReportInterface`. Its constructor takes one implementation of each, in this order, and it passes every call to them. Results and exceptions are therefore those of the interfaces. Only the default of `$cursor` is an addition.
 
@@ -481,7 +481,7 @@ The counts and the events are separate reads, so concurrent writes can make them
 
 ### Reports
 
-`{Domain}ReportInterface` counts events for dashboards. AuditTrail and BehaviorTrace have it, and [EL-DEC-019](docs/decisions/EL-DEC-019-REPORTS.md) requires it in the other domains before the first release.
+`{Domain}ReportInterface` counts events for dashboards. AuditTrail, SecuritySignals and BehaviorTrace have it, and [EL-DEC-019](docs/decisions/EL-DEC-019-REPORTS.md) requires it in the other domains before the first release.
 
 | Method | Result |
 |---|---|
@@ -506,9 +506,10 @@ The lists of the most frequent values follow, in this order:
 | Domain | Lists |
 |---|---|
 | AuditTrail | `topEventKeys`, `topActors`, `topEntityTypes` |
+| SecuritySignals | `topSignalTypes`, `topSeverities`, `topActors`, `topIpAddresses` |
 | BehaviorTrace | `topActions`, `topActors`, `topEntityTypes` |
 
-`topActors` is a list of `ActorCountDTO` with `actorType`, `actorId` and `events`. `actorId` is null for events without an ID. The other lists contain `ValueCountDTO` with `value` and `events`. `value` is null for events without an entity type, which only BehaviorTrace allows.
+`topActors` is a list of `ActorCountDTO` with `actorType`, `actorId` and `events`. `actorId` is null for events without an ID. The other lists contain `ValueCountDTO` with `value` and `events`. `value` is null for SecuritySignals events without an IP address and for BehaviorTrace events without an entity type.
 
 A list starts with the highest count, and equal counts are ordered by value, null first. Values that the [collation of the tables](#8-cursor-reads) treats as equal, such as `View` and `view`, are counted together under one of their spellings. IDs are compared exactly.
 
@@ -600,7 +601,7 @@ The columns of [host identifiers](#host-identifiers) are `VARCHAR(64)` with the 
 | `AuthoritativeAuditActorTypeInterface`, `BehaviorTraceActorTypeInterface`, `DiagnosticsTelemetryActorTypeInterface`, `DeliveryActorTypeInterface` | The matching domain |
 | `DiagnosticsTelemetrySeverityInterface` | DiagnosticsTelemetry |
 | The storage and query interfaces in `Repository`, except the internal queue | All six |
-| `AuditTrailReportInterface`, `BehaviorTraceReportInterface` | The matching domain |
+| `AuditTrailReportInterface`, `SecuritySignalsReportInterface`, `BehaviorTraceReportInterface` | The matching domain |
 | Subclasses of `{Domain}DefaultPolicy` and `{Domain}Recorder` | All six |
 
 Every other class is `final`. To replace storage or reading, implement the interface.
@@ -618,7 +619,7 @@ The package does not provide:
 
 [Deferred scope](docs/architecture/DEFERRED_SCOPE.md) records which of these are still to come.
 
-Under the engineering standards, Operational Read / Reporting is **In Scope**, because the package owns the stored events of its six domains. Its current read contracts are the [cursor reads](#8-cursor-reads) and [Admin Query](#9-admin-query) of each domain, and the [reports](#reports) of AuditTrail and BehaviorTrace. The other domains return only the total and filtered counts of an Admin Query result as aggregates.
+Under the engineering standards, Operational Read / Reporting is **In Scope**, because the package owns the stored events of its six domains. Its current read contracts are the [cursor reads](#8-cursor-reads) and [Admin Query](#9-admin-query) of each domain, and the [reports](#reports) of AuditTrail, SecuritySignals and BehaviorTrace. The other domains return only the total and filtered counts of an Admin Query result as aggregates.
 
 ## 15. Package-specific decisions
 
