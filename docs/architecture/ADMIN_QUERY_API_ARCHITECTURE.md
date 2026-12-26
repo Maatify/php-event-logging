@@ -91,5 +91,6 @@ AuditTrail, BehaviorTrace, SecuritySignals and AuthoritativeAudit once had a pag
 It was added after `maatify/event-logging` `v1.0.0` and was never part of a release. Admin Query replaced it, and the old classes were deleted in the same change.
 
 - The wrapper must not return, not even as a deprecated layer, without a new explicit Owner decision. It must not be added to the other two domains either.
-- Its interfaces, DTOs, JSON keys and paging behavior are not a compatibility target.
+- The `{Domain}Reader` of [EL-DEC-016](../decisions/EL-DEC-016-EVENT-READERS.md) is not this wrapper. It has no paging, DTO or JSON of its own and only passes calls to Admin Query and to the cursor reads.
+- The interfaces, DTOs, JSON keys and paging behavior of the wrapper are not a compatibility target.
 - A host that still uses it moves to Admin Query in its own repository. Such use does not bring the wrapper back.

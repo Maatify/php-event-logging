@@ -55,17 +55,17 @@ These rules apply to every change. A new domain, filter, exception or extension 
 | Result DTOs | Construction, null handling, date format, and the exact JSON keys and values |
 | Policies and sanitizers | Allowed and normalized values, rejected input, metadata size limits, and the treatment of secrets that the [Package Reference](EVENT_LOGGING_PACKAGE_REFERENCE.md#metadata-and-secrets) gives each domain in metadata, payloads, URL queries and URL paths |
 | Recorders | Both ways to record, one-time codes and session secrets that never reach a writer, the injected clock, the policy and sanitizers applied before writing, and the DTO that reaches the writer |
-| Factories, provider and container definitions | In all six domains, each one builds the right recorder and passes on the host's connection, clock and policy, where it accepts one. The five fail-open domains also receive the optional logger, and AuthoritativeAudit accepts none |
+| Factories, providers and container definitions | In all six domains, each one builds the right reader, which reads the table of its domain on the host's connection. Each one also builds the right recorder and passes on the host's connection, clock and policy, where it accepts one. The five fail-open domains also receive the optional logger, and AuthoritativeAudit accepts none |
 | AuthoritativeAudit failures | Invalid input and every storage failure reach the caller as the documented exception, nothing is swallowed, and there is no fallback logger |
 | Failures in the other five domains | The recorder never throws, whatever the failure. Only PHP itself rejects an argument of the wrong type before the recorder runs. A fallback logger that is present receives the expected report, with the right level and content, for a failed recording and for dropped or replaced data. The formatted output of a real logger contains no message or trace of the exception or of those before it, except the fixed reason of an event that the package's own command rejects, and only the codes that the [Package Reference](EVENT_LOGGING_PACKAGE_REFERENCE.md#7-failure-behavior) allows. Recording also stays fail-open when there is no logger and when the logger itself fails. The report never causes another recording. A repository that is called directly still throws |
 | Repositories, without a database | SQL and parameters, filters, cursor conditions, order, and the translation of database failures |
 | Repositories, on real MySQL | The shipped `schema/*.sql` files, writing and reading in all six domains, every kind of filter, date boundaries, cursor order when events share a time, limits, corrupt JSON, the caller's transaction and storage failures |
 | Admin Query | [Agreement between counts, filters and events](docs/architecture/ADMIN_QUERY_API_ARCHITECTURE.md#design-rules) in every domain |
-| Architecture | No generic logger, recorder, DTO, reader, repository or table, no host or framework code, no routes or user interface, only typed accessors and `withRequestContext()` in the provider, and isolated domains |
+| Architecture | No generic logger, recorder, DTO, reader, repository or table, no host or framework code, no routes or user interface, only typed accessors in the providers, apart from `withRequestContext()` in the one for recording, and isolated domains |
 | Public contract | Signatures, factory and accessor names, exception classes and the root namespace change only on purpose. `read()` stays covered in every domain. [`public-contract.txt`](tests/Fixtures/public-contract.txt) holds every public signature as PHP declares it, with what the host can inherit but without PHPDoc types, and a change of the contract updates it in the same pull request |
 
 - A mocked connection is enough for SQL, parameters and exception translation. It cannot replace real MySQL for the schema, JSON functions, native prepared statements or indexes.
-- Recorders, factories, the provider and repositories are the critical path and must always be covered.
+- Recorders, readers, factories, the providers and repositories are the critical path and must always be covered.
 - Package behavior must not change only to make a test easier.
 - Tests and examples stay at package level and use no framework or host application.
 - Until the first Stable release, the contract tests describe the current contract, and a change that [EL-DEC-008](docs/decisions/EL-DEC-008-PRE-STABLE-CONTRACT-FREEDOM.md) allows updates them in the same pull request. After that release they protect the released contract.
@@ -114,7 +114,7 @@ the package in it as a dependency. In each run:
 - `verify.php` records a `DeliveryOperations` command through its own factory and compares the returned DTO
   with the values it sent;
 - `verify.php` records all six domains through `EventLoggingProviderFactory` and through `EventLoggingBindings`,
-  reads the events back, and checks that `AuthoritativeAudit` fails closed and the other
+  reads the events back through the readers that each of them gives, and checks that `AuthoritativeAudit` fails closed and the other
   domains fail open when storage is gone;
 - `verify.php` also records `AuthoritativeAudit` inside a transaction that the consumer owns, and checks from a second
   connection that the event is stored on commit, discarded on rollback, and that a failed write leaves the

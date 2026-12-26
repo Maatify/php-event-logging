@@ -6,18 +6,31 @@ namespace Maatify\EventLogging\Tests\Unit\Adapter;
 
 use DateTimeImmutable;
 use Maatify\EventLogging\Adapter\EventLoggingBindings;
+use Maatify\EventLogging\AuditTrail\Repository\AuditTrailAdminQueryInterface;
 use Maatify\EventLogging\AuditTrail\Repository\AuditTrailQueryInterface;
+use Maatify\EventLogging\AuditTrail\Service\AuditTrailReader;
 use Maatify\EventLogging\AuditTrail\Service\AuditTrailRecorder;
+use Maatify\EventLogging\AuthoritativeAudit\Repository\AuthoritativeAuditAdminQueryInterface;
 use Maatify\EventLogging\AuthoritativeAudit\Repository\AuthoritativeAuditQueryInterface;
+use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditReader;
 use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditRecorder;
+use Maatify\EventLogging\BehaviorTrace\Repository\BehaviorTraceAdminQueryInterface;
 use Maatify\EventLogging\BehaviorTrace\Repository\BehaviorTraceQueryInterface;
+use Maatify\EventLogging\BehaviorTrace\Service\BehaviorTraceReader;
 use Maatify\EventLogging\BehaviorTrace\Service\BehaviorTraceRecorder;
+use Maatify\EventLogging\DeliveryOperations\Repository\DeliveryOperationsAdminQueryInterface;
 use Maatify\EventLogging\DeliveryOperations\Repository\DeliveryOperationsQueryInterface;
+use Maatify\EventLogging\DeliveryOperations\Service\DeliveryOperationsReader;
 use Maatify\EventLogging\DeliveryOperations\Service\DeliveryOperationsRecorder;
+use Maatify\EventLogging\DiagnosticsTelemetry\Repository\DiagnosticsTelemetryAdminQueryInterface;
 use Maatify\EventLogging\DiagnosticsTelemetry\Repository\DiagnosticsTelemetryQueryInterface;
+use Maatify\EventLogging\DiagnosticsTelemetry\Service\DiagnosticsTelemetryReader;
 use Maatify\EventLogging\DiagnosticsTelemetry\Service\DiagnosticsTelemetryRecorder;
 use Maatify\EventLogging\Facade\EventLoggingProvider;
+use Maatify\EventLogging\Facade\EventReadingProvider;
+use Maatify\EventLogging\SecuritySignals\Repository\SecuritySignalsAdminQueryInterface;
 use Maatify\EventLogging\SecuritySignals\Repository\SecuritySignalsQueryInterface;
+use Maatify\EventLogging\SecuritySignals\Service\SecuritySignalsReader;
 use Maatify\EventLogging\SecuritySignals\Service\SecuritySignalsRecorder;
 use Maatify\EventLogging\Tests\Support\FakePdo;
 use Maatify\EventLogging\Tests\Support\FixedClock;
@@ -50,6 +63,19 @@ final class EventLoggingBindingsTest extends TestCase
             BehaviorTraceQueryInterface::class,
             DiagnosticsTelemetryQueryInterface::class,
             DeliveryOperationsQueryInterface::class,
+            EventReadingProvider::class,
+            AuthoritativeAuditReader::class,
+            AuditTrailReader::class,
+            SecuritySignalsReader::class,
+            BehaviorTraceReader::class,
+            DiagnosticsTelemetryReader::class,
+            DeliveryOperationsReader::class,
+            AuthoritativeAuditAdminQueryInterface::class,
+            AuditTrailAdminQueryInterface::class,
+            SecuritySignalsAdminQueryInterface::class,
+            BehaviorTraceAdminQueryInterface::class,
+            DiagnosticsTelemetryAdminQueryInterface::class,
+            DeliveryOperationsAdminQueryInterface::class,
         ], array_keys(EventLoggingBindings::definitions()));
 
         $container = $this->container(false);
@@ -70,6 +96,20 @@ final class EventLoggingBindingsTest extends TestCase
         $this->assertSame($provider->behaviorTrace(), $container->get(BehaviorTraceRecorder::class));
         $this->assertSame($provider->diagnosticsTelemetry(), $container->get(DiagnosticsTelemetryRecorder::class));
         $this->assertSame($provider->deliveryOperations(), $container->get(DeliveryOperationsRecorder::class));
+    }
+
+    public function testReadersComeFromTheSharedReadingProvider(): void
+    {
+        $container = $this->container(false);
+        $provider = $container->get(EventReadingProvider::class);
+        $this->assertInstanceOf(EventReadingProvider::class, $provider);
+
+        $this->assertSame($provider->authoritativeAudit(), $container->get(AuthoritativeAuditReader::class));
+        $this->assertSame($provider->auditTrail(), $container->get(AuditTrailReader::class));
+        $this->assertSame($provider->securitySignals(), $container->get(SecuritySignalsReader::class));
+        $this->assertSame($provider->behaviorTrace(), $container->get(BehaviorTraceReader::class));
+        $this->assertSame($provider->diagnosticsTelemetry(), $container->get(DiagnosticsTelemetryReader::class));
+        $this->assertSame($provider->deliveryOperations(), $container->get(DeliveryOperationsReader::class));
     }
 
     public function testEveryRecorderUsesTheClockOfTheHost(): void

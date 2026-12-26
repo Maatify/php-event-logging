@@ -45,8 +45,9 @@ Capabilities:
 
 | Class under `Maatify\EventLogging\` | Purpose |
 |---|---|
-| `Factory\EventLoggingProviderFactory` | Builds the provider |
+| `Factory\EventLoggingProviderFactory` | Builds the two providers |
 | `Facade\EventLoggingProvider` | Gives access to the six recorders |
+| `Facade\EventReadingProvider` | Gives access to the six readers |
 | `Adapter\EventLoggingBindings` | Optional container definitions |
 | `Common\MetadataSanitizer` | Redacts array values by the name of their key |
 | `Common\RequestContext` | Request data that several events share |
@@ -63,7 +64,7 @@ Each domain has its own namespace, `Maatify\EventLogging\{Domain}\`.
 |---|---|
 | `Factory` | `AuthoritativeAuditFactory` |
 | `Command` | `RecordAuthoritativeAuditCommand` |
-| `Service` | `AuthoritativeAuditDefaultPolicy`, `AuthoritativeAuditPolicyInterface`, `AuthoritativeAuditRecorder` |
+| `Service` | `AuthoritativeAuditDefaultPolicy`, `AuthoritativeAuditPolicyInterface`, `AuthoritativeAuditReader`, `AuthoritativeAuditRecorder` |
 | `Repository` | `AuthoritativeAuditAdminQueryInterface`, `AuthoritativeAuditOutboxWriterInterface`, `AuthoritativeAuditQueryInterface` |
 | `Repository\Mysql` | `AuthoritativeAuditAdminQueryMysqlRepository`, `AuthoritativeAuditOutboxWriterMysqlRepository`, `AuthoritativeAuditQueryMysqlRepository` |
 | `Criteria` | `AuthoritativeAuditAdminQueryRequestDTO`, `AuthoritativeAuditCursorDTO`, `AuthoritativeAuditQueryDTO` |
@@ -77,7 +78,7 @@ Each domain has its own namespace, `Maatify\EventLogging\{Domain}\`.
 |---|---|
 | `Factory` | `AuditTrailFactory` |
 | `Command` | `RecordAuditTrailCommand` |
-| `Service` | `AuditTrailDefaultPolicy`, `AuditTrailPolicyInterface`, `AuditTrailRecorder` |
+| `Service` | `AuditTrailDefaultPolicy`, `AuditTrailPolicyInterface`, `AuditTrailReader`, `AuditTrailRecorder` |
 | `Repository` | `AuditTrailAdminQueryInterface`, `AuditTrailQueryInterface`, `AuditTrailWriterInterface` |
 | `Repository\Mysql` | `AuditTrailAdminQueryMysqlRepository`, `AuditTrailQueryMysqlRepository`, `AuditTrailWriterMysqlRepository` |
 | `Criteria` | `AuditTrailAdminQueryRequestDTO`, `AuditTrailCursorDTO`, `AuditTrailQueryDTO` |
@@ -91,7 +92,7 @@ Each domain has its own namespace, `Maatify\EventLogging\{Domain}\`.
 |---|---|
 | `Factory` | `SecuritySignalsFactory` |
 | `Command` | `RecordSecuritySignalCommand` |
-| `Service` | `SecuritySignalsDefaultPolicy`, `SecuritySignalsPolicyInterface`, `SecuritySignalsRecorder` |
+| `Service` | `SecuritySignalsDefaultPolicy`, `SecuritySignalsPolicyInterface`, `SecuritySignalsReader`, `SecuritySignalsRecorder` |
 | `Repository` | `SecuritySignalsAdminQueryInterface`, `SecuritySignalsQueryInterface`, `SecuritySignalsWriterInterface` |
 | `Repository\Mysql` | `SecuritySignalsAdminQueryMysqlRepository`, `SecuritySignalsQueryMysqlRepository`, `SecuritySignalsWriterMysqlRepository` |
 | `Criteria` | `SecuritySignalsAdminQueryRequestDTO`, `SecuritySignalsCursorDTO`, `SecuritySignalsQueryDTO` |
@@ -105,7 +106,7 @@ Each domain has its own namespace, `Maatify\EventLogging\{Domain}\`.
 |---|---|
 | `Factory` | `BehaviorTraceFactory` |
 | `Command` | `RecordBehaviorTraceCommand` |
-| `Service` | `BehaviorTraceDefaultPolicy`, `BehaviorTracePolicyInterface`, `BehaviorTraceRecorder` |
+| `Service` | `BehaviorTraceDefaultPolicy`, `BehaviorTracePolicyInterface`, `BehaviorTraceReader`, `BehaviorTraceRecorder` |
 | `Repository` | `BehaviorTraceAdminQueryInterface`, `BehaviorTraceQueryInterface`, `BehaviorTraceWriterInterface` |
 | `Repository\Mysql` | `BehaviorTraceAdminQueryMysqlRepository`, `BehaviorTraceQueryMysqlRepository`, `BehaviorTraceWriterMysqlRepository` |
 | `Criteria` | `BehaviorTraceAdminQueryRequestDTO`, `BehaviorTraceCursorDTO`, `BehaviorTraceQueryDTO` |
@@ -119,7 +120,7 @@ Each domain has its own namespace, `Maatify\EventLogging\{Domain}\`.
 |---|---|
 | `Factory` | `DiagnosticsTelemetryFactory` |
 | `Command` | `RecordDiagnosticsTelemetryCommand` |
-| `Service` | `DiagnosticsTelemetryDefaultPolicy`, `DiagnosticsTelemetryPolicyInterface`, `DiagnosticsTelemetryRecorder` |
+| `Service` | `DiagnosticsTelemetryDefaultPolicy`, `DiagnosticsTelemetryPolicyInterface`, `DiagnosticsTelemetryReader`, `DiagnosticsTelemetryRecorder` |
 | `Repository` | `DiagnosticsTelemetryAdminQueryInterface`, `DiagnosticsTelemetryQueryInterface`, `DiagnosticsTelemetryWriterInterface` |
 | `Repository\Mysql` | `DiagnosticsTelemetryAdminQueryMysqlRepository`, `DiagnosticsTelemetryQueryMysqlRepository`, `DiagnosticsTelemetryWriterMysqlRepository` |
 | `Criteria` | `DiagnosticsTelemetryAdminQueryRequestDTO`, `DiagnosticsTelemetryCursorDTO`, `DiagnosticsTelemetryQueryDTO` |
@@ -133,7 +134,7 @@ Each domain has its own namespace, `Maatify\EventLogging\{Domain}\`.
 |---|---|
 | `Factory` | `DeliveryOperationsFactory` |
 | `Command` | `RecordDeliveryOperationCommand` |
-| `Service` | `DeliveryOperationsDefaultPolicy`, `DeliveryOperationsPolicyInterface`, `DeliveryOperationsRecorder` |
+| `Service` | `DeliveryOperationsDefaultPolicy`, `DeliveryOperationsPolicyInterface`, `DeliveryOperationsReader`, `DeliveryOperationsRecorder` |
 | `Repository` | `DeliveryOperationsAdminQueryInterface`, `DeliveryOperationsQueryInterface`, `DeliveryOperationsWriterInterface` |
 | `Repository\Mysql` | `DeliveryOperationsAdminQueryMysqlRepository`, `DeliveryOperationsQueryMysqlRepository`, `DeliveryOperationsWriterMysqlRepository` |
 | `Criteria` | `DeliveryOperationsAdminQueryRequestDTO`, `DeliveryOperationsCursorDTO`, `DeliveryOperationsQueryDTO` |
@@ -181,13 +182,29 @@ The host chooses the domain. No class routes an event by a domain name, and no d
 |---|---|
 | `EventLoggingProviderFactory::createDefault(PDO $pdo, ClockInterface $clock, ?LoggerInterface $psrLogger = null)` | A provider with MySQL storage and default policies |
 | `{Domain}Factory::create(PDO $pdo, ClockInterface $clock, ?LoggerInterface $psrLogger = null, ?{Domain}PolicyInterface $policy = null)` | One recorder. `AuthoritativeAuditFactory::create()` has no logger parameter |
+| `EventLoggingProviderFactory::createReader(PDO $pdo)` | A provider of the six [readers](#readers) with MySQL storage |
+| `{Domain}Factory::createReader(PDO $pdo)` | One reader |
 | `EventLoggingBindings::definitions()` | One closure per service, for a dependency injection container |
 | The constructor of the domain's MySQL writer in `Repository\Mysql`, with `PDO $pdo` as its only parameter | The writer alone, for a host that creates the recorder itself |
 | The recorder constructor | One recorder with a storage implementation chosen by the host |
 
-The provider's accessors are `authoritativeAudit()`, `auditTrail()`, `securitySignals()`, `behaviorTrace()`, `diagnosticsTelemetry()` and `deliveryOperations()`.
+The accessors of both providers are `authoritativeAudit()`, `auditTrail()`, `securitySignals()`, `behaviorTrace()`, `diagnosticsTelemetry()` and `deliveryOperations()`.
 
-`EventLoggingBindings::definitions()` covers the provider, the six recorders and the six cursor query interfaces. It does not cover the Admin Query interfaces. The container must provide `PDO` and `Maatify\SharedCommon\Contracts\ClockInterface`. It may lack `Psr\Log\LoggerInterface` when its `has()` method reports that; a container without `has()` is always asked for the logger. Exceptions of the container reach the host unchanged. A closure that receives anything without a `get()` method throws `LogicException`.
+`EventLoggingBindings::definitions()` covers both providers, the six recorders, the six readers, and the cursor query and Admin Query interfaces of the six domains. All of them use the one `PDO` of the container. The container must provide `PDO` and `Maatify\SharedCommon\Contracts\ClockInterface`. It may lack `Psr\Log\LoggerInterface` when its `has()` method reports that; a container without `has()` is always asked for the logger. Exceptions of the container reach the host unchanged. A closure that receives anything without a `get()` method throws `LogicException`.
+
+### Readers
+
+A host reads the events of a domain through its `{Domain}Reader`:
+
+| Method | Use |
+|---|---|
+| `paginate({Domain}AdminQueryRequestDTO $request)` | The normal way to read: numbered pages with filters and totals. See [Admin Query](#9-admin-query) |
+| `find({Domain}QueryDTO $query)` | Large amounts of events, newest first. See [cursor reads](#8-cursor-reads) |
+| `read(?{Domain}CursorDTO $cursor = null, int $limit = 100)` | Large amounts of events, oldest first. See [cursor reads](#8-cursor-reads) |
+
+A reader implements `{Domain}AdminQueryInterface` and `{Domain}QueryInterface`. Its constructor takes one implementation of each, in this order, and it passes every call to them. Results and exceptions are therefore those of the interfaces. Only the default of `$cursor` is an addition.
+
+Recording and reading are separate, so `EventLoggingProvider` gives no access to stored events, and a reader can use another connection, such as one to a read replica.
 
 ## 6. Recording
 
@@ -365,7 +382,7 @@ A writer is an implementation of the domain's storage interface: `AuthoritativeA
 
 ## 8. Cursor reads
 
-`{Domain}QueryInterface::find({Domain}QueryDTO $query)` returns an array of events, newest first (`occurred_at DESC, id DESC`). It suits exports, archiving and other sequential work.
+`{Domain}QueryInterface::find({Domain}QueryDTO $query)` returns an array of events, newest first (`occurred_at DESC, id DESC`). It suits exports, archiving and other sequential work with many events. For anything else, [Admin Query](#9-admin-query) is easier to use.
 
 | Domain | Filters | Item |
 |---|---|---|
@@ -398,7 +415,7 @@ Cursor reads are therefore not exactly-once processing or complete incremental d
 
 ## 9. Admin Query
 
-`{Domain}AdminQueryInterface::paginate({Domain}AdminQueryRequestDTO $request)` returns one page of events with totals. It suits administrative screens.
+`{Domain}AdminQueryInterface::paginate({Domain}AdminQueryRequestDTO $request)` returns one page of events with totals. It is the normal way to read, such as for administrative screens.
 
 ### Request
 

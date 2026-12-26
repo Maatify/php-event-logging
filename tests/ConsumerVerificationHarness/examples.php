@@ -31,7 +31,7 @@ $expected = [
     ]), []],
     '12-custom-policy.php' => ['Instantiated AuditTrailRecorder with custom policy', []],
     '13-psr-fallback-logger.php' => ['Script finished without fatal exception', []],
-    '14-di-bindings.php' => ['Service\BehaviorTraceRecorder', []],
+    '14-di-bindings.php' => ["Service\\BehaviorTraceRecorder\nResolved Maatify\\EventLogging\\AuditTrail\\Service\\AuditTrailReader", []],
     '15-request-context.php' => ['Recorded two events of one request', [
         'maa_event_logging_behavior_trace' => 1,
         'maa_event_logging_delivery_operations' => 1,

@@ -136,11 +136,11 @@ final class DomainFactoryTest extends TestCase
 
     /** @param class-string $factory */
     #[DataProvider('domainFactories')]
-    public function testADomainFactoryOnlyBuildsItsRecorder(string $factory): void
+    public function testADomainFactoryOnlyBuildsItsRecorderAndReader(string $factory): void
     {
         $methods = (new ReflectionClass($factory))->getMethods(ReflectionMethod::IS_PUBLIC);
 
-        $this->assertSame(['create'], array_column($methods, 'name'));
+        $this->assertSame(['create', 'createReader'], array_column($methods, 'name'));
     }
 
     /** @return iterable<string, array{class-string}> */

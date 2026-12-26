@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\DiagnosticsTelemetry\Factory;
 
+use Maatify\EventLogging\DiagnosticsTelemetry\Repository\Mysql\DiagnosticsTelemetryAdminQueryMysqlRepository;
+use Maatify\EventLogging\DiagnosticsTelemetry\Repository\Mysql\DiagnosticsTelemetryQueryMysqlRepository;
+use Maatify\EventLogging\DiagnosticsTelemetry\Service\DiagnosticsTelemetryReader;
 use Maatify\SharedCommon\Contracts\ClockInterface;
 use Maatify\EventLogging\DiagnosticsTelemetry\Service\DiagnosticsTelemetryPolicyInterface;
 use Maatify\EventLogging\DiagnosticsTelemetry\Repository\Mysql\DiagnosticsTelemetryWriterMysqlRepository;
@@ -11,7 +14,7 @@ use Maatify\EventLogging\DiagnosticsTelemetry\Service\DiagnosticsTelemetryRecord
 use PDO;
 use Psr\Log\LoggerInterface;
 
-/** Builds the diagnostics telemetry recorder with its MySQL storage. */
+/** Builds the diagnostics telemetry recorder and reader with their MySQL storage. */
 final class DiagnosticsTelemetryFactory
 {
     /**
@@ -26,5 +29,11 @@ final class DiagnosticsTelemetryFactory
         ?DiagnosticsTelemetryPolicyInterface $policy = null,
     ): DiagnosticsTelemetryRecorder {
         return new DiagnosticsTelemetryRecorder(new DiagnosticsTelemetryWriterMysqlRepository($pdo), $clock, $psrLogger, $policy);
+    }
+
+    /** @param PDO $pdo Connection to read from. It can differ from the one that records, such as a read replica. */
+    public static function createReader(PDO $pdo): DiagnosticsTelemetryReader
+    {
+        return new DiagnosticsTelemetryReader(new DiagnosticsTelemetryAdminQueryMysqlRepository($pdo), new DiagnosticsTelemetryQueryMysqlRepository($pdo));
     }
 }

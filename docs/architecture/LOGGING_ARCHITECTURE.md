@@ -12,7 +12,7 @@ Host code
   → MySQL         the tables of that domain
 ```
 
-Reading does not pass through the recorder. Each domain has its own [cursor reads](PRIMITIVE_READ_QUERY_SUPPORT_DESIGN.md) and its own [Admin Query](ADMIN_QUERY_API_ARCHITECTURE.md).
+Reading does not pass through the recorder. Each domain has its own [cursor reads](PRIMITIVE_READ_QUERY_SUPPORT_DESIGN.md) and its own [Admin Query](ADMIN_QUERY_API_ARCHITECTURE.md). The `{Domain}Reader` offers both in one object. It only passes calls on and has no query of its own.
 
 ## Responsibilities
 
@@ -31,11 +31,11 @@ Reading does not pass through the recorder. Each domain has its own [cursor read
 
 ## Construction
 
-The [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#5-construction) lists the entry points. All of them are optional: the host can always construct a recorder from its parts. Their design follows these rules:
+The [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#5-construction) lists the entry points. All of them are optional: the host can always construct a recorder or a reader from its parts. Their design follows these rules:
 
-- **Factories.** Each domain has its own factory. It receives every dependency as an argument and returns the recorder of that domain, never a common logger type that would hide the domain.
-- **Fallback logger.** Only the factories of the five fail-open domains accept a PSR-3 logger. The AuthoritativeAudit factory accepts none, because a logger must not weaken its failure behavior. Only a logger that is explicitly documented as diagnostic could be added there, and the failure would still have to reach the caller. The provider and the container definitions never pass it one.
-- **Provider.** `EventLoggingProvider` has one typed accessor for each recorder. It is a plain class that implements no framework's service provider interface. It has no method that records, routes or takes a domain name, and there must be no manager class that does. An interface for the provider may be added later if it stays independent of frameworks.
+- **Factories.** Each domain has its own factory. It receives every dependency as an argument and returns the recorder or the reader of that domain, never a common type that would hide the domain.
+- **Fallback logger.** Only the factories of the five fail-open domains accept a PSR-3 logger. The AuthoritativeAudit factory accepts none, because a logger must not weaken its failure behavior. Only a logger that is explicitly documented as diagnostic could be added there, and the failure would still have to reach the caller. The provider factory and the container definitions never pass it one.
+- **Providers.** `EventLoggingProvider` has one typed accessor for each recorder, and `EventReadingProvider` one for each reader. They are separate, so that code that records gets no access to stored events. [EL-DEC-016](../decisions/EL-DEC-016-EVENT-READERS.md) records this. Each is a plain class that implements no framework's service provider interface. Neither has a method that records, reads, routes or takes a domain name, and there must be no manager class that does. An interface for a provider may be added later if it stays independent of frameworks.
 - **Container definitions.** `EventLoggingBindings` is a convenience for the host's container and never a required step. It must not bring in a framework or a container package, and it follows the same rules as the provider factory.
 
 Outside the package, the host creates the connection, chooses the clock, reads its own configuration, sets up its container and writes any service provider or bundle that its framework needs. The package assumes nothing about the host except a `PDO` connection and the standard interfaces.
