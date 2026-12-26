@@ -80,9 +80,9 @@ final class AuthoritativeAuditQueryMysqlRepositoryRegressionTest extends TestCas
             'after' => ['DateTimeImmutable', true, true, null],
             'before' => ['DateTimeImmutable', true, true, null],
             'actorType' => ['string', true, true, null],
-            'actorId' => ['int', true, true, null],
+            'actorId' => ['string|int|null', true, true, null],
             'targetType' => ['string', true, true, null],
-            'targetId' => ['int', true, true, null],
+            'targetId' => ['string|int|null', true, true, null],
             'action' => ['string', true, true, null],
             'correlationId' => ['string', true, true, null],
             'cursorOccurredAt' => ['DateTimeImmutable', true, true, null],
@@ -93,10 +93,8 @@ final class AuthoritativeAuditQueryMysqlRepositoryRegressionTest extends TestCas
         $actualParams = [];
         foreach ($dtoConstructor->getParameters() as $p) {
             $t = $p->getType();
-            $this->assertInstanceOf(ReflectionNamedType::class, $t);
-            /** @var \ReflectionNamedType $t */
             $actualParams[$p->getName()] = [
-                $t->getName(),
+                $t instanceof ReflectionNamedType ? $t->getName() : (string) $t,
                 $p->allowsNull(),
                 $p->isDefaultValueAvailable(),
                 $p->isDefaultValueAvailable() ? $p->getDefaultValue() : null,
@@ -140,9 +138,9 @@ final class AuthoritativeAuditQueryMysqlRepositoryRegressionTest extends TestCas
             'after' => '2023-01-01T10:00:00.123456+00:00',
             'before' => '2023-01-01T10:00:00.123456+00:00',
             'actorType' => 'sys',
-            'actorId' => 42,
+            'actorId' => '42',
             'targetType' => 'file',
-            'targetId' => 100,
+            'targetId' => '100',
             'action' => 'update',
             'correlationId' => 'corr-1',
             'cursorOccurredAt' => '2023-01-01T10:00:00.123456+00:00',
@@ -161,10 +159,10 @@ final class AuthoritativeAuditQueryMysqlRepositoryRegressionTest extends TestCas
             'id' => ['int', false, false],
             'eventId' => ['string', false, false],
             'actorType' => ['string', false, false],
-            'actorId' => ['int', true, false],
+            'actorId' => ['string', true, false],
             'action' => ['string', false, false],
             'targetType' => ['string', false, false],
-            'targetId' => ['int', true, false],
+            'targetId' => ['string', true, false],
             'ipAddress' => ['string', true, false],
             'userAgent' => ['string', true, false],
             'correlationId' => ['string', true, false],
@@ -190,10 +188,10 @@ final class AuthoritativeAuditQueryMysqlRepositoryRegressionTest extends TestCas
             id: 1,
             eventId: 'uuid',
             actorType: 'sys',
-            actorId: 42,
+            actorId: '42',
             action: 'update',
             targetType: 'file',
-            targetId: 100,
+            targetId: '100',
             ipAddress: '127.0.0.1',
             userAgent: 'agent',
             correlationId: 'corr-1',
@@ -205,10 +203,10 @@ final class AuthoritativeAuditQueryMysqlRepositoryRegressionTest extends TestCas
             'id' => 1,
             'eventId' => 'uuid',
             'actorType' => 'sys',
-            'actorId' => 42,
+            'actorId' => '42',
             'action' => 'update',
             'targetType' => 'file',
-            'targetId' => 100,
+            'targetId' => '100',
             'ipAddress' => '127.0.0.1',
             'userAgent' => 'agent',
             'correlationId' => 'corr-1',
@@ -287,9 +285,9 @@ final class AuthoritativeAuditQueryMysqlRepositoryRegressionTest extends TestCas
 
         $filters = [
             ['actorType', 'sys', 'actor_type = :actor_type', ['actor_type' => 'sys']],
-            ['actorId', 1, 'actor_id = :actor_id', ['actor_id' => 1]],
+            ['actorId', 1, 'actor_id = :actor_id', ['actor_id' => '1']],
             ['targetType', 'file', 'target_type = :target_type', ['target_type' => 'file']],
-            ['targetId', 2, 'target_id = :target_id', ['target_id' => 2]],
+            ['targetId', 2, 'target_id = :target_id', ['target_id' => '2']],
             ['action', 'delete', 'action = :action', ['action' => 'delete']],
             ['correlationId', 'corr-1', 'correlation_id = :correlation_id', ['correlation_id' => 'corr-1']],
         ];
@@ -363,9 +361,9 @@ final class AuthoritativeAuditQueryMysqlRepositoryRegressionTest extends TestCas
 
         $this->assertStringContainsString($expectedWhere, $sql);
         $this->assertSame('sys', $params['actor_type']);
-        $this->assertSame(1, $params['actor_id']);
+        $this->assertSame('1', $params['actor_id']);
         $this->assertSame('file', $params['target_type']);
-        $this->assertSame(2, $params['target_id']);
+        $this->assertSame('2', $params['target_id']);
         $this->assertSame('delete', $params['action']);
         $this->assertSame('corr-1', $params['correlation_id']);
         $this->assertSame('2023-01-01 10:00:00.000000', $params['after']);

@@ -56,12 +56,12 @@ class AuditTrailQueryDTOTest extends TestCase
 
         $expected = [
             'actorType' => 'ADMIN',
-            'actorId' => 1,
+            'actorId' => '1',
             'eventKey' => 'CREATE',
             'entityType' => 'USER',
-            'entityId' => 2,
+            'entityId' => '2',
             'subjectType' => 'PROFILE',
-            'subjectId' => 3,
+            'subjectId' => '3',
             'requestId' => 'req-1',
             'correlationId' => 'corr-1',
             'after' => $after->format("Y-m-d\\TH:i:s.uP"),

@@ -100,7 +100,7 @@ final class SecuritySignalsAdminPageResultDTOTest extends TestCase
             id: 1,
             eventId: 'event-1',
             actorType: 'admin',
-            actorId: 10,
+            actorId: '10',
             signalType: 'login_failed',
             severity: 'HIGH',
             correlationId: null,

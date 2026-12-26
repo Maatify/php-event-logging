@@ -34,11 +34,11 @@ class RecordAuditTrailCommandTest extends TestCase
 
         $this->assertSame('USER_CREATED', $command->eventKey);
         $this->assertSame('ADMIN', $command->actorType);
-        $this->assertSame(123, $command->actorId);
+        $this->assertSame('123', $command->actorId);
         $this->assertSame('USER', $command->entityType);
-        $this->assertSame(456, $command->entityId);
+        $this->assertSame('456', $command->entityId);
         $this->assertSame('PROFILE', $command->subjectType);
-        $this->assertSame(789, $command->subjectId);
+        $this->assertSame('789', $command->subjectId);
         $this->assertSame(['foo' => 'bar'], $command->metadata);
         $this->assertSame('profile_edit', $command->referrerRouteName);
         $this->assertSame('/profile/edit', $command->referrerPath);
@@ -110,7 +110,7 @@ class RecordAuditTrailCommandTest extends TestCase
     public function testThrowsOnInvalidActorId(): void
     {
         $this->expectException(AuditTrailInvalidArgumentException::class);
-        $this->expectExceptionMessage('Audit trail actorId must be a positive integer when provided.');
+        $this->expectExceptionMessage('Audit trail actorId must be a positive integer or 1 to 64 visible ASCII characters when provided.');
 
         new RecordAuditTrailCommand(
             'LOGIN',
@@ -124,7 +124,7 @@ class RecordAuditTrailCommandTest extends TestCase
     public function testThrowsOnInvalidEntityId(): void
     {
         $this->expectException(AuditTrailInvalidArgumentException::class);
-        $this->expectExceptionMessage('Audit trail entityId must be a positive integer when provided.');
+        $this->expectExceptionMessage('Audit trail entityId must be a positive integer or 1 to 64 visible ASCII characters when provided.');
 
         new RecordAuditTrailCommand(
             'LOGIN',

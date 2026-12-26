@@ -33,7 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - the MySQL writers and the storage exceptions of all six domains;
   - the MySQL cursor query repositories of `AuditTrail`, `BehaviorTrace` and `DiagnosticsTelemetry`;
   - `{Domain}AdminQueryInvalidArgumentException` and `{Domain}AdminQueryExecutionException` of `AuditTrail`, `SecuritySignals` and `BehaviorTrace`.
-- Moved the SQL schema files from `src/{Domain}/Database/` to the package-root `schema/` directory. File names and table definitions are unchanged.
+- Moved the SQL schema files from `src/{Domain}/Database/` to the package-root `schema/` directory. The move changed no file name and no table definition.
 - Excluded `AGENTS.md`, the pinned engineering standards, GitHub configuration and local development files from distributed archives.
 - The examples run on their own, take their connection from `DB_DSN`, `DB_USER` and `DB_PASSWORD`, and exit with an error when a step fails.
 - Rewrote the Package Reference as one complete contract without repeated sections. It now states that the package does not copy AuthoritativeAudit events from the outbox to the log, so its reads return nothing until the host does.

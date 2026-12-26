@@ -26,10 +26,10 @@ final class AuthoritativeAuditRecorderTest extends TestCase
             ->with($this->callback(function (AuthoritativeAuditOutboxWriteDTO $dto) use ($clock) {
                 return $dto->action === 'test-action'
                     && $dto->targetType === 'user'
-                    && $dto->targetId === 123
+                    && $dto->targetId === '123'
                     && $dto->riskLevel === 'HIGH'
                     && $dto->actorType === 'SYSTEM'
-                    && $dto->actorId === 456
+                    && $dto->actorId === '456'
                     && $dto->payload === ['key' => 'value']
                     && $dto->correlationId === 'corr-123'
                     && $dto->createdAt === $clock->now();
@@ -61,10 +61,10 @@ final class AuthoritativeAuditRecorderTest extends TestCase
             ->with($this->callback(function (AuthoritativeAuditOutboxWriteDTO $dto) {
                 return $dto->action === 'test-action'
                     && $dto->targetType === 'user'
-                    && $dto->targetId === 123
+                    && $dto->targetId === '123'
                     && $dto->riskLevel === 'HIGH'
                     && $dto->actorType === 'SYSTEM'
-                    && $dto->actorId === 456
+                    && $dto->actorId === '456'
                     && $dto->payload === ['key' => 'value']
                     && $dto->correlationId === 'corr-123';
             }));

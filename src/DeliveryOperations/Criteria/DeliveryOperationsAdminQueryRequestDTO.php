@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\DeliveryOperations\Criteria;
 
-use Maatify\EventLogging\DeliveryOperations\Exception\DeliveryOperationsAdminQueryInvalidArgumentException;
 use Maatify\EventLogging\Common\DateTimeFormat;
+use Maatify\EventLogging\Common\HostId;
+use Maatify\EventLogging\DeliveryOperations\Exception\DeliveryOperationsAdminQueryInvalidArgumentException;
 
 /**
  * Filters, page and sort order of one admin page of delivery operations.
@@ -15,6 +16,8 @@ use Maatify\EventLogging\Common\DateTimeFormat;
  *
  * The sort key and direction fall back separately: an unsupported key becomes `occurred_at` and an unsupported
  * direction becomes `DESC`. An unsupported key with `ASC` therefore returns the oldest events first.
+ *
+ * An ID of the host is an integer from 1, or text of 1 to 64 visible ASCII characters. It is held as text.
  */
 final readonly class DeliveryOperationsAdminQueryRequestDTO implements \JsonSerializable
 {
@@ -27,9 +30,9 @@ final readonly class DeliveryOperationsAdminQueryRequestDTO implements \JsonSeri
     public readonly ?string $channel;
     public readonly ?string $operationType;
     public readonly ?string $actorType;
-    public readonly ?int $actorId;
+    public readonly ?string $actorId;
     public readonly ?string $targetType;
-    public readonly ?int $targetId;
+    public readonly ?string $targetId;
     public readonly ?string $status;
     public readonly ?int $attemptNoMin;
     public readonly ?int $attemptNoMax;
@@ -76,7 +79,7 @@ final readonly class DeliveryOperationsAdminQueryRequestDTO implements \JsonSeri
      *     value. The fields are `actorType`, `actorId`, `targetType`, `targetId`, `scheduledAt`, `completedAt`,
      *     `correlationId`, `requestId`, `provider`, `providerMessageId`, `errorCode` and `errorMessage`.
      * @throws DeliveryOperationsAdminQueryInvalidArgumentException When text is too long or not valid UTF-8, an ID is
-     *     below 1, the UTC year of a date is not from 0 to 9999, an attempt number is negative, a range is reversed,
+     *     not valid, the UTC year of a date is not from 0 to 9999, an attempt number is negative, a range is reversed,
      *     or a metadata or null-state filter is not supported.
      */
     public function __construct(
@@ -89,9 +92,9 @@ final readonly class DeliveryOperationsAdminQueryRequestDTO implements \JsonSeri
         ?string $channel = null,
         ?string $operationType = null,
         ?string $actorType = null,
-        ?int $actorId = null,
+        int|string|null $actorId = null,
         ?string $targetType = null,
-        ?int $targetId = null,
+        int|string|null $targetId = null,
         ?string $status = null,
         ?int $attemptNoMin = null,
         ?int $attemptNoMax = null,
@@ -151,17 +154,11 @@ final readonly class DeliveryOperationsAdminQueryRequestDTO implements \JsonSeri
         $this->operationType = self::normalizeString($operationType, 'operationType', 64);
         $this->actorType = self::normalizeString($actorType, 'actorType', 32);
 
-        if ($actorId !== null && $actorId <= 0) {
-            throw DeliveryOperationsAdminQueryInvalidArgumentException::invalidId('actorId');
-        }
-        $this->actorId = $actorId;
+        $this->actorId = self::normalizeNullableId($actorId, 'actorId');
 
         $this->targetType = self::normalizeString($targetType, 'targetType', 64);
 
-        if ($targetId !== null && $targetId <= 0) {
-            throw DeliveryOperationsAdminQueryInvalidArgumentException::invalidId('targetId');
-        }
-        $this->targetId = $targetId;
+        $this->targetId = self::normalizeNullableId($targetId, 'targetId');
 
         $this->status = self::normalizeString($status, 'status', 32);
 
@@ -299,9 +296,9 @@ final readonly class DeliveryOperationsAdminQueryRequestDTO implements \JsonSeri
      *     channel: ?string,
      *     operationType: ?string,
      *     actorType: ?string,
-     *     actorId: ?int,
+     *     actorId: ?string,
      *     targetType: ?string,
-     *     targetId: ?int,
+     *     targetId: ?string,
      *     status: ?string,
      *     attemptNoMin: ?int,
      *     attemptNoMax: ?int,
@@ -354,5 +351,20 @@ final readonly class DeliveryOperationsAdminQueryRequestDTO implements \JsonSeri
             'before' => $this->before?->format(DateTimeFormat::SERIALIZED),
             'nullStateFilters' => $this->nullStateFilters,
         ];
+    }
+
+    /**
+     * Trims text and returns null when nothing is left.
+     *
+     * @throws DeliveryOperationsAdminQueryInvalidArgumentException When the ID is not valid.
+     */
+    private static function normalizeNullableId(int|string|null $id, string $field): ?string
+    {
+        $id = HostId::trim($id);
+        if ($id !== null && ! HostId::isValid($id)) {
+            throw DeliveryOperationsAdminQueryInvalidArgumentException::invalidId($field);
+        }
+
+        return HostId::toText($id);
     }
 }

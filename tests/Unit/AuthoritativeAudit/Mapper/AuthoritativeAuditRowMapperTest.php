@@ -49,10 +49,10 @@ final class AuthoritativeAuditRowMapperTest extends TestCase
         $this->assertSame(123, $dto->id);
         $this->assertSame('uuid-1', $dto->eventId);
         $this->assertSame('sys', $dto->actorType);
-        $this->assertSame(42, $dto->actorId);
+        $this->assertSame('42', $dto->actorId);
         $this->assertSame('update', $dto->action);
         $this->assertSame('file', $dto->targetType);
-        $this->assertSame(100, $dto->targetId);
+        $this->assertSame('100', $dto->targetId);
         $this->assertSame('127.0.0.1', $dto->ipAddress);
         $this->assertSame('test-agent', $dto->userAgent);
         $this->assertSame('corr-1', $dto->correlationId);

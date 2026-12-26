@@ -52,7 +52,7 @@ class SecuritySignalsQueryDTOTest extends TestCase
             'after' => $after->format("Y-m-d\\TH:i:s.uP"),
             'before' => null,
             'actorType' => 'ADMIN',
-            'actorId' => 1,
+            'actorId' => '1',
             'signalType' => 'LOGIN',
             'severity' => 'HIGH',
             'requestId' => 'req',

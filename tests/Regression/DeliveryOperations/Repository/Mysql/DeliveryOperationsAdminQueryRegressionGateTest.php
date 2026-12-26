@@ -91,9 +91,9 @@ final class DeliveryOperationsAdminQueryRegressionGateTest extends TestCase
             'after' => 'DateTimeImmutable',
             'before' => 'DateTimeImmutable',
             'actorType' => 'string',
-            'actorId' => 'int',
+            'actorId' => 'string|int|null',
             'targetType' => 'string',
-            'targetId' => 'int',
+            'targetId' => 'string|int|null',
             'channel' => 'string',
             'operationType' => 'string',
             'status' => 'string',
@@ -108,8 +108,8 @@ final class DeliveryOperationsAdminQueryRegressionGateTest extends TestCase
             $name = $param->getName();
             $this->assertArrayHasKey($name, $expectedTypes);
             $paramType = $param->getType();
-            $this->assertInstanceOf(\ReflectionNamedType::class, $paramType);
-            $this->assertSame($expectedTypes[$name], $paramType->getName(), "Type mismatch for parameter: {$name}");
+            $this->assertNotNull($paramType);
+            $this->assertSame($expectedTypes[$name], $paramType instanceof \ReflectionNamedType ? $paramType->getName() : (string) $paramType, "Type mismatch for parameter: {$name}");
 
             if ($name === 'limit') {
                 $this->assertFalse($paramType->allowsNull());
@@ -426,7 +426,7 @@ final class DeliveryOperationsAdminQueryRegressionGateTest extends TestCase
         $this->assertSame(1, $capturedDto->attemptNo);
         $this->assertSame('SYSTEM', $capturedDto->actorType);
         $this->assertSame('USER', $capturedDto->targetType);
-        $this->assertSame(1, $capturedDto->targetId);
+        $this->assertSame('1', $capturedDto->targetId);
         $this->assertInstanceOf(DateTimeImmutable::class, $capturedDto->occurredAt);
     }
 
@@ -696,9 +696,9 @@ final class DeliveryOperationsAdminQueryRegressionGateTest extends TestCase
             channel: 'EMAIL',
             operationType: 'NOTIFICATION',
             actorType: 'SYSTEM',
-            actorId: 1,
+            actorId: '1',
             targetType: 'USER',
-            targetId: 2,
+            targetId: '2',
             status: 'SENT',
             attemptNo: 1,
             scheduledAt: null,

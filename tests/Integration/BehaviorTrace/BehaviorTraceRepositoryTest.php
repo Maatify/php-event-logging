@@ -54,9 +54,9 @@ final class BehaviorTraceRepositoryTest extends MysqlIntegrationTestCase
             eventId: 'beh-event-1',
             action: 'create_record',
             entityType: 'post',
-            entityId: 10,
+            entityId: '10',
             actorType: $actorType,
-            actorId: 2,
+            actorId: '2',
             correlationId: 'corr-beh',
             requestId: 'req-beh',
             routeName: 'post_create',
@@ -80,10 +80,10 @@ final class BehaviorTraceRepositoryTest extends MysqlIntegrationTestCase
         $viewDto = $results[0];
         $this->assertSame('beh-event-1', $viewDto->eventId);
         $this->assertSame('SYSTEM', $viewDto->actorType);
-        $this->assertSame(2, $viewDto->actorId);
+        $this->assertSame('2', $viewDto->actorId);
         $this->assertSame('create_record', $viewDto->action);
         $this->assertSame('post', $viewDto->entityType);
-        $this->assertSame(10, $viewDto->entityId);
+        $this->assertSame('10', $viewDto->entityId);
         $this->assertSame(['status' => 'published'], $viewDto->metadata);
         $this->assertSame('corr-beh', $viewDto->correlationId);
         $this->assertEquals($now, $viewDto->occurredAt);
@@ -97,9 +97,9 @@ final class BehaviorTraceRepositoryTest extends MysqlIntegrationTestCase
         $actorType = 'SYSTEM';
 
 
-        $dto1 = new BehaviorTraceRecordDTO('evt-1', 'act', null, null, $actorType, 1, null, null, null, null, null, '{}', $now1);
-        $dto2 = new BehaviorTraceRecordDTO('evt-2', 'act', null, null, $actorType, 1, null, null, null, null, null, '{}', $now2);
-        $dto3 = new BehaviorTraceRecordDTO('evt-3', 'act', null, null, $actorType, 1, null, null, null, null, null, '{}', $now2);
+        $dto1 = new BehaviorTraceRecordDTO('evt-1', 'act', null, null, $actorType, '1', null, null, null, null, null, '{}', $now1);
+        $dto2 = new BehaviorTraceRecordDTO('evt-2', 'act', null, null, $actorType, '1', null, null, null, null, null, '{}', $now2);
+        $dto3 = new BehaviorTraceRecordDTO('evt-3', 'act', null, null, $actorType, '1', null, null, null, null, null, '{}', $now2);
 
         $this->writer->write($dto1);
         $this->writer->write($dto2);

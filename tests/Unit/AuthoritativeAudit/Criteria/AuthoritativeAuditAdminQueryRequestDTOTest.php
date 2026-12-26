@@ -75,9 +75,9 @@ final class AuthoritativeAuditAdminQueryRequestDTOTest extends TestCase
 
         $this->assertSame('uuid-1234', $dto->eventId);
         $this->assertSame('admin', $dto->actorType);
-        $this->assertSame(42, $dto->actorId);
+        $this->assertSame('42', $dto->actorId);
         $this->assertSame('user', $dto->targetType);
-        $this->assertSame(10, $dto->targetId);
+        $this->assertSame('10', $dto->targetId);
         $this->assertSame('update', $dto->action);
         $this->assertSame('corr-99', $dto->correlationId);
         $this->assertSame($after, $dto->after);
@@ -125,9 +125,9 @@ final class AuthoritativeAuditAdminQueryRequestDTOTest extends TestCase
     {
         // Valid to provide ID without Type
         $dto = new AuthoritativeAuditAdminQueryRequestDTO(actorId: 10, targetId: 20);
-        $this->assertSame(10, $dto->actorId);
+        $this->assertSame('10', $dto->actorId);
         $this->assertNull($dto->actorType);
-        $this->assertSame(20, $dto->targetId);
+        $this->assertSame('20', $dto->targetId);
         $this->assertNull($dto->targetType);
     }
 
@@ -295,9 +295,9 @@ final class AuthoritativeAuditAdminQueryRequestDTOTest extends TestCase
 
         $this->assertSame('event-1', $serialized['eventId']);
         $this->assertSame('sys', $serialized['actorType']);
-        $this->assertSame(1, $serialized['actorId']);
+        $this->assertSame('1', $serialized['actorId']);
         $this->assertSame('file', $serialized['targetType']);
-        $this->assertSame(2, $serialized['targetId']);
+        $this->assertSame('2', $serialized['targetId']);
         $this->assertSame('delete', $serialized['action']);
         $this->assertSame('corr-1', $serialized['correlationId']);
         $this->assertSame($after->format("Y-m-d\\TH:i:s.uP"), $serialized['after']);

@@ -100,9 +100,9 @@ final class SecuritySignalsAdminQueryRequestDTOTest extends TestCase
 
     public function testActorFiltersAreIndependentAndIdsMustBePositive(): void
     {
-        $this->assertSame(10, (new SecuritySignalsAdminQueryRequestDTO(actorId: 10))->actorId);
+        $this->assertSame('10', (new SecuritySignalsAdminQueryRequestDTO(actorId: 10))->actorId);
         $this->assertSame('admin', (new SecuritySignalsAdminQueryRequestDTO(actorType: 'admin'))->actorType);
-        $this->assertSame(20, (new SecuritySignalsAdminQueryRequestDTO(actorType: 'admin', actorId: 20))->actorId);
+        $this->assertSame('20', (new SecuritySignalsAdminQueryRequestDTO(actorType: 'admin', actorId: 20))->actorId);
         $this->assertNull((new SecuritySignalsAdminQueryRequestDTO())->actorId);
 
         $this->expectException(SecuritySignalsAdminQueryInvalidArgumentException::class);

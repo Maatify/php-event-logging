@@ -54,9 +54,9 @@ final class DeliveryOperationsRepositoryTest extends MysqlIntegrationTestCase
             channel: 'email',
             operationType: 'send_welcome',
             actorType: 'system',
-            actorId: 0,
+            actorId: '0',
             targetType: 'user',
-            targetId: 100,
+            targetId: '100',
             status: 'sent',
             attemptNo: 1,
             scheduledAt: null,
@@ -87,9 +87,9 @@ final class DeliveryOperationsRepositoryTest extends MysqlIntegrationTestCase
         $this->assertSame('email', $viewDto->channel);
         $this->assertSame('send_welcome', $viewDto->operationType);
         $this->assertSame('system', $viewDto->actorType);
-        $this->assertSame(0, $viewDto->actorId);
+        $this->assertSame('0', $viewDto->actorId);
         $this->assertSame('user', $viewDto->targetType);
-        $this->assertSame(100, $viewDto->targetId);
+        $this->assertSame('100', $viewDto->targetId);
         $this->assertSame('sent', $viewDto->status);
         $this->assertSame(1, $viewDto->attemptNo);
         $this->assertSame('corr-del', $viewDto->correlationId);

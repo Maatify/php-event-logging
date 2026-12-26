@@ -6,6 +6,7 @@ namespace Maatify\EventLogging\BehaviorTrace\Criteria;
 
 use Maatify\EventLogging\BehaviorTrace\Exception\BehaviorTraceInvalidArgumentException;
 use Maatify\EventLogging\Common\DateTimeFormat;
+use Maatify\EventLogging\Common\HostId;
 
 /**
  * Filters and position of one page of behavior trace events, newest first.
@@ -16,6 +17,9 @@ use Maatify\EventLogging\Common\DateTimeFormat;
  */
 final readonly class BehaviorTraceQueryDTO implements \JsonSerializable
 {
+    public ?string $actorId;
+    public ?string $entityId;
+
     /**
      * @param \DateTimeImmutable|null $after Earliest event time, inclusive.
      * @param \DateTimeImmutable|null $before Latest event time, inclusive.
@@ -29,9 +33,9 @@ final readonly class BehaviorTraceQueryDTO implements \JsonSerializable
         public ?\DateTimeImmutable $after = null,
         public ?\DateTimeImmutable $before = null,
         public ?string $actorType = null,
-        public ?int $actorId = null,
+        int|string|null $actorId = null,
         public ?string $entityType = null,
-        public ?int $entityId = null,
+        int|string|null $entityId = null,
         public ?string $action = null,
         public ?string $requestId = null,
         public ?string $correlationId = null,
@@ -39,6 +43,8 @@ final readonly class BehaviorTraceQueryDTO implements \JsonSerializable
         public ?int $cursorId = null,
         public int $limit = 50,
     ) {
+        $this->actorId = HostId::toText($actorId);
+        $this->entityId = HostId::toText($entityId);
         if (($this->cursorOccurredAt === null) !== ($this->cursorId === null)) {
             throw BehaviorTraceInvalidArgumentException::incompleteCursor();
         }

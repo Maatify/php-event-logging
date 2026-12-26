@@ -56,7 +56,7 @@ class SecuritySignalsRecorder
         string $signalType,
         string|SecuritySignalSeverityEnum $severity,
         string|SecuritySignalActorTypeEnum $actorType,
-        ?int $actorId,
+        int|string|null $actorId,
         ?array $metadata = null,
         ?string $correlationId = null,
         ?string $requestId = null,

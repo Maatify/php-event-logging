@@ -421,9 +421,9 @@ final class RecorderFieldsTest extends TestCase
         }
 
         yield 'AuditTrail text' => [$events['AuditTrail'], ['eventKey' => ' '], 'Audit trail event key must not be empty.'];
-        yield 'AuditTrail ID' => [$events['AuditTrail'], ['entityId' => 0], 'Audit trail entityId must be a positive integer when provided.'];
+        yield 'AuditTrail ID' => [$events['AuditTrail'], ['entityId' => 0], 'Audit trail entityId must be a positive integer or 1 to 64 visible ASCII characters when provided.'];
         yield 'SecuritySignals' => [$events['SecuritySignals'], ['signalType' => ''], 'Security signal type must not be empty.'];
-        yield 'BehaviorTrace' => [$events['BehaviorTrace'], ['actorId' => -1], 'Behavior trace actorId must be a positive integer when provided.'];
+        yield 'BehaviorTrace' => [$events['BehaviorTrace'], ['actorId' => -1], 'Behavior trace actorId must be a positive integer or 1 to 64 visible ASCII characters when provided.'];
         yield 'DiagnosticsTelemetry' => [$events['DiagnosticsTelemetry'], ['eventKey' => ''], 'Diagnostics telemetry event key must not be empty.'];
         yield 'DeliveryOperations' => [$events['DeliveryOperations'], ['attemptNo' => -1], 'Delivery operation attempt number must be zero or greater.'];
     }

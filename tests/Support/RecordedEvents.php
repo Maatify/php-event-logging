@@ -35,6 +35,8 @@ use ReflectionMethod;
  */
 final class RecordedEvents
 {
+    private const string UUID = '0195F3B2-7c1e-7a40-8f00-1234567890ab';
+
     /**
      * @return iterable<string, Event>
      */
@@ -48,10 +50,10 @@ final class RecordedEvents
             'empty' => '{}',
             'fields' => [
                 ...self::texts(['action' => 128, 'targetType' => 64, 'correlationId' => 36], ''),
-                'targetId' => [11, 11],
+                'targetId' => [self::UUID, self::UUID],
                 'riskLevel' => ['CRITICAL', 'CRITICAL'],
                 'actorType' => ['ADMIN', 'ADMIN'],
-                'actorId' => [12, 12],
+                'actorId' => [12, '12'],
                 'payload' => [['n' => 1], ['n' => 1]],
             ],
         ];
@@ -82,9 +84,9 @@ final class RecordedEvents
                     ...$request,
                 ]),
                 'actorType' => ["\xFF" . str_repeat('A', 32), '?' . str_repeat('A', 31)],
-                'actorId' => [11, 11],
-                'entityId' => [12, 12],
-                'subjectId' => [13, 13],
+                'actorId' => [11, '11'],
+                'entityId' => [self::UUID, self::UUID],
+                'subjectId' => [str_repeat('~', 64), str_repeat('~', 64)],
                 'referrerPath' => ["/\xFF" . str_repeat('ع', 1023), '/?' . str_repeat('ع', 1022)],
                 'metadata' => $metadata,
             ],
@@ -99,7 +101,7 @@ final class RecordedEvents
                 ...self::texts(['signalType' => 100, ...$request]),
                 'severity' => ["\xFF" . str_repeat('S', 16), '?' . str_repeat('S', 15)],
                 'actorType' => ["\xFF" . str_repeat('A', 32), '?' . str_repeat('A', 31)],
-                'actorId' => [11, 11],
+                'actorId' => [11, '11'],
                 'metadata' => $metadata,
             ],
         ];
@@ -112,8 +114,8 @@ final class RecordedEvents
             'fields' => [
                 ...self::texts(['action' => 128, 'entityType' => 64, ...$request]),
                 'actorType' => [str_repeat('A', 33), str_repeat('A', 32)],
-                'actorId' => [11, 11],
-                'entityId' => [12, 12],
+                'actorId' => [11, '11'],
+                'entityId' => [self::UUID, self::UUID],
                 'metadata' => $metadata,
             ],
         ];
@@ -127,7 +129,7 @@ final class RecordedEvents
                 ...self::texts(['eventKey' => 255, ...$request]),
                 'severity' => [str_repeat('S', 17), str_repeat('S', 16)],
                 'actorType' => [str_repeat('A', 33), str_repeat('A', 32)],
-                'actorId' => [11, 11],
+                'actorId' => [11, '11'],
                 'durationMs' => [12, 12],
                 'metadata' => $metadata,
             ],
@@ -155,8 +157,8 @@ final class RecordedEvents
                 ]),
                 'actorType' => [str_repeat('A', 33), str_repeat('A', 32)],
                 'attemptNo' => [11, 11],
-                'actorId' => [12, 12],
-                'targetId' => [13, 13],
+                'actorId' => [12, '12'],
+                'targetId' => [self::UUID, self::UUID],
                 'scheduledAt' => [$scheduled, $scheduled],
                 'completedAt' => [$completed, $completed],
                 'metadata' => $metadata,

@@ -24,10 +24,10 @@ class BehaviorTraceWriterMysqlRepositoryTest extends TestCase
             eventId: 'evt_123',
             action: 'click',
             entityType: 'button',
-            entityId: 789,
+            entityId: '789',
             metadata: '{"x":10,"y":20}',
             actorType: 'user',
-            actorId: 456,
+            actorId: '456',
             correlationId: 'corr_1',
             requestId: 'req_1',
             routeName: 'home',
@@ -45,9 +45,9 @@ class BehaviorTraceWriterMysqlRepositoryTest extends TestCase
         $this->assertEquals('evt_123', $params[':event_id']);
         $this->assertEquals('click', $params[':action']);
         $this->assertEquals('button', $params[':entity_type']);
-        $this->assertEquals(789, $params[':entity_id']);
+        $this->assertEquals('789', $params[':entity_id']);
         $this->assertEquals('user', $params[':actor_type']);
-        $this->assertEquals(456, $params[':actor_id']);
+        $this->assertEquals('456', $params[':actor_id']);
         $this->assertEquals('corr_1', $params[':correlation_id']);
         $this->assertEquals('req_1', $params[':request_id']);
         $this->assertEquals('home', $params[':route_name']);
@@ -69,7 +69,7 @@ class BehaviorTraceWriterMysqlRepositoryTest extends TestCase
             entityId: null,
             metadata: '{}',
             actorType: 'user',
-            actorId: 456,
+            actorId: '456',
             correlationId: null,
             requestId: null,
             routeName: null,

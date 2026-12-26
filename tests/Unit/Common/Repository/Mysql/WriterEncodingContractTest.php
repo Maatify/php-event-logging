@@ -47,7 +47,7 @@ final class WriterEncodingContractTest extends TestCase
 
         try {
             (new AuthoritativeAuditOutboxWriterMysqlRepository($pdo))
-                ->write(new AuthoritativeAuditOutboxWriteDTO('id', 'ADMIN', 1, 'update', 'doc', 1, 'LOW', $payload, 'corr', new DateTimeImmutable('2024-01-01')));
+                ->write(new AuthoritativeAuditOutboxWriteDTO('id', 'ADMIN', '1', 'update', 'doc', '1', 'LOW', $payload, 'corr', new DateTimeImmutable('2024-01-01')));
         } catch (AuthoritativeAuditStorageException $exception) {
             $this->assertNull($pdo->lastStatement);
 

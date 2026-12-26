@@ -16,7 +16,7 @@ class SecuritySignalRecordDTOTest extends TestCase
         $dto = new SecuritySignalRecordDTO(
             'evt-1',
             'ADMIN',
-            123,
+            '123',
             'LOGIN_FAILED',
             'HIGH',
             'corr',
@@ -31,7 +31,7 @@ class SecuritySignalRecordDTOTest extends TestCase
         $expected = [
             'eventId' => 'evt-1',
             'actorType' => 'ADMIN',
-            'actorId' => 123,
+            'actorId' => '123',
             'signalType' => 'LOGIN_FAILED',
             'severity' => 'HIGH',
             'correlationId' => 'corr',

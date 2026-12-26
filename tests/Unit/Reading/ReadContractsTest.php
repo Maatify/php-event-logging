@@ -39,8 +39,17 @@ final class ReadContractsTest extends TestCase
         }
 
         $object = self::create($class, $values);
+        foreach (self::parameters($class) as $parameter) {
+            if (self::isHostId($parameter)) {
+                $id = $values[$parameter->getName()];
+                $this->assertIsInt($id);
+                $values[$parameter->getName()] = (string) $id;
+            }
+        }
 
-        $this->assertSame($values, get_object_vars($object));
+        $kept = get_object_vars($object);
+        $this->assertSame($values, array_replace($values, $kept));
+        $this->assertCount(count($values), $kept);
         $this->assertInstanceOf(JsonSerializable::class, $object);
         $this->assertSame(
             array_map(static fn(mixed $value): mixed => $value instanceof DateTimeImmutable ? $value->format('Y-m-d\TH:i:s.uP') : $value, $values),
@@ -158,20 +167,24 @@ final class ReadContractsTest extends TestCase
     }
 
     #[DataProvider('domains')]
-    public function testAnAdminIdMustBePositive(string $domain): void
+    public function testAnAdminIdMustBeValid(string $domain): void
     {
         $class = "$domain\\Criteria\\{$domain}AdminQueryRequestDTO";
         $fields = 0;
         foreach (self::parameters($class) as $parameter) {
             $field = $parameter->getName();
-            if ((string) $parameter->getType() !== '?int' || ($field !== 'id' && !str_ends_with($field, 'Id'))) {
+            if (! self::isHostId($parameter)) {
                 continue;
             }
             ++$fields;
-            $type = $field === 'id' ? [] : [substr($field, 0, -2) . 'Type' => 'type'];
+            $type = [substr($field, 0, -2) . 'Type' => 'type'];
 
-            $this->assertSame(1, get_object_vars(self::create($class, $type + [$field => 1]))[$field]);
-            $this->assertRejected($class, $type + [$field => 0], $field);
+            foreach ([[1, '1'], [' 7Bc-~ ', '7Bc-~'], [str_repeat('x', 64), str_repeat('x', 64)], [' ', null]] as [$given, $expected]) {
+                $this->assertSame($expected, get_object_vars(self::create($class, $type + [$field => $given]))[$field]);
+            }
+            foreach ([0, -1, 'a b', "a\0b", 'é', "\xB1", str_repeat('x', 65)] as $invalid) {
+                $this->assertRejected($class, $type + [$field => $invalid], $field);
+            }
         }
         $this->assertGreaterThan(0, $fields);
     }
@@ -179,6 +192,8 @@ final class ReadContractsTest extends TestCase
     public function testDeliveryOperationsLimitsAreInclusive(): void
     {
         $class = 'DeliveryOperations\Criteria\DeliveryOperationsAdminQueryRequestDTO';
+        $this->assertSame(1, get_object_vars(self::create($class, ['id' => 1]))['id']);
+        $this->assertRejected($class, ['id' => 0], 'id');
         $five = ['$.a' => 1, '$.b' => 2, '$.c' => 3, '$.d' => 4, '$.a.b.c.d.e' => 5];
         $longest = '$.' . str_repeat('a', 62);
 
@@ -302,5 +317,11 @@ final class ReadContractsTest extends TestCase
             DateTimeImmutable::class => new DateTimeImmutable(sprintf('2024-01-01T10:00:%02d.123456+02:00', $position)),
             default => $position,
         };
+    }
+
+    /** Page numbers also accept both types, but only an ID of the host becomes text. */
+    private static function isHostId(ReflectionParameter $parameter): bool
+    {
+        return str_ends_with($parameter->getName(), 'Id') && (string) $parameter->getType() === 'string|int|null';
     }
 }

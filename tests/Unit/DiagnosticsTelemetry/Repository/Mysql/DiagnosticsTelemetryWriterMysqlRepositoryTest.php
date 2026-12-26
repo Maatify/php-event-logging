@@ -25,7 +25,7 @@ class DiagnosticsTelemetryWriterMysqlRepositoryTest extends TestCase
             eventKey: 'db_query',
             severity: 'warning',
             actorType: 'system',
-            actorId: 1,
+            actorId: '1',
             correlationId: 'corr_1',
             requestId: 'req_1',
             routeName: 'api.login',
@@ -46,7 +46,7 @@ class DiagnosticsTelemetryWriterMysqlRepositoryTest extends TestCase
         $this->assertEquals('db_query', $params[':event_key']);
         $this->assertEquals('warning', $params[':severity']);
         $this->assertEquals('system', $params[':actor_type']);
-        $this->assertEquals(1, $params[':actor_id']);
+        $this->assertEquals('1', $params[':actor_id']);
         $this->assertEquals('corr_1', $params[':correlation_id']);
         $this->assertEquals('req_1', $params[':request_id']);
         $this->assertEquals('api.login', $params[':route_name']);
@@ -67,7 +67,7 @@ class DiagnosticsTelemetryWriterMysqlRepositoryTest extends TestCase
             eventKey: 'db_query',
             severity: 'warning',
             actorType: 'system',
-            actorId: 1,
+            actorId: '1',
             correlationId: null,
             requestId: null,
             routeName: null,
@@ -95,7 +95,7 @@ class DiagnosticsTelemetryWriterMysqlRepositoryTest extends TestCase
             eventKey: 'db_query',
             severity: 'warning',
             actorType: 'system',
-            actorId: 1,
+            actorId: '1',
             correlationId: null,
             requestId: null,
             routeName: null,

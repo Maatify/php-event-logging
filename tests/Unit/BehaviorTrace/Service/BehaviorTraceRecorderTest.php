@@ -26,9 +26,9 @@ final class BehaviorTraceRecorderTest extends TestCase
             ->with($this->callback(function (BehaviorTraceRecordDTO $dto) use ($clock) {
                 return $dto->action === 'cmd-click'
                     && $dto->entityType === 'button'
-                    && $dto->entityId === 12
+                    && $dto->entityId === '12'
                     && $dto->actorType === 'USER'
-                    && $dto->actorId === 34
+                    && $dto->actorId === '34'
                     && $dto->occurredAt === $clock->now();
             }));
 
@@ -58,9 +58,9 @@ final class BehaviorTraceRecorderTest extends TestCase
             ->with($this->callback(function (BehaviorTraceRecordDTO $dto) use ($clock) {
                 return $dto->action === 'click'
                     && $dto->entityType === 'button'
-                    && $dto->entityId === 12
+                    && $dto->entityId === '12'
                     && $dto->actorType === 'USER'
-                    && $dto->actorId === 34
+                    && $dto->actorId === '34'
                     && $dto->occurredAt === $clock->now();
             }));
 

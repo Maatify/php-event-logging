@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\DiagnosticsTelemetry\Criteria;
 
-use Maatify\EventLogging\DiagnosticsTelemetry\Exception\DiagnosticsTelemetryInvalidArgumentException;
 use Maatify\EventLogging\Common\DateTimeFormat;
+use Maatify\EventLogging\Common\HostId;
+use Maatify\EventLogging\DiagnosticsTelemetry\Exception\DiagnosticsTelemetryInvalidArgumentException;
 
 /**
  * Filters and position of one page of diagnostics telemetry events, newest first.
@@ -16,6 +17,8 @@ use Maatify\EventLogging\Common\DateTimeFormat;
  */
 final readonly class DiagnosticsTelemetryQueryDTO implements \JsonSerializable
 {
+    public ?string $actorId;
+
     /**
      * @param \DateTimeImmutable|null $after Earliest event time, inclusive.
      * @param \DateTimeImmutable|null $before Latest event time, inclusive.
@@ -29,7 +32,7 @@ final readonly class DiagnosticsTelemetryQueryDTO implements \JsonSerializable
         public ?\DateTimeImmutable $after = null,
         public ?\DateTimeImmutable $before = null,
         public ?string $actorType = null,
-        public ?int $actorId = null,
+        int|string|null $actorId = null,
         public ?string $eventKey = null,
         public ?string $severity = null,
         public ?string $requestId = null,
@@ -38,6 +41,7 @@ final readonly class DiagnosticsTelemetryQueryDTO implements \JsonSerializable
         public ?int $cursorId = null,
         public int $limit = 50,
     ) {
+        $this->actorId = HostId::toText($actorId);
         if (($this->cursorOccurredAt === null) !== ($this->cursorId === null)) {
             throw DiagnosticsTelemetryInvalidArgumentException::incompleteCursor();
         }

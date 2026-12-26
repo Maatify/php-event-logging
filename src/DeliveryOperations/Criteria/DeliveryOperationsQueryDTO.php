@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\DeliveryOperations\Criteria;
 
-use Maatify\EventLogging\DeliveryOperations\Exception\DeliveryOperationsInvalidArgumentException;
 use Maatify\EventLogging\Common\DateTimeFormat;
+use Maatify\EventLogging\Common\HostId;
+use Maatify\EventLogging\DeliveryOperations\Exception\DeliveryOperationsInvalidArgumentException;
 
 /**
  * Filters and position of one page of delivery operations, newest first.
@@ -16,6 +17,9 @@ use Maatify\EventLogging\Common\DateTimeFormat;
  */
 final readonly class DeliveryOperationsQueryDTO implements \JsonSerializable
 {
+    public ?string $actorId;
+    public ?string $targetId;
+
     /**
      * @param \DateTimeImmutable|null $after Earliest event time, inclusive.
      * @param \DateTimeImmutable|null $before Latest event time, inclusive.
@@ -29,9 +33,9 @@ final readonly class DeliveryOperationsQueryDTO implements \JsonSerializable
         public ?\DateTimeImmutable $after = null,
         public ?\DateTimeImmutable $before = null,
         public ?string $actorType = null,
-        public ?int $actorId = null,
+        int|string|null $actorId = null,
         public ?string $targetType = null,
-        public ?int $targetId = null,
+        int|string|null $targetId = null,
         public ?string $channel = null,
         public ?string $operationType = null,
         public ?string $status = null,
@@ -41,6 +45,8 @@ final readonly class DeliveryOperationsQueryDTO implements \JsonSerializable
         public ?int $cursorId = null,
         public int $limit = 50,
     ) {
+        $this->actorId = HostId::toText($actorId);
+        $this->targetId = HostId::toText($targetId);
         if (($this->cursorOccurredAt === null) !== ($this->cursorId === null)) {
             throw DeliveryOperationsInvalidArgumentException::incompleteCursor();
         }

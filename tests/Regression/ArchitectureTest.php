@@ -537,6 +537,7 @@ class ArchitectureTest extends TestCase
             'Adapter/EventLoggingBindings',
             'Common/DateTimeFormat',
             'Common/FailOpenReporter',
+            'Common/HostId',
             'Common/MetadataEncoder',
             'Common/MetadataSanitizer',
             'Common/Repository/Mysql/RowReader',

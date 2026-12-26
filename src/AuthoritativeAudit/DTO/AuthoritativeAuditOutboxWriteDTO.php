@@ -20,10 +20,10 @@ final readonly class AuthoritativeAuditOutboxWriteDTO implements \JsonSerializab
     public function __construct(
         public string $eventId,
         public string $actorType,
-        public ?int $actorId,
+        public ?string $actorId,
         public string $action,
         public string $targetType,
-        public ?int $targetId,
+        public ?string $targetId,
         public string $riskLevel,
         public array $payload,
         public string $correlationId,

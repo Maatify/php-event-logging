@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\AuditTrail\Criteria;
 
 use DateTimeImmutable;
-use Maatify\EventLogging\Common\DateTimeFormat;
 use Maatify\EventLogging\AuditTrail\Exception\AuditTrailInvalidArgumentException;
+use Maatify\EventLogging\Common\DateTimeFormat;
+use Maatify\EventLogging\Common\HostId;
 
 /**
  * Filters and position of one page of audit trail events, newest first.
@@ -17,6 +18,10 @@ use Maatify\EventLogging\AuditTrail\Exception\AuditTrailInvalidArgumentException
  */
 final readonly class AuditTrailQueryDTO implements \JsonSerializable
 {
+    public ?string $actorId;
+    public ?string $entityId;
+    public ?string $subjectId;
+
     /**
      * @param DateTimeImmutable|null $after Earliest event time, inclusive.
      * @param DateTimeImmutable|null $before Latest event time, inclusive.
@@ -28,12 +33,12 @@ final readonly class AuditTrailQueryDTO implements \JsonSerializable
      */
     public function __construct(
         public ?string $actorType = null,
-        public ?int $actorId = null,
+        int|string|null $actorId = null,
         public ?string $eventKey = null,
         public ?string $entityType = null,
-        public ?int $entityId = null,
+        int|string|null $entityId = null,
         public ?string $subjectType = null,
-        public ?int $subjectId = null,
+        int|string|null $subjectId = null,
         public ?string $requestId = null,
         public ?string $correlationId = null,
         public ?DateTimeImmutable $after = null,
@@ -42,6 +47,9 @@ final readonly class AuditTrailQueryDTO implements \JsonSerializable
         public ?int $cursorId = null,
         public int $limit = 50,
     ) {
+        $this->actorId = HostId::toText($actorId);
+        $this->entityId = HostId::toText($entityId);
+        $this->subjectId = HostId::toText($subjectId);
         if (($this->cursorOccurredAt === null) !== ($this->cursorId === null)) {
             throw AuditTrailInvalidArgumentException::incompleteCursor();
         }

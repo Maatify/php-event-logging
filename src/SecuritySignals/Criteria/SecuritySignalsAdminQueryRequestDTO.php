@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\SecuritySignals\Criteria;
 
 use DateTimeImmutable;
-use Maatify\EventLogging\Common\DateTimeFormat;
 use JsonSerializable;
+use Maatify\EventLogging\Common\DateTimeFormat;
+use Maatify\EventLogging\Common\HostId;
 use Maatify\EventLogging\SecuritySignals\Exception\SecuritySignalsAdminQueryInvalidArgumentException;
 
 /**
@@ -17,11 +18,13 @@ use Maatify\EventLogging\SecuritySignals\Exception\SecuritySignalsAdminQueryInva
  *
  * The sort key and direction fall back separately: an unsupported key becomes `occurred_at` and an unsupported
  * direction becomes `DESC`. An unsupported key with `ASC` therefore returns the oldest events first.
+ *
+ * An ID of the host is an integer from 1, or text of 1 to 64 visible ASCII characters. It is held as text.
  */
 final readonly class SecuritySignalsAdminQueryRequestDTO implements JsonSerializable
 {
     public ?string $actorType;
-    public ?int $actorId;
+    public ?string $actorId;
     public ?string $signalType;
     public ?string $severity;
     public ?string $requestId;
@@ -43,11 +46,11 @@ final readonly class SecuritySignalsAdminQueryRequestDTO implements JsonSerializ
      * @param string|null $sortDirection `ASC` or `DESC`, in any letter case; another value of up to 4 characters
      *     means `DESC`.
      * @throws SecuritySignalsAdminQueryInvalidArgumentException When text is too long or not valid UTF-8, an ID is
-     *     below 1, the UTC year of a date is not from 0 to 9999, or `$after` is later than `$before`.
+     *     not valid, the UTC year of a date is not from 0 to 9999, or `$after` is later than `$before`.
      */
     public function __construct(
         ?string $actorType = null,
-        ?int $actorId = null,
+        int|string|null $actorId = null,
         ?string $signalType = null,
         ?string $severity = null,
         ?string $requestId = null,
@@ -60,7 +63,7 @@ final readonly class SecuritySignalsAdminQueryRequestDTO implements JsonSerializ
         ?string $sortDirection = null,
     ) {
         $this->actorType = self::normalizeNullableString($actorType, 'actorType', 32);
-        $this->actorId = self::validatePositiveNullableId($actorId, 'actorId');
+        $this->actorId = self::normalizeNullableId($actorId, 'actorId');
         $this->signalType = self::normalizeNullableString($signalType, 'signalType', 100);
         $this->severity = self::normalizeNullableString($severity, 'severity', 16);
         $this->requestId = self::normalizeNullableString($requestId, 'requestId', 64);
@@ -134,18 +137,19 @@ final readonly class SecuritySignalsAdminQueryRequestDTO implements JsonSerializ
         return $trimmed;
     }
 
-    /** @throws SecuritySignalsAdminQueryInvalidArgumentException When the ID is below 1. */
-    private static function validatePositiveNullableId(?int $value, string $field): ?int
+    /**
+     * Trims text and returns null when nothing is left.
+     *
+     * @throws SecuritySignalsAdminQueryInvalidArgumentException When the ID is not valid.
+     */
+    private static function normalizeNullableId(int|string|null $id, string $field): ?string
     {
-        if ($value === null) {
-            return null;
-        }
-
-        if ($value <= 0) {
+        $id = HostId::trim($id);
+        if ($id !== null && ! HostId::isValid($id)) {
             throw SecuritySignalsAdminQueryInvalidArgumentException::invalidId($field);
         }
 
-        return $value;
+        return HostId::toText($id);
     }
 
     /**

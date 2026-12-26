@@ -45,10 +45,10 @@ class AuthoritativeAuditRecorder
     public function record(
         string $action,
         string $targetType,
-        ?int $targetId,
+        int|string|null $targetId,
         AuthoritativeAuditRiskLevelEnum|string $riskLevel,
         AuthoritativeAuditActorTypeInterface|string $actorType,
-        ?int $actorId,
+        int|string|null $actorId,
         array $payload,
         string $correlationId,
     ): void {

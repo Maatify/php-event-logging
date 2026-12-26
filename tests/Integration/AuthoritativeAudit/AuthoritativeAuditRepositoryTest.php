@@ -62,10 +62,10 @@ final class AuthoritativeAuditRepositoryTest extends TestCase
         $writeDto = new AuthoritativeAuditOutboxWriteDTO(
             eventId: 'event-123',
             actorType: 'admin',
-            actorId: 42,
+            actorId: '42',
             action: 'update_user',
             targetType: 'user',
-            targetId: 100,
+            targetId: '100',
             riskLevel: 'HIGH',
             payload: ['old_name' => 'John', 'new_name' => 'Jane'],
             correlationId: 'corr-xyz',
@@ -89,10 +89,10 @@ final class AuthoritativeAuditRepositoryTest extends TestCase
         $viewDto = $results[0];
         $this->assertSame('event-123', $viewDto->eventId);
         $this->assertSame('admin', $viewDto->actorType);
-        $this->assertSame(42, $viewDto->actorId);
+        $this->assertSame('42', $viewDto->actorId);
         $this->assertSame('update_user', $viewDto->action);
         $this->assertSame('user', $viewDto->targetType);
-        $this->assertSame(100, $viewDto->targetId);
+        $this->assertSame('100', $viewDto->targetId);
         $this->assertEquals(['old_name' => 'John', 'new_name' => 'Jane'], $viewDto->changes); // Note: we map payload to changes here for testing roundtrip
         $this->assertSame('corr-xyz', $viewDto->correlationId);
         $this->assertEquals($now, $viewDto->occurredAt);
@@ -139,9 +139,9 @@ final class AuthoritativeAuditRepositoryTest extends TestCase
         $now1 = new DateTimeImmutable('2024-01-01 10:00:00', new DateTimeZone('UTC'));
         $now2 = new DateTimeImmutable('2024-01-01 11:00:00', new DateTimeZone('UTC'));
 
-        $dto1 = new AuthoritativeAuditOutboxWriteDTO('evt-1', 'admin', 1, 'action', 'tgt', 1, 'LOW', [], 'corr', $now1);
-        $dto2 = new AuthoritativeAuditOutboxWriteDTO('evt-2', 'admin', 1, 'action', 'tgt', 1, 'LOW', [], 'corr', $now2);
-        $dto3 = new AuthoritativeAuditOutboxWriteDTO('evt-3', 'admin', 1, 'action', 'tgt', 1, 'LOW', [], 'corr', $now2); // Same timestamp as dto2
+        $dto1 = new AuthoritativeAuditOutboxWriteDTO('evt-1', 'admin', '1', 'action', 'tgt', '1', 'LOW', [], 'corr', $now1);
+        $dto2 = new AuthoritativeAuditOutboxWriteDTO('evt-2', 'admin', '1', 'action', 'tgt', '1', 'LOW', [], 'corr', $now2);
+        $dto3 = new AuthoritativeAuditOutboxWriteDTO('evt-3', 'admin', '1', 'action', 'tgt', '1', 'LOW', [], 'corr', $now2); // Same timestamp as dto2
 
         $this->simulateOutboxConsumer($dto1);
         $this->simulateOutboxConsumer($dto2);
@@ -177,7 +177,7 @@ final class AuthoritativeAuditRepositoryTest extends TestCase
     public function testPrimitiveRepositoryDoesNotOwnTransactions(): void
     {
         $now = new DateTimeImmutable('2024-01-01 10:00:00', new DateTimeZone('UTC'));
-        $dto1 = new AuthoritativeAuditOutboxWriteDTO('evt-1', 'admin', 1, 'action', 'tgt', 1, 'LOW', [], 'corr', $now);
+        $dto1 = new AuthoritativeAuditOutboxWriteDTO('evt-1', 'admin', '1', 'action', 'tgt', '1', 'LOW', [], 'corr', $now);
         $this->simulateOutboxConsumer($dto1);
 
         $this->pdo->beginTransaction();

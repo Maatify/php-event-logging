@@ -30,7 +30,7 @@ class RecordSecuritySignalCommandTest extends TestCase
         $this->assertSame('LOGIN_FAILED', $command->signalType);
         $this->assertSame('HIGH', $command->severity);
         $this->assertSame('USER', $command->actorType);
-        $this->assertSame(123, $command->actorId);
+        $this->assertSame('123', $command->actorId);
         $this->assertSame(['foo' => 'bar'], $command->metadata);
         $this->assertSame('corr', $command->correlationId);
         $this->assertSame('req', $command->requestId);
@@ -83,7 +83,7 @@ class RecordSecuritySignalCommandTest extends TestCase
     public function testThrowsOnInvalidActorId(): void
     {
         $this->expectException(SecuritySignalsInvalidArgumentException::class);
-        $this->expectExceptionMessage('Security signal actor id must be a positive integer when provided.');
+        $this->expectExceptionMessage('Security signal actor id must be a positive integer or 1 to 64 visible ASCII characters when provided.');
 
         new RecordSecuritySignalCommand(
             'LOGIN',

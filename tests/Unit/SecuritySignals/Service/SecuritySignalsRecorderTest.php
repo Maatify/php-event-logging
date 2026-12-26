@@ -29,7 +29,7 @@ final class SecuritySignalsRecorderTest extends TestCase
                 return $dto->signalType === 'brute_force_attempt'
                     && $dto->severity === 'CRITICAL'
                     && $dto->actorType === 'USER'
-                    && $dto->actorId === 42
+                    && $dto->actorId === '42'
                     && $dto->occurredAt === $clock->now();
             }));
 
@@ -59,7 +59,7 @@ final class SecuritySignalsRecorderTest extends TestCase
                 return $dto->signalType === 'brute_force_attempt'
                     && $dto->severity === 'CRITICAL'
                     && $dto->actorType === 'USER'
-                    && $dto->actorId === 42
+                    && $dto->actorId === '42'
                     && $dto->occurredAt === $clock->now();
             }));
 

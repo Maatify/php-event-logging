@@ -28,7 +28,7 @@ final class SecuritySignalsRowMapper
             id: $reader->requiredInt('id'),
             eventId: $reader->requiredString('event_id'),
             actorType: $reader->requiredString('actor_type'),
-            actorId: $reader->nullableInt('actor_id'),
+            actorId: $reader->nullableId('actor_id'),
             signalType: $reader->requiredString('signal_type'),
             severity: $reader->requiredString('severity'),
             correlationId: $reader->nullableString('correlation_id'),

@@ -23,10 +23,10 @@ class AuthoritativeAuditOutboxWriterMysqlRepositoryTest extends TestCase
         $dto = new AuthoritativeAuditOutboxWriteDTO(
             eventId: 'evt_123',
             actorType: 'user',
-            actorId: 456,
+            actorId: '456',
             action: 'login',
             targetType: 'account',
-            targetId: 789,
+            targetId: '789',
             riskLevel: 'high',
             payload: ['key' => 'value'],
             correlationId: 'req_123',
@@ -41,10 +41,10 @@ class AuthoritativeAuditOutboxWriterMysqlRepositoryTest extends TestCase
         $params = $pdo->lastStatement->executedParams;
         $this->assertEquals('evt_123', $params[':event_id']);
         $this->assertEquals('user', $params[':actor_type']);
-        $this->assertEquals(456, $params[':actor_id']);
+        $this->assertEquals('456', $params[':actor_id']);
         $this->assertEquals('login', $params[':action']);
         $this->assertEquals('account', $params[':target_type']);
-        $this->assertEquals(789, $params[':target_id']);
+        $this->assertEquals('789', $params[':target_id']);
         $this->assertEquals('high', $params[':risk_level']);
         $this->assertEquals('{"key":"value"}', $params[':payload']);
         $this->assertEquals('req_123', $params[':correlation_id']);
@@ -59,10 +59,10 @@ class AuthoritativeAuditOutboxWriterMysqlRepositoryTest extends TestCase
         $dto = new AuthoritativeAuditOutboxWriteDTO(
             eventId: 'evt_123',
             actorType: 'user',
-            actorId: 456,
+            actorId: '456',
             action: 'login',
             targetType: 'account',
-            targetId: 789,
+            targetId: '789',
             riskLevel: 'high',
             payload: ['key' => 'value'],
             correlationId: 'req_123',
@@ -83,10 +83,10 @@ class AuthoritativeAuditOutboxWriterMysqlRepositoryTest extends TestCase
         $dto = new AuthoritativeAuditOutboxWriteDTO(
             eventId: 'evt_123',
             actorType: 'user',
-            actorId: 456,
+            actorId: '456',
             action: 'login',
             targetType: 'account',
-            targetId: 789,
+            targetId: '789',
             riskLevel: 'high',
             payload: [],
             correlationId: 'req_123',

@@ -29,9 +29,9 @@ class RecordBehaviorTraceCommandTest extends TestCase
 
         $this->assertSame('VIEW', $command->action);
         $this->assertSame('USER', $command->actorType);
-        $this->assertSame(123, $command->actorId);
+        $this->assertSame('123', $command->actorId);
         $this->assertSame('PAGE', $command->entityType);
-        $this->assertSame(456, $command->entityId);
+        $this->assertSame('456', $command->entityId);
         $this->assertSame('corr', $command->correlationId);
         $this->assertSame('req', $command->requestId);
         $this->assertSame('page.view', $command->routeName);
@@ -77,7 +77,7 @@ class RecordBehaviorTraceCommandTest extends TestCase
     public function testThrowsOnInvalidActorId(): void
     {
         $this->expectException(BehaviorTraceInvalidArgumentException::class);
-        $this->expectExceptionMessage('Behavior trace actorId must be a positive integer when provided.');
+        $this->expectExceptionMessage('Behavior trace actorId must be a positive integer or 1 to 64 visible ASCII characters when provided.');
 
         new RecordBehaviorTraceCommand(
             'VIEW',
@@ -89,7 +89,7 @@ class RecordBehaviorTraceCommandTest extends TestCase
     public function testThrowsOnInvalidEntityId(): void
     {
         $this->expectException(BehaviorTraceInvalidArgumentException::class);
-        $this->expectExceptionMessage('Behavior trace entityId must be a positive integer when provided.');
+        $this->expectExceptionMessage('Behavior trace entityId must be a positive integer or 1 to 64 visible ASCII characters when provided.');
 
         new RecordBehaviorTraceCommand(
             'VIEW',

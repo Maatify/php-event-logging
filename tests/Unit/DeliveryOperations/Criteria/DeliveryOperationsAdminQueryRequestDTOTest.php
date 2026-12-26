@@ -66,9 +66,9 @@ final class DeliveryOperationsAdminQueryRequestDTOTest extends TestCase
         $this->assertEquals('chan-1', $dto->channel);
         $this->assertEquals('op-1', $dto->operationType);
         $this->assertEquals('act-1', $dto->actorType);
-        $this->assertEquals(42, $dto->actorId);
+        $this->assertEquals('42', $dto->actorId);
         $this->assertEquals('tar-1', $dto->targetType);
-        $this->assertEquals(43, $dto->targetId);
+        $this->assertEquals('43', $dto->targetId);
         $this->assertEquals('stat-1', $dto->status);
         $this->assertEquals(1, $dto->attemptNoMin);
         $this->assertEquals(3, $dto->attemptNoMax);

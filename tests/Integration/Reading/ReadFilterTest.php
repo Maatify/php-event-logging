@@ -64,7 +64,9 @@ final class ReadFilterTest extends TestCase
                 str_ends_with(strtolower($field), 'after') ? '2024-01-01 11:59:59.999999' : '2024-01-01 12:00:00.000001',
             ],
             $column === 'attempt_no' => [5, 5, $field === 'attemptNoMin' ? 4 : 6],
-            $field === 'id' || str_ends_with($field, 'Id') && self::type($domain, $path, $field) === '?int' => [5, 5, 6],
+            $field === 'id' => [5, 5, 6],
+            // Only the letter case tells two IDs of the host apart.
+            self::isHostId($domain, $path, $field) => ['match', 'match', 'Match'],
             default => ['match', 'match', 'other'],
         };
 
@@ -88,6 +90,43 @@ final class ReadFilterTest extends TestCase
                     yield "$domain $path $field" => [$domain, $path, $field];
                 }
             }
+        }
+    }
+
+    #[DataProvider('domains')]
+    public function testAnIntegerFindsOnlyItsOwnText(string $domain): void
+    {
+        $this->insert($domain, ['id' => 5, 'event_id' => 'match', 'actor_id' => '7']);
+        $this->insert($domain, ['id' => 6, 'event_id' => 'other', 'actor_id' => '7a']);
+
+        foreach (['Query', 'AdminQuery'] as $path) {
+            $this->assertSame(['match'], $this->read($domain, $path, ['actorType' => 'same', 'actorId' => 7]), $path);
+        }
+    }
+
+    /** A comparison that converts the column would still find the events, but read the whole table. */
+    #[DataProvider('domains')]
+    public function testTheIndexesServeTheTypeAndTheId(string $domain): void
+    {
+        $this->insert($domain, ['id' => 5, 'event_id' => 'match']);
+        $this->assertNotNull($this->pdo);
+        $table = 'maa_event_logging_' . self::DOMAINS[$domain][1];
+        $indexes = $this->pdo->query("SHOW INDEX FROM $table WHERE Seq_in_index = 2 AND Column_name IN ('actor_id', 'entity_id', 'subject_id', 'target_id')");
+        $this->assertNotFalse($indexes);
+        $indexes = $indexes->fetchAll(PDO::FETCH_ASSOC);
+        $this->assertNotEmpty($indexes);
+
+        foreach ($indexes as $index) {
+            $this->assertIsArray($index);
+            ['Key_name' => $name, 'Column_name' => $column] = $index;
+            $this->assertIsString($name);
+            $this->assertIsString($column);
+            $type = str_replace('_id', '_type', $column);
+            $plan = $this->pdo->prepare("EXPLAIN SELECT * FROM $table FORCE INDEX ($name) WHERE $type = ? AND $column = ?");
+            $plan->execute(['same', '0195f3b2-7c1e-7a40-8f00-1234567890ab']);
+            $row = $plan->fetch(PDO::FETCH_ASSOC);
+            $this->assertIsArray($row);
+            $this->assertSame([$name, 'ref', 'const,const'], [$row['key'], $row['type'], $row['ref']]);
         }
     }
 
@@ -170,6 +209,11 @@ final class ReadFilterTest extends TestCase
     private static function parameters(string $domain, string $path): array
     {
         return array_keys(self::types($domain, $path));
+    }
+
+    private static function isHostId(string $domain, string $path, string $field): bool
+    {
+        return str_ends_with($field, 'Id') && self::type($domain, $path, $field) === 'string|int|null';
     }
 
     private static function type(string $domain, string $path, string $field): string

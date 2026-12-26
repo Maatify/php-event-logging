@@ -55,7 +55,7 @@ class SecuritySignalsQueryMysqlRepositoryTest extends TestCase
 
         $params = $pdo->lastStatement->executedParams;
         $this->assertEquals('user', $params['actor_type']);
-        $this->assertEquals(123, $params['actor_id']);
+        $this->assertEquals('123', $params['actor_id']);
         $this->assertEquals('login_failed', $params['signal_type']);
         $this->assertEquals('high', $params['severity']);
         $this->assertEquals('req_1', $params['request_id']);
@@ -91,7 +91,7 @@ class SecuritySignalsQueryMysqlRepositoryTest extends TestCase
                 'id' => 1,
                 'event_id' => 'evt_1',
                 'actor_type' => 'user',
-                'actor_id' => 123,
+                'actor_id' => '123',
                 'signal_type' => 'login_failed',
                 'severity' => 'high',
                 'correlation_id' => 'corr_1',
@@ -114,7 +114,7 @@ class SecuritySignalsQueryMysqlRepositoryTest extends TestCase
         $dto = $results[0];
         $this->assertEquals('evt_1', $dto->eventId);
         $this->assertEquals('user', $dto->actorType);
-        $this->assertEquals(123, $dto->actorId);
+        $this->assertEquals('123', $dto->actorId);
         $this->assertEquals('login_failed', $dto->signalType);
         $this->assertEquals('high', $dto->severity);
         $this->assertEquals(['foo' => 'bar'], $dto->metadata);

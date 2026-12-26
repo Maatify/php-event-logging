@@ -6,6 +6,7 @@ namespace Maatify\EventLogging\AuthoritativeAudit\Criteria;
 
 use Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditInvalidArgumentException;
 use Maatify\EventLogging\Common\DateTimeFormat;
+use Maatify\EventLogging\Common\HostId;
 
 /**
  * Filters and position of one page of authoritative audit events, newest first.
@@ -16,6 +17,9 @@ use Maatify\EventLogging\Common\DateTimeFormat;
  */
 final readonly class AuthoritativeAuditQueryDTO implements \JsonSerializable
 {
+    public ?string $actorId;
+    public ?string $targetId;
+
     /**
      * @param \DateTimeImmutable|null $after Earliest event time, inclusive.
      * @param \DateTimeImmutable|null $before Latest event time, inclusive.
@@ -29,15 +33,17 @@ final readonly class AuthoritativeAuditQueryDTO implements \JsonSerializable
         public ?\DateTimeImmutable $after = null,
         public ?\DateTimeImmutable $before = null,
         public ?string $actorType = null,
-        public ?int $actorId = null,
+        int|string|null $actorId = null,
         public ?string $targetType = null,
-        public ?int $targetId = null,
+        int|string|null $targetId = null,
         public ?string $action = null,
         public ?string $correlationId = null,
         public ?\DateTimeImmutable $cursorOccurredAt = null,
         public ?int $cursorId = null,
         public int $limit = 50,
     ) {
+        $this->actorId = HostId::toText($actorId);
+        $this->targetId = HostId::toText($targetId);
         if (($this->cursorOccurredAt === null) !== ($this->cursorId === null)) {
             throw AuthoritativeAuditInvalidArgumentException::incompleteCursor();
         }

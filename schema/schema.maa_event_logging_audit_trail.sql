@@ -39,18 +39,18 @@ CREATE TABLE maa_event_logging_audit_trail (
 
     -- Who performed the access
                              actor_type VARCHAR(32) NOT NULL COMMENT 'Actor category supplied by the host application.',
-                             actor_id BIGINT NULL COMMENT 'Host-provided actor identifier; no foreign key.',
+                             actor_id VARCHAR(64) COLLATE utf8mb4_bin NULL COMMENT 'Host-provided actor identifier; no foreign key.',
 
     -- Examples: customer.view, customer.export, page.visit, invoice.download
                              event_key VARCHAR(255) NOT NULL COMMENT 'Application-defined key describing the accessed event.',
 
     -- Accessed resource (what was touched)
                              entity_type VARCHAR(64) NOT NULL COMMENT 'Type of resource accessed by the event.',
-                             entity_id BIGINT NULL COMMENT 'Host-provided resource identifier; no foreign key.',
+                             entity_id VARCHAR(64) COLLATE utf8mb4_bin NULL COMMENT 'Host-provided resource identifier; no foreign key.',
 
     -- "On behalf of" / data subject (e.g., the customer whose data was viewed)
                              subject_type VARCHAR(64) NULL COMMENT 'Type of data subject represented by the event.',
-                             subject_id BIGINT NULL COMMENT 'Host-provided data subject identifier; no foreign key.',
+                             subject_id VARCHAR(64) COLLATE utf8mb4_bin NULL COMMENT 'Host-provided data subject identifier; no foreign key.',
 
     -- Navigation context (store sanitized values; DO NOT store sensitive query strings)
                              referrer_route_name VARCHAR(255) NULL COMMENT 'Sanitized route name that led to the access.',

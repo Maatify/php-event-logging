@@ -59,7 +59,7 @@ class DiagnosticsTelemetryRecorder
         string $eventKey,
         DiagnosticsTelemetrySeverityInterface|string $severity,
         DiagnosticsTelemetryActorTypeInterface|string $actorType,
-        ?int $actorId = null,
+        int|string|null $actorId = null,
         ?string $correlationId = null,
         ?string $requestId = null,
         ?string $routeName = null,

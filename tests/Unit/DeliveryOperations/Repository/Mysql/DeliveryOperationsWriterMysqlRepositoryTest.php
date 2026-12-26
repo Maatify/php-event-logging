@@ -25,9 +25,9 @@ class DeliveryOperationsWriterMysqlRepositoryTest extends TestCase
             channel: 'email',
             operationType: 'send',
             actorType: 'system',
-            actorId: 1,
+            actorId: '1',
             targetType: 'user',
-            targetId: 456,
+            targetId: '456',
             status: 'sent',
             attemptNo: 1,
             scheduledAt: new DateTimeImmutable('2024-01-01 11:00:00', new DateTimeZone('UTC')),
@@ -52,9 +52,9 @@ class DeliveryOperationsWriterMysqlRepositoryTest extends TestCase
         $this->assertEquals('email', $params[':channel']);
         $this->assertEquals('send', $params[':operation_type']);
         $this->assertEquals('system', $params[':actor_type']);
-        $this->assertEquals(1, $params[':actor_id']);
+        $this->assertEquals('1', $params[':actor_id']);
         $this->assertEquals('user', $params[':target_type']);
-        $this->assertEquals(456, $params[':target_id']);
+        $this->assertEquals('456', $params[':target_id']);
         $this->assertEquals('sent', $params[':status']);
         $this->assertEquals(1, $params[':attempt_no']);
         $this->assertEquals('2024-01-01 11:00:00.000000', $params[':scheduled_at']);
@@ -79,9 +79,9 @@ class DeliveryOperationsWriterMysqlRepositoryTest extends TestCase
             channel: 'email',
             operationType: 'send',
             actorType: 'system',
-            actorId: 1,
+            actorId: '1',
             targetType: 'user',
-            targetId: 456,
+            targetId: '456',
             status: 'failed',
             attemptNo: 1,
             scheduledAt: null,

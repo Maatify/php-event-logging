@@ -41,9 +41,9 @@ class RecordDeliveryOperationCommandTest extends TestCase
         $this->assertSame('SUCCESS', $command->status);
         $this->assertSame(1, $command->attemptNo);
         $this->assertSame('SYSTEM', $command->actorType);
-        $this->assertSame(123, $command->actorId);
+        $this->assertSame('123', $command->actorId);
         $this->assertSame('USER', $command->targetType);
-        $this->assertSame(456, $command->targetId);
+        $this->assertSame('456', $command->targetId);
         $this->assertSame($sched, $command->scheduledAt);
         $this->assertSame($comp, $command->completedAt);
         $this->assertSame('corr', $command->correlationId);
@@ -124,7 +124,7 @@ class RecordDeliveryOperationCommandTest extends TestCase
     public function testThrowsOnInvalidActorId(): void
     {
         $this->expectException(DeliveryOperationsInvalidArgumentException::class);
-        $this->expectExceptionMessage('Delivery operation actorId must be a positive integer when provided.');
+        $this->expectExceptionMessage('Delivery operation actorId must be a positive integer or 1 to 64 visible ASCII characters when provided.');
 
         new RecordDeliveryOperationCommand(
             'EMAIL',
@@ -139,7 +139,7 @@ class RecordDeliveryOperationCommandTest extends TestCase
     public function testThrowsOnInvalidTargetId(): void
     {
         $this->expectException(DeliveryOperationsInvalidArgumentException::class);
-        $this->expectExceptionMessage('Delivery operation targetId must be a positive integer when provided.');
+        $this->expectExceptionMessage('Delivery operation targetId must be a positive integer or 1 to 64 visible ASCII characters when provided.');
 
         new RecordDeliveryOperationCommand(
             'EMAIL',

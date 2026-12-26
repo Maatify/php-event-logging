@@ -42,7 +42,7 @@ CREATE TABLE maa_event_logging_diagnostics_telemetry (
                                        severity VARCHAR(16) NOT NULL DEFAULT 'INFO' COMMENT 'Diagnostic severity classification.',
 
                                        actor_type VARCHAR(32) NOT NULL COMMENT 'Actor category supplied by the host application.',
-                                       actor_id BIGINT NULL COMMENT 'Host-provided actor identifier; no foreign key.',
+                                       actor_id VARCHAR(64) COLLATE utf8mb4_bin NULL COMMENT 'Host-provided actor identifier; no foreign key.',
 
                                        correlation_id CHAR(36) NULL COMMENT 'Identifier correlating this event with related logs.',
                                        request_id VARCHAR(64) NULL COMMENT 'Host request identifier for pipeline tracing.',

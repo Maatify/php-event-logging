@@ -58,9 +58,9 @@ class DeliveryOperationsQueryMysqlRepositoryTest extends TestCase
 
         $params = $pdo->lastStatement->executedParams;
         $this->assertEquals('user', $params['actor_type']);
-        $this->assertEquals(123, $params['actor_id']);
+        $this->assertEquals('123', $params['actor_id']);
         $this->assertEquals('account', $params['target_type']);
-        $this->assertEquals(456, $params['target_id']);
+        $this->assertEquals('456', $params['target_id']);
         $this->assertEquals('email', $params['channel']);
         $this->assertEquals('send', $params['operation_type']);
         $this->assertEquals('failed', $params['status']);
@@ -100,9 +100,9 @@ class DeliveryOperationsQueryMysqlRepositoryTest extends TestCase
                 'channel' => 'email',
                 'operation_type' => 'send',
                 'actor_type' => 'user',
-                'actor_id' => 123,
+                'actor_id' => '123',
                 'target_type' => 'account',
-                'target_id' => 456,
+                'target_id' => '456',
                 'status' => 'sent',
                 'attempt_no' => 1,
                 'scheduled_at' => null,
@@ -130,7 +130,7 @@ class DeliveryOperationsQueryMysqlRepositoryTest extends TestCase
         $this->assertEquals('email', $dto->channel);
         $this->assertEquals('send', $dto->operationType);
         $this->assertEquals('user', $dto->actorType);
-        $this->assertEquals(123, $dto->actorId);
+        $this->assertEquals('123', $dto->actorId);
         $this->assertEquals(['foo' => 'bar'], $dto->metadata);
         $this->assertNull($dto->scheduledAt);
         $this->assertNotNull($dto->completedAt);
