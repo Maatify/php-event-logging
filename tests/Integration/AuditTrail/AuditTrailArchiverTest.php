@@ -344,7 +344,7 @@ final class AuditTrailArchiverTest extends TestCase
     {
         return new class ($queries) extends PDO {
             /** @param list<string> $queries */
-            public function __construct(private array &$queries)
+            public function __construct(public array &$queries)
             {
                 parent::__construct((string) getenv('EVENT_LOGGING_TEST_MYSQL_DSN'), (string) getenv('EVENT_LOGGING_TEST_MYSQL_USER'), (string) getenv('EVENT_LOGGING_TEST_MYSQL_PASSWORD'));
             }
