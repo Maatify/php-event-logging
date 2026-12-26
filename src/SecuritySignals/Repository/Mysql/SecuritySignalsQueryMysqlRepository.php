@@ -7,6 +7,7 @@ namespace Maatify\EventLogging\SecuritySignals\Repository\Mysql;
 use Maatify\EventLogging\Common\DateTimeFormat;
 use Maatify\EventLogging\Common\Repository\Mysql\StatementExecutor;
 use Maatify\EventLogging\Exception\RowHydrationException;
+use Maatify\EventLogging\SecuritySignals\Criteria\SecuritySignalsCursorDTO;
 use Maatify\EventLogging\SecuritySignals\Criteria\SecuritySignalsQueryDTO;
 use Maatify\EventLogging\SecuritySignals\DTO\SecuritySignalsViewDTO;
 use Maatify\EventLogging\SecuritySignals\Exception\SecuritySignalsStorageException;
@@ -91,14 +92,71 @@ final class SecuritySignalsQueryMysqlRepository implements SecuritySignalsQueryI
         try {
             $stmt = StatementExecutor::execute($this->pdo, $sql, $params);
             $rows = StatementExecutor::fetchAll($stmt);
-            $results = [];
-            foreach ($rows as $row) {
-                $results[] = $this->mapper->map($row);
-            }
-
-            return $results;
         } catch (PDOException $e) {
             throw new SecuritySignalsStorageException('Failed to query SecuritySignals records: ' . $e->getMessage(), 0, $e);
+        }
+
+        return array_map($this->mapRow(...), $rows);
+    }
+
+    /**
+     * Sorts by time and then ID, oldest first. A limit below 1 is raised to 1. The query runs, and can fail, while
+     * the result is iterated.
+     *
+     * @return iterable<SecuritySignalsViewDTO>
+     * @throws SecuritySignalsStorageException When the database fails or a stored row is invalid.
+     */
+    public function read(?SecuritySignalsCursorDTO $cursor, int $limit = 100): iterable
+    {
+        $sql = sprintf(
+            'SELECT * FROM %s WHERE 1=1',
+            self::TABLE_NAME,
+        );
+
+        $params = [];
+
+        if ($cursor) {
+            $sql .= ' AND (occurred_at > :last_occurred_at OR (occurred_at = :last_occurred_at_eq AND id > :last_id))';
+            $params[':last_occurred_at'] = DateTimeFormat::toUtcStorage($cursor->lastOccurredAt);
+            $params[':last_occurred_at_eq'] = DateTimeFormat::toUtcStorage($cursor->lastOccurredAt);
+            $params[':last_id'] = $cursor->lastId;
+        }
+
+        $sql .= ' ORDER BY occurred_at ASC, id ASC LIMIT ' . max(1, $limit);
+
+        foreach ($this->readRows($sql, $params) as $row) {
+            yield $this->mapRow($row);
+        }
+    }
+
+    /**
+     * @param array<string, int|string|null> $params
+     *
+     * @return iterable<array<string, mixed>>
+     *
+     * @throws SecuritySignalsStorageException When the query or a later fetch fails.
+     */
+    private function readRows(string $sql, array $params): iterable
+    {
+        try {
+            $statement = StatementExecutor::execute($this->pdo, $sql, $params);
+            while (($row = StatementExecutor::fetchNext($statement)) !== null) {
+                yield $row;
+            }
+        } catch (PDOException $e) {
+            throw new SecuritySignalsStorageException('Failed to read security signals: ' . $e->getMessage(), 0, $e);
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     *
+     * @throws SecuritySignalsStorageException When the stored row is invalid.
+     */
+    private function mapRow(array $row): SecuritySignalsViewDTO
+    {
+        try {
+            return $this->mapper->map($row);
         } catch (RowHydrationException $e) {
             throw new SecuritySignalsStorageException('Failed to map SecuritySignals row: ' . $e->getMessage(), 0, $e);
         }

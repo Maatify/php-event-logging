@@ -16,6 +16,7 @@ This is the canonical current-state discovery surface for durable engineering de
 | EL-DEC-010 | Content of failure reports | ACTIVE | What a fail-open recorder reports, and responsibility for exceptions that reach the host | [EL-DEC-010](EL-DEC-010-FAILURE-REPORT-CONTENT.md) | [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md) §7 | — | — |
 | EL-DEC-011 | Reason of a rejected event | ACTIVE | When a failure report can contain the message of an exception | [EL-DEC-011](EL-DEC-011-REASON-OF-A-REJECTED-EVENT.md) | [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md) §7 | — | — |
 | EL-DEC-012 | Host identifiers are text | ACTIVE | Type of the actor, entity, subject and target IDs | [EL-DEC-012](EL-DEC-012-HOST-IDENTIFIERS-AS-TEXT.md) | [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md) §6 | — | — |
+| EL-DEC-013 | `read()` in all six domains | ACTIVE | Which domains can read events forward from a saved position | [EL-DEC-013](EL-DEC-013-READ-IN-ALL-DOMAINS.md) | [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md) §8 | — | — |
 
 ## Owner decisions recorded before this index
 

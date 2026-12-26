@@ -61,12 +61,10 @@ final class ReadContractsTest extends TestCase
     public static function dataObjects(): iterable
     {
         foreach (array_keys(self::DOMAINS) as $domain) {
-            foreach (["Criteria\\{$domain}QueryDTO", "Criteria\\{$domain}AdminQueryRequestDTO", "DTO\\{$domain}AdminPageResultDTO", "DTO\\{$domain}ViewDTO"] as $class) {
+            foreach (["Criteria\\{$domain}QueryDTO", "Criteria\\{$domain}AdminQueryRequestDTO", "Criteria\\{$domain}CursorDTO", "DTO\\{$domain}AdminPageResultDTO", "DTO\\{$domain}ViewDTO"] as $class) {
                 yield "$domain\\$class" => ["$domain\\$class"];
             }
         }
-        yield 'BehaviorTrace cursor' => ['BehaviorTrace\Criteria\BehaviorTraceCursorDTO'];
-        yield 'DiagnosticsTelemetry cursor' => ['DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryCursorDTO'];
     }
 
     #[DataProvider('domains')]
@@ -128,9 +126,8 @@ final class ReadContractsTest extends TestCase
     {
         foreach (array_keys(self::DOMAINS) as $domain) {
             yield "$domain find" => [$domain, 'find'];
+            yield "$domain read" => [$domain, 'read'];
         }
-        yield 'BehaviorTrace read' => ['BehaviorTrace', 'read'];
-        yield 'DiagnosticsTelemetry read' => ['DiagnosticsTelemetry', 'read'];
     }
 
     #[DataProvider('textLimits')]

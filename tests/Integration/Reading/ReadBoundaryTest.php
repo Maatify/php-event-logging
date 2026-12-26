@@ -410,8 +410,12 @@ final class ReadBoundaryTest extends MysqlIntegrationTestCase
         foreach (self::domains() as $domain => [, $find, , $storageException]) {
             yield "$domain find" => [$domain, '>=', $find, $storageException];
         }
+        yield 'AuditTrail read' => ['AuditTrail', '<=', static fn(PDO $pdo): iterable => (new AuditTrailQueryMysqlRepository($pdo))->read(null), AuditTrailStorageException::class];
+        yield 'AuthoritativeAudit read' => ['AuthoritativeAudit', '<=', static fn(PDO $pdo): iterable => (new AuthoritativeAuditQueryMysqlRepository($pdo))->read(null), AuthoritativeAuditStorageException::class];
         yield 'BehaviorTrace read' => ['BehaviorTrace', '<=', static fn(PDO $pdo): iterable => (new BehaviorTraceQueryMysqlRepository($pdo))->read(null), BehaviorTraceStorageException::class];
+        yield 'DeliveryOperations read' => ['DeliveryOperations', '<=', static fn(PDO $pdo): iterable => (new DeliveryOperationsQueryMysqlRepository($pdo))->read(null), DeliveryOperationsStorageException::class];
         yield 'DiagnosticsTelemetry read' => ['DiagnosticsTelemetry', '<=', static fn(PDO $pdo): iterable => (new DiagnosticsTelemetryQueryMysqlRepository($pdo))->read(null), DiagnosticsTelemetryStorageException::class];
+        yield 'SecuritySignals read' => ['SecuritySignals', '<=', static fn(PDO $pdo): iterable => (new SecuritySignalsQueryMysqlRepository($pdo))->read(null), SecuritySignalsStorageException::class];
     }
 
     public function testAuthoritativeAuditFailsClosedOnInvalidUtf8(): void

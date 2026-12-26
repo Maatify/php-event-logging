@@ -22,7 +22,7 @@ You need:
 | `record()` or `recordCommand()` of a recorder | The values of one event, or a command object | Nothing. The event is stored | AuthoritativeAudit throws when it rejects the event or cannot store it. The other five domains never throw, except for an argument of the wrong type |
 | `paginate()` of an Admin Query | A request with filters, page and order | One page of events with totals | Throws when the database fails or a stored event is invalid |
 | `find()` of a cursor query | A query with filters, a limit and the position of the last event | A list of events, newest first | Throws when the database fails or a stored event is invalid |
-| `read()` in BehaviorTrace and DiagnosticsTelemetry | A cursor or `null`, and a limit | Events one by one, oldest first | Throws while you iterate |
+| `read()` of a cursor query | A cursor or `null`, and a limit | Events one by one, oldest first | Throws while you iterate |
 
 ## Capabilities
 
@@ -248,7 +248,7 @@ do {
 
 **Result:** The matching events, newest first. If the stored events do not change while you read, each one is returned once.
 
-BehaviorTrace and DiagnosticsTelemetry also have `read()`, which starts at the oldest event and moves forward. You can save the cursor and continue from it later:
+`read()` starts at the oldest event and moves forward. It has no filters. You can save the cursor and continue from it later:
 
 ```php
 use Maatify\EventLogging\BehaviorTrace\Criteria\BehaviorTraceCursorDTO;

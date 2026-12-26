@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\Tests\Regression;
 
-use Maatify\EventLogging\BehaviorTrace\Repository\BehaviorTraceQueryInterface;
-use Maatify\EventLogging\DiagnosticsTelemetry\Repository\DiagnosticsTelemetryQueryInterface;
 use Maatify\EventLogging\AuthoritativeAudit\Factory\AuthoritativeAuditFactory;
 use Maatify\EventLogging\Facade\EventLoggingProvider;
 use Maatify\EventLogging\Factory\EventLoggingProviderFactory;
@@ -421,15 +419,19 @@ class ArchitectureTest extends TestCase
         }
     }
 
-    public function testBehaviorTraceAndDiagnosticsTelemetryOfferSequentialRead(): void
+    public function testEveryDomainOffersSequentialRead(): void
     {
-        $this->assertTrue(interface_exists(BehaviorTraceQueryInterface::class));
-        $btRef = new ReflectionClass(BehaviorTraceQueryInterface::class);
-        $this->assertTrue($btRef->hasMethod('read'), 'BehaviorTraceQueryInterface must have read()');
+        foreach (['AuditTrail', 'AuthoritativeAudit', 'BehaviorTrace', 'DeliveryOperations', 'DiagnosticsTelemetry', 'SecuritySignals'] as $domain) {
+            $interface = "Maatify\\EventLogging\\$domain\\Repository\\{$domain}QueryInterface";
+            $this->assertTrue(interface_exists($interface));
+            $read = new \ReflectionMethod($interface, 'read');
+            [$cursor, $limit] = $read->getParameters();
 
-        $this->assertTrue(interface_exists(DiagnosticsTelemetryQueryInterface::class));
-        $dtRef = new ReflectionClass(DiagnosticsTelemetryQueryInterface::class);
-        $this->assertTrue($dtRef->hasMethod('read'), 'DiagnosticsTelemetryQueryInterface must have read()');
+            $this->assertSame("?Maatify\\EventLogging\\$domain\\Criteria\\{$domain}CursorDTO", (string) $cursor->getType());
+            $this->assertFalse($cursor->isDefaultValueAvailable());
+            $this->assertSame(100, $limit->getDefaultValue());
+            $this->assertSame('iterable', (string) $read->getReturnType());
+        }
     }
 
     public function testClockContractUsesSharedCommonAsSourceOfTruth(): void

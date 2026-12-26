@@ -60,8 +60,9 @@ final class DeliveryOperationsAdminQueryRegressionGateTest extends TestCase
         $ref = new \ReflectionClass(DeliveryOperationsQueryInterface::class);
         $methods = $ref->getMethods();
 
-        $this->assertCount(1, $methods);
+        $this->assertCount(2, $methods);
         $this->assertSame('find', $methods[0]->getName());
+        $this->assertSame('read', $methods[1]->getName());
 
         $firstParamType = $methods[0]->getParameters()[0]->getType();
         $this->assertInstanceOf(\ReflectionNamedType::class, $firstParamType);

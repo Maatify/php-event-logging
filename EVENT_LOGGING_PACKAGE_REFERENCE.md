@@ -65,7 +65,7 @@ Each domain has its own namespace, `Maatify\EventLogging\{Domain}\`.
 | `Service` | `AuthoritativeAuditDefaultPolicy`, `AuthoritativeAuditPolicyInterface`, `AuthoritativeAuditRecorder` |
 | `Repository` | `AuthoritativeAuditAdminQueryInterface`, `AuthoritativeAuditOutboxWriterInterface`, `AuthoritativeAuditQueryInterface` |
 | `Repository\Mysql` | `AuthoritativeAuditAdminQueryMysqlRepository`, `AuthoritativeAuditOutboxWriterMysqlRepository`, `AuthoritativeAuditQueryMysqlRepository` |
-| `Criteria` | `AuthoritativeAuditAdminQueryRequestDTO`, `AuthoritativeAuditQueryDTO` |
+| `Criteria` | `AuthoritativeAuditAdminQueryRequestDTO`, `AuthoritativeAuditCursorDTO`, `AuthoritativeAuditQueryDTO` |
 | `DTO` | `AuthoritativeAuditAdminPageResultDTO`, `AuthoritativeAuditOutboxWriteDTO`, `AuthoritativeAuditViewDTO` |
 | `Enum` | `AuthoritativeAuditActorTypeInterface`, `AuthoritativeAuditRiskLevelEnum` |
 | `Exception` | `AuthoritativeAuditAdminQueryExecutionException`, `AuthoritativeAuditAdminQueryInvalidArgumentException`, `AuthoritativeAuditInvalidArgumentException`, `AuthoritativeAuditStorageException` |
@@ -79,7 +79,7 @@ Each domain has its own namespace, `Maatify\EventLogging\{Domain}\`.
 | `Service` | `AuditTrailDefaultPolicy`, `AuditTrailPolicyInterface`, `AuditTrailRecorder` |
 | `Repository` | `AuditTrailAdminQueryInterface`, `AuditTrailQueryInterface`, `AuditTrailWriterInterface` |
 | `Repository\Mysql` | `AuditTrailAdminQueryMysqlRepository`, `AuditTrailQueryMysqlRepository`, `AuditTrailWriterMysqlRepository` |
-| `Criteria` | `AuditTrailAdminQueryRequestDTO`, `AuditTrailQueryDTO` |
+| `Criteria` | `AuditTrailAdminQueryRequestDTO`, `AuditTrailCursorDTO`, `AuditTrailQueryDTO` |
 | `DTO` | `AuditTrailAdminPageResultDTO`, `AuditTrailRecordDTO`, `AuditTrailViewDTO` |
 | `Enum` | `AuditTrailActorTypeEnum` |
 | `Exception` | `AuditTrailAdminQueryExecutionException`, `AuditTrailAdminQueryInvalidArgumentException`, `AuditTrailInvalidArgumentException`, `AuditTrailStorageException` |
@@ -93,7 +93,7 @@ Each domain has its own namespace, `Maatify\EventLogging\{Domain}\`.
 | `Service` | `SecuritySignalsDefaultPolicy`, `SecuritySignalsPolicyInterface`, `SecuritySignalsRecorder` |
 | `Repository` | `SecuritySignalsAdminQueryInterface`, `SecuritySignalsQueryInterface`, `SecuritySignalsWriterInterface` |
 | `Repository\Mysql` | `SecuritySignalsAdminQueryMysqlRepository`, `SecuritySignalsQueryMysqlRepository`, `SecuritySignalsWriterMysqlRepository` |
-| `Criteria` | `SecuritySignalsAdminQueryRequestDTO`, `SecuritySignalsQueryDTO` |
+| `Criteria` | `SecuritySignalsAdminQueryRequestDTO`, `SecuritySignalsCursorDTO`, `SecuritySignalsQueryDTO` |
 | `DTO` | `SecuritySignalRecordDTO`, `SecuritySignalsAdminPageResultDTO`, `SecuritySignalsViewDTO` |
 | `Enum` | `SecuritySignalActorTypeEnum`, `SecuritySignalSeverityEnum` |
 | `Exception` | `SecuritySignalsAdminQueryExecutionException`, `SecuritySignalsAdminQueryInvalidArgumentException`, `SecuritySignalsInvalidArgumentException`, `SecuritySignalsStorageException` |
@@ -135,7 +135,7 @@ Each domain has its own namespace, `Maatify\EventLogging\{Domain}\`.
 | `Service` | `DeliveryOperationsDefaultPolicy`, `DeliveryOperationsPolicyInterface`, `DeliveryOperationsRecorder` |
 | `Repository` | `DeliveryOperationsAdminQueryInterface`, `DeliveryOperationsQueryInterface`, `DeliveryOperationsWriterInterface` |
 | `Repository\Mysql` | `DeliveryOperationsAdminQueryMysqlRepository`, `DeliveryOperationsQueryMysqlRepository`, `DeliveryOperationsWriterMysqlRepository` |
-| `Criteria` | `DeliveryOperationsAdminQueryRequestDTO`, `DeliveryOperationsQueryDTO` |
+| `Criteria` | `DeliveryOperationsAdminQueryRequestDTO`, `DeliveryOperationsCursorDTO`, `DeliveryOperationsQueryDTO` |
 | `DTO` | `DeliveryOperationRecordDTO`, `DeliveryOperationsAdminPageResultDTO`, `DeliveryOperationsViewDTO` |
 | `Enum` | `DeliveryActorTypeInterface`, `DeliveryChannelEnum`, `DeliveryOperationTypeEnum`, `DeliveryStatusEnum` |
 | `Exception` | `DeliveryOperationsAdminQueryExecutionException`, `DeliveryOperationsAdminQueryInvalidArgumentException`, `DeliveryOperationsInvalidArgumentException`, `DeliveryOperationsStorageException` |
@@ -356,7 +356,7 @@ A writer is an implementation of the domain's storage interface: `AuthoritativeA
 - To continue with older events, pass the time and ID of the last event as `cursorOccurredAt` and `cursorId`. A query with only one of them throws `{Domain}InvalidArgumentException`.
 - The default `limit` is 50. A limit below 1 becomes 1, and there is no upper limit.
 
-BehaviorTrace and DiagnosticsTelemetry also have `read(?{Domain}CursorDTO $cursor, int $limit = 100)`. It returns events oldest first (`occurred_at ASC, id ASC`), starting after the cursor or at the oldest event. The query runs while the result is iterated, so a failure can also appear there.
+`{Domain}QueryInterface::read(?{Domain}CursorDTO $cursor, int $limit = 100)` returns events oldest first (`occurred_at ASC, id ASC`), starting after the cursor or at the oldest event. The query runs while the result is iterated, so a failure can also appear there.
 
 ### Consistency of cursor reads
 
