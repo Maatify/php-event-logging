@@ -103,7 +103,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `DeliveryOperations` rejects a metadata filter path that ends with a newline.
 - A failing fallback logger no longer drops an event whose metadata was rejected.
 - `DeliveryOperations` metadata filters accept keys that start with a digit.
-- Limits below 1 no longer produce invalid SQL in `AuditTrail` `find()` and in `read()` of `BehaviorTrace` and `DiagnosticsTelemetry`.
+- In `AuditTrail` `find()` and in `read()` of `BehaviorTrace` and `DiagnosticsTelemetry`, a limit below 1 now becomes 1. A negative limit used to produce invalid SQL, and 0 used to return no events.
 - `UrlSanitizer::sanitize()` redacts nested keys, credentials, and URLs it cannot parse, and drops fragments. It finds a custom sensitive part that contains a dot, and no longer renames keys or loses repeated or numerous parameters. A key also matches with `_` in place of every dot, space and `[`, and the parameters are always joined with `&`.
 - `composer.json` declares `ext-pdo_mysql`, which was required only through a dependency before, and accepts `maatify/exceptions` from 1.0.
 
