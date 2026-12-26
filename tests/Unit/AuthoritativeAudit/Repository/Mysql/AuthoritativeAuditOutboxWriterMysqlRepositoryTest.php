@@ -49,6 +49,15 @@ class AuthoritativeAuditOutboxWriterMysqlRepositoryTest extends TestCase
         $this->assertEquals('{"key":"value"}', $params[':payload']);
         $this->assertEquals('req_123', $params[':correlation_id']);
         $this->assertEquals('2024-01-01 12:00:00.000000', $params[':created_at']);
+
+        // The pending row comes first, so a failure in between cannot leave a stored event that is never copied.
+        $this->assertCount(2, $pdo->statements);
+        $pending = array_key_first($pdo->statements);
+        $this->assertStringContainsString('INSERT INTO maa_event_logging_authoritative_audit_pending', (string) $pending);
+        $this->assertSame(
+            [':event_id' => 'evt_123', ':created_at' => '2024-01-01 12:00:00.000000'],
+            $pdo->statements[$pending]->executedParams,
+        );
     }
 
     public function testWriteThrowsStorageExceptionOnPdoFailure(): void

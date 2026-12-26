@@ -6,6 +6,7 @@ namespace Maatify\EventLogging\Tests\Unit\AuthoritativeAudit\Repository\Mysql;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Maatify\EventLogging\AuthoritativeAudit\Mapper\AuthoritativeAuditRowMapper;
 use Maatify\EventLogging\AuthoritativeAudit\Criteria\AuthoritativeAuditQueryDTO;
 use Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditStorageException;
 use Maatify\EventLogging\AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditQueryMysqlRepository;
@@ -25,7 +26,7 @@ class AuthoritativeAuditQueryMysqlRepositoryTest extends TestCase
 
         $this->assertNotNull($pdo->lastStatement);
         $this->assertEquals(
-            'SELECT * FROM maa_event_logging_authoritative_audit_log  ORDER BY occurred_at DESC, id DESC LIMIT 50',
+            AuthoritativeAuditRowMapper::SELECT . '  ORDER BY occurred_at DESC, id DESC LIMIT 50',
             $pdo->lastStatement->queryString,
         );
         $this->assertEmpty($pdo->lastStatement->executedParams);
@@ -100,6 +101,7 @@ class AuthoritativeAuditQueryMysqlRepositoryTest extends TestCase
                 'action' => 'login',
                 'target_type' => 'session',
                 'target_id' => null,
+                'risk_level' => 'MEDIUM',
                 'ip_address' => '127.0.0.1',
                 'user_agent' => 'Browser',
                 'correlation_id' => 'req_1',
@@ -123,6 +125,7 @@ class AuthoritativeAuditQueryMysqlRepositoryTest extends TestCase
         $this->assertEquals('login', $dto->action);
         $this->assertEquals('session', $dto->targetType);
         $this->assertNull($dto->targetId);
+        $this->assertSame('MEDIUM', $dto->riskLevel);
         $this->assertEquals('127.0.0.1', $dto->ipAddress);
         $this->assertEquals('Browser', $dto->userAgent);
         $this->assertEquals('req_1', $dto->correlationId);
@@ -158,6 +161,7 @@ class AuthoritativeAuditQueryMysqlRepositoryTest extends TestCase
                 'actor_type' => 'USER',
                 'action' => 'update',
                 'target_type' => 'doc',
+                'risk_level' => 'MEDIUM',
                 'changes' => '{corrupt_json',
                 'occurred_at' => '2024-01-01 12:00:00.000000',
             ],

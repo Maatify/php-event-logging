@@ -8,7 +8,7 @@ This directory holds one SQL file per logging domain. Each file's header records
 
 | Domain | Schema file | Table |
 | --- | --- | --- |
-| AuthoritativeAudit | [`schema.maa_event_logging_authoritative_audit.sql`](schema.maa_event_logging_authoritative_audit.sql) | `maa_event_logging_authoritative_audit_outbox`, `maa_event_logging_authoritative_audit_log` |
+| AuthoritativeAudit | [`schema.maa_event_logging_authoritative_audit.sql`](schema.maa_event_logging_authoritative_audit.sql) | `maa_event_logging_authoritative_audit_outbox`, `maa_event_logging_authoritative_audit_pending`, `maa_event_logging_authoritative_audit_log` |
 | AuditTrail | [`schema.maa_event_logging_audit_trail.sql`](schema.maa_event_logging_audit_trail.sql) | `maa_event_logging_audit_trail` |
 | SecuritySignals | [`schema.maa_event_logging_security_signals.sql`](schema.maa_event_logging_security_signals.sql) | `maa_event_logging_security_signals` |
 | BehaviorTrace | [`schema.maa_event_logging_behavior_trace.sql`](schema.maa_event_logging_behavior_trace.sql) | `maa_event_logging_behavior_trace` |
@@ -17,7 +17,7 @@ This directory holds one SQL file per logging domain. Each file's header records
 
 ## Applying the schema
 
-The package does not run migrations. Apply the files of the domains you use with your own migration tooling. AuthoritativeAudit needs both of its tables.
+The package does not run migrations. Apply the files of the domains you use with your own migration tooling. AuthoritativeAudit needs all three of its tables. If its log is in another database, create the whole file there as well, or only the log table.
 
 ## Ownership
 

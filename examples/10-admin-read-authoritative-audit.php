@@ -11,7 +11,7 @@ use Maatify\EventLogging\AuthoritativeAudit\Factory\AuthoritativeAuditFactory;
  * 10 - Read a Page of the AuthoritativeAudit Log
  *
  * Show one page of authoritative audit events. The reader reads the log table and never the outbox, so it finds
- * nothing until the host copies events from the outbox to the log.
+ * an event only after the outbox worker of example 16 has copied it.
  */
 
 // A host that reads one domain can build only its reader.

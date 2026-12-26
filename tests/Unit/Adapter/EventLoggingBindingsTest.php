@@ -10,8 +10,10 @@ use Maatify\EventLogging\AuditTrail\Repository\AuditTrailAdminQueryInterface;
 use Maatify\EventLogging\AuditTrail\Repository\AuditTrailQueryInterface;
 use Maatify\EventLogging\AuditTrail\Service\AuditTrailReader;
 use Maatify\EventLogging\AuditTrail\Service\AuditTrailRecorder;
+use Maatify\EventLogging\AuthoritativeAudit\Factory\AuthoritativeAuditFactory;
 use Maatify\EventLogging\AuthoritativeAudit\Repository\AuthoritativeAuditAdminQueryInterface;
 use Maatify\EventLogging\AuthoritativeAudit\Repository\AuthoritativeAuditQueryInterface;
+use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditOutboxWorker;
 use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditReader;
 use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditRecorder;
 use Maatify\EventLogging\BehaviorTrace\Repository\BehaviorTraceAdminQueryInterface;
@@ -70,6 +72,7 @@ final class EventLoggingBindingsTest extends TestCase
             BehaviorTraceReader::class,
             DiagnosticsTelemetryReader::class,
             DeliveryOperationsReader::class,
+            AuthoritativeAuditOutboxWorker::class,
             AuthoritativeAuditAdminQueryInterface::class,
             AuditTrailAdminQueryInterface::class,
             SecuritySignalsAdminQueryInterface::class,
@@ -82,6 +85,17 @@ final class EventLoggingBindingsTest extends TestCase
         foreach (array_keys(EventLoggingBindings::definitions()) as $id) {
             $this->assertInstanceOf($id, $container->get($id));
         }
+    }
+
+    public function testTheOutboxWorkerHasTheDefaultSettingsOfItsFactory(): void
+    {
+        $container = $this->container(false);
+        $pdo = $container->get(PDO::class);
+        $clock = $container->get(ClockInterface::class);
+        $this->assertInstanceOf(PDO::class, $pdo);
+        $this->assertInstanceOf(ClockInterface::class, $clock);
+
+        $this->assertEquals(AuthoritativeAuditFactory::createOutboxWorker($pdo, $clock), $container->get(AuthoritativeAuditOutboxWorker::class));
     }
 
     public function testRecordersComeFromTheSharedProvider(): void
@@ -127,7 +141,8 @@ final class EventLoggingBindingsTest extends TestCase
         $provider->diagnosticsTelemetry()->record('boot', 'INFO', 'USER');
         $provider->deliveryOperations()->record('email', 'send', 'sent');
 
-        $this->assertCount(6, $pdo->statements);
+        // AuthoritativeAudit writes to the outbox and to the queue of its worker.
+        $this->assertCount(7, $pdo->statements);
         foreach ($pdo->statements as $query => $statement) {
             $this->assertContains('2031-05-06 07:08:09.000010', [...$statement->executedParams, ...$statement->boundValues], $query);
         }

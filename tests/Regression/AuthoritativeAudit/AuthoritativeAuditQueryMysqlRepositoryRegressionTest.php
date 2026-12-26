@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\Tests\Regression\AuthoritativeAudit;
 
 use DateTimeImmutable;
+use Maatify\EventLogging\AuthoritativeAudit\Mapper\AuthoritativeAuditRowMapper;
 use Maatify\EventLogging\AuthoritativeAudit\Criteria\AuthoritativeAuditQueryDTO;
 use Maatify\EventLogging\AuthoritativeAudit\Repository\AuthoritativeAuditQueryInterface;
 use Maatify\EventLogging\AuthoritativeAudit\DTO\AuthoritativeAuditViewDTO;
@@ -163,6 +164,7 @@ final class AuthoritativeAuditQueryMysqlRepositoryRegressionTest extends TestCas
             'action' => ['string', false, false],
             'targetType' => ['string', false, false],
             'targetId' => ['string', true, false],
+            'riskLevel' => ['string', false, false],
             'ipAddress' => ['string', true, false],
             'userAgent' => ['string', true, false],
             'correlationId' => ['string', true, false],
@@ -192,6 +194,7 @@ final class AuthoritativeAuditQueryMysqlRepositoryRegressionTest extends TestCas
             action: 'update',
             targetType: 'file',
             targetId: '100',
+            riskLevel: 'HIGH',
             ipAddress: '127.0.0.1',
             userAgent: 'agent',
             correlationId: 'corr-1',
@@ -207,6 +210,7 @@ final class AuthoritativeAuditQueryMysqlRepositoryRegressionTest extends TestCas
             'action' => 'update',
             'targetType' => 'file',
             'targetId' => '100',
+            'riskLevel' => 'HIGH',
             'ipAddress' => '127.0.0.1',
             'userAgent' => 'agent',
             'correlationId' => 'corr-1',
@@ -240,7 +244,7 @@ final class AuthoritativeAuditQueryMysqlRepositoryRegressionTest extends TestCas
         $sql = $stmt->queryString;
         $params = $stmt->executedParams;
 
-        $this->assertStringContainsString('SELECT * FROM maa_event_logging_authoritative_audit_log', $sql);
+        $this->assertStringStartsWith(AuthoritativeAuditRowMapper::SELECT, $sql);
         $this->assertStringContainsString('(occurred_at < :cursor_at_before OR (occurred_at = :cursor_at_equal AND id < :cursor_id))', $sql);
         $this->assertStringNotContainsString(':cursor_at ', $sql); // ensure old one is absent
 
@@ -431,7 +435,7 @@ final class AuthoritativeAuditQueryMysqlRepositoryRegressionTest extends TestCas
         };
 
         $pdo->results = [
-            ['id' => 1, 'event_id' => 'evt', 'actor_type' => 'USER', 'action' => 'update', 'target_type' => 'doc', 'occurred_at' => 'invalid-date'],
+            ['id' => 1, 'event_id' => 'evt', 'actor_type' => 'USER', 'action' => 'update', 'target_type' => 'doc', 'risk_level' => 'LOW', 'occurred_at' => 'invalid-date'],
         ];
 
         $repository = new AuthoritativeAuditQueryMysqlRepository($pdo);

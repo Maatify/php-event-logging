@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added `read()` and `{Domain}CursorDTO` to AuthoritativeAudit, AuditTrail, SecuritySignals and DeliveryOperations. It returns events oldest first from a saved position. A host that implements `{Domain}QueryInterface` must add the method.
 - Added `Common\RequestContext` and `withRequestContext()` on the provider and the five fail-open recorders. The host gives the correlation ID, request ID, route, IP address, user agent and referrer once, and each event takes the values that it leaves out.
 - Added a `{Domain}Reader` for each domain with `paginate()`, `find()` and `read()`, `Facade\EventReadingProvider` with all six, and `createReader()` on the provider factory and the domain factories. Reading needs only a `PDO` connection. `EventLoggingBindings` now also covers the reading provider, the readers and the Admin Query interfaces.
+- Added `AuthoritativeAuditOutboxWorker`, which copies AuthoritativeAudit events from the outbox to the log, so they can be read. Create it with `AuthoritativeAuditFactory::createOutboxWorker()`, or take it from `EventLoggingBindings` with one connection and 10 attempts, and run it regularly. The recorder now also writes to the new table `maa_event_logging_authoritative_audit_pending`, so create this table before you record. A host that implements `AuthoritativeAuditOutboxWriterInterface` itself must add the event ID and time to this table in the same transaction, or the worker never copies the event. Events that are already in the outbox are not copied by themselves. Add them with the [statement for this](docs/architecture/AUTHORITATIVE_AUDIT_PIPELINE.md#maintenance), and follow the rules that the document gives for it.
+- Added the column `risk_level` to `maa_event_logging_authoritative_audit_log`, and `riskLevel` to `AuthoritativeAuditViewDTO` after `targetId`. A host that fills the log itself must stop doing so and use the worker. To keep an existing log table, run `ALTER TABLE maa_event_logging_authoritative_audit_log ADD COLUMN risk_level VARCHAR(16) NOT NULL COMMENT 'Risk classification of the event.' AFTER target_id`, and then, while nothing records events, `UPDATE maa_event_logging_authoritative_audit_log l JOIN maa_event_logging_authoritative_audit_outbox o ON o.event_id = l.event_id SET l.risk_level = o.risk_level`. You can also empty the log, add its events to the pending table with the [same statement](docs/architecture/AUTHORITATIVE_AUDIT_PIPELINE.md#maintenance), and let the worker fill it again.
 - Added `llms.txt`, an entry point for AI consumers of the package.
 - Added optional pure-PHP DI binding helper for host applications that want convenience container wiring without a mandatory DI dependency.
 
@@ -39,7 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Moved the SQL schema files from `src/{Domain}/Database/` to the package-root `schema/` directory. The move changed no file name and no table definition.
 - Excluded `AGENTS.md`, the pinned engineering standards, GitHub configuration and local development files from distributed archives.
 - The examples run on their own, take their connection from `DB_DSN`, `DB_USER` and `DB_PASSWORD`, and exit with an error when a step fails.
-- Rewrote the Package Reference as one complete contract without repeated sections. It now states that the package does not copy AuthoritativeAudit events from the outbox to the log, so its reads return nothing until the host does.
+- Rewrote the Package Reference as one complete contract without repeated sections.
 - Replaced the integration guides, the examples plan and the domain READMEs with one Usage Guide, `docs/guides/USAGE_GUIDE.md`.
 - Documented the contract of every class, interface and enum in `src/`, and corrected `@throws`: the package raises the Admin Query argument exceptions only in the request DTO constructors, not in `paginate()`.
 - Declared `ext-mbstring`, which the Recorders already used. `maatify/php-persistence` also requires `ext-pdo_mysql`.
@@ -60,7 +62,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Commands and record, view and query objects hold the ID as text, also in JSON: `123` became `"123"`. A custom writer receives text.
   - A subclass of a recorder that overrides `record()` must accept `int|string|null` for the IDs. Otherwise PHP does not load it.
   - The columns are `VARCHAR(64) COLLATE utf8mb4_bin` instead of `BIGINT`. A host that already created the tables must change every such column with `ALTER TABLE … MODIFY` and the full column definition from `schema/`, because `MODIFY` drops what it does not repeat, such as the comment. For example: `ALTER TABLE maa_event_logging_audit_trail MODIFY actor_id VARCHAR(64) COLLATE utf8mb4_bin NULL COMMENT 'Host-provided actor identifier; no foreign key.'`. The columns are:
-    - `actor_id` in all seven tables, which include the outbox and the log of `AuthoritativeAudit`;
+    - `actor_id` in all tables, which include the outbox and the log of `AuthoritativeAudit` but not its pending table;
     - `target_id` in that outbox and log, and in `DeliveryOperations`;
     - `entity_id` in `AuditTrail` and `BehaviorTrace`;
     - `subject_id` in `AuditTrail`.
@@ -91,6 +93,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `EventLoggingBindings` propagates a container failure while resolving a registered logger instead of ignoring it.
 
 ### Fixed
+- One AuthoritativeAudit event with a payload above `sort_buffer_size` of the server, 256 KB by default, no longer makes `find()`, `read()` and `paginate()` fail for every event.
 - Storage failures are detected under every PDO error mode, not only `ERRMODE_EXCEPTION`. This includes a fetch that fails part-way, which used to look like the end of the result.
 - `AuditTrail` `paginate()` reports an invalid stored row as `AuditTrailStorageException` instead of an internal exception.
 - In the five non-authoritative domains, text longer than its column or with invalid UTF-8 no longer loses the event. This includes a `DiagnosticsTelemetry` severity under the default policy.

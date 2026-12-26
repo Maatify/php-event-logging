@@ -79,7 +79,7 @@ final class ReadBoundaryTest extends MysqlIntegrationTestCase
     /** Table, required columns and their values. */
     private const array ROWS = [
         'AuditTrail' => ['maa_event_logging_audit_trail', 'actor_type, event_key, entity_type, metadata', "'USER', 'view', 'doc', '{}'"],
-        'AuthoritativeAudit' => ['maa_event_logging_authoritative_audit_log', 'actor_type, action, target_type, changes', "'USER', 'update', 'doc', '{}'"],
+        'AuthoritativeAudit' => ['maa_event_logging_authoritative_audit_log', 'actor_type, action, target_type, risk_level, changes', "'USER', 'update', 'doc', 'LOW', '{}'"],
         'BehaviorTrace' => ['maa_event_logging_behavior_trace', 'actor_type, action, metadata', "'USER', 'update', '{}'"],
         'DeliveryOperations' => ['maa_event_logging_delivery_operations', 'channel, operation_type, status, metadata', "'email', 'send', 'sent', '{}'"],
         'DiagnosticsTelemetry' => ['maa_event_logging_diagnostics_telemetry', 'actor_type, event_key, severity', "'USER', 'boot', 'INFO'"],
@@ -100,7 +100,7 @@ final class ReadBoundaryTest extends MysqlIntegrationTestCase
     /** @return array<int, string> */
     protected function getTableNames(): array
     {
-        return [...array_column(self::ROWS, 0), 'maa_event_logging_authoritative_audit_outbox'];
+        return [...array_column(self::ROWS, 0), 'maa_event_logging_authoritative_audit_outbox', 'maa_event_logging_authoritative_audit_pending'];
     }
 
     /**

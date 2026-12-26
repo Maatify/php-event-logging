@@ -4,14 +4,14 @@ This document owns the design rules for storage. The [schema index](../../schema
 
 ## Database
 
-- MySQL is the only supported storage, in production and in tests. SQLite, MongoDB, Redis and writing to two databases at once are not supported.
+- MySQL is the only supported storage, in production and in tests. SQLite, MongoDB and Redis are not supported. The package does not write to two databases at once, with one exception: the outbox worker can copy AuthoritativeAudit events to a [log in another MySQL database](AUTHORITATIVE_AUDIT_PIPELINE.md#a-log-in-another-database).
 - The minimum version is MySQL 8.0, as [EL-DEC-009](../decisions/EL-DEC-009-FIRST-RELEASE-SCOPE.md) decided. CI also tests 8.4. The [testing strategy](../../TESTING_STRATEGY.md#real-mysql) names the exact versions. MySQL 5.7, which earlier documents named, is not supported.
 - The host creates and configures the `PDO` connection. The package never opens a connection or changes the database structure.
 
 ## Tables
 
 - The prefix `maa_event_logging_` is mandatory. It keeps the package's tables apart from the host's.
-- Every table belongs to one domain. A domain may have several tables, and AuthoritativeAudit has two. There is no shared or generic event table.
+- Every table belongs to one domain. A domain may have several tables, and AuthoritativeAudit has three. There is no shared or generic event table.
 - Fields that a search uses are typed columns. JSON holds only the additional details of an event.
 - A domain stores only the context that its schema defines. AuthoritativeAudit, for example, has no request ID.
 - Identifiers of actors, targets, entities and subjects have no foreign keys, because the host owns those records. They are text that is compared exactly, as [EL-DEC-012](../decisions/EL-DEC-012-HOST-IDENTIFIERS-AS-TEXT.md) decided.

@@ -3,7 +3,7 @@
 - **Status:** Active Release-Closure Program Definition
 - **Package:** `maatify/php-event-logging`
 - **Current lifecycle:** Development / Pre-Stable
-- **Current active phase:** Phase F — Final Release Readiness Certification
+- **Current active phase:** Phase D — Roadmap & Deferred-Commitment Closure
 
 > This document defines the mandatory work before the first release. It exists so a future Lead session can continue the release-closure program without reconstructing the intended order from chat history.
 
@@ -72,15 +72,25 @@ A change that comes after this review follows the pinned standards in its own pu
 
 ### Phase D — Roadmap & Deferred-Commitment Closure
 
-**Complete.** Every open commitment is either finished before the first release or moved out of it by the Owner. [EL-DEC-009](../decisions/EL-DEC-009-FIRST-RELEASE-SCOPE.md) records which. Every item that it requires is implemented, and Phases 0 to 4 of Admin Query were already complete. The Owner accepted the failure reports, the last open item, after an independent review. [Issue #24](https://github.com/Maatify/php-event-logging/issues/24) holds the evidence.
+**Open.** [EL-DEC-009](../decisions/EL-DEC-009-FIRST-RELEASE-SCOPE.md) records what the first release needs, and every item that it requires is implemented. Phases 0 to 4 of Admin Query are complete as well. The Owner accepted the failure reports after an independent review, and [issue #24](https://github.com/Maatify/php-event-logging/issues/24) holds the evidence.
 
-A commitment that appears later needs the same classification.
+[EL-DEC-017](../decisions/EL-DEC-017-NOTHING-MOVES-PAST-THE-FIRST-RELEASE.md) then added the work that EL-DEC-009 had moved to a later release. It is done in this order:
+
+| Item | State |
+|---|---|
+| Outbox worker | Implemented, as [EL-DEC-018](../decisions/EL-DEC-018-OUTBOX-WORKER.md) decided |
+| Reports for each domain | Not started |
+| Archiving and retention | Not started |
+| Delivery retries | Not started |
+| Closure: test measurements, host integration documentation, check of the host repositories | Not started |
+
+A commitment that appears later needs a classification by the Owner.
 
 ---
 
 ### Phase E — Current-Release Scope Closure Audit
 
-**Complete.** On 2026-12-25 the whole repository at commit `16a306e5b698a3c10da0344c12d5c1aaadb81fd2`, together with its issues and pull requests, was searched for unfinished or postponed work, such as `TODO`, `Pending`, recommendations and open roadmap phases. Every hit is finished, belongs to a later release under EL-DEC-009, or is listed in Phase F. Every public class is covered by the Package Reference.
+**To be repeated after Phase D.** The audit was complete at commit `16a306e5b698a3c10da0344c12d5c1aaadb81fd2` on 2026-12-25, before EL-DEC-017 added more work. It searches the whole repository, with its issues and pull requests, for unfinished or postponed work, such as `TODO`, `Pending`, recommendations and open roadmap phases, and checks that the Package Reference covers every public class.
 
 Phase F repeats this check on the exact state that is to be released.
 
@@ -144,8 +154,8 @@ Recommended sequence from the live repository state at execution time:
 1. Standards Adoption Refresh (Phase B), brought forward by Owner decision — complete;
 2. Contract/Documentation Consolidation (Phase A) — complete;
 3. Fresh Standards Review/Remediation (Phase C) — complete;
-4. Roadmap/Deferred Commitment Closure (Phase D) — complete;
-5. Current-Release Scope Closure Audit (Phase E) — complete;
+4. Roadmap/Deferred Commitment Closure (Phase D) — open;
+5. Current-Release Scope Closure Audit (Phase E) — to be repeated after Phase D;
 6. run Final Release Readiness Certification;
 7. request Owner release authorization separately.
 
@@ -165,7 +175,7 @@ A new Lead/chat session continuing the release-closure program must:
 4. identify the last completed Phase from merged GitHub state, not chat memory;
 5. if entering Standards Adoption Refresh, fetch the intended exact upstream `Maatify-ltd/php-engineering-standards` commit and read that commit's `standards/STANDARDS_ADOPTION_STANDARD_AR.md` before doing any adoption work;
 6. if entering Standards Review, use only the freshly resolved local applicable Standards set;
-7. read EL-DEC-009 and classify every commitment that appeared after it;
+7. read EL-DEC-009 and EL-DEC-017, and classify every commitment that appeared after it;
 8. continue from the first incomplete mandatory gate.
 
 ---

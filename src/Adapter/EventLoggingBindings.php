@@ -14,6 +14,8 @@ use Maatify\EventLogging\AuthoritativeAudit\Repository\AuthoritativeAuditAdminQu
 use Maatify\EventLogging\AuthoritativeAudit\Repository\AuthoritativeAuditQueryInterface;
 use Maatify\EventLogging\AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditAdminQueryMysqlRepository;
 use Maatify\EventLogging\AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditQueryMysqlRepository;
+use Maatify\EventLogging\AuthoritativeAudit\Factory\AuthoritativeAuditFactory;
+use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditOutboxWorker;
 use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditReader;
 use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditRecorder;
 use Maatify\EventLogging\BehaviorTrace\Repository\BehaviorTraceAdminQueryInterface;
@@ -51,8 +53,8 @@ use Psr\Log\LoggerInterface;
 final class EventLoggingBindings
 {
     /**
-     * Returns one plain closure per service: the two providers, the six recorders, the six readers, and the cursor
-     * query and Admin Query interfaces of the six domains.
+     * Returns one plain closure per service: the two providers, the six recorders, the six readers, the
+     * authoritative audit outbox worker, and the cursor query and Admin Query interfaces of the six domains.
      *
      * The container must provide `PDO` and `ClockInterface`. Recording and reading use the same connection.
      * The readers use the query interfaces of the container, and the reading provider uses its readers. An entry that
@@ -118,6 +120,7 @@ final class EventLoggingBindings
                 self::service($container, DeliveryOperationsAdminQueryInterface::class),
                 self::service($container, DeliveryOperationsQueryInterface::class),
             ),
+            AuthoritativeAuditOutboxWorker::class => static fn($container): AuthoritativeAuditOutboxWorker => AuthoritativeAuditFactory::createOutboxWorker(self::pdo($container), self::clock($container)),
             AuthoritativeAuditAdminQueryInterface::class => static fn($container): AuthoritativeAuditAdminQueryInterface => new AuthoritativeAuditAdminQueryMysqlRepository(self::pdo($container)),
             AuditTrailAdminQueryInterface::class => static fn($container): AuditTrailAdminQueryInterface => new AuditTrailAdminQueryMysqlRepository(self::pdo($container)),
             SecuritySignalsAdminQueryInterface::class => static fn($container): SecuritySignalsAdminQueryInterface => new SecuritySignalsAdminQueryMysqlRepository(self::pdo($container)),

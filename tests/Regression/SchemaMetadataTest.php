@@ -105,6 +105,9 @@ final class SchemaMetadataTest extends TestCase
                 'target_type, target_id, created_at',
                 'correlation_id, created_at',
             ],
+            'authoritative_audit_pending' => [
+                'set_aside_at, next_attempt_at, id',
+            ],
             'authoritative_audit_log' => [
                 'occurred_at, id',
                 'actor_type, actor_id, occurred_at',

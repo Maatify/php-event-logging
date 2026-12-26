@@ -159,12 +159,20 @@ final readonly class AuthoritativeAudit\DTO\AuthoritativeAuditAdminPageResultDTO
     getIterator(): ArrayIterator
     jsonSerialize(): array
 
+final readonly class AuthoritativeAudit\DTO\AuthoritativeAuditOutboxRunResultDTO : JsonSerializable
+    __construct(public int $copied, public int $failed, public AuthoritativeAudit\DTO\AuthoritativeAuditOutboxStatusDTO $status)
+    jsonSerialize(): mixed
+
+final readonly class AuthoritativeAudit\DTO\AuthoritativeAuditOutboxStatusDTO : JsonSerializable
+    __construct(public int $pending, public int $setAside, public ?int $oldestPendingSeconds)
+    jsonSerialize(): mixed
+
 final readonly class AuthoritativeAudit\DTO\AuthoritativeAuditOutboxWriteDTO : JsonSerializable
     __construct(public string $eventId, public string $actorType, public ?string $actorId, public string $action, public string $targetType, public ?string $targetId, public string $riskLevel, public array $payload, public string $correlationId, public DateTimeImmutable $createdAt)
     jsonSerialize(): mixed
 
 final readonly class AuthoritativeAudit\DTO\AuthoritativeAuditViewDTO : JsonSerializable
-    __construct(public int $id, public string $eventId, public string $actorType, public ?string $actorId, public string $action, public string $targetType, public ?string $targetId, public ?string $ipAddress, public ?string $userAgent, public ?string $correlationId, public ?array $changes, public DateTimeImmutable $occurredAt)
+    __construct(public int $id, public string $eventId, public string $actorType, public ?string $actorId, public string $action, public string $targetType, public ?string $targetId, public string $riskLevel, public ?string $ipAddress, public ?string $userAgent, public ?string $correlationId, public ?array $changes, public DateTimeImmutable $occurredAt)
     jsonSerialize(): mixed
 
 interface AuthoritativeAudit\Enum\AuthoritativeAuditActorTypeInterface
@@ -196,6 +204,7 @@ final class AuthoritativeAudit\Exception\AuthoritativeAuditStorageException exte
 final class AuthoritativeAudit\Factory\AuthoritativeAuditFactory
     static create(PDO $pdo, Maatify\SharedCommon\Contracts\ClockInterface $clock, ?AuthoritativeAudit\Service\AuthoritativeAuditPolicyInterface $policy = null): AuthoritativeAudit\Service\AuthoritativeAuditRecorder
     static createReader(PDO $pdo): AuthoritativeAudit\Service\AuthoritativeAuditReader
+    static createOutboxWorker(PDO $pdo, Maatify\SharedCommon\Contracts\ClockInterface $clock, ?PDO $logPdo = null, int $maxAttempts = 10): AuthoritativeAudit\Service\AuthoritativeAuditOutboxWorker
 
 interface AuthoritativeAudit\Repository\AuthoritativeAuditAdminQueryInterface
     paginate(AuthoritativeAudit\Criteria\AuthoritativeAuditAdminQueryRequestDTO $request): AuthoritativeAudit\DTO\AuthoritativeAuditAdminPageResultDTO
@@ -223,6 +232,12 @@ final class AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditQueryMysqlRepo
 class AuthoritativeAudit\Service\AuthoritativeAuditDefaultPolicy : AuthoritativeAudit\Service\AuthoritativeAuditPolicyInterface
     normalizeActorType(AuthoritativeAudit\Enum\AuthoritativeAuditActorTypeInterface|string $actorType): string
     validatePayload(array $payload): bool
+
+final readonly class AuthoritativeAudit\Service\AuthoritativeAuditOutboxWorker
+    __construct(AuthoritativeAudit\Repository\AuthoritativeAuditOutboxQueueInterface $queue, Maatify\SharedCommon\Contracts\ClockInterface $clock, int $maxAttempts = 10)
+    run(int $limit = 500): AuthoritativeAudit\DTO\AuthoritativeAuditOutboxRunResultDTO
+    status(): AuthoritativeAudit\DTO\AuthoritativeAuditOutboxStatusDTO
+    retrySetAside(): int
 
 interface AuthoritativeAudit\Service\AuthoritativeAuditPolicyInterface
     normalizeActorType(AuthoritativeAudit\Enum\AuthoritativeAuditActorTypeInterface|string $actorType): string

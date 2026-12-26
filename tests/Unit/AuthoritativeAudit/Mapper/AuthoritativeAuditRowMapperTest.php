@@ -37,6 +37,7 @@ final class AuthoritativeAuditRowMapperTest extends TestCase
             'action' => 'update',
             'target_type' => 'file',
             'target_id' => '100',
+            'risk_level' => 'HIGH',
             'ip_address' => '127.0.0.1',
             'user_agent' => 'test-agent',
             'correlation_id' => 'corr-1',
@@ -53,6 +54,7 @@ final class AuthoritativeAuditRowMapperTest extends TestCase
         $this->assertSame('update', $dto->action);
         $this->assertSame('file', $dto->targetType);
         $this->assertSame('100', $dto->targetId);
+        $this->assertSame('HIGH', $dto->riskLevel);
         $this->assertSame('127.0.0.1', $dto->ipAddress);
         $this->assertSame('test-agent', $dto->userAgent);
         $this->assertSame('corr-1', $dto->correlationId);

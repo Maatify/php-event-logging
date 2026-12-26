@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\AuthoritativeAudit\Builder;
 
 use Maatify\EventLogging\AuthoritativeAudit\Criteria\AuthoritativeAuditAdminQueryRequestDTO;
+use Maatify\EventLogging\AuthoritativeAudit\Mapper\AuthoritativeAuditRowMapper;
 use Maatify\EventLogging\Common\DateTimeFormat;
 use Maatify\PhpPersistence\Pagination\Criteria\PdoPaginationQueryDescriptor;
 
@@ -26,7 +27,7 @@ final class AuthoritativeAuditAdminQueryDescriptorBuilder
 
         $totalSql = 'SELECT COUNT(*) FROM maa_event_logging_authoritative_audit_log';
         $filteredCountSql = 'SELECT COUNT(*) FROM maa_event_logging_authoritative_audit_log' . $whereSql;
-        $dataSql = 'SELECT id, event_id, actor_type, actor_id, action, target_type, target_id, ip_address, user_agent, correlation_id, changes, occurred_at FROM maa_event_logging_authoritative_audit_log' . $whereSql;
+        $dataSql = AuthoritativeAuditRowMapper::SELECT . $whereSql;
 
         return new PdoPaginationQueryDescriptor(
             totalSql: $totalSql,

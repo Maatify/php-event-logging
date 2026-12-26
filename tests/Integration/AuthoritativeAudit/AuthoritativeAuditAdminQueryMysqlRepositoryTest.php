@@ -47,6 +47,7 @@ final class AuthoritativeAuditAdminQueryMysqlRepositoryTest extends TestCase
         }
 
         $this->pdo->exec('DROP TABLE IF EXISTS maa_event_logging_authoritative_audit_log;');
+        $this->pdo->exec('DROP TABLE IF EXISTS maa_event_logging_authoritative_audit_pending;');
         $this->pdo->exec('DROP TABLE IF EXISTS maa_event_logging_authoritative_audit_outbox;');
         $this->pdo->exec($schema);
     }
@@ -64,8 +65,8 @@ final class AuthoritativeAuditAdminQueryMysqlRepositoryTest extends TestCase
     ): void {
         $stmt = $this->pdo->prepare("
             INSERT INTO maa_event_logging_authoritative_audit_log
-            (event_id, actor_type, actor_id, action, target_type, target_id, changes, correlation_id, occurred_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            (risk_level, event_id, actor_type, actor_id, action, target_type, target_id, changes, correlation_id, occurred_at)
+            VALUES ('HIGH', ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ");
         $stmt->execute([
             $eventId,
@@ -254,8 +255,8 @@ final class AuthoritativeAuditAdminQueryMysqlRepositoryTest extends TestCase
     {
         $stmt = $this->pdo->prepare("
             INSERT INTO maa_event_logging_authoritative_audit_log
-            (event_id, actor_type, actor_id, action, target_type, target_id, ip_address, user_agent, changes, correlation_id, occurred_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            (risk_level, event_id, actor_type, actor_id, action, target_type, target_id, ip_address, user_agent, changes, correlation_id, occurred_at)
+            VALUES ('HIGH', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ");
         $stmt->execute([
             'evt-nulls',
@@ -294,8 +295,8 @@ final class AuthoritativeAuditAdminQueryMysqlRepositoryTest extends TestCase
 
         $stmt = $this->pdo->prepare("
             INSERT INTO maa_event_logging_authoritative_audit_log
-            (event_id, actor_type, actor_id, action, target_type, target_id, changes, correlation_id, occurred_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            (risk_level, event_id, actor_type, actor_id, action, target_type, target_id, changes, correlation_id, occurred_at)
+            VALUES ('HIGH', ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ");
 
         $stmt->execute(['evt-1', 'system', 1, 'act', 'tgt', 1, '{"key": "value"}', 'c', '2025-01-01 10:00:01.123456']);

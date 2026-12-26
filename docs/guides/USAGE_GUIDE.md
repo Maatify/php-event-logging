@@ -23,6 +23,7 @@ You need:
 | `paginate()` of a reader | A request with filters, page and order | One page of events with totals | Throws when the database fails or a stored event is invalid |
 | `find()` of a reader, for large amounts of events | A query with filters, a limit and the position of the last event | A list of events, newest first | Throws when the database fails or a stored event is invalid |
 | `read()` of a reader, for large amounts of events | Optionally a cursor and a limit | Events one by one, oldest first | Throws while you iterate |
+| `run()` of the outbox worker, regularly | Optionally a limit | The numbers of copied, failed and waiting events | Throws when a database cannot be reached |
 
 ## Capabilities
 
@@ -33,6 +34,7 @@ You need:
 | Wire one domain myself | [Create the recorders](#create-the-recorders) | [02-manual-wiring.php](../../examples/02-manual-wiring.php) |
 | Use a dependency injection container | [Use a container](#use-a-container) | [14-di-bindings.php](../../examples/14-di-bindings.php) |
 | Record a security or governance change | [Record an authoritative audit event](#record-an-authoritative-audit-event) | [03-authoritative-audit-record.php](../../examples/03-authoritative-audit-record.php) |
+| Make authoritative audit events readable | [Make authoritative audit events readable](#make-authoritative-audit-events-readable) | [16-outbox-worker.php](../../examples/16-outbox-worker.php) |
 | Record who accessed which data | [Record in the other domains](#record-in-the-other-domains) | [04-audit-trail-record.php](../../examples/04-audit-trail-record.php) |
 | Record a security signal | [Record in the other domains](#record-in-the-other-domains) | [05-security-signal-record.php](../../examples/05-security-signal-record.php) |
 | Record an operational change | [Record in the other domains](#record-in-the-other-domains) | [06-behavior-trace-record.php](../../examples/06-behavior-trace-record.php) |
@@ -106,7 +108,7 @@ Add a definition for `Psr\Log\LoggerInterface` to receive recording problems.
 
 This example needs `php-di/php-di`, which the package only suggests. Install it in your application if you use it.
 
-**Boundary:** The container must pass itself, or another object with a `get()` method, to each closure. A container that calls factories in another way needs an adapter. If the logger is optional in your container, it also needs a `has()` method. The definitions cover both providers, the recorders, the readers and the interfaces for reading. All of them use the one `PDO` of the container. To use your own implementation of one of these interfaces, define it after `...EventLoggingBindings::definitions()`, so that it replaces the entry of the package. The reader and the reading provider then use it. To read from another connection, build the readers with `EventLoggingProviderFactory::createReader()` yourself.
+**Boundary:** The container must pass itself, or another object with a `get()` method, to each closure. A container that calls factories in another way needs an adapter. If the logger is optional in your container, it also needs a `has()` method. The definitions cover both providers, the recorders, the readers, the outbox worker and the interfaces for reading. All of them use the one `PDO` of the container. To use your own implementation of one of these interfaces, define it after `...EventLoggingBindings::definitions()`, so that it replaces the entry of the package. The reader and the reading provider then use it. To read from another connection, build the readers with `EventLoggingProviderFactory::createReader()` yourself.
 
 ## Choose the domain
 
@@ -156,7 +158,30 @@ try {
 
 **Boundary:** Every failure throws. Do not catch it and continue, because the change would then have no audit event.
 
-The event is stored in the outbox table. The package reads authoritative audit events from the log table, and it does not copy events between the two. If you want to read them through the package, you need your own worker that fills the log. The [pipeline document](../architecture/AUTHORITATIVE_AUDIT_PIPELINE.md) explains the two tables.
+The event is stored in an outbox table. You can read it after the outbox worker has run.
+
+## Make authoritative audit events readable
+
+The outbox worker copies events from the outbox to the log table, which the reader uses. Run it regularly, such as every minute from cron:
+
+```php
+use Maatify\EventLogging\AuthoritativeAudit\Factory\AuthoritativeAuditFactory;
+
+$worker = AuthoritativeAuditFactory::createOutboxWorker($pdo, $clock);
+$result = $worker->run(limit: 500);
+
+if ($result->status->setAside > 0 || ($result->status->oldestPendingSeconds ?? 0) > 300) {
+    // ... alert your operators ...
+}
+```
+
+**Result:** The events are in the log, and `$result` tells you how many were copied, failed and still wait. If more events wait than the limit allows, the next run continues.
+
+An event that cannot be copied is tried again later and does not stop the others. After 10 failed attempts it is set aside. Its row in `maa_event_logging_authoritative_audit_pending` shows the class and codes of the last failure. Fix the cause, and call `$worker->retrySetAside()`. If the row says `The outbox has no row for the event.`, follow the [maintenance steps](../architecture/AUTHORITATIVE_AUDIT_PIPELINE.md#maintenance) instead.
+
+**Boundary:** Do not call `run()` or `retrySetAside()` inside a transaction. A worker that does not run cannot raise an alert, so check `$worker->status()` from somewhere else, such as your health check.
+
+If the log is in another database, pass its connection as `logPdo:` and create the reader with the same connection. The container definition uses one connection and 10 attempts, so use the factory for other settings. The [pipeline document](../architecture/AUTHORITATIVE_AUDIT_PIPELINE.md) explains the tables and how to rebuild the log.
 
 ## Record in the other domains
 
@@ -236,7 +261,7 @@ If you need only one domain, use its factory, such as `AuditTrailFactory::create
 - `paginate()` for screens and searches. Start here.
 - `find()` and `read()` for [large amounts of events](#read-by-cursor), such as an export.
 
-**Boundary:** Code that only records needs no reader. The connection can differ from the one that records. A read replica can be a moment behind, so an event that you have just recorded may be missing there. AuthoritativeAudit reads its log table, which stays empty until [you fill it](../architecture/AUTHORITATIVE_AUDIT_PIPELINE.md).
+**Boundary:** Code that only records needs no reader. The connection can differ from the one that records. A read replica can be a moment behind, so an event that you have just recorded may be missing there. AuthoritativeAudit returns an event only after the [outbox worker](#make-authoritative-audit-events-readable) has copied it.
 
 ## Read pages
 
@@ -321,7 +346,7 @@ foreach ($events->behaviorTrace()->read($cursor, limit: 1000) as $event) {
 A cursor marks a time, and events do not always become visible in time order. A slow transaction or a server with a slower clock can add an event behind a position that you have already passed. Neither method then returns it, and a saved cursor alone does not tell you.
 
 - **For one consistent export,** run all batches in one `REPEATABLE READ` transaction. You then read the events that were visible at its first read.
-- **For repeated runs,** start each run somewhat before the saved cursor and skip the event IDs that you have already processed. Choose an overlap that is longer than your slowest transaction and your clock differences. An event that arrives even later is still missed.
+- **For repeated runs,** start each run somewhat before the saved cursor and skip the event IDs that you have already processed. Choose an overlap that is longer than your slowest transaction and your clock differences. An event that arrives even later is still missed. In AuthoritativeAudit, the overlap must also cover the delay of the outbox worker, which includes the time between runs and repeated attempts. An event that was set aside can be older than any overlap.
 - **Save the cursor after the work is done.** If the job stops in between, it processes some events again, so repeating the work must be harmless.
 
 Do not use cursor reads where every event must be processed exactly once.

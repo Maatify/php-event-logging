@@ -8,9 +8,11 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Maatify\EventLogging\AuthoritativeAudit\DTO\AuthoritativeAuditOutboxWriteDTO;
 use Maatify\EventLogging\AuthoritativeAudit\Criteria\AuthoritativeAuditQueryDTO;
+use Maatify\EventLogging\AuthoritativeAudit\Factory\AuthoritativeAuditFactory;
 use Maatify\EventLogging\AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditOutboxWriterMysqlRepository;
 use Maatify\EventLogging\AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditQueryMysqlRepository;
 use Maatify\EventLogging\Tests\Integration\Support\MysqlTestDatabase;
+use Maatify\EventLogging\Tests\Support\FixedClock;
 use PDO;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -51,6 +53,7 @@ final class AuthoritativeAuditRepositoryTest extends TestCase
         }
 
         $this->pdo->exec('DROP TABLE IF EXISTS maa_event_logging_authoritative_audit_log;');
+        $this->pdo->exec('DROP TABLE IF EXISTS maa_event_logging_authoritative_audit_pending;');
         $this->pdo->exec('DROP TABLE IF EXISTS maa_event_logging_authoritative_audit_outbox;');
         $this->pdo->exec($schema);
     }
@@ -74,8 +77,7 @@ final class AuthoritativeAuditRepositoryTest extends TestCase
 
         $this->writer->write($writeDto);
 
-        // To test query, we need to populate the log table (simulating outbox consumer)
-        $this->simulateOutboxConsumer($writeDto);
+        $this->copyToLog();
 
         $queryDto = new AuthoritativeAuditQueryDTO(
             actorType: 'admin',
@@ -93,7 +95,7 @@ final class AuthoritativeAuditRepositoryTest extends TestCase
         $this->assertSame('update_user', $viewDto->action);
         $this->assertSame('user', $viewDto->targetType);
         $this->assertSame('100', $viewDto->targetId);
-        $this->assertEquals(['old_name' => 'John', 'new_name' => 'Jane'], $viewDto->changes); // Note: we map payload to changes here for testing roundtrip
+        $this->assertEquals(['old_name' => 'John', 'new_name' => 'Jane'], $viewDto->changes);
         $this->assertSame('corr-xyz', $viewDto->correlationId);
         $this->assertEquals($now, $viewDto->occurredAt);
     }
@@ -107,8 +109,8 @@ final class AuthoritativeAuditRepositoryTest extends TestCase
 
         $stmt = $this->pdo->prepare("
             INSERT INTO maa_event_logging_authoritative_audit_log
-            (event_id, actor_type, actor_id, action, target_type, target_id, changes, correlation_id, occurred_at)
-            VALUES (?, ?, ?, ?, ?, ?, 'invalid-json', ?, ?)
+            (risk_level, event_id, actor_type, actor_id, action, target_type, target_id, changes, correlation_id, occurred_at)
+            VALUES ('HIGH', ?, ?, ?, ?, ?, ?, 'invalid-json', ?, ?)
         ");
 
         $stmt->execute([
@@ -143,9 +145,12 @@ final class AuthoritativeAuditRepositoryTest extends TestCase
         $dto2 = new AuthoritativeAuditOutboxWriteDTO('evt-2', 'admin', '1', 'action', 'tgt', '1', 'LOW', [], 'corr', $now2);
         $dto3 = new AuthoritativeAuditOutboxWriteDTO('evt-3', 'admin', '1', 'action', 'tgt', '1', 'LOW', [], 'corr', $now2); // Same timestamp as dto2
 
-        $this->simulateOutboxConsumer($dto1);
-        $this->simulateOutboxConsumer($dto2);
-        $this->simulateOutboxConsumer($dto3); // This will have a higher auto-increment ID than dto2
+        $this->writer->write($dto1);
+        $this->copyToLog();
+        $this->writer->write($dto2);
+        $this->copyToLog();
+        $this->writer->write($dto3);
+        $this->copyToLog(); // This will have a higher auto-increment ID than dto2
 
         // Query limit 1
         $query1 = new AuthoritativeAuditQueryDTO(limit: 1);
@@ -178,7 +183,8 @@ final class AuthoritativeAuditRepositoryTest extends TestCase
     {
         $now = new DateTimeImmutable('2024-01-01 10:00:00', new DateTimeZone('UTC'));
         $dto1 = new AuthoritativeAuditOutboxWriteDTO('evt-1', 'admin', '1', 'action', 'tgt', '1', 'LOW', [], 'corr', $now);
-        $this->simulateOutboxConsumer($dto1);
+        $this->writer->write($dto1);
+        $this->copyToLog();
 
         $this->pdo->beginTransaction();
         $queryDto = new AuthoritativeAuditQueryDTO(limit: 1);
@@ -188,24 +194,8 @@ final class AuthoritativeAuditRepositoryTest extends TestCase
         $this->pdo->commit();
     }
 
-    private function simulateOutboxConsumer(AuthoritativeAuditOutboxWriteDTO $dto): void
+    private function copyToLog(): void
     {
-        $stmt = $this->pdo->prepare("
-            INSERT INTO maa_event_logging_authoritative_audit_log
-            (event_id, actor_type, actor_id, action, target_type, target_id, changes, correlation_id, occurred_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-        ");
-
-        $stmt->execute([
-            $dto->eventId,
-            $dto->actorType,
-            $dto->actorId,
-            $dto->action,
-            $dto->targetType,
-            $dto->targetId,
-            json_encode($dto->payload),
-            $dto->correlationId,
-            $dto->createdAt->format('Y-m-d H:i:s.u'),
-        ]);
+        AuthoritativeAuditFactory::createOutboxWorker($this->pdo, new FixedClock())->run();
     }
 }

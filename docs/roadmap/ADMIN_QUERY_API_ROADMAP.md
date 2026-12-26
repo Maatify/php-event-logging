@@ -2,15 +2,15 @@
 
 This document owns the order of the Admin Query work that remains. Phases 0 to 4 are complete: all six logging domains have Admin Query. The [architecture](../architecture/ADMIN_QUERY_API_ARCHITECTURE.md) describes the result.
 
-Nothing here authorizes an implementation, a tag or a release. [EL-DEC-009](../decisions/EL-DEC-009-FIRST-RELEASE-SCOPE.md) moved both phases to a later release, so the first release does not need them.
+Nothing here authorizes an implementation, a tag or a release. [EL-DEC-017](../decisions/EL-DEC-017-NOTHING-MOVES-PAST-THE-FIRST-RELEASE.md) requires both phases before the first release and sets their place in the remaining work.
 
 ## Phase 5 — Reporting and dashboard summary contracts
 
-**Status:** Later release. It can start only when all of these are true:
+**Status:** Not started. It can start only when all of these are true:
 
 - pagination is complete and stable in all six domains;
 - the pre-RC consolidation is complete, as [Phase A](../blueprints/PRE_RC_RELEASE_CLOSURE_SEQUENCE.md#phase-a--pre-rc-contract--documentation-consolidation) of the closure sequence records;
-- the Owner has approved the phase separately.
+- the Owner has approved the design.
 
 Define and implement reporting contracts for all six domains, such as counts, trends, aggregates and dashboard summaries that fit each domain.
 
@@ -27,7 +27,7 @@ Only an explicit, documented decision may change the order, and no domain may be
 
 ## Phase 6 — Host integration documentation and validation
 
-**Status:** Later release, after Phase 5.
+**Status:** Not started. It is part of the closure work in EL-DEC-017, after all other items.
 
 - Document how a host wires, authorizes, filters, sorts, pages and exposes Admin Query and the reporting contracts. Controllers, routes, permissions, screens, translated text and exports stay with the host.
 - Search the maintained host repositories for the [removed pagination wrapper](../architecture/ADMIN_QUERY_API_ARCHITECTURE.md#the-earlier-pagination-wrapper-stays-removed). The search covers imports, construction, implementations of the interface, calls, DTOs, factories, bindings, tests and documentation.

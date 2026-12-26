@@ -9,17 +9,19 @@
 --
 -- Tables:
 --   - maa_event_logging_authoritative_audit_outbox
+--   - maa_event_logging_authoritative_audit_pending
 --   - maa_event_logging_authoritative_audit_log
 --
 -- Rows and ownership:
---   - The Recorder inserts into the outbox only, inside the caller's transaction.
---   - The log table is the read model. Only an outbox consumer may write it, and this
---     package does not implement that consumer.
---   - The package never updates or deletes rows in either table.
+--   - The Recorder inserts into the outbox and the pending table, inside the caller's transaction.
+--   - The pending table lists the outbox events that are not in the log yet. The outbox worker
+--     updates its rows, and deletes a row when it has copied the event.
+--   - The log table is the read model. Only an outbox worker may write it.
+--   - The package never updates or deletes rows in the outbox or the log.
 --   - Retention, archiving and cleanup belong to the host.
 --
 -- Uniqueness:
---   - event_id is unique in each table. The same event_id links an outbox row to its log row.
+--   - event_id is unique in each table. The same event_id links the rows of an event.
 --
 -- Foreign keys:
 --   - None. Actor, target, entity and subject identifiers are supplied by the host.
@@ -79,6 +81,29 @@ CREATE TABLE maa_event_logging_authoritative_audit_outbox (
     COMMENT='Authoritative audit outbox (source of truth). Transactional + fail-closed. Written ONLY inside business transactions. Payload MUST NOT contain secrets (tokens/OTPs/passwords).';
 
 
+CREATE TABLE maa_event_logging_authoritative_audit_pending (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT 'Database-generated pending row identifier.',
+
+    -- The outbox row that is not in the log yet
+    event_id CHAR(36) NOT NULL COMMENT 'Event identifier of the outbox row to copy.',
+
+    -- Same value as in the outbox, so the age of the oldest pending event needs no join
+    created_at DATETIME(6) NOT NULL COMMENT 'Timestamp when the event entered the outbox.',
+
+    -- State of the retries. The outbox itself is never changed
+    attempts INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Number of failed attempts to copy the event.',
+    next_attempt_at DATETIME(6) NULL COMMENT 'Earliest time of the next attempt; NULL means at once.',
+    set_aside_at DATETIME(6) NULL COMMENT 'Time when the worker gave up; NULL while the event waits.',
+    last_error VARCHAR(255) NULL COMMENT 'Class and codes of the last failure, or a fixed text of the package; never the message of the database.',
+
+    UNIQUE KEY uq_auth_audit_pending_event_id (event_id),
+
+    -- Events that are due
+    INDEX idx_auth_audit_pending_due (set_aside_at, next_attempt_at, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    COMMENT='Outbox events that the outbox worker still has to copy to the log. Written with the outbox row.';
+
+
 CREATE TABLE maa_event_logging_authoritative_audit_log (
                                          id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT 'Database-generated materialized-log row identifier.',
 
@@ -95,6 +120,9 @@ CREATE TABLE maa_event_logging_authoritative_audit_log (
     -- What was affected
                                          target_type VARCHAR(64) NOT NULL COMMENT 'Type of resource affected by the event.',
                                          target_id VARCHAR(64) COLLATE utf8mb4_bin NULL COMMENT 'Host-provided affected-resource identifier; no foreign key.',
+
+    -- Same value as in the outbox
+                                         risk_level VARCHAR(16) NOT NULL COMMENT 'Risk classification of the event.',
 
     -- Optional structured changes (MUST remain minimal; never store secrets)
                                          changes JSON NULL COMMENT 'Minimal structured state changes; no secrets.',
@@ -120,4 +148,4 @@ CREATE TABLE maa_event_logging_authoritative_audit_log (
                                          INDEX idx_auth_audit_log_correlation_time (correlation_id, occurred_at),
                                          INDEX idx_auth_audit_log_action_time (action, occurred_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-    COMMENT='Materialized authoritative audit log. MUST be written ONLY by outbox consumer. Not authoritative. Changes must be structured & minimal; no secrets.';
+    COMMENT='Materialized authoritative audit log. MUST be written ONLY by an outbox worker. Not authoritative. Changes must be structured & minimal; no secrets.';

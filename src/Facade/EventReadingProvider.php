@@ -27,7 +27,7 @@ final readonly class EventReadingProvider
         private DeliveryOperationsReader $deliveryOperations,
     ) {}
 
-    /** Security and governance changes. It reads the log table, which this package does not fill. */
+    /** Security and governance changes. It reads the log table, which the outbox worker fills. */
     public function authoritativeAudit(): AuthoritativeAuditReader
     {
         return $this->authoritativeAudit;
