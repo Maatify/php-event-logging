@@ -56,6 +56,7 @@ These rules apply to every change. A new domain, filter, exception or extension 
 | Policies and sanitizers | Allowed and normalized values, rejected input, metadata size limits, and the treatment of secrets that the [Package Reference](EVENT_LOGGING_PACKAGE_REFERENCE.md#metadata-and-secrets) gives each domain in metadata, payloads, URL queries and URL paths |
 | Recorders | Both ways to record, one-time codes and session secrets that never reach a writer, the injected clock, the policy and sanitizers applied before writing, and the DTO that reaches the writer |
 | Factories, providers and container definitions | In all six domains, each one builds the right reader, which reads the table of its domain on the host's connection. Each one also builds the right recorder and passes on the host's connection, clock and policy, where it accepts one. The five fail-open domains also receive the optional logger, and AuthoritativeAudit accepts none |
+| Outbox worker | On real MySQL: a recorded event becomes readable with every value unchanged, no committed event is missed, copying twice leaves one row, a failed event is tried again and then set aside without stopping the others, a held event is skipped, and an unreachable database counts no attempt |
 | AuthoritativeAudit failures | Invalid input and every storage failure reach the caller as the documented exception, nothing is swallowed, and there is no fallback logger |
 | Failures in the other five domains | The recorder never throws, whatever the failure. Only PHP itself rejects an argument of the wrong type before the recorder runs. A fallback logger that is present receives the expected report, with the right level and content, for a failed recording and for dropped or replaced data. The formatted output of a real logger contains no message or trace of the exception or of those before it, except the fixed reason of an event that the package's own command rejects, and only the codes that the [Package Reference](EVENT_LOGGING_PACKAGE_REFERENCE.md#7-failure-behavior) allows. Recording also stays fail-open when there is no logger and when the logger itself fails. The report never causes another recording. A repository that is called directly still throws |
 | Repositories, without a database | SQL and parameters, filters, cursor conditions, order, and the translation of database failures |
@@ -115,7 +116,7 @@ the package in it as a dependency. In each run:
   with the values it sent;
 - `verify.php` records all six domains through `EventLoggingProviderFactory` and through `EventLoggingBindings`,
   reads the events of the five fail-open domains back through the readers that each of them gives, and finds the
-  `AuthoritativeAudit` event in the outbox while its reader returns nothing from the empty log. It also checks that
+  `AuthoritativeAudit` event in the outbox, runs the outbox worker, and reads the event back as well. It also checks that
   `AuthoritativeAudit` fails closed and the other domains fail open when storage is gone;
 - `verify.php` also records `AuthoritativeAudit` inside a transaction that the consumer owns, and checks from a second
   connection that the event is stored on commit, discarded on rollback, and that a failed write leaves the

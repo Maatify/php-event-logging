@@ -13,7 +13,10 @@ require __DIR__ . '/consumer.php';
 $expected = [
     '01-factory-provider.php' => ['EventLoggingProvider set up successfully', []],
     '02-manual-wiring.php' => ['Manually wired BehaviorTraceRecorder', []],
-    '03-authoritative-audit-record.php' => ['Recorded authoritative audit', ['maa_event_logging_authoritative_audit_outbox' => 1]],
+    '03-authoritative-audit-record.php' => ['Recorded authoritative audit', [
+        'maa_event_logging_authoritative_audit_outbox' => 1,
+        'maa_event_logging_authoritative_audit_pending' => 1,
+    ]],
     '04-audit-trail-record.php' => ['Recorded audit trail events', ['maa_event_logging_audit_trail' => 2]],
     '05-security-signal-record.php' => ['Recorded security signal', ['maa_event_logging_security_signals' => 1]],
     '06-behavior-trace-record.php' => ['Recorded behavior trace', ['maa_event_logging_behavior_trace' => 1]],
@@ -35,6 +38,11 @@ $expected = [
     '15-request-context.php' => ['Recorded two events of one request', [
         'maa_event_logging_behavior_trace' => 1,
         'maa_event_logging_delivery_operations' => 1,
+    ]],
+    // Example 03 stored the event that this one copies.
+    '16-outbox-worker.php' => ["Copied 1 events, 0 failed, 0 still wait.\n- role.assign (HIGH)", [
+        'maa_event_logging_authoritative_audit_log' => 1,
+        'maa_event_logging_authoritative_audit_pending' => -1,
     ]],
 ];
 
@@ -79,14 +87,14 @@ try {
 
     // With a working connection but no tables, every example that stores or reads must fail and must not claim success.
     harnessDropSchema($pdo);
-    foreach ([...array_slice(array_keys($expected), 2, 9), '15-request-context.php'] as $file) {
+    foreach ([...array_slice(array_keys($expected), 2, 9), '15-request-context.php', '16-outbox-worker.php'] as $file) {
         [$status, $output] = harnessRunExample($file);
         harnessExpect(false, $status === 0, "success status of {$file} without tables ({$output})");
         harnessExpect(false, str_contains($output, $expected[$file][0]), "success message of {$file} without tables ({$output})");
     }
     harnessExpect(0, harnessRunExample('13-psr-fallback-logger.php')[0], 'exit status of the intended fail-open example');
 
-    echo 'All ' . count($expected) . " examples ran successfully, and 10 of them failed as expected without tables.\n";
+    echo 'All ' . count($expected) . " examples ran successfully, and 11 of them failed as expected without tables.\n";
 } finally {
     harnessDropSchema($pdo);
 }

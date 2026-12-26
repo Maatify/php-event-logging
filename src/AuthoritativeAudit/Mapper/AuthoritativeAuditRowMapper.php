@@ -32,6 +32,7 @@ final class AuthoritativeAuditRowMapper
             action: $reader->requiredString('action'),
             targetType: $reader->requiredString('target_type'),
             targetId: $reader->nullableId('target_id'),
+            riskLevel: $reader->requiredString('risk_level'),
             ipAddress: $reader->nullableString('ip_address'),
             userAgent: $reader->nullableString('user_agent'),
             correlationId: $reader->nullableString('correlation_id'),

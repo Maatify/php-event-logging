@@ -192,7 +192,7 @@ final class RowMapperContractTest extends TestCase
         $common = ['id' => 1, 'event_id' => 'evt', 'occurred_at' => '2024-01-01 12:00:00.123456'];
         $rows = [
             'AuditTrail' => $common + ['actor_type' => 'USER', 'event_key' => 'view', 'entity_type' => 'doc'],
-            'AuthoritativeAudit' => $common + ['actor_type' => 'USER', 'action' => 'update', 'target_type' => 'doc'],
+            'AuthoritativeAudit' => $common + ['actor_type' => 'USER', 'action' => 'update', 'target_type' => 'doc', 'risk_level' => 'LOW'],
             'BehaviorTrace' => $common + ['actor_type' => 'USER', 'action' => 'update'],
             'DeliveryOperations' => $common + ['channel' => 'email', 'operation_type' => 'send', 'status' => 'sent', 'attempt_no' => 0],
             'DiagnosticsTelemetry' => $common + ['actor_type' => 'USER', 'event_key' => 'boot', 'severity' => 'INFO'],

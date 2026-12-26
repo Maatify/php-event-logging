@@ -163,6 +163,7 @@ final class AuthoritativeAuditQueryMysqlRepositoryRegressionTest extends TestCas
             'action' => ['string', false, false],
             'targetType' => ['string', false, false],
             'targetId' => ['string', true, false],
+            'riskLevel' => ['string', false, false],
             'ipAddress' => ['string', true, false],
             'userAgent' => ['string', true, false],
             'correlationId' => ['string', true, false],
@@ -192,6 +193,7 @@ final class AuthoritativeAuditQueryMysqlRepositoryRegressionTest extends TestCas
             action: 'update',
             targetType: 'file',
             targetId: '100',
+            riskLevel: 'HIGH',
             ipAddress: '127.0.0.1',
             userAgent: 'agent',
             correlationId: 'corr-1',
@@ -207,6 +209,7 @@ final class AuthoritativeAuditQueryMysqlRepositoryRegressionTest extends TestCas
             'action' => 'update',
             'targetType' => 'file',
             'targetId' => '100',
+            'riskLevel' => 'HIGH',
             'ipAddress' => '127.0.0.1',
             'userAgent' => 'agent',
             'correlationId' => 'corr-1',
@@ -431,7 +434,7 @@ final class AuthoritativeAuditQueryMysqlRepositoryRegressionTest extends TestCas
         };
 
         $pdo->results = [
-            ['id' => 1, 'event_id' => 'evt', 'actor_type' => 'USER', 'action' => 'update', 'target_type' => 'doc', 'occurred_at' => 'invalid-date'],
+            ['id' => 1, 'event_id' => 'evt', 'actor_type' => 'USER', 'action' => 'update', 'target_type' => 'doc', 'risk_level' => 'LOW', 'occurred_at' => 'invalid-date'],
         ];
 
         $repository = new AuthoritativeAuditQueryMysqlRepository($pdo);

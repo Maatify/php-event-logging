@@ -12,7 +12,7 @@ Host code
   → MySQL         the tables of that domain
 ```
 
-Reading does not pass through the recorder. Each domain has its own [cursor reads](PRIMITIVE_READ_QUERY_SUPPORT_DESIGN.md) and its own [Admin Query](ADMIN_QUERY_API_ARCHITECTURE.md). The `{Domain}Reader` offers both in one object. It only passes calls on and has no query of its own.
+Reading does not pass through the recorder. Each domain has its own [cursor reads](PRIMITIVE_READ_QUERY_SUPPORT_DESIGN.md) and its own [Admin Query](ADMIN_QUERY_API_ARCHITECTURE.md). In AuthoritativeAudit, the [outbox worker](AUTHORITATIVE_AUDIT_PIPELINE.md) first copies the events to the table that is read. The `{Domain}Reader` offers both in one object. It only passes calls on and has no query of its own.
 
 ## Responsibilities
 
@@ -21,7 +21,7 @@ Reading does not pass through the recorder. Each domain has its own [cursor read
 | Recorder | Accept the event, assign its ID and time, apply the policy, build the DTO, call the writer and decide what a failure means | Contain SQL |
 | Policy | Normalize and check the values that its domain's interface names | Access storage, have side effects or decide what a failure means |
 | Writer and query repository | Run SQL, map rows and throw the domain's exceptions | Apply write policy, hide a failure or log anything |
-| Host | Choose the domain, supply the connection, clock and identifiers, own the transaction and present the results | Query the package's tables instead of using its read contracts, except in an [outbox worker](AUTHORITATIVE_AUDIT_PIPELINE.md#requirements-for-a-worker) |
+| Host | Choose the domain, supply the connection, clock and identifiers, own the transaction and present the results | Query the package's tables instead of using its read contracts, except for the [maintenance of the pending table](AUTHORITATIVE_AUDIT_PIPELINE.md#maintenance) |
 
 - Time comes only from the injected `ClockInterface` of `maatify/shared-common`. The package has no clock or clock interface of its own, and no alias for one, so that this contract has a single source.
 - Dependencies come through constructors. The package uses no static or globally located logger.
@@ -46,7 +46,6 @@ Outside the package, the host creates the connection, chooses the clock, reads i
 - Shared code in `Common/` holds only mechanics that have the same meaning everywhere, such as cutting text, and one shared input type, `RequestContext`. A rule of one domain does not belong there.
 - `RequestContext` holds request data that the host gives once for several events. Each fail-open recorder takes only the values that its domain stores, and AuthoritativeAudit takes none. [EL-DEC-015](../decisions/EL-DEC-015-REQUEST-CONTEXT.md) records why.
 - Apart from that input, there is no generic logger, recorder, DTO, repository, table or query, and no method that selects a domain by name. A shared entry point would hide the differences in failure behavior.
-- Each domain could later become a package of its own without a redesign. This is a design constraint, not a plan; see [Deferred scope](DEFERRED_SCOPE.md#separate-packages).
 
 ## Where a failure stops
 

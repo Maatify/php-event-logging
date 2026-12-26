@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\Common;
 
-use PDOException;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -45,7 +44,7 @@ final readonly class FailOpenReporter
     public function warning(string $message, array $context, ?Throwable $failure = null): void
     {
         try {
-            $this->logger?->warning($message, [...$context, ...$this->identifiers(), ...($failure === null ? [] : self::describe($failure))]);
+            $this->logger?->warning($message, [...$context, ...$this->identifiers(), ...($failure === null ? [] : FailureDescription::of($failure))]);
         } catch (Throwable) {
             // A failing fallback logger must not drop the event or reach the caller.
         }
@@ -60,7 +59,7 @@ final readonly class FailOpenReporter
     public function error(string $message, Throwable $failure, array $context = []): void
     {
         try {
-            $this->logger?->error($message, [...$context, ...$this->identifiers(), ...self::describe($failure)]);
+            $this->logger?->error($message, [...$context, ...$this->identifiers(), ...FailureDescription::of($failure)]);
         } catch (Throwable) {
             // A failing fallback logger must not reach the caller.
         }
@@ -77,47 +76,5 @@ final readonly class FailOpenReporter
             'request_id' => TextLimiter::limitNullable($this->requestId, 64),
             'correlation_id' => TextLimiter::limitNullable($this->correlationId, 36),
         ], static fn(?string $identifier): bool => $identifier !== null);
-    }
-
-    /**
-     * The database codes come from the first `PDOException` in the chain, because storage exceptions wrap it. A code
-     * that does not have the expected form is left out, because an exception can hold any text there.
-     *
-     * @return array<string, int|string>
-     */
-    private static function describe(Throwable $failure): array
-    {
-        // The class name of an anonymous class continues with a null byte and the path of its file.
-        $description = ['exception_class' => explode("\0", $failure::class, 2)[0]];
-        if (is_int($failure->getCode())) {
-            $description['exception_code'] = $failure->getCode();
-        }
-
-        $database = $failure;
-        while ($database !== null && ! $database instanceof PDOException) {
-            $database = $database->getPrevious();
-        }
-        if ($database === null) {
-            return $description;
-        }
-
-        try {
-            // A subclass can run its own code here, so the value is read only once.
-            $errorInfo = $database->errorInfo;
-        } catch (Throwable) {
-            $errorInfo = null;
-        }
-
-        foreach ([$errorInfo[0] ?? null, $database->getCode()] as $state) {
-            if (is_string($state) && preg_match('/^[0-9A-Z]{5}$/D', $state) === 1) {
-                $description['sqlstate'] = $state;
-                break;
-            }
-        }
-        if (is_int($errorInfo[1] ?? null)) {
-            $description['driver_code'] = $errorInfo[1];
-        }
-
-        return $description;
     }
 }

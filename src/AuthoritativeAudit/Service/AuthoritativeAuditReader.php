@@ -16,7 +16,7 @@ use Maatify\EventLogging\AuthoritativeAudit\Repository\AuthoritativeAuditQueryIn
  *
  * Use `paginate()` for screens, and `find()` or `read()` for large amounts of events.
  *
- * It reads the log table. This package writes only to the outbox and does not copy events from there to the log.
+ * It reads the log table. The recorder writes only to the outbox, and {@see AuthoritativeAuditOutboxWorker} copies events from there.
  */
 final readonly class AuthoritativeAuditReader implements AuthoritativeAuditAdminQueryInterface, AuthoritativeAuditQueryInterface
 {

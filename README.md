@@ -107,7 +107,7 @@ $page = $events->auditTrail()->paginate(new AuditTrailAdminQueryRequestDTO(
 ));
 ```
 
-The [Usage Guide](docs/guides/USAGE_GUIDE.md) continues with authoritative audit events, request data shared by several events, reading, containers and custom policies. The [examples](examples/) are runnable scripts.
+The [Usage Guide](docs/guides/USAGE_GUIDE.md) continues with authoritative audit events and their worker, request data shared by several events, reading, containers and custom policies. The [examples](examples/) are runnable scripts.
 
 ---
 
@@ -125,6 +125,7 @@ The [Usage Guide](docs/guides/USAGE_GUIDE.md) continues with authoritative audit
 * **Record:** `record()` or `recordCommand()` on a recorder. `EventLoggingProvider` gives access to all six.
 * **Read pages:** `paginate()` on a `{Domain}Reader`, with filters and totals. `EventReadingProvider` gives access to all six readers.
 * **Read large amounts of events:** `find()` on a reader, newest first, and `read()`, oldest first.
+* **Make authoritative audit events readable:** `run()` on `AuthoritativeAuditOutboxWorker`, which the host calls regularly.
 * **Construct:** `EventLoggingProviderFactory`, one factory per domain, or `EventLoggingBindings::definitions()` for a container.
 * **Customize:** one policy interface per domain.
 
@@ -134,12 +135,12 @@ The [Package Reference](EVENT_LOGGING_PACKAGE_REFERENCE.md) has the complete inv
 
 ## ⚠️ Critical Runtime Behavior
 
-* **AuthoritativeAudit throws when it cannot store an event.** Record on the same `PDO` connection and inside the transaction of the change, and roll back on failure. The package never starts, commits or rolls back a transaction.
+* **AuthoritativeAudit throws when it cannot store an event.** Record on the same `PDO` connection and inside the transaction of the change, and roll back on failure. Recording never starts, commits or rolls back a transaction.
 * **The other recorders never throw,** except PHP's own `TypeError` for an argument of the wrong type. Without a PSR-3 logger, a lost event leaves no trace.
 * **Reads throw on failure.** A database failure or an invalid stored row raises the domain's storage exception. Other failures have other types, which the [Package Reference](EVENT_LOGGING_PACKAGE_REFERENCE.md#11-exceptions) lists. Every exception class of the package implements `EventLoggingExceptionInterface`.
 * **Exceptions of your own policy, clock or writer are not wrapped.** They reach you unchanged from AuthoritativeAudit recording.
 * **Cursor reads are not exactly-once delivery.** An event that is stored late can lie behind the cursor and be missed. The [Usage Guide](docs/guides/USAGE_GUIDE.md#read-while-events-are-being-written) explains how to handle this.
-* **Authoritative audit events are not readable until the host copies them.** The recorder writes to an outbox table, the read methods use a log table, and the package does not move events between them.
+* **Authoritative audit events are readable only after the outbox worker has run.** The recorder writes to an outbox table, and the read methods use a log table. Run the [worker](docs/guides/USAGE_GUIDE.md#make-authoritative-audit-events-readable) regularly, such as from cron.
 * **Do not pass secrets.** The package recognizes them only by the name of an array key.
 
 ---

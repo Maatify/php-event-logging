@@ -4,6 +4,7 @@
 - **Status:** ACTIVE
 - **Date:** 2026-12-26
 - **Decision Authority:** Project Owner
+- **Superseded By:** in its last consequence only, by [EL-DEC-018](EL-DEC-018-OUTBOX-WORKER.md)
 - **Scope / Concern:** How a host gets the read methods of a domain
 - **Canonical Contract / Current Owner:** [Package Reference §5](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#readers)
 

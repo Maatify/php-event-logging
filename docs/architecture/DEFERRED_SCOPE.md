@@ -1,22 +1,18 @@
 # Deferred Scope
 
-This document owns the list of capabilities that the package does not have now and may get later. Nothing here is implemented, and nothing here authorizes an implementation: each item needs a separate Owner approval. [EL-DEC-009](../decisions/EL-DEC-009-FIRST-RELEASE-SCOPE.md) keeps all of them out of the first release.
+This document owns the capabilities that the package does not have yet. [EL-DEC-017](../decisions/EL-DEC-017-NOTHING-MOVES-PAST-THE-FIRST-RELEASE.md) requires all of them before the first release and sets their order. Nothing here is implemented, and nothing here authorizes an implementation: the Owner approves the design of each item first.
 
 ## Reporting and dashboards
 
 The package has no reports, trends or dashboard summaries, and no aggregates except the counts of an Admin Query result. The [Admin Query roadmap](../roadmap/ADMIN_QUERY_API_ROADMAP.md) calls them Phase 5. They would be separate for each domain. A query across domains would need its own Owner decision.
 
-## Outbox worker
-
-The package does not copy AuthoritativeAudit events from the outbox to the log. The [pipeline document](AUTHORITATIVE_AUDIT_PIPELINE.md#requirements-for-a-worker) owns the requirements for a worker that does. Moving events to another database is part of the same item.
-
 ## Archiving
 
-The package does not archive or delete events, and it works correctly without either. The only model that a later version may use is a move from MySQL to MySQL. It must be enabled explicitly, its trigger must be documented, and losing an archive must not affect the authoritative record.
+The package does not archive or delete events, and it works correctly without either. The only model that it may use is a move from MySQL to MySQL. It must be enabled explicitly, its trigger must be documented, and losing an archive must not affect the authoritative record.
 
 **Tables**
 
-- Each table of the five fail-open domains may get a counterpart with the suffix `_archive`, in a separate SQL file. The AuthoritativeAudit log may get one as well. The outbox is never moved and stays the authoritative record.
+- Each table of the five fail-open domains can get a counterpart with the suffix `_archive`, in a separate SQL file. The AuthoritativeAudit log can get one as well. The outbox is never moved and stays the authoritative record.
 - An archive table has the same columns and the same important indexes, and no foreign keys.
 
 **Moving events**
@@ -53,7 +49,7 @@ When a person asks for erasure, prefer to anonymize events in the five fail-open
 
 ## Delivery retries
 
-DeliveryOperations records attempts and does not perform them. The package has no retry worker. Whoever operates retries, normally the host, must meet these requirements:
+DeliveryOperations records attempts and does not perform them. The package does not compute the next attempt yet, and sending stays with the host. Retries must meet these requirements:
 
 - **Bounded.** Retries must have a limit. The baseline is five attempts.
 - **Exponential backoff.** The wait must grow after each attempt, for example 1 minute, 5 minutes, 15 minutes, 1 hour and 6 hours. The times are an example, but the backoff is not.
@@ -62,15 +58,11 @@ DeliveryOperations records attempts and does not perform them. The package has n
 
 ## Further test measurements
 
-The required gates measure neither code coverage nor mutation score. Three additions are optional:
+The required gates measure neither code coverage nor mutation score. EL-DEC-017 requires three additions:
 
 - a coverage report, with a target such as 85% of lines and branches;
 - mutation testing, for example with Infection;
 - a target for the mutation score, once mutation testing exists.
-
-## Separate packages
-
-Each domain could become a Composer package of its own. No such package exists or is planned, and names for them are not decided.
 
 ## Never part of this package
 

@@ -18,7 +18,7 @@ final class ReadFilterTest extends TestCase
 {
     /** Schema file, table to read and the required columns that no filter covers. */
     private const array DOMAINS = [
-        'AuthoritativeAudit' => ['authoritative_audit', 'authoritative_audit_log', ['changes' => '{}']],
+        'AuthoritativeAudit' => ['authoritative_audit', 'authoritative_audit_log', ['risk_level' => 'LOW', 'changes' => '{}']],
         'AuditTrail' => ['audit_trail', 'audit_trail', ['metadata' => '{}']],
         'SecuritySignals' => ['security_signals', 'security_signals', ['metadata' => '{}']],
         'BehaviorTrace' => ['behavior_trace', 'behavior_trace', ['metadata' => '{}']],

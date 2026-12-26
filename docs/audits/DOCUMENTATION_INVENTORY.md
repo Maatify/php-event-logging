@@ -19,7 +19,7 @@ This document lists every Markdown file that the package owns and what each one 
 | `./TESTING_STRATEGY.md` | Current | Gates, and what the tests must prove |
 | `./docs/architecture/LOGGING_ARCHITECTURE.md` | Current | Responsibilities, construction, isolation, and where a failure stops |
 | `./docs/architecture/LOGGING_DOMAIN_RULES.md` | Current | How to choose a domain, and what an event may contain |
-| `./docs/architecture/AUTHORITATIVE_AUDIT_PIPELINE.md` | Current | The outbox and the log, and the requirements for a worker |
+| `./docs/architecture/AUTHORITATIVE_AUDIT_PIPELINE.md` | Current | The outbox, the log, and the worker between them |
 | `./docs/architecture/STORAGE_AND_SCHEMA.md` | Current | Design rules for storage |
 | `./docs/architecture/PRIMITIVE_READ_QUERY_SUPPORT_DESIGN.md` | Current | Design of cursor reads |
 | `./docs/architecture/ADMIN_QUERY_API_ARCHITECTURE.md` | Current | Design of Admin Query and its Owner decisions |
@@ -32,7 +32,7 @@ This document lists every Markdown file that the package owns and what each one 
 | `./docs/decisions/EL-DEC-006-STORAGE-WRITER-CONTRACT.md` | Current | Name and construction of the storage writers |
 | `./docs/decisions/EL-DEC-007-EXTENSIBLE-CLASSES.md` | Current | Which classes a host can extend |
 | `./docs/decisions/EL-DEC-008-PRE-STABLE-CONTRACT-FREEDOM.md` | Current | Contracts may change until the first Stable release, RC versions included |
-| `./docs/decisions/EL-DEC-009-FIRST-RELEASE-SCOPE.md` | Current | What the first release needs, and what moves to a later one |
+| `./docs/decisions/EL-DEC-009-FIRST-RELEASE-SCOPE.md` | Current | What the first release needs. EL-DEC-017 replaces its list of later work |
 | `./docs/decisions/EL-DEC-010-FAILURE-REPORT-CONTENT.md` | Current | What a failure report contains |
 | `./docs/decisions/EL-DEC-011-REASON-OF-A-REJECTED-EVENT.md` | Current | The reason in the report of a rejected event |
 | `./docs/decisions/EL-DEC-012-HOST-IDENTIFIERS-AS-TEXT.md` | Current | Type of the actor, entity, subject and target IDs |
@@ -40,9 +40,11 @@ This document lists every Markdown file that the package owns and what each one 
 | `./docs/decisions/EL-DEC-014-ARGUMENT-ORDER-OF-RECORD.md` | Current | Order of the arguments of `record()` and of the command constructors |
 | `./docs/decisions/EL-DEC-015-REQUEST-CONTEXT.md` | Current | How the events of one request share their request data |
 | `./docs/decisions/EL-DEC-016-EVENT-READERS.md` | Current | How a host gets the read methods of a domain |
+| `./docs/decisions/EL-DEC-017-NOTHING-MOVES-PAST-THE-FIRST-RELEASE.md` | Current | The rest of the work before the first release, and its order |
+| `./docs/decisions/EL-DEC-018-OUTBOX-WORKER.md` | Current | How AuthoritativeAudit events get from the outbox to the log |
 | `./docs/audits/DOCUMENTATION_INVENTORY.md` | Current | This list, which `AGENTS.md` §5 requires |
-| `./docs/architecture/DEFERRED_SCOPE.md` | Future | Capabilities that may come later, and what always belongs to the host |
-| `./docs/roadmap/ADMIN_QUERY_API_ROADMAP.md` | Future | Phases 5 and 6 of Admin Query. Neither is implemented, and EL-DEC-009 moved both to a later release |
+| `./docs/architecture/DEFERRED_SCOPE.md` | Future | Capabilities that are still missing before the first release, and what always belongs to the host |
+| `./docs/roadmap/ADMIN_QUERY_API_ROADMAP.md` | Future | Phases 5 and 6 of Admin Query. Neither is implemented. EL-DEC-017 requires both before the first release |
 | `./docs/blueprints/PRE_RC_RELEASE_CLOSURE_SEQUENCE.md` | Future | The mandatory work before the first release |
 
 ## Before a document is deleted

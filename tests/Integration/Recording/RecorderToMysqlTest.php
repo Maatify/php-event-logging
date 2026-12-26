@@ -87,6 +87,7 @@ final class RecorderToMysqlTest extends MysqlIntegrationTestCase
         return [
             'maa_event_logging_audit_trail',
             'maa_event_logging_authoritative_audit_outbox',
+            'maa_event_logging_authoritative_audit_pending',
             'maa_event_logging_authoritative_audit_log',
             'maa_event_logging_behavior_trace',
             'maa_event_logging_delivery_operations',
@@ -104,7 +105,7 @@ final class RecorderToMysqlTest extends MysqlIntegrationTestCase
             if ($table === 'maa_event_logging_authoritative_audit_log') {
                 continue;
             }
-            $column = str_ends_with($table, '_outbox') ? 'created_at' : 'occurred_at';
+            $column = str_contains($table, 'authoritative') ? 'created_at' : 'occurred_at';
             $statement = $pdo->query("SELECT $column FROM $table");
             $this->assertNotFalse($statement);
             $this->assertSame([self::STORED_TIME], $statement->fetchAll(PDO::FETCH_COLUMN), $table);

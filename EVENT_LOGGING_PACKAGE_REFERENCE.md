@@ -64,11 +64,11 @@ Each domain has its own namespace, `Maatify\EventLogging\{Domain}\`.
 |---|---|
 | `Factory` | `AuthoritativeAuditFactory` |
 | `Command` | `RecordAuthoritativeAuditCommand` |
-| `Service` | `AuthoritativeAuditDefaultPolicy`, `AuthoritativeAuditPolicyInterface`, `AuthoritativeAuditReader`, `AuthoritativeAuditRecorder` |
+| `Service` | `AuthoritativeAuditDefaultPolicy`, `AuthoritativeAuditOutboxWorker`, `AuthoritativeAuditPolicyInterface`, `AuthoritativeAuditReader`, `AuthoritativeAuditRecorder` |
 | `Repository` | `AuthoritativeAuditAdminQueryInterface`, `AuthoritativeAuditOutboxWriterInterface`, `AuthoritativeAuditQueryInterface` |
 | `Repository\Mysql` | `AuthoritativeAuditAdminQueryMysqlRepository`, `AuthoritativeAuditOutboxWriterMysqlRepository`, `AuthoritativeAuditQueryMysqlRepository` |
 | `Criteria` | `AuthoritativeAuditAdminQueryRequestDTO`, `AuthoritativeAuditCursorDTO`, `AuthoritativeAuditQueryDTO` |
-| `DTO` | `AuthoritativeAuditAdminPageResultDTO`, `AuthoritativeAuditOutboxWriteDTO`, `AuthoritativeAuditViewDTO` |
+| `DTO` | `AuthoritativeAuditAdminPageResultDTO`, `AuthoritativeAuditOutboxRunResultDTO`, `AuthoritativeAuditOutboxStatusDTO`, `AuthoritativeAuditOutboxWriteDTO`, `AuthoritativeAuditViewDTO` |
 | `Enum` | `AuthoritativeAuditActorTypeInterface`, `AuthoritativeAuditRiskLevelEnum` |
 | `Exception` | `AuthoritativeAuditAdminQueryExecutionException`, `AuthoritativeAuditAdminQueryInvalidArgumentException`, `AuthoritativeAuditInvalidArgumentException`, `AuthoritativeAuditStorageException` |
 
@@ -159,15 +159,15 @@ The recorders call the sanitizers where section 6 says so. The host can also cal
 
 ### Internal classes
 
-A type marked `@internal` is not public API, and its signature can change in any release. This covers every class in `{Domain}\Builder` and `{Domain}\Mapper`, `Exception\RowHydrationException`, and everything in `Common` except the two sanitizers and `RequestContext`.
+A type marked `@internal` is not public API, and its signature can change in any release. This covers every class in `{Domain}\Builder` and `{Domain}\Mapper`, `Exception\RowHydrationException`, `AuthoritativeAuditOutboxQueueInterface` with its MySQL class, and everything in `Common` except the two sanitizers and `RequestContext`. Because the queue is internal, so is the constructor of `AuthoritativeAuditOutboxWorker`.
 
-The MySQL classes in `Repository\Mysql` are public so that the host can construct them in its composition root. Application code should depend on the interfaces in `Repository`.
+The other MySQL classes in `Repository\Mysql` are public so that the host can construct them in its composition root. Application code should depend on the interfaces in `Repository`.
 
 ## 4. Logging domains
 
 | Domain | Records | When recording fails | Tables |
 |---|---|---|---|
-| AuthoritativeAudit | Security and governance changes, such as role assignments | Throws | `maa_event_logging_authoritative_audit_outbox`, `maa_event_logging_authoritative_audit_log` |
+| AuthoritativeAudit | Security and governance changes, such as role assignments | Throws | `maa_event_logging_authoritative_audit_outbox`, `maa_event_logging_authoritative_audit_pending`, `maa_event_logging_authoritative_audit_log` |
 | AuditTrail | Who viewed, searched or exported which data | Reports and returns | `maa_event_logging_audit_trail` |
 | SecuritySignals | Suspicious or denied activity, such as failed logins | Reports and returns | `maa_event_logging_security_signals` |
 | BehaviorTrace | Operational changes: create, update and delete | Reports and returns | `maa_event_logging_behavior_trace` |
@@ -184,13 +184,14 @@ The host chooses the domain. No class routes an event by a domain name, and no d
 | `{Domain}Factory::create(PDO $pdo, ClockInterface $clock, ?LoggerInterface $psrLogger = null, ?{Domain}PolicyInterface $policy = null)` | One recorder. `AuthoritativeAuditFactory::create()` has no logger parameter |
 | `EventLoggingProviderFactory::createReader(PDO $pdo)` | A provider of the six [readers](#readers) with MySQL storage |
 | `{Domain}Factory::createReader(PDO $pdo)` | One reader |
+| `AuthoritativeAuditFactory::createOutboxWorker(PDO $pdo, ClockInterface $clock, ?PDO $logPdo = null, int $maxAttempts = 10)` | The [outbox worker](#outbox-worker) |
 | `EventLoggingBindings::definitions()` | One closure per service, for a dependency injection container |
 | The constructor of the domain's MySQL writer in `Repository\Mysql`, with `PDO $pdo` as its only parameter | The writer alone, for a host that creates the recorder itself |
 | The recorder constructor | One recorder with a storage implementation chosen by the host |
 
 The accessors of both providers are `authoritativeAudit()`, `auditTrail()`, `securitySignals()`, `behaviorTrace()`, `diagnosticsTelemetry()` and `deliveryOperations()`.
 
-`EventLoggingBindings::definitions()` covers both providers, the six recorders, the six readers, and the cursor query and Admin Query interfaces of the six domains. All of them use the one `PDO` of the container. The readers use the interface entries of the container, and the reading provider uses its reader entries, so an entry that the host replaces takes effect in both. The container must provide `PDO` and `Maatify\SharedCommon\Contracts\ClockInterface`. It may lack `Psr\Log\LoggerInterface` when its `has()` method reports that; a container without `has()` is always asked for the logger. Exceptions of the container reach the host unchanged. A closure that receives anything without a `get()` method throws `LogicException`.
+`EventLoggingBindings::definitions()` covers both providers, the six recorders, the six readers, the outbox worker with its default settings, and the cursor query and Admin Query interfaces of the six domains. All of them use the one `PDO` of the container. The readers use the interface entries of the container, and the reading provider uses its reader entries, so an entry that the host replaces takes effect in both. The container must provide `PDO` and `Maatify\SharedCommon\Contracts\ClockInterface`. It may lack `Psr\Log\LoggerInterface` when its `has()` method reports that; a container without `has()` is always asked for the logger. Exceptions of the container reach the host unchanged. A closure that receives anything without a `get()` method throws `LogicException`.
 
 ### Readers
 
@@ -338,7 +339,7 @@ AuditTrail passes `referrerPath` through `UrlSanitizer::sanitizePath()` with the
 
 **AuthoritativeAudit fails closed.** Every failure reaches the caller, and there is no fallback logger. An exception from a custom policy, writer or clock arrives unchanged.
 
-The host must record inside the transaction of the audited change, on the same connection, and roll back when recording throws. The event is then stored only if the change is. The package never starts, commits or rolls back a transaction.
+The host must record inside the transaction of the audited change, on the same connection, and roll back when recording throws. The event is then stored only if the change is. Recording and reading never start, commit or roll back a transaction. Only the [outbox worker](#outbox-worker) runs its own.
 
 **The other five domains fail open.** `record()` and `recordCommand()` never throw, except as described below for arguments of the wrong type. When an event cannot be stored, they return normally and report the failure to the fallback logger as an error. Without a logger, the event is lost silently. A failure of the logger itself is ignored. PHP can still run a destructor of a host object, such as a custom exception, after the recorder has finished. What that destructor throws is outside this rule.
 
@@ -377,7 +378,7 @@ Fail-open behavior belongs to the recorder. The writers and all read methods thr
 A writer is an implementation of the domain's storage interface: `AuthoritativeAuditOutboxWriterInterface`, or `{Domain}WriterInterface` in the other five domains. Its only method, `write()`, stores one DTO that the recorder has already prepared.
 
 - The MySQL writers do not create event IDs, cut or repair text, apply the policy, redact secrets or limit metadata. A host that calls a writer directly must do this itself.
-- They convert dates to UTC. In the five fail-open domains, `metadata` of the DTO is the JSON text that the recorder redacted and checked, and it is stored unchanged. The outbox writer encodes the payload itself.
+- They convert dates to UTC. In the five fail-open domains, `metadata` of the DTO is the JSON text that the recorder redacted and checked, and it is stored unchanged. The outbox writer encodes the payload itself, and also adds the event to the pending table.
 - They throw `{Domain}StorageException` when the database fails, which includes text that is not valid JSON, or when the payload cannot be encoded. This includes the writers of the fail-open domains: only the recorder catches the exception and reports it.
 
 ## 8. Cursor reads
@@ -473,7 +474,7 @@ The counts and the events are separate reads, so concurrent writes can make them
 
 ## 10. Stored events
 
-**AuthoritativeAudit reads only `maa_event_logging_authoritative_audit_log`.** The recorder writes only to the outbox, and the package does not copy events from the outbox to the log. The outbox is the authoritative record. Until the host fills the log, `find()`, `read()` and `paginate()` return no events. The log has no risk level column, and the payload belongs in its `changes` column.
+**AuthoritativeAudit reads only `maa_event_logging_authoritative_audit_log`.** The recorder writes to the outbox, which is the authoritative record. `find()`, `read()` and `paginate()` return an event only after the [outbox worker](#outbox-worker) has copied it. The payload is then in `changes`, and `ipAddress` and `userAgent` are null, because the outbox does not have them.
 
 Dates are stored, filtered and compared in UTC, whatever timezone they carry.
 
@@ -482,6 +483,25 @@ Reading a row follows these rules:
 - A missing required value, a host identifier that is neither text nor an integer, a number that does not fit a PHP `int`, or a date that does not exist raises the domain's storage exception. The value is never replaced.
 - JSON objects and lists become arrays. Scalar or corrupt JSON becomes null, and so does SQL `NULL` in the DiagnosticsTelemetry `metadata` column. The package never writes such a `NULL`.
 - Text, including the actor type and the severity, is returned exactly as it is stored. A policy applies only to recording, so reading never calls it.
+
+### Outbox worker
+
+`AuthoritativeAuditOutboxWorker` copies AuthoritativeAudit events from the outbox to the log. The host runs it, such as from cron.
+
+| Method | Result |
+|---|---|
+| `run(int $limit = 500)` | Copies up to `$limit` events that are due. A lower limit than 1 becomes 1. Returns an `AuthoritativeAuditOutboxRunResultDTO` with `copied`, `failed` and `status` |
+| `status()` | An `AuthoritativeAuditOutboxStatusDTO`: `pending`, the events that wait; `setAside`, the events that are no longer tried; `oldestPendingSeconds`, the age of the oldest event that waits, or null |
+| `retrySetAside()` | Returns all events that were set aside to the queue with new attempts, and returns their number |
+
+- Copying an event twice leaves one row in the log, and several workers can run at the same time. An event that another worker holds is skipped and counts neither as copied nor as failed.
+- The worker never changes the outbox.
+- An event that cannot be copied does not stop the others. It is tried again after 1 minute, and the wait doubles up to 60 minutes. When it has failed `$maxAttempts` times, it is set aside.
+- The pending table keeps the class and codes of the last failure, and never the message of the database.
+- `run()` throws `AuthoritativeAuditStorageException` when a database cannot be reached or the pending table cannot be used. This does not count as an attempt. Events that were already copied stay copied.
+- Each event has its own transaction. Both connections must therefore be in autocommit mode without an open transaction. Otherwise `run()` throws before it copies anything.
+- With `$logPdo`, the log can be in another database. The outbox and the pending table are always on `$pdo`.
+- Events are copied in the order in which they were recorded, and those that failed before come after the others. An event that is copied late can lie behind the cursor of a [cursor read](#8-cursor-reads).
 
 ### DTOs
 
@@ -493,7 +513,7 @@ An event has these kinds of fields:
 - **Order:** `occurred_at` and then `id`. In the AuthoritativeAudit outbox, the time of the event is `created_at`.
 - **Content:** all other fields.
 
-No field is mutable, and an event has no lifecycle of its own. The package only inserts and reads events. It never updates or deletes one. In DeliveryOperations, `status`, `attempt_no`, `scheduled_at` and `completed_at` describe the delivery at the time of the event, and a new state is a new event with its own `event_id`.
+No field is mutable, and an event has no lifecycle of its own. The package only inserts and reads events. It never updates or deletes one. The rows of the pending table are not events. In DeliveryOperations, `status`, `attempt_no`, `scheduled_at` and `completed_at` describe the delivery at the time of the event, and a new state is a new event with its own `event_id`.
 
 DTOs are immutable and implement `JsonSerializable`:
 
@@ -505,8 +525,8 @@ DTOs are immutable and implement `JsonSerializable`:
 
 | Exception | Raised when |
 |---|---|
-| `{Domain}InvalidArgumentException` | A command or a cursor query is invalid. In AuthoritativeAudit also when the recorder rejects the payload, the risk level or the actor type |
-| `{Domain}StorageException` | The database fails, including during pagination, a stored row is invalid, or the outbox writer cannot encode the payload |
+| `{Domain}InvalidArgumentException` | A command or a cursor query is invalid. In AuthoritativeAudit also when the recorder rejects the payload, the risk level or the actor type, and when the outbox worker gets a maximum of attempts below 1 |
+| `{Domain}StorageException` | The database fails, including during pagination, a stored row is invalid, or the outbox writer cannot encode the payload. Also when the outbox worker gets a connection with an open transaction or without autocommit |
 | `{Domain}AdminQueryInvalidArgumentException` | An Admin Query request is invalid |
 | `{Domain}AdminQueryExecutionException` | `maatify/php-persistence` rejects the pagination configuration or the query definition, before the database is involved |
 
@@ -531,12 +551,12 @@ The columns of [host identifiers](#host-identifiers) are `VARCHAR(64)` with the 
 | `{Domain}PolicyInterface` | All six |
 | `AuthoritativeAuditActorTypeInterface`, `BehaviorTraceActorTypeInterface`, `DiagnosticsTelemetryActorTypeInterface`, `DeliveryActorTypeInterface` | The matching domain |
 | `DiagnosticsTelemetrySeverityInterface` | DiagnosticsTelemetry |
-| The storage and query interfaces in `Repository` | All six |
+| The storage and query interfaces in `Repository`, except the internal queue | All six |
 | Subclasses of `{Domain}DefaultPolicy` and `{Domain}Recorder` | All six |
 
 Every other class is `final`. To replace storage or reading, implement the interface.
 
-A custom writer must throw when it cannot store the event, in every domain. In a fail-open domain, a writer that hides its failure also hides it from the fallback logger. An AuthoritativeAudit writer must also write inside the caller's transaction.
+A custom writer must throw when it cannot store the event, in every domain. In a fail-open domain, a writer that hides its failure also hides it from the fallback logger. An AuthoritativeAudit writer must also write inside the caller's transaction. The outbox worker copies only events that are in the outbox and in the pending table.
 
 ## 14. Package boundaries
 
@@ -545,9 +565,9 @@ The package does not provide:
 - a generic logger, recorder, repository or table, or anything that works across domains. The one exception is input: a [request context](#request-context) gives several domains the same request data;
 - controllers, routes, permissions, user interfaces, exports, translated text or the names behind actor IDs;
 - reports, dashboards, free-text search or arbitrary filters;
-- archiving, retention, or a worker that copies AuthoritativeAudit events from the outbox to the log.
+- archiving, retention, or a scheduler that runs the outbox worker.
 
-[Deferred scope](docs/architecture/DEFERRED_SCOPE.md) records which of these may come later.
+[Deferred scope](docs/architecture/DEFERRED_SCOPE.md) records which of these are still to come.
 
 Under the engineering standards, Operational Read / Reporting is **In Scope**, because the package owns the stored events of its six domains. Its current read contracts are the [cursor reads](#8-cursor-reads) and [Admin Query](#9-admin-query) of each domain. The only aggregates they return are the total and filtered counts of an Admin Query result.
 

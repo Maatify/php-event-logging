@@ -4,7 +4,7 @@
 - **Status:** ACTIVE
 - **Date:** 2026-12-25
 - **Decision Authority:** Project Owner
-- **Superseded By:** in two points only. [EL-DEC-011](EL-DEC-011-REASON-OF-A-REJECTED-EVENT.md) makes an exception to required item 1, and [EL-DEC-013](EL-DEC-013-READ-IN-ALL-DOMAINS.md) replaces later item 3
+- **Superseded By:** in part. [EL-DEC-011](EL-DEC-011-REASON-OF-A-REJECTED-EVENT.md) makes an exception to required item 1. [EL-DEC-013](EL-DEC-013-READ-IN-ALL-DOMAINS.md) replaces later item 3, and [EL-DEC-017](EL-DEC-017-NOTHING-MOVES-PAST-THE-FIRST-RELEASE.md) replaces the rest of the section about a later release
 - **Scope / Concern:** What must be finished before the first release, RC included, and what moves to a later one
 - **Canonical Contract / Current Owner:** this record for the scope; the [release closure sequence](../blueprints/PRE_RC_RELEASE_CLOSURE_SEQUENCE.md) for the progress
 

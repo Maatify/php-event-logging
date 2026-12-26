@@ -1,0 +1,351 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Maatify\EventLogging\Tests\Integration\AuthoritativeAudit;
+
+use Closure;
+use DateTimeImmutable;
+use Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditStorageException;
+use Maatify\EventLogging\AuthoritativeAudit\Factory\AuthoritativeAuditFactory;
+use Maatify\EventLogging\AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditOutboxQueueMysqlRepository;
+use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditOutboxWorker;
+use Maatify\EventLogging\Tests\Integration\Support\MysqlIntegrationTestCase;
+use Maatify\EventLogging\Tests\Integration\Support\MysqlTestDatabase;
+use Maatify\EventLogging\Tests\Support\FixedClock;
+use PDO;
+use Pdo\Mysql;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
+
+/** Runs the outbox worker against real MySQL. */
+#[CoversClass(AuthoritativeAuditOutboxWorker::class)]
+#[CoversClass(AuthoritativeAuditOutboxQueueMysqlRepository::class)]
+final class AuthoritativeAuditOutboxWorkerTest extends MysqlIntegrationTestCase
+{
+    private const string OUTBOX = 'maa_event_logging_authoritative_audit_outbox';
+    private const string PENDING = 'maa_event_logging_authoritative_audit_pending';
+    private const string LOG = 'maa_event_logging_authoritative_audit_log';
+    private const string TIME = '2030-01-01T10:00:00.123456+00:00';
+
+    protected function getDomainSchemaFile(): string
+    {
+        return 'schema/schema.maa_event_logging_authoritative_audit.sql';
+    }
+
+    /** @return array<int, string> */
+    protected function getTableNames(): array
+    {
+        return [self::OUTBOX, self::PENDING, self::LOG];
+    }
+
+    /** @param Closure(): array{PDO, PDO|null} $connect */
+    #[DataProvider('connections')]
+    public function testARecordedEventBecomesReadable(Closure $connect): void
+    {
+        [$pdo, $logPdo] = $connect();
+        $payload = ['name' => 'أحمد 🙂', 'price' => 10.5, 'nested' => ['list' => [1, null, true]], 'empty' => []];
+        $this->record('role.assign', $payload);
+        $this->record('role.remove', [], null);
+        $outbox = $this->rows(self::OUTBOX);
+
+        $result = AuthoritativeAuditFactory::createOutboxWorker($pdo, $this->clock(), $logPdo)->run();
+
+        $this->assertSame([2, 0, 0, 0, null], [
+            $result->copied, $result->failed, $result->status->pending, $result->status->setAside, $result->status->oldestPendingSeconds,
+        ]);
+        $this->assertSame($outbox, $this->rows(self::OUTBOX));
+        $this->assertSame([], $this->rows(self::PENDING));
+
+        $events = [...AuthoritativeAuditFactory::createReader($this->connection())->read()];
+        $this->assertCount(2, $events);
+        $this->assertEquals([
+            'id' => $events[0]->id,
+            'eventId' => $outbox[0]['event_id'],
+            'actorType' => 'ADMIN',
+            'actorId' => 'admin-1',
+            'action' => 'role.assign',
+            'targetType' => 'user',
+            'targetId' => '7',
+            'riskLevel' => 'HIGH',
+            'ipAddress' => null,
+            'userAgent' => null,
+            'correlationId' => 'correlation',
+            'changes' => $payload,
+            'occurredAt' => new DateTimeImmutable(self::TIME),
+        ], get_object_vars($events[0]));
+        $this->assertSame([$outbox[1]['event_id'], 'role.remove', null, []], [
+            $events[1]->eventId, $events[1]->action, $events[1]->targetId, $events[1]->changes,
+        ]);
+    }
+
+    /** @return iterable<string, array{Closure(): array{PDO, PDO|null}}> */
+    public static function connections(): iterable
+    {
+        yield 'one connection' => [static fn(): array => [MysqlTestDatabase::connect(), null]];
+        yield 'emulated statements' => [static fn(): array => [MysqlTestDatabase::connect([PDO::ATTR_EMULATE_PREPARES => true]), null]];
+        yield 'silent and unbuffered' => [static fn(): array => [
+            MysqlTestDatabase::connect([PDO::ATTR_ERRMODE => PDO::ERRMODE_SILENT, Mysql::ATTR_USE_BUFFERED_QUERY => false]), null,
+        ]];
+        yield 'values as text' => [static fn(): array => [MysqlTestDatabase::connect([PDO::ATTR_STRINGIFY_FETCHES => true]), null]];
+        yield 'own connection for the log' => [static fn(): array => [MysqlTestDatabase::connect(), MysqlTestDatabase::connect()]];
+    }
+
+    public function testOnlyCommittedEventsAreCopiedInTheOrderOfRecording(): void
+    {
+        $this->record('first');
+        $host = MysqlTestDatabase::connect();
+        $host->beginTransaction();
+        AuthoritativeAuditFactory::create($host, $this->clock())->record('late', 'LOW', 'ADMIN', 1, 'user', 7, [], 'correlation');
+        $this->record('third');
+        $worker = $this->worker();
+
+        $this->assertSame(1, $worker->run(1)->copied);
+        $this->assertSame(['first'], $this->copiedActions());
+        $worker->run();
+        $this->assertSame(['first', 'third'], $this->copiedActions());
+        $host->commit();
+        $worker->run();
+        $this->assertSame(['first', 'third', 'late'], $this->copiedActions());
+
+        $host->beginTransaction();
+        AuthoritativeAuditFactory::create($host, $this->clock())->record('undone', 'LOW', 'ADMIN', 1, 'user', 7, [], 'correlation');
+        $host->rollBack();
+        $this->assertSame([], $this->rows(self::PENDING));
+    }
+
+    public function testAnEventThatTheLogAlreadyHasIsNotCopiedTwice(): void
+    {
+        $this->record('role.assign');
+        $pending = $this->rows(self::PENDING)[0];
+        $this->worker()->run();
+        $log = $this->rows(self::LOG);
+        $this->connection()->prepare('INSERT INTO ' . self::PENDING . ' (event_id, created_at) VALUES (?, ?)')
+            ->execute([$pending['event_id'], $pending['created_at']]);
+
+        $this->assertSame(1, $this->worker()->run()->copied);
+        $this->assertSame($log, $this->rows(self::LOG));
+        $this->assertSame([], $this->rows(self::PENDING));
+    }
+
+    public function testTheDocumentedStatementRebuildsTheLog(): void
+    {
+        $this->record('first');
+        $this->record('second');
+        $this->worker()->run();
+        $log = $this->rows(self::LOG);
+        $this->record('third');
+        $this->connection()->exec('DELETE FROM ' . self::LOG);
+        $document = file_get_contents(__DIR__ . '/../../../docs/architecture/AUTHORITATIVE_AUDIT_PIPELINE.md');
+        $this->assertIsString($document);
+        $this->assertSame(1, preg_match('/```sql\n(.+?)```/s', $document, $matches));
+
+        $this->assertSame(2, $this->connection()->exec($matches[1] ?? ''));
+        $this->assertSame(3, $this->worker()->run()->copied);
+
+        $rebuilt = $this->rows(self::LOG);
+        $this->assertEqualsCanonicalizing(['first', 'second', 'third'], array_column($rebuilt, 'action'));
+        $this->assertEqualsCanonicalizing(
+            array_map(static fn(array $row): array => ['id' => 0] + $row, $log),
+            array_map(static fn(array $row): array => ['id' => 0] + $row, array_values(array_filter($rebuilt, static fn(array $row): bool => $row['action'] !== 'third'))),
+        );
+    }
+
+    public function testAFailedEventWaitsIsSetAsideAndCanBeTriedAgain(): void
+    {
+        $this->record('a long action');
+        $this->record('ok');
+        $this->connection()->exec('ALTER TABLE ' . self::LOG . ' MODIFY action VARCHAR(5) NOT NULL');
+
+        $result = $this->worker(maxAttempts: 2)->run();
+        $this->assertSame([1, 1, 1, 0, 0], [
+            $result->copied, $result->failed, $result->status->pending, $result->status->setAside, $result->status->oldestPendingSeconds,
+        ]);
+        $this->assertSame(['ok'], $this->copiedActions());
+        $this->assertSame([1, '2030-01-01 10:01:00.123456', null, 'PDOException 22001 1406'], $this->state());
+
+        // It is not due yet, but it already counts as waiting.
+        $early = $this->worker('2030-01-01T10:01:00.123455+00:00', 2)->run();
+        $this->assertSame([0, 0, 1, 60], [$early->copied, $early->failed, $early->status->pending, $early->status->oldestPendingSeconds]);
+
+        $second = $this->worker('2030-01-01T10:01:00.123456+00:00', 2)->run();
+        $this->assertSame([0, 1, 0, 1, null], [
+            $second->copied, $second->failed, $second->status->pending, $second->status->setAside, $second->status->oldestPendingSeconds,
+        ]);
+        $this->assertSame([2, null, '2030-01-01 10:01:00.123456', 'PDOException 22001 1406'], $this->state());
+
+        $later = $this->worker('2040-01-01T00:00:00+00:00', 2);
+        $this->assertSame([0, 0], [$later->run()->copied, $later->run()->failed]);
+
+        // An event that was set aside takes no place in the limit.
+        $this->record('next');
+        $this->assertSame(1, $later->run(1)->copied);
+
+        $this->connection()->exec('ALTER TABLE ' . self::LOG . ' MODIFY action VARCHAR(128) NOT NULL');
+        $this->assertSame(1, $later->retrySetAside());
+        $this->assertSame([0, null, null, 'PDOException 22001 1406'], $this->state());
+        $this->assertSame(0, $later->retrySetAside());
+        $this->assertSame(1, $later->run()->copied);
+        $this->assertSame(['ok', 'next', 'a long action'], $this->copiedActions());
+    }
+
+    public function testAnEventWithoutAnOutboxRowDoesNotStopTheOthers(): void
+    {
+        $this->record('gone');
+        $this->record('kept');
+        $this->connection()->exec('DELETE FROM ' . self::OUTBOX . " WHERE action = 'gone'");
+
+        $result = $this->worker()->run();
+
+        $this->assertSame([1, 1], [$result->copied, $result->failed]);
+        $this->assertSame([1, '2030-01-01 10:01:00.123456', null, 'The outbox has no row for the event.'], $this->state());
+    }
+
+    public function testAnotherWorkerAndTheRecorderDoNotWaitForAnEventInProgress(): void
+    {
+        $this->record('held');
+        $this->record('free');
+        $other = MysqlTestDatabase::connect();
+        $other->beginTransaction();
+        $held = $other->query('SELECT id FROM ' . self::PENDING . ' ORDER BY id LIMIT 1 FOR UPDATE');
+        $this->assertNotFalse($held);
+        $held->fetchAll();
+        $this->connection()->exec('SET SESSION innodb_lock_wait_timeout = 1');
+
+        $this->record('new');
+        $result = $this->worker()->run();
+
+        $this->assertSame([2, 0, 1], [$result->copied, $result->failed, $result->status->pending]);
+        $this->assertSame(['free', 'new'], $this->copiedActions());
+        $other->rollBack();
+        $this->assertSame(1, $this->worker()->run()->copied);
+    }
+
+    public function testAnUnreachableLogStopsTheRunWithoutAFailedAttempt(): void
+    {
+        $this->record('role.assign');
+        $logPdo = MysqlTestDatabase::connect();
+        $id = $logPdo->query('SELECT CONNECTION_ID()');
+        $this->assertNotFalse($id);
+        $connectionId = $id->fetchColumn();
+        $this->assertIsInt($connectionId);
+
+        // The worker reads its first events before the log is lost, so the failure appears while it copies.
+        $clock = new class (new DateTimeImmutable(self::TIME), fn() => $this->connection()->exec("KILL $connectionId")) extends FixedClock {
+            private int $calls = 0;
+
+            /** @param Closure(): mixed $loseTheLog */
+            public function __construct(DateTimeImmutable $now, private readonly Closure $loseTheLog)
+            {
+                parent::__construct($now);
+            }
+
+            public function now(): DateTimeImmutable
+            {
+                if (++$this->calls === 2) {
+                    ($this->loseTheLog)();
+                }
+
+                return parent::now();
+            }
+        };
+
+        try {
+            @AuthoritativeAuditFactory::createOutboxWorker(MysqlTestDatabase::connect(), $clock, $logPdo)->run();
+            $this->fail('The run reported success.');
+        } catch (AuthoritativeAuditStorageException) {
+            $this->assertSame([0, null, null, null], $this->state());
+        }
+        $this->assertSame(1, $this->worker()->run()->copied);
+    }
+
+    /** @param Closure(PDO): mixed $prepare */
+    #[DataProvider('unsuitableConnections')]
+    public function testAConnectionThatDoesNotCommitByItselfIsRejected(Closure $prepare): void
+    {
+        $this->record('role.assign');
+        $unsuitable = MysqlTestDatabase::connect();
+        $prepare($unsuitable);
+
+        foreach ([[$unsuitable, null], [MysqlTestDatabase::connect(), $unsuitable]] as [$pdo, $logPdo]) {
+            try {
+                AuthoritativeAuditFactory::createOutboxWorker($pdo, $this->clock(), $logPdo)->run();
+                $this->fail('The run reported success.');
+            } catch (AuthoritativeAuditStorageException $exception) {
+                $this->assertStringContainsString('autocommit', $exception->getMessage());
+            }
+        }
+        $this->assertSame([0, null, null, null], $this->state());
+        $this->assertSame([], $this->rows(self::LOG));
+    }
+
+    /** @return iterable<string, array{Closure(PDO): mixed}> */
+    public static function unsuitableConnections(): iterable
+    {
+        yield 'open transaction' => [static fn(PDO $pdo): bool => $pdo->beginTransaction()];
+        yield 'no autocommit' => [static fn(PDO $pdo): bool => $pdo->setAttribute(PDO::ATTR_AUTOCOMMIT, 0)];
+    }
+
+    public function testAMissingPendingTableFailsTheRunAndTheRecorder(): void
+    {
+        $this->connection()->exec('DROP TABLE ' . self::PENDING);
+        foreach ([fn() => $this->worker()->run(), fn() => $this->worker()->status(), fn() => $this->worker()->retrySetAside(), fn() => $this->record('role.assign')] as $call) {
+            try {
+                $call();
+                $this->fail('The call reported success.');
+            } catch (AuthoritativeAuditStorageException $exception) {
+                $this->assertNotNull($exception->getPrevious());
+            }
+        }
+        $this->assertSame([], $this->rows(self::OUTBOX));
+    }
+
+    /** @param array<mixed> $payload */
+    private function record(string $action, array $payload = [], ?string $targetId = '7'): void
+    {
+        AuthoritativeAuditFactory::create($this->connection(), $this->clock())
+            ->record($action, 'HIGH', 'ADMIN', 'admin-1', 'user', $targetId, $payload, 'correlation');
+    }
+
+    private function worker(string $now = self::TIME, int $maxAttempts = 10): AuthoritativeAuditOutboxWorker
+    {
+        return AuthoritativeAuditFactory::createOutboxWorker($this->connection(), new FixedClock(new DateTimeImmutable($now)), maxAttempts: $maxAttempts);
+    }
+
+    private function clock(): FixedClock
+    {
+        return new FixedClock(new DateTimeImmutable(self::TIME));
+    }
+
+    /** @return list<mixed> Attempts, next attempt, time of setting aside and last error of the one pending event. */
+    private function state(): array
+    {
+        $rows = $this->rows(self::PENDING);
+        $this->assertCount(1, $rows);
+
+        return [$rows[0]['attempts'], $rows[0]['next_attempt_at'], $rows[0]['set_aside_at'], $rows[0]['last_error']];
+    }
+
+    /** @return list<mixed> */
+    private function copiedActions(): array
+    {
+        return array_column($this->rows(self::LOG), 'action');
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function rows(string $table): array
+    {
+        $statement = $this->connection()->query("SELECT * FROM $table ORDER BY id");
+        $this->assertNotFalse($statement);
+        /** @var list<array<string, mixed>> $rows */
+        $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
+
+        return $rows;
+    }
+
+    private function connection(): PDO
+    {
+        return $this->pdo ?? throw new RuntimeException('The integration connection is missing.');
+    }
+}

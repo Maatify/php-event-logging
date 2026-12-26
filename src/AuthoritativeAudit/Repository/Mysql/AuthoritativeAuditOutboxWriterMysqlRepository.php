@@ -14,15 +14,19 @@ use PDO;
 use PDOException;
 use JsonException;
 
-/** Writes authoritative audit events to the MySQL table `maa_event_logging_authoritative_audit_outbox`. */
+/**
+ * Writes authoritative audit events to the MySQL table `maa_event_logging_authoritative_audit_outbox`.
+ *
+ * It also adds each event to `maa_event_logging_authoritative_audit_pending`, where the outbox worker finds it.
+ */
 final class AuthoritativeAuditOutboxWriterMysqlRepository implements AuthoritativeAuditOutboxWriterInterface
 {
     public function __construct(private readonly PDO $pdo) {}
 
     /**
-     * Inserts one row on the given connection. It never starts, commits or rolls back a transaction.
+     * Inserts one row into each table on the given connection. It never starts, commits or rolls back a transaction.
      *
-     * @throws AuthoritativeAuditStorageException When the row cannot be inserted or its JSON cannot be encoded.
+     * @throws AuthoritativeAuditStorageException When a row cannot be inserted or its JSON cannot be encoded.
      */
     public function write(AuthoritativeAuditOutboxWriteDTO $dto): void
     {
@@ -57,6 +61,13 @@ final class AuthoritativeAuditOutboxWriterMysqlRepository implements Authoritati
 
             $createdAt = DateTimeFormat::toUtcStorage($dto->createdAt);
 
+            // The pending row comes first: if the host forgot the transaction and the second insert fails, the worker
+            // reports the event as missing instead of never copying a stored one.
+            StatementExecutor::execute(
+                $this->pdo,
+                'INSERT INTO maa_event_logging_authoritative_audit_pending (event_id, created_at) VALUES (:event_id, :created_at)',
+                [':event_id' => $dto->eventId, ':created_at' => $createdAt],
+            );
             StatementExecutor::execute($this->pdo, $sql, [
                 ':event_id' => $dto->eventId,
                 ':actor_type' => $dto->actorType,

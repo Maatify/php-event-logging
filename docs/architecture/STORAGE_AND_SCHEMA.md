@@ -11,7 +11,7 @@ This document owns the design rules for storage. The [schema index](../../schema
 ## Tables
 
 - The prefix `maa_event_logging_` is mandatory. It keeps the package's tables apart from the host's.
-- Every table belongs to one domain. A domain may have several tables, and AuthoritativeAudit has two. There is no shared or generic event table.
+- Every table belongs to one domain. A domain may have several tables, and AuthoritativeAudit has three. There is no shared or generic event table.
 - Fields that a search uses are typed columns. JSON holds only the additional details of an event.
 - A domain stores only the context that its schema defines. AuthoritativeAudit, for example, has no request ID.
 - Identifiers of actors, targets, entities and subjects have no foreign keys, because the host owns those records. They are text that is compared exactly, as [EL-DEC-012](../decisions/EL-DEC-012-HOST-IDENTIFIERS-AS-TEXT.md) decided.

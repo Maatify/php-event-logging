@@ -23,6 +23,7 @@ You need:
 | `paginate()` of a reader | A request with filters, page and order | One page of events with totals | Throws when the database fails or a stored event is invalid |
 | `find()` of a reader, for large amounts of events | A query with filters, a limit and the position of the last event | A list of events, newest first | Throws when the database fails or a stored event is invalid |
 | `read()` of a reader, for large amounts of events | Optionally a cursor and a limit | Events one by one, oldest first | Throws while you iterate |
+| `run()` of the outbox worker, regularly | Optionally a limit | The numbers of copied, failed and waiting events | Throws when a database cannot be reached |
 
 ## Capabilities
 
@@ -33,6 +34,7 @@ You need:
 | Wire one domain myself | [Create the recorders](#create-the-recorders) | [02-manual-wiring.php](../../examples/02-manual-wiring.php) |
 | Use a dependency injection container | [Use a container](#use-a-container) | [14-di-bindings.php](../../examples/14-di-bindings.php) |
 | Record a security or governance change | [Record an authoritative audit event](#record-an-authoritative-audit-event) | [03-authoritative-audit-record.php](../../examples/03-authoritative-audit-record.php) |
+| Make authoritative audit events readable | [Make authoritative audit events readable](#make-authoritative-audit-events-readable) | [16-outbox-worker.php](../../examples/16-outbox-worker.php) |
 | Record who accessed which data | [Record in the other domains](#record-in-the-other-domains) | [04-audit-trail-record.php](../../examples/04-audit-trail-record.php) |
 | Record a security signal | [Record in the other domains](#record-in-the-other-domains) | [05-security-signal-record.php](../../examples/05-security-signal-record.php) |
 | Record an operational change | [Record in the other domains](#record-in-the-other-domains) | [06-behavior-trace-record.php](../../examples/06-behavior-trace-record.php) |
@@ -156,7 +158,30 @@ try {
 
 **Boundary:** Every failure throws. Do not catch it and continue, because the change would then have no audit event.
 
-The event is stored in the outbox table. The package reads authoritative audit events from the log table, and it does not copy events between the two. If you want to read them through the package, you need your own worker that fills the log. The [pipeline document](../architecture/AUTHORITATIVE_AUDIT_PIPELINE.md) explains the two tables.
+The event is stored in an outbox table. You can read it after the outbox worker has run.
+
+## Make authoritative audit events readable
+
+The outbox worker copies events from the outbox to the log table, which the reader uses. Run it regularly, such as every minute from cron:
+
+```php
+use Maatify\EventLogging\AuthoritativeAudit\Factory\AuthoritativeAuditFactory;
+
+$worker = AuthoritativeAuditFactory::createOutboxWorker($pdo, $clock);
+$result = $worker->run(limit: 500);
+
+if ($result->status->setAside > 0 || ($result->status->oldestPendingSeconds ?? 0) > 300) {
+    // ... alert your operators ...
+}
+```
+
+**Result:** The events are in the log, and `$result` tells you how many were copied, failed and still wait. If more events wait than the limit allows, the next run continues.
+
+An event that cannot be copied is tried again later and does not stop the others. After 10 failed attempts it is set aside. Its row in `maa_event_logging_authoritative_audit_pending` shows the class and codes of the last failure. Fix the cause, and call `$worker->retrySetAside()`.
+
+**Boundary:** Do not call `run()` inside a transaction. A worker that does not run cannot raise an alert, so check `$worker->status()` from somewhere else, such as your health check.
+
+If the log is in another database, pass its connection as `logPdo:` and create the reader with the same connection. The [pipeline document](../architecture/AUTHORITATIVE_AUDIT_PIPELINE.md) explains the tables and how to rebuild the log.
 
 ## Record in the other domains
 
@@ -236,7 +261,7 @@ If you need only one domain, use its factory, such as `AuditTrailFactory::create
 - `paginate()` for screens and searches. Start here.
 - `find()` and `read()` for [large amounts of events](#read-by-cursor), such as an export.
 
-**Boundary:** Code that only records needs no reader. The connection can differ from the one that records. A read replica can be a moment behind, so an event that you have just recorded may be missing there. AuthoritativeAudit reads its log table, which stays empty until [you fill it](../architecture/AUTHORITATIVE_AUDIT_PIPELINE.md).
+**Boundary:** Code that only records needs no reader. The connection can differ from the one that records. A read replica can be a moment behind, so an event that you have just recorded may be missing there. AuthoritativeAudit returns an event only after the [outbox worker](#make-authoritative-audit-events-readable) has copied it.
 
 ## Read pages
 

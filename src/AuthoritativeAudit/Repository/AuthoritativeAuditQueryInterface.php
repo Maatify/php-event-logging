@@ -12,7 +12,7 @@ use Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditStorageE
 /**
  * Reads authoritative audit events by cursor.
  *
- * It reads the log table. This package writes only to the outbox and does not copy events from there to the log.
+ * It reads the log table. The recorder writes only to the outbox, and the outbox worker copies events from there.
  */
 interface AuthoritativeAuditQueryInterface
 {

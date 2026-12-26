@@ -11,6 +11,8 @@ use Maatify\EventLogging\AuditTrail\Criteria\AuditTrailAdminQueryRequestDTO;
 use Maatify\EventLogging\AuditTrail\Criteria\AuditTrailQueryDTO;
 use Maatify\EventLogging\AuthoritativeAudit\Criteria\AuthoritativeAuditAdminQueryRequestDTO;
 use Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditStorageException;
+use Maatify\EventLogging\AuthoritativeAudit\Factory\AuthoritativeAuditFactory;
+use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditOutboxWorker;
 use Maatify\EventLogging\BehaviorTrace\Criteria\BehaviorTraceQueryDTO;
 use Maatify\EventLogging\DeliveryOperations\Command\RecordDeliveryOperationCommand;
 use Maatify\EventLogging\DeliveryOperations\Criteria\DeliveryOperationsQueryDTO;
@@ -165,9 +167,9 @@ try {
 
     // Both public entry points record every domain, and the host reads each event back.
     foreach ([
-        'factory' => [EventLoggingProviderFactory::createDefault($pdo, $clock, $logger), EventLoggingProviderFactory::createReader($pdo)],
-        'bindings' => [$container->get(EventLoggingProvider::class), $container->get(EventReadingProvider::class)],
-    ] as $entryPoint => [$provider, $readers]) {
+        'factory' => [EventLoggingProviderFactory::createDefault($pdo, $clock, $logger), EventLoggingProviderFactory::createReader($pdo), AuthoritativeAuditFactory::createOutboxWorker($pdo, $clock)],
+        'bindings' => [$container->get(EventLoggingProvider::class), $container->get(EventReadingProvider::class), $container->get(AuthoritativeAuditOutboxWorker::class)],
+    ] as $entryPoint => [$provider, $readers, $worker]) {
         $requestId = "consumer-{$run}-{$entryPoint}-" . bin2hex(random_bytes(6));
         harnessRecordAll($provider, $requestId);
 
@@ -202,12 +204,22 @@ try {
             'DeliveryOperations' => [['notification', $metadata]],
         ], $found, "events read back through the {$entryPoint}");
 
-        // AuthoritativeAudit writes an outbox that the host materializes, so its row is checked in storage.
+        // AuthoritativeAudit writes to an outbox. Its event is readable when the worker has copied it.
         $statement = $pdo->prepare('SELECT action FROM maa_event_logging_authoritative_audit_outbox WHERE correlation_id = ?');
         $statement->execute([$requestId]);
         harnessExpect(['role.assign'], $statement->fetchAll(PDO::FETCH_COLUMN), "authoritative outbox rows from the {$entryPoint}");
-        harnessExpect(0, $readers->authoritativeAudit()->paginate(new AuthoritativeAuditAdminQueryRequestDTO())->total, "authoritative log rows through the {$entryPoint}");
+        $request = new AuthoritativeAuditAdminQueryRequestDTO(correlationId: $requestId);
+        harnessExpect(0, $readers->authoritativeAudit()->paginate($request)->filtered, "authoritative events before the worker of the {$entryPoint}");
+        $result = $worker->run();
+        harnessExpect([1, 0, 0], [$result->copied, $result->failed, $result->status->pending], "result of the worker of the {$entryPoint}");
+        harnessExpect(
+            [['role.assign', 'HIGH', ['role' => 'editor']]],
+            array_map(static fn($row): array => [$row->action, $row->riskLevel, $row->changes], $readers->authoritativeAudit()->paginate($request)->items),
+            "authoritative events read back through the {$entryPoint}",
+        );
         harnessVerifyAuditTransaction($pdo, $provider);
+        // Only the event of the committed transaction is left. The events that were rolled back never reach the worker.
+        harnessExpect([1, 0], [$worker->run()->copied, $worker->run()->copied], "events of the host transactions copied by the {$entryPoint}");
     }
 
     $page = $container->get(EventReadingProvider::class)->auditTrail()->paginate(new AuditTrailAdminQueryRequestDTO(page: 1, perPage: 1));

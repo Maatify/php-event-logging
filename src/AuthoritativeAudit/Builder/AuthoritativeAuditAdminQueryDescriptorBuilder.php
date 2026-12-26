@@ -26,7 +26,7 @@ final class AuthoritativeAuditAdminQueryDescriptorBuilder
 
         $totalSql = 'SELECT COUNT(*) FROM maa_event_logging_authoritative_audit_log';
         $filteredCountSql = 'SELECT COUNT(*) FROM maa_event_logging_authoritative_audit_log' . $whereSql;
-        $dataSql = 'SELECT id, event_id, actor_type, actor_id, action, target_type, target_id, ip_address, user_agent, correlation_id, changes, occurred_at FROM maa_event_logging_authoritative_audit_log' . $whereSql;
+        $dataSql = 'SELECT id, event_id, actor_type, actor_id, action, target_type, target_id, risk_level, ip_address, user_agent, correlation_id, changes, occurred_at FROM maa_event_logging_authoritative_audit_log' . $whereSql;
 
         return new PdoPaginationQueryDescriptor(
             totalSql: $totalSql,

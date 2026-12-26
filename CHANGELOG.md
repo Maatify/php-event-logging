@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added `read()` and `{Domain}CursorDTO` to AuthoritativeAudit, AuditTrail, SecuritySignals and DeliveryOperations. It returns events oldest first from a saved position. A host that implements `{Domain}QueryInterface` must add the method.
 - Added `Common\RequestContext` and `withRequestContext()` on the provider and the five fail-open recorders. The host gives the correlation ID, request ID, route, IP address, user agent and referrer once, and each event takes the values that it leaves out.
 - Added a `{Domain}Reader` for each domain with `paginate()`, `find()` and `read()`, `Facade\EventReadingProvider` with all six, and `createReader()` on the provider factory and the domain factories. Reading needs only a `PDO` connection. `EventLoggingBindings` now also covers the reading provider, the readers and the Admin Query interfaces.
+- Added `AuthoritativeAuditOutboxWorker`, which copies AuthoritativeAudit events from the outbox to the log, so they can be read. Create it with `AuthoritativeAuditFactory::createOutboxWorker()` and run it regularly. The recorder now also writes to the new table `maa_event_logging_authoritative_audit_pending`, so create this table before you record.
+- Added the column `risk_level` to `maa_event_logging_authoritative_audit_log`, and `riskLevel` to `AuthoritativeAuditViewDTO` after `targetId`. A host that fills the log itself must stop doing so and use the worker.
 - Added `llms.txt`, an entry point for AI consumers of the package.
 - Added optional pure-PHP DI binding helper for host applications that want convenience container wiring without a mandatory DI dependency.
 
@@ -39,7 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Moved the SQL schema files from `src/{Domain}/Database/` to the package-root `schema/` directory. The move changed no file name and no table definition.
 - Excluded `AGENTS.md`, the pinned engineering standards, GitHub configuration and local development files from distributed archives.
 - The examples run on their own, take their connection from `DB_DSN`, `DB_USER` and `DB_PASSWORD`, and exit with an error when a step fails.
-- Rewrote the Package Reference as one complete contract without repeated sections. It now states that the package does not copy AuthoritativeAudit events from the outbox to the log, so its reads return nothing until the host does.
+- Rewrote the Package Reference as one complete contract without repeated sections.
 - Replaced the integration guides, the examples plan and the domain READMEs with one Usage Guide, `docs/guides/USAGE_GUIDE.md`.
 - Documented the contract of every class, interface and enum in `src/`, and corrected `@throws`: the package raises the Admin Query argument exceptions only in the request DTO constructors, not in `paginate()`.
 - Declared `ext-mbstring`, which the Recorders already used. `maatify/php-persistence` also requires `ext-pdo_mysql`.

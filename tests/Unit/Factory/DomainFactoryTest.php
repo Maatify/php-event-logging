@@ -52,7 +52,8 @@ final class DomainFactoryTest extends TestCase
         $record($pdo, $logger);
 
         $this->assertSame([], $logger->logs);
-        $this->assertCount(1, $pdo->statements);
+        // AuthoritativeAudit also adds the event to the queue of the outbox worker.
+        $this->assertCount(str_contains($table, 'authoritative') ? 2 : 1, $pdo->statements);
         $statement = $pdo->lastStatement;
         $this->assertNotNull($statement);
         $this->assertMatchesRegularExpression("/INSERT INTO\\s+`?{$table}`?\\s/", $statement->queryString);
@@ -136,11 +137,15 @@ final class DomainFactoryTest extends TestCase
 
     /** @param class-string $factory */
     #[DataProvider('domainFactories')]
-    public function testADomainFactoryOnlyBuildsItsRecorderAndReader(string $factory): void
+    public function testADomainFactoryBuildsOnlyTheServicesOfItsDomain(string $factory): void
     {
         $methods = (new ReflectionClass($factory))->getMethods(ReflectionMethod::IS_PUBLIC);
 
-        $this->assertSame(['create', 'createReader'], array_column($methods, 'name'));
+        $expected = ['create', 'createReader'];
+        if ($factory === AuthoritativeAuditFactory::class) {
+            $expected[] = 'createOutboxWorker';
+        }
+        $this->assertSame($expected, array_column($methods, 'name'));
     }
 
     /** @return iterable<string, array{class-string}> */
