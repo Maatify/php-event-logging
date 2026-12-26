@@ -106,7 +106,7 @@ Add a definition for `Psr\Log\LoggerInterface` to receive recording problems.
 
 This example needs `php-di/php-di`, which the package only suggests. Install it in your application if you use it.
 
-**Boundary:** The container must pass itself, or another object with a `get()` method, to each closure. A container that calls factories in another way needs an adapter. If the logger is optional in your container, it also needs a `has()` method. The definitions cover both providers, the recorders, the readers and the interfaces for reading. All of them use the one `PDO` of the container. To read from another connection, build the readers with `EventLoggingProviderFactory::createReader()` yourself.
+**Boundary:** The container must pass itself, or another object with a `get()` method, to each closure. A container that calls factories in another way needs an adapter. If the logger is optional in your container, it also needs a `has()` method. The definitions cover both providers, the recorders, the readers and the interfaces for reading. All of them use the one `PDO` of the container. If you define one of these interfaces yourself, the reader and the reading provider use your version. To read from another connection, build the readers with `EventLoggingProviderFactory::createReader()` yourself.
 
 ## Choose the domain
 

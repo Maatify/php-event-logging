@@ -55,6 +55,8 @@ final class EventLoggingBindings
      * query and Admin Query interfaces of the six domains.
      *
      * The container must provide `PDO` and `ClockInterface`. Recording and reading use the same connection.
+     * The readers use the query interfaces of the container, and the reading provider uses its readers. An entry that
+     * the host replaces therefore takes effect in both.
      *
      * Only the fail-open domains use `LoggerInterface`. It may be missing when the container has a `has()` method
      * that reports this. A container without `has()` is always asked for it. An entry that is not a logger is
@@ -84,13 +86,38 @@ final class EventLoggingBindings
             BehaviorTraceQueryInterface::class => static fn($container): BehaviorTraceQueryInterface => new BehaviorTraceQueryMysqlRepository(self::pdo($container)),
             DiagnosticsTelemetryQueryInterface::class => static fn($container): DiagnosticsTelemetryQueryInterface => new DiagnosticsTelemetryQueryMysqlRepository(self::pdo($container)),
             DeliveryOperationsQueryInterface::class => static fn($container): DeliveryOperationsQueryInterface => new DeliveryOperationsQueryMysqlRepository(self::pdo($container)),
-            EventReadingProvider::class => static fn($container): EventReadingProvider => EventLoggingProviderFactory::createReader(self::pdo($container)),
-            AuthoritativeAuditReader::class => static fn($container): AuthoritativeAuditReader => self::reader($container)->authoritativeAudit(),
-            AuditTrailReader::class => static fn($container): AuditTrailReader => self::reader($container)->auditTrail(),
-            SecuritySignalsReader::class => static fn($container): SecuritySignalsReader => self::reader($container)->securitySignals(),
-            BehaviorTraceReader::class => static fn($container): BehaviorTraceReader => self::reader($container)->behaviorTrace(),
-            DiagnosticsTelemetryReader::class => static fn($container): DiagnosticsTelemetryReader => self::reader($container)->diagnosticsTelemetry(),
-            DeliveryOperationsReader::class => static fn($container): DeliveryOperationsReader => self::reader($container)->deliveryOperations(),
+            EventReadingProvider::class => static fn($container): EventReadingProvider => new EventReadingProvider(
+                self::service($container, AuthoritativeAuditReader::class),
+                self::service($container, AuditTrailReader::class),
+                self::service($container, SecuritySignalsReader::class),
+                self::service($container, BehaviorTraceReader::class),
+                self::service($container, DiagnosticsTelemetryReader::class),
+                self::service($container, DeliveryOperationsReader::class),
+            ),
+            AuthoritativeAuditReader::class => static fn($container): AuthoritativeAuditReader => new AuthoritativeAuditReader(
+                self::service($container, AuthoritativeAuditAdminQueryInterface::class),
+                self::service($container, AuthoritativeAuditQueryInterface::class),
+            ),
+            AuditTrailReader::class => static fn($container): AuditTrailReader => new AuditTrailReader(
+                self::service($container, AuditTrailAdminQueryInterface::class),
+                self::service($container, AuditTrailQueryInterface::class),
+            ),
+            SecuritySignalsReader::class => static fn($container): SecuritySignalsReader => new SecuritySignalsReader(
+                self::service($container, SecuritySignalsAdminQueryInterface::class),
+                self::service($container, SecuritySignalsQueryInterface::class),
+            ),
+            BehaviorTraceReader::class => static fn($container): BehaviorTraceReader => new BehaviorTraceReader(
+                self::service($container, BehaviorTraceAdminQueryInterface::class),
+                self::service($container, BehaviorTraceQueryInterface::class),
+            ),
+            DiagnosticsTelemetryReader::class => static fn($container): DiagnosticsTelemetryReader => new DiagnosticsTelemetryReader(
+                self::service($container, DiagnosticsTelemetryAdminQueryInterface::class),
+                self::service($container, DiagnosticsTelemetryQueryInterface::class),
+            ),
+            DeliveryOperationsReader::class => static fn($container): DeliveryOperationsReader => new DeliveryOperationsReader(
+                self::service($container, DeliveryOperationsAdminQueryInterface::class),
+                self::service($container, DeliveryOperationsQueryInterface::class),
+            ),
             AuthoritativeAuditAdminQueryInterface::class => static fn($container): AuthoritativeAuditAdminQueryInterface => new AuthoritativeAuditAdminQueryMysqlRepository(self::pdo($container)),
             AuditTrailAdminQueryInterface::class => static fn($container): AuditTrailAdminQueryInterface => new AuditTrailAdminQueryMysqlRepository(self::pdo($container)),
             SecuritySignalsAdminQueryInterface::class => static fn($container): SecuritySignalsAdminQueryInterface => new SecuritySignalsAdminQueryMysqlRepository(self::pdo($container)),
@@ -108,12 +135,17 @@ final class EventLoggingBindings
         return $provider;
     }
 
-    private static function reader(mixed $container): EventReadingProvider
+    /**
+     * @template T of object
+     * @param class-string<T> $id
+     * @return T
+     */
+    private static function service(mixed $container, string $id): object
     {
-        $provider = self::get($container, EventReadingProvider::class);
-        assert($provider instanceof EventReadingProvider);
+        $service = self::get($container, $id);
+        assert($service instanceof $id);
 
-        return $provider;
+        return $service;
     }
 
     private static function pdo(mixed $container): PDO

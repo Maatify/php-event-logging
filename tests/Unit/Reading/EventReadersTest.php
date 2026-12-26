@@ -9,6 +9,7 @@ use Maatify\EventLogging\Adapter\EventLoggingBindings;
 use Maatify\EventLogging\Exception\EventLoggingExceptionInterface;
 use Maatify\EventLogging\Facade\EventReadingProvider;
 use Maatify\EventLogging\Factory\EventLoggingProviderFactory;
+use Maatify\EventLogging\Tests\Support\FakePdo;
 use PDO;
 use PDOException;
 use PDOStatement;
@@ -74,6 +75,7 @@ final class EventReadersTest extends TestCase
             'find' => [self::create("$domain\\Criteria\\{$domain}QueryDTO")],
             'read' => [],
         ];
+
         foreach ($arguments as $method => $values) {
             $pdo = new class extends PDO {
                 /** @var list<string> */
@@ -90,22 +92,64 @@ final class EventReadersTest extends TestCase
                 }
             };
             $reader = self::reader($domain, $entryPoint, $pdo);
+
+            // read() must return before it runs its query, so this call is outside the try block.
+            $events = $method === 'read' ? self::call($reader, 'read') : null;
             $this->assertSame([], $pdo->queries);
 
             $caught = null;
             try {
-                $result = self::call($reader, $method, ...$values);
-                $this->assertSame('read', $method);
-                $this->assertSame([], $pdo->queries, 'The query ran before the first event was requested.');
-                $this->assertIsIterable($result);
-                foreach ($result as $event) {
-                    $this->fail('There is no event.');
+                if ($method === 'read') {
+                    $this->assertIsIterable($events);
+                    foreach ($events as $event) {
+                        $this->fail('There is no event.');
+                    }
+                } else {
+                    self::call($reader, $method, ...$values);
                 }
             } catch (EventLoggingExceptionInterface $caught) {
             }
 
             $this->assertInstanceOf(self::type("$domain\\Exception\\{$domain}StorageException"), $caught);
             $this->assertMatchesRegularExpression('/^(?!.*;).*\bFROM\s+`?' . self::TABLES[$domain] . '`?(\s|$)/s', implode(';', $pdo->queries));
+        }
+    }
+
+    #[DataProvider('domains')]
+    public function testAnInterfaceThatTheHostReplacesReachesTheReaderAndTheProvider(string $domain): void
+    {
+        $request = self::create("$domain\\Criteria\\{$domain}AdminQueryRequestDTO");
+        $query = self::create("$domain\\Criteria\\{$domain}QueryDTO");
+        $page = (new ReflectionClass(self::type("$domain\\DTO\\{$domain}AdminPageResultDTO")))->newInstanceWithoutConstructor();
+        $found = [new RuntimeException('found')];
+        $pages = $this->createMock(self::type("$domain\\Repository\\{$domain}AdminQueryInterface"));
+        $pages->expects($this->exactly(2))->method('paginate')->willReturn($page);
+        $cursorReads = $this->createMock(self::type("$domain\\Repository\\{$domain}QueryInterface"));
+        $cursorReads->expects($this->exactly(2))->method('find')->willReturn($found);
+        $container = self::container(new FakePdo(), [
+            self::type("$domain\\Repository\\{$domain}AdminQueryInterface") => $pages,
+            self::type("$domain\\Repository\\{$domain}QueryInterface") => $cursorReads,
+        ]);
+
+        $fromProvider = self::call($container->get(EventReadingProvider::class), lcfirst($domain));
+        $this->assertIsObject($fromProvider);
+        foreach ([$container->get(self::type("$domain\\Service\\{$domain}Reader")), $fromProvider] as $reader) {
+            $this->assertSame($page, self::call($reader, 'paginate', $request));
+            $this->assertSame($found, self::call($reader, 'find', $query));
+        }
+    }
+
+    public function testAReaderThatTheHostReplacesReachesTheProvider(): void
+    {
+        $readers = [];
+        foreach (array_keys(self::TABLES) as $domain) {
+            $type = self::type("$domain\\Service\\{$domain}Reader");
+            $readers[$type] = (new ReflectionClass($type))->newInstanceWithoutConstructor();
+        }
+        $provider = self::container(new FakePdo(), $readers)->get(EventReadingProvider::class);
+
+        foreach (array_keys(self::TABLES) as $domain) {
+            $this->assertSame($readers[self::type("$domain\\Service\\{$domain}Reader")], self::call($provider, lcfirst($domain)));
         }
     }
 
@@ -134,7 +178,7 @@ final class EventReadersTest extends TestCase
     public static function entryPoints(): iterable
     {
         foreach (array_keys(self::TABLES) as $domain) {
-            foreach (['domain factory', 'provider', 'reader binding', 'interface bindings'] as $entryPoint) {
+            foreach (['domain factory', 'provider', 'binding of the provider', 'reader binding', 'interface bindings'] as $entryPoint) {
                 yield "$domain, $entryPoint" => [$domain, $entryPoint];
             }
         }
@@ -142,16 +186,10 @@ final class EventReadersTest extends TestCase
 
     private static function reader(string $domain, string $entryPoint, PDO $pdo): object
     {
-        $container = new class ($pdo) {
-            public function __construct(private readonly PDO $pdo) {}
-
-            public function get(string $id): object
-            {
-                return $id === PDO::class ? $this->pdo : EventLoggingBindings::definitions()[$id]($this);
-            }
-        };
+        $container = self::container($pdo);
         $reader = match ($entryPoint) {
             'domain factory' => (new ReflectionMethod(self::type("$domain\\Factory\\{$domain}Factory"), 'createReader'))->invoke(null, $pdo),
+            'binding of the provider' => self::call($container->get(EventReadingProvider::class), lcfirst($domain)),
             'provider' => self::call(EventLoggingProviderFactory::createReader($pdo), lcfirst($domain)),
             'reader binding' => $container->get(self::type("$domain\\Service\\{$domain}Reader")),
             default => self::create(
@@ -164,6 +202,12 @@ final class EventReadersTest extends TestCase
         self::assertInstanceOf(self::type("$domain\\Service\\{$domain}Reader"), $reader);
 
         return $reader;
+    }
+
+    /** @param array<string, object> $entries Entries that the host replaces. */
+    private static function container(PDO $pdo, array $entries = []): ReadersContainer
+    {
+        return new ReadersContainer([...$entries, PDO::class => $pdo]);
     }
 
     private static function call(object $object, string $method, mixed ...$arguments): mixed
@@ -183,5 +227,17 @@ final class EventReadersTest extends TestCase
         self::assertTrue(class_exists($type) || interface_exists($type), $type);
 
         return $type;
+    }
+}
+
+/** Container of a host that uses the package definitions and can replace any of them. */
+final class ReadersContainer
+{
+    /** @param array<string, object> $entries */
+    public function __construct(private readonly array $entries) {}
+
+    public function get(string $id): object
+    {
+        return $this->entries[$id] ?? EventLoggingBindings::definitions()[$id]($this);
     }
 }

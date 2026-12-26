@@ -114,8 +114,9 @@ the package in it as a dependency. In each run:
 - `verify.php` records a `DeliveryOperations` command through its own factory and compares the returned DTO
   with the values it sent;
 - `verify.php` records all six domains through `EventLoggingProviderFactory` and through `EventLoggingBindings`,
-  reads the events back through the readers that each of them gives, and checks that `AuthoritativeAudit` fails closed and the other
-  domains fail open when storage is gone;
+  reads the events of the five fail-open domains back through the readers that each of them gives, and finds the
+  `AuthoritativeAudit` event in the outbox while its reader returns nothing from the empty log. It also checks that
+  `AuthoritativeAudit` fails closed and the other domains fail open when storage is gone;
 - `verify.php` also records `AuthoritativeAudit` inside a transaction that the consumer owns, and checks from a second
   connection that the event is stored on commit, discarded on rollback, and that a failed write leaves the
   transaction open for the consumer;
