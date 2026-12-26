@@ -21,7 +21,8 @@ final readonly class EventTables
     public function __construct(private string $table, private bool $includeArchive) {}
 
     /**
-     * Selects rows. With an archive, sorting and limiting each table first keeps the server from reading all of both.
+     * Selects rows. With an archive, `$end` applies to each table first, so that the server merges only rows that the
+     * result can contain.
      *
      * @param string $where Empty, or conditions that start with ` WHERE `.
      * @param array<string, int|string> $params
