@@ -53,7 +53,7 @@ final class DiagnosticsTelemetryRowMapperTest extends TestCase
         $this->assertSame('system_start', $dto->eventKey);
         $this->assertSame('notice', $dto->severity);
         $this->assertSame('sys', $dto->actorType);
-        $this->assertSame(42, $dto->actorId);
+        $this->assertSame('42', $dto->actorId);
         $this->assertSame('corr-1', $dto->correlationId);
         $this->assertSame('req-1', $dto->requestId);
         $this->assertSame('api.start', $dto->routeName);

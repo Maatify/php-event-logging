@@ -81,9 +81,7 @@ final class RowMapperContractTest extends TestCase
     public function testAnIntegerThatCannotBeRepresentedIsRejected(mixed $value): void
     {
         foreach (self::mappers() as $domain => [$map, $required]) {
-            foreach (['id', 'actor_id'] as $column) {
-                $this->assertRejected($map, [$column => $value] + $required, $column, $domain);
-            }
+            $this->assertRejected($map, ['id' => $value] + $required, 'id', $domain);
         }
     }
 
@@ -118,6 +116,19 @@ final class RowMapperContractTest extends TestCase
         yield 'zero' => ['0', 0];
         yield 'PHP_INT_MAX' => ['9223372036854775807', PHP_INT_MAX];
         yield 'PHP_INT_MIN' => ['-9223372036854775808', PHP_INT_MIN];
+    }
+
+    public function testAHostIdIsReadAsTextAndNeverLost(): void
+    {
+        foreach (self::mappers() as $domain => [$map, $required]) {
+            // An integer comes from a table that still has the old column type.
+            foreach ([['0195f3b2-7c1e', '0195f3b2-7c1e'], ['007', '007'], [7, '7'], [null, null]] as [$stored, $expected]) {
+                $this->assertSame($expected, get_object_vars($map(['actor_id' => $stored] + $required))['actorId'], $domain);
+            }
+            foreach ([1.5, true, []] as $value) {
+                $this->assertRejected($map, ['actor_id' => $value] + $required, 'actor_id', $domain);
+            }
+        }
     }
 
     #[DataProvider('invalidDates')]

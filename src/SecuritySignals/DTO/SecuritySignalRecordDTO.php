@@ -20,7 +20,7 @@ final readonly class SecuritySignalRecordDTO implements \JsonSerializable
     public function __construct(
         public string $eventId,
         public string $actorType,
-        public ?int $actorId,
+        public ?string $actorId,
         public string $signalType,
         public string $severity,
         public ?string $correlationId,

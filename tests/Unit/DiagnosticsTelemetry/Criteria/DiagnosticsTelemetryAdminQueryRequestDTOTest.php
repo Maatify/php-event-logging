@@ -71,7 +71,7 @@ final class DiagnosticsTelemetryAdminQueryRequestDTOTest extends TestCase
         );
 
         $this->assertSame('admin', $dto->actorType);
-        $this->assertSame(42, $dto->actorId);
+        $this->assertSame('42', $dto->actorId);
         $this->assertSame('system_start', $dto->eventKey);
         $this->assertSame('WARNING', $dto->severity);
         $this->assertSame('req-123', $dto->requestId);
@@ -121,7 +121,7 @@ final class DiagnosticsTelemetryAdminQueryRequestDTOTest extends TestCase
     {
         // Valid to provide ID without Type
         $dto = new DiagnosticsTelemetryAdminQueryRequestDTO(actorId: 10);
-        $this->assertSame(10, $dto->actorId);
+        $this->assertSame('10', $dto->actorId);
         $this->assertNull($dto->actorType);
     }
 
@@ -287,7 +287,7 @@ final class DiagnosticsTelemetryAdminQueryRequestDTOTest extends TestCase
         $this->assertSame($expectedKeys, array_keys($serialized));
 
         $this->assertSame('sys', $serialized['actorType']);
-        $this->assertSame(1, $serialized['actorId']);
+        $this->assertSame('1', $serialized['actorId']);
         $this->assertSame('login', $serialized['eventKey']);
         $this->assertSame('INFO', $serialized['severity']);
         $this->assertSame('req-1', $serialized['requestId']);

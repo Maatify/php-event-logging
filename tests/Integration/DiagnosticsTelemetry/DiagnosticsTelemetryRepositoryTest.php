@@ -65,7 +65,7 @@ final class DiagnosticsTelemetryRepositoryTest extends TestCase
             eventKey: 'http.request',
             severity: $severity,
             actorType: $actorType,
-            actorId: 2,
+            actorId: '2',
             correlationId: 'corr-diag',
             requestId: 'req-diag',
             routeName: 'api_status',
@@ -93,7 +93,7 @@ final class DiagnosticsTelemetryRepositoryTest extends TestCase
         $this->assertSame('http.request', $viewDto->eventKey);
         $this->assertSame('INFO', $viewDto->severity);
         $this->assertSame('SYSTEM', $viewDto->actorType);
-        $this->assertSame(2, $viewDto->actorId);
+        $this->assertSame('2', $viewDto->actorId);
         $this->assertSame('corr-diag', $viewDto->correlationId);
         $this->assertSame(150, $viewDto->durationMs);
         $this->assertSame(['status' => 200], $viewDto->metadata);
@@ -110,9 +110,9 @@ final class DiagnosticsTelemetryRepositoryTest extends TestCase
         $severity = 'INFO';
 
 
-        $dto1 = new DiagnosticsTelemetryRecordDTO('evt-1', 'sys.act', $severity, $actorType, 1, null, null, null, null, null, null, '{}', $now1);
-        $dto2 = new DiagnosticsTelemetryRecordDTO('evt-2', 'sys.act', $severity, $actorType, 1, null, null, null, null, null, null, '{}', $now2);
-        $dto3 = new DiagnosticsTelemetryRecordDTO('evt-3', 'sys.act', $severity, $actorType, 1, null, null, null, null, null, null, '{}', $now2);
+        $dto1 = new DiagnosticsTelemetryRecordDTO('evt-1', 'sys.act', $severity, $actorType, '1', null, null, null, null, null, null, '{}', $now1);
+        $dto2 = new DiagnosticsTelemetryRecordDTO('evt-2', 'sys.act', $severity, $actorType, '1', null, null, null, null, null, null, '{}', $now2);
+        $dto3 = new DiagnosticsTelemetryRecordDTO('evt-3', 'sys.act', $severity, $actorType, '1', null, null, null, null, null, null, '{}', $now2);
 
         $this->writer->write($dto1);
         $this->writer->write($dto2);
@@ -164,9 +164,9 @@ final class DiagnosticsTelemetryRepositoryTest extends TestCase
         $severity = 'INFO';
 
 
-        $dto1 = new DiagnosticsTelemetryRecordDTO('evt-1', 'sys.act', $severity, $actorType, 1, null, null, null, null, null, null, '{}', $now1);
-        $dto2 = new DiagnosticsTelemetryRecordDTO('evt-2', 'sys.act', $severity, $actorType, 1, null, null, null, null, null, null, '{}', $now2);
-        $dto3 = new DiagnosticsTelemetryRecordDTO('evt-3', 'sys.act', $severity, $actorType, 1, null, null, null, null, null, null, '{}', $now2);
+        $dto1 = new DiagnosticsTelemetryRecordDTO('evt-1', 'sys.act', $severity, $actorType, '1', null, null, null, null, null, null, '{}', $now1);
+        $dto2 = new DiagnosticsTelemetryRecordDTO('evt-2', 'sys.act', $severity, $actorType, '1', null, null, null, null, null, null, '{}', $now2);
+        $dto3 = new DiagnosticsTelemetryRecordDTO('evt-3', 'sys.act', $severity, $actorType, '1', null, null, null, null, null, null, '{}', $now2);
 
         $this->writer->write($dto1);
         $this->writer->write($dto2);
@@ -211,7 +211,7 @@ final class DiagnosticsTelemetryRepositoryTest extends TestCase
         $actorType = 'SYSTEM';
         $severity = 'INFO';
 
-        $dto = new DiagnosticsTelemetryRecordDTO('tx-evt', 'sys.tx', $severity, $actorType, 1, null, null, null, null, null, null, '{}', $now);
+        $dto = new DiagnosticsTelemetryRecordDTO('tx-evt', 'sys.tx', $severity, $actorType, '1', null, null, null, null, null, null, '{}', $now);
 
         $this->pdo->beginTransaction();
 

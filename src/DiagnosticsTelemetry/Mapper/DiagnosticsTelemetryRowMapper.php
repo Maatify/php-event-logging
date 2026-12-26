@@ -30,7 +30,7 @@ final class DiagnosticsTelemetryRowMapper
             eventKey: $reader->requiredString('event_key'),
             severity: $reader->requiredString('severity'),
             actorType: $reader->requiredString('actor_type'),
-            actorId: $reader->nullableInt('actor_id'),
+            actorId: $reader->nullableId('actor_id'),
             correlationId: $reader->nullableString('correlation_id'),
             requestId: $reader->nullableString('request_id'),
             routeName: $reader->nullableString('route_name'),

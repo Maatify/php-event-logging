@@ -43,10 +43,10 @@ final class BehaviorTraceAdminQueryDescriptorBuilderTest extends TestCase
 
         $expectedParams = [
             'actor_type' => 'user',
-            'actor_id' => 10,
+            'actor_id' => '10',
             'action' => 'view',
             'entity_type' => 'document',
-            'entity_id' => 20,
+            'entity_id' => '20',
             'request_id' => 'req',
             'correlation_id' => 'corr',
             'after' => '2024-01-01 10:00:00.000000',

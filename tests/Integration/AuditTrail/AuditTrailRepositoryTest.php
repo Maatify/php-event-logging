@@ -51,12 +51,12 @@ final class AuditTrailRepositoryTest extends MysqlIntegrationTestCase
         $recordDto = new AuditTrailRecordDTO(
             eventId: 'audit-event-1',
             actorType: 'user',
-            actorId: 10,
+            actorId: '10',
             eventKey: 'document.view',
             entityType: 'document',
-            entityId: 99,
+            entityId: '99',
             subjectType: 'account',
-            subjectId: 5,
+            subjectId: '5',
             referrerRouteName: 'doc_view',
             referrerPath: '/docs/99',
             referrerHost: 'example.com',
@@ -83,12 +83,12 @@ final class AuditTrailRepositoryTest extends MysqlIntegrationTestCase
         $viewDto = $results[0];
         $this->assertSame('audit-event-1', $viewDto->eventId);
         $this->assertSame('user', $viewDto->actorType);
-        $this->assertSame(10, $viewDto->actorId);
+        $this->assertSame('10', $viewDto->actorId);
         $this->assertSame('document.view', $viewDto->eventKey);
         $this->assertSame('document', $viewDto->entityType);
-        $this->assertSame(99, $viewDto->entityId);
+        $this->assertSame('99', $viewDto->entityId);
         $this->assertSame('account', $viewDto->subjectType);
-        $this->assertSame(5, $viewDto->subjectId);
+        $this->assertSame('5', $viewDto->subjectId);
         $this->assertSame('req-corr', $viewDto->correlationId);
         $this->assertSame(['version' => '1.0'], $viewDto->metadata);
         $this->assertEquals($now, $viewDto->occurredAt);
@@ -99,9 +99,9 @@ final class AuditTrailRepositoryTest extends MysqlIntegrationTestCase
         $now1 = new DateTimeImmutable('2024-01-01 10:00:00', new DateTimeZone('UTC'));
         $now2 = new DateTimeImmutable('2024-01-01 11:00:00', new DateTimeZone('UTC'));
 
-        $dto1 = new AuditTrailRecordDTO('evt-1', 'sys', 1, 'view', 'doc', 1, null, null, null, null, null, null, null, null, null, null, '[]', $now1);
-        $dto2 = new AuditTrailRecordDTO('evt-2', 'sys', 1, 'view', 'doc', 1, null, null, null, null, null, null, null, null, null, null, '[]', $now2);
-        $dto3 = new AuditTrailRecordDTO('evt-3', 'sys', 1, 'view', 'doc', 1, null, null, null, null, null, null, null, null, null, null, '[]', $now2);
+        $dto1 = new AuditTrailRecordDTO('evt-1', 'sys', '1', 'view', 'doc', '1', null, null, null, null, null, null, null, null, null, null, '[]', $now1);
+        $dto2 = new AuditTrailRecordDTO('evt-2', 'sys', '1', 'view', 'doc', '1', null, null, null, null, null, null, null, null, null, null, '[]', $now2);
+        $dto3 = new AuditTrailRecordDTO('evt-3', 'sys', '1', 'view', 'doc', '1', null, null, null, null, null, null, null, null, null, null, '[]', $now2);
 
         $this->writer->write($dto1);
         $this->writer->write($dto2);

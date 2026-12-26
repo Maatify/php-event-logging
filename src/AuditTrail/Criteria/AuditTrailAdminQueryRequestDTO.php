@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\AuditTrail\Criteria;
 
 use DateTimeImmutable;
-use Maatify\EventLogging\Common\DateTimeFormat;
 use JsonSerializable;
 use Maatify\EventLogging\AuditTrail\Exception\AuditTrailAdminQueryInvalidArgumentException;
+use Maatify\EventLogging\Common\DateTimeFormat;
+use Maatify\EventLogging\Common\HostId;
 
 /**
  * Filters, page and sort order of one admin page of audit trail events.
@@ -17,16 +18,18 @@ use Maatify\EventLogging\AuditTrail\Exception\AuditTrailAdminQueryInvalidArgumen
  *
  * The sort key and direction fall back separately: an unsupported key becomes `occurred_at` and an unsupported
  * direction becomes `DESC`. An unsupported key with `ASC` therefore returns the oldest events first.
+ *
+ * An ID of the host is an integer from 1, or text of 1 to 64 visible ASCII characters. It is held as text.
  */
 final readonly class AuditTrailAdminQueryRequestDTO implements JsonSerializable
 {
     public ?string $actorType;
-    public ?int $actorId;
+    public ?string $actorId;
     public ?string $eventKey;
     public ?string $entityType;
-    public ?int $entityId;
+    public ?string $entityId;
     public ?string $subjectType;
-    public ?int $subjectId;
+    public ?string $subjectId;
     public ?string $requestId;
     public ?string $correlationId;
     public ?DateTimeImmutable $after;
@@ -45,18 +48,18 @@ final readonly class AuditTrailAdminQueryRequestDTO implements JsonSerializable
      *     it.
      * @param string|null $sortDirection `ASC` or `DESC`, in any letter case; another value of up to 4 characters
      *     means `DESC`.
-     * @throws AuditTrailAdminQueryInvalidArgumentException When text is too long or not valid UTF-8, an ID is below 1,
+     * @throws AuditTrailAdminQueryInvalidArgumentException When text is too long or not valid UTF-8, an ID is not valid,
      *     the UTC year of a date is not from 0 to 9999, an ID is given without its type, or `$after` is later than
      *     `$before`.
      */
     public function __construct(
         ?string $actorType = null,
-        ?int $actorId = null,
+        int|string|null $actorId = null,
         ?string $eventKey = null,
         ?string $entityType = null,
-        ?int $entityId = null,
+        int|string|null $entityId = null,
         ?string $subjectType = null,
-        ?int $subjectId = null,
+        int|string|null $subjectId = null,
         ?string $requestId = null,
         ?string $correlationId = null,
         ?DateTimeImmutable $after = null,
@@ -67,20 +70,20 @@ final readonly class AuditTrailAdminQueryRequestDTO implements JsonSerializable
         ?string $sortDirection = null,
     ) {
         $this->actorType = self::normalizeNullableString($actorType, 'actorType', 32);
-        $this->actorId = self::validatePositiveNullableId($actorId, 'actorId');
+        $this->actorId = self::normalizeNullableId($actorId, 'actorId');
         if ($this->actorId !== null && $this->actorType === null) {
             throw AuditTrailAdminQueryInvalidArgumentException::invalidId('actorId without actorType');
         }
 
         $this->eventKey = self::normalizeNullableString($eventKey, 'eventKey', 255);
         $this->entityType = self::normalizeNullableString($entityType, 'entityType', 64);
-        $this->entityId = self::validatePositiveNullableId($entityId, 'entityId');
+        $this->entityId = self::normalizeNullableId($entityId, 'entityId');
         if ($this->entityId !== null && $this->entityType === null) {
             throw AuditTrailAdminQueryInvalidArgumentException::invalidId('entityId without entityType');
         }
 
         $this->subjectType = self::normalizeNullableString($subjectType, 'subjectType', 64);
-        $this->subjectId = self::validatePositiveNullableId($subjectId, 'subjectId');
+        $this->subjectId = self::normalizeNullableId($subjectId, 'subjectId');
         if ($this->subjectId !== null && $this->subjectType === null) {
             throw AuditTrailAdminQueryInvalidArgumentException::invalidId('subjectId without subjectType');
         }
@@ -185,18 +188,19 @@ final readonly class AuditTrailAdminQueryRequestDTO implements JsonSerializable
         return $trimmed;
     }
 
-    /** @throws AuditTrailAdminQueryInvalidArgumentException When the ID is below 1. */
-    private static function validatePositiveNullableId(?int $value, string $field): ?int
+    /**
+     * Trims text and returns null when nothing is left.
+     *
+     * @throws AuditTrailAdminQueryInvalidArgumentException When the ID is not valid.
+     */
+    private static function normalizeNullableId(int|string|null $id, string $field): ?string
     {
-        if ($value === null) {
-            return null;
-        }
-
-        if ($value <= 0) {
+        $id = HostId::trim($id);
+        if ($id !== null && ! HostId::isValid($id)) {
             throw AuditTrailAdminQueryInvalidArgumentException::invalidId($field);
         }
 
-        return $value;
+        return HostId::toText($id);
     }
 
 }

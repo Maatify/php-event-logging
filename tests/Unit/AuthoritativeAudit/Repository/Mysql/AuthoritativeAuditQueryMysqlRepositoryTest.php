@@ -55,9 +55,9 @@ class AuthoritativeAuditQueryMysqlRepositoryTest extends TestCase
 
         $params = $pdo->lastStatement->executedParams;
         $this->assertEquals('user', $params['actor_type']);
-        $this->assertEquals(123, $params['actor_id']);
+        $this->assertEquals('123', $params['actor_id']);
         $this->assertEquals('account', $params['target_type']);
-        $this->assertEquals(456, $params['target_id']);
+        $this->assertEquals('456', $params['target_id']);
         $this->assertEquals('login', $params['action']);
         $this->assertEquals('req_123', $params['correlationId'] ?? $params['correlation_id']);
         $this->assertEquals('2024-01-01 00:00:00.000000', $params['after']);
@@ -96,7 +96,7 @@ class AuthoritativeAuditQueryMysqlRepositoryTest extends TestCase
                 'id' => 1,
                 'event_id' => 'evt_1',
                 'actor_type' => 'user',
-                'actor_id' => 123,
+                'actor_id' => '123',
                 'action' => 'login',
                 'target_type' => 'session',
                 'target_id' => null,
@@ -119,7 +119,7 @@ class AuthoritativeAuditQueryMysqlRepositoryTest extends TestCase
         $this->assertEquals(1, $dto->id);
         $this->assertEquals('evt_1', $dto->eventId);
         $this->assertEquals('user', $dto->actorType);
-        $this->assertEquals(123, $dto->actorId);
+        $this->assertEquals('123', $dto->actorId);
         $this->assertEquals('login', $dto->action);
         $this->assertEquals('session', $dto->targetType);
         $this->assertNull($dto->targetId);

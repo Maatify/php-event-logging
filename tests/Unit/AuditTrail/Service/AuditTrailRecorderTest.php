@@ -28,9 +28,9 @@ final class AuditTrailRecorderTest extends TestCase
             ->with($this->callback(function (AuditTrailRecordDTO $dto) use ($clock) {
                 return $dto->eventKey === 'test-cmd-event'
                     && $dto->actorType === 'USER'
-                    && $dto->actorId === 123
+                    && $dto->actorId === '123'
                     && $dto->entityType === 'document'
-                    && $dto->entityId === 456
+                    && $dto->entityId === '456'
                     && $dto->referrerPath === '/cmd-test'
                     && $dto->occurredAt === $clock->now();
             }));
@@ -62,9 +62,9 @@ final class AuditTrailRecorderTest extends TestCase
             ->with($this->callback(function (AuditTrailRecordDTO $dto) use ($clock) {
                 return $dto->eventKey === 'test-event'
                     && $dto->actorType === 'USER'
-                    && $dto->actorId === 123
+                    && $dto->actorId === '123'
                     && $dto->entityType === 'document'
-                    && $dto->entityId === 456
+                    && $dto->entityId === '456'
                     && $dto->referrerPath === '/test'
                     && $dto->occurredAt === $clock->now();
             }));

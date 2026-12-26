@@ -52,7 +52,7 @@ class DiagnosticsTelemetryQueryDTOTest extends TestCase
             'after' => $after->format("Y-m-d\\TH:i:s.uP"),
             'before' => null,
             'actorType' => 'SYSTEM',
-            'actorId' => 1,
+            'actorId' => '1',
             'eventKey' => 'API',
             'severity' => 'ERROR',
             'requestId' => 'req',

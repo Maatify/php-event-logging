@@ -72,7 +72,7 @@ final class DiagnosticsTelemetryAdminQueryDescriptorBuilderTest extends TestCase
 
         $expectedParams = [
             'actor_type' => 'sys',
-            'actor_id' => 1,
+            'actor_id' => '1',
             'event_key' => 'login',
             'severity' => 'INFO',
             'request_id' => 'req-1',
@@ -110,7 +110,7 @@ final class DiagnosticsTelemetryAdminQueryDescriptorBuilderTest extends TestCase
     {
         $filters = [
             ['actorType', 'admin', 'actor_type = :actor_type', ['actor_type' => 'admin']],
-            ['actorId', 42, 'actor_id = :actor_id', ['actor_id' => 42]],
+            ['actorId', 42, 'actor_id = :actor_id', ['actor_id' => '42']],
             ['eventKey', 'login', 'event_key = :event_key', ['event_key' => 'login']],
             ['severity', 'ERROR', 'severity = :severity', ['severity' => 'ERROR']],
             ['requestId', 'req-1', 'request_id = :request_id', ['request_id' => 'req-1']],

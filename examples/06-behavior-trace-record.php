@@ -22,7 +22,7 @@ $command = new RecordBehaviorTraceCommand(
     actorType: 'user',
     actorId: 42,
     entityType: 'customer',
-    entityId: 123,
+    entityId: '0195f3b2-7c1e-7a40-8f00-1234567890ab', // An ID can be an integer or text.
     metadata: ['changed' => ['phone']],
 );
 

@@ -171,11 +171,13 @@ $provider->auditTrail()->record(
 );
 ```
 
+An ID can be an integer or text, such as a UUID. It is stored and returned as text, and letter case counts, so always write an ID in the same form. The [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#host-identifiers) has the exact rules.
+
 Each domain has its own arguments, which examples 04 to 08 show. `recordCommand()` accepts the same data as a command object. A command validates its data when you create it, so creating an invalid command throws, but `record()` does not.
 
 **Result:** One event is stored with a generated event ID and the time of the clock.
 
-**Boundary:** These recorders never throw. If the event cannot be stored, your request continues without it. The one exception is PHP's own `TypeError`, for an argument of the wrong type, such as text for an ID.
+**Boundary:** These recorders never throw. If the event cannot be stored, your request continues without it. The one exception is PHP's own `TypeError`, for an argument of the wrong type, such as an array for an ID.
 
 If you log a URL yourself, such as in metadata, log only its path, and pass it through `UrlSanitizer::sanitizePath()` first. The [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#url-and-metadata-sanitizers) describes what it can recognize.
 

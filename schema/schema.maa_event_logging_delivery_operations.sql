@@ -44,11 +44,11 @@ CREATE TABLE maa_event_logging_delivery_operations (
 
     -- Who initiated the operation (can be NULL for pure system jobs)
                                      actor_type VARCHAR(32) NULL COMMENT 'Optional actor category supplied by the host application.',
-                                     actor_id BIGINT NULL COMMENT 'Optional host-provided actor identifier; no foreign key.',
+                                     actor_id VARCHAR(64) COLLATE utf8mb4_bin NULL COMMENT 'Optional host-provided actor identifier; no foreign key.',
 
     -- Target of the delivery (optional)
                                      target_type VARCHAR(64) NULL COMMENT 'Optional type of delivery target.',
-                                     target_id BIGINT NULL COMMENT 'Optional host-provided target identifier; no foreign key.',
+                                     target_id VARCHAR(64) COLLATE utf8mb4_bin NULL COMMENT 'Optional host-provided target identifier; no foreign key.',
 
     -- Status (queued/sent/delivered/failed/retrying/cancelled...)
                                      status VARCHAR(32) NOT NULL COMMENT 'Status of the delivery operation at the time of the event.',

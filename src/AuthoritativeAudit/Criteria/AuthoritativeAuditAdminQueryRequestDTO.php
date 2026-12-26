@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\AuthoritativeAudit\Criteria;
 
 use DateTimeImmutable;
-use Maatify\EventLogging\Common\DateTimeFormat;
 use JsonSerializable;
 use Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditAdminQueryInvalidArgumentException;
+use Maatify\EventLogging\Common\DateTimeFormat;
+use Maatify\EventLogging\Common\HostId;
 
 /**
  * Filters, page and sort order of one admin page of authoritative audit events.
@@ -17,14 +18,16 @@ use Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditAdminQue
  *
  * The sort key and direction fall back separately: an unsupported key becomes `occurred_at` and an unsupported
  * direction becomes `DESC`. An unsupported key with `ASC` therefore returns the oldest events first.
+ *
+ * An ID of the host is an integer from 1, or text of 1 to 64 visible ASCII characters. It is held as text.
  */
 final readonly class AuthoritativeAuditAdminQueryRequestDTO implements JsonSerializable
 {
     public ?string $eventId;
     public ?string $actorType;
-    public ?int $actorId;
+    public ?string $actorId;
     public ?string $targetType;
-    public ?int $targetId;
+    public ?string $targetId;
     public ?string $action;
     public ?string $correlationId;
     public ?DateTimeImmutable $after;
@@ -44,14 +47,14 @@ final readonly class AuthoritativeAuditAdminQueryRequestDTO implements JsonSeria
      * @param string|null $sortDirection `ASC` or `DESC`, in any letter case; another value of up to 4 characters
      *     means `DESC`.
      * @throws AuthoritativeAuditAdminQueryInvalidArgumentException When text is too long or not valid UTF-8, an ID is
-     *     below 1, the UTC year of a date is not from 0 to 9999, or `$after` is later than `$before`.
+     *     not valid, the UTC year of a date is not from 0 to 9999, or `$after` is later than `$before`.
      */
     public function __construct(
         ?string $eventId = null,
         ?string $actorType = null,
-        ?int $actorId = null,
+        int|string|null $actorId = null,
         ?string $targetType = null,
-        ?int $targetId = null,
+        int|string|null $targetId = null,
         ?string $action = null,
         ?string $correlationId = null,
         ?DateTimeImmutable $after = null,
@@ -70,15 +73,9 @@ final readonly class AuthoritativeAuditAdminQueryRequestDTO implements JsonSeria
         $this->sortBy = self::normalizeSortBy($sortBy);
         $this->sortDirection = self::normalizeSortDirection($sortDirection);
 
-        if ($actorId !== null && $actorId <= 0) {
-            throw AuthoritativeAuditAdminQueryInvalidArgumentException::invalidId('actorId');
-        }
-        $this->actorId = $actorId;
+        $this->actorId = self::normalizeNullableId($actorId, 'actorId');
 
-        if ($targetId !== null && $targetId <= 0) {
-            throw AuthoritativeAuditAdminQueryInvalidArgumentException::invalidId('targetId');
-        }
-        $this->targetId = $targetId;
+        $this->targetId = self::normalizeNullableId($targetId, 'targetId');
 
         foreach (['after' => $after, 'before' => $before] as $field => $date) {
             if ($date !== null && !DateTimeFormat::fitsStorage($date)) {
@@ -210,5 +207,20 @@ final readonly class AuthoritativeAuditAdminQueryRequestDTO implements JsonSeria
             'sortBy' => $this->sortBy,
             'sortDirection' => $this->sortDirection,
         ];
+    }
+
+    /**
+     * Trims text and returns null when nothing is left.
+     *
+     * @throws AuthoritativeAuditAdminQueryInvalidArgumentException When the ID is not valid.
+     */
+    private static function normalizeNullableId(int|string|null $id, string $field): ?string
+    {
+        $id = HostId::trim($id);
+        if ($id !== null && ! HostId::isValid($id)) {
+            throw AuthoritativeAuditAdminQueryInvalidArgumentException::invalidId($field);
+        }
+
+        return HostId::toText($id);
     }
 }

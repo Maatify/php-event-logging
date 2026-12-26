@@ -63,6 +63,21 @@ final readonly class RowReader
     }
 
     /**
+     * Reads an optional identifier of the host as text. An integer comes from a table that the host has not altered.
+     *
+     * @throws RowHydrationException When the column holds anything but text or an integer.
+     */
+    public function nullableId(string $column): ?string
+    {
+        $value = $this->row[$column] ?? null;
+        if ($value !== null && ! is_int($value) && ! is_string($value)) {
+            throw RowHydrationException::invalidColumn($column);
+        }
+
+        return $value === null ? null : (string) $value;
+    }
+
+    /**
      * Reads a stored UTC date.
      *
      * @throws RowHydrationException When the column is absent, null or not a valid date.

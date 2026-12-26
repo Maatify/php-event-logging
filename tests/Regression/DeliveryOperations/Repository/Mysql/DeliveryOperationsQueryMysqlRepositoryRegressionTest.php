@@ -47,9 +47,9 @@ final class DeliveryOperationsQueryMysqlRepositoryRegressionTest extends TestCas
             ->method('execute')
             ->with([
                 'actor_type' => 'act-1',
-                'actor_id' => 42,
+                'actor_id' => '42',
                 'target_type' => 'tar-1',
-                'target_id' => 43,
+                'target_id' => '43',
                 'channel' => 'chan-1',
                 'operation_type' => 'op-1',
                 'status' => 'stat-1',

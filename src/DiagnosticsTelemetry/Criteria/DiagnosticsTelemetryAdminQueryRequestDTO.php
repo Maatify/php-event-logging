@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\DiagnosticsTelemetry\Criteria;
 
 use DateTimeImmutable;
-use Maatify\EventLogging\Common\DateTimeFormat;
 use JsonSerializable;
+use Maatify\EventLogging\Common\DateTimeFormat;
+use Maatify\EventLogging\Common\HostId;
 use Maatify\EventLogging\DiagnosticsTelemetry\Exception\DiagnosticsTelemetryAdminQueryInvalidArgumentException;
 
 /**
@@ -17,11 +18,13 @@ use Maatify\EventLogging\DiagnosticsTelemetry\Exception\DiagnosticsTelemetryAdmi
  *
  * The sort key and direction fall back separately: an unsupported key becomes `occurred_at` and an unsupported
  * direction becomes `DESC`. An unsupported key with `ASC` therefore returns the oldest events first.
+ *
+ * An ID of the host is an integer from 1, or text of 1 to 64 visible ASCII characters. It is held as text.
  */
 final readonly class DiagnosticsTelemetryAdminQueryRequestDTO implements JsonSerializable
 {
     public ?string $actorType;
-    public ?int $actorId;
+    public ?string $actorId;
     public ?string $eventKey;
     public ?string $severity;
     public ?string $requestId;
@@ -43,11 +46,11 @@ final readonly class DiagnosticsTelemetryAdminQueryRequestDTO implements JsonSer
      * @param string|null $sortDirection `ASC` or `DESC`, in any letter case; another value of up to 4 characters
      *     means `DESC`.
      * @throws DiagnosticsTelemetryAdminQueryInvalidArgumentException When text is too long or not valid UTF-8, an ID
-     *     is below 1, the UTC year of a date is not from 0 to 9999, or `$after` is later than `$before`.
+     *     is not valid, the UTC year of a date is not from 0 to 9999, or `$after` is later than `$before`.
      */
     public function __construct(
         ?string $actorType = null,
-        ?int $actorId = null,
+        int|string|null $actorId = null,
         ?string $eventKey = null,
         ?string $severity = null,
         ?string $requestId = null,
@@ -68,10 +71,7 @@ final readonly class DiagnosticsTelemetryAdminQueryRequestDTO implements JsonSer
         $this->sortBy = self::normalizeSortBy($sortBy);
         $this->sortDirection = self::normalizeSortDirection($sortDirection);
 
-        if ($actorId !== null && $actorId <= 0) {
-            throw DiagnosticsTelemetryAdminQueryInvalidArgumentException::invalidId('actorId');
-        }
-        $this->actorId = $actorId;
+        $this->actorId = self::normalizeNullableId($actorId, 'actorId');
 
         foreach (['after' => $after, 'before' => $before] as $field => $date) {
             if ($date !== null && !DateTimeFormat::fitsStorage($date)) {
@@ -202,5 +202,20 @@ final readonly class DiagnosticsTelemetryAdminQueryRequestDTO implements JsonSer
             'sortBy' => $this->sortBy,
             'sortDirection' => $this->sortDirection,
         ];
+    }
+
+    /**
+     * Trims text and returns null when nothing is left.
+     *
+     * @throws DiagnosticsTelemetryAdminQueryInvalidArgumentException When the ID is not valid.
+     */
+    private static function normalizeNullableId(int|string|null $id, string $field): ?string
+    {
+        $id = HostId::trim($id);
+        if ($id !== null && ! HostId::isValid($id)) {
+            throw DiagnosticsTelemetryAdminQueryInvalidArgumentException::invalidId($field);
+        }
+
+        return HostId::toText($id);
     }
 }

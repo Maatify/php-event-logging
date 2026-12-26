@@ -23,12 +23,12 @@ class AuditTrailWriterMysqlRepositoryTest extends TestCase
         $dto = new AuditTrailRecordDTO(
             eventId: 'evt_123',
             actorType: 'user',
-            actorId: 456,
+            actorId: '456',
             eventKey: 'page_view',
             entityType: 'page',
-            entityId: 789,
+            entityId: '789',
             subjectType: 'session',
-            subjectId: 101,
+            subjectId: '101',
             referrerRouteName: 'login',
             referrerPath: '/login',
             referrerHost: 'example.com',
@@ -49,12 +49,12 @@ class AuditTrailWriterMysqlRepositoryTest extends TestCase
         $params = $pdo->lastStatement->executedParams;
         $this->assertEquals('evt_123', $params['event_id']);
         $this->assertEquals('user', $params['actor_type']);
-        $this->assertEquals(456, $params['actor_id']);
+        $this->assertEquals('456', $params['actor_id']);
         $this->assertEquals('page_view', $params['event_key']);
         $this->assertEquals('page', $params['entity_type']);
-        $this->assertEquals(789, $params['entity_id']);
+        $this->assertEquals('789', $params['entity_id']);
         $this->assertEquals('session', $params['subject_type']);
-        $this->assertEquals(101, $params['subject_id']);
+        $this->assertEquals('101', $params['subject_id']);
         $this->assertEquals('login', $params['referrer_route_name']);
         $this->assertEquals('/login', $params['referrer_path']);
         $this->assertEquals('example.com', $params['referrer_host']);
@@ -75,7 +75,7 @@ class AuditTrailWriterMysqlRepositoryTest extends TestCase
         $dto = new AuditTrailRecordDTO(
             eventId: 'evt_123',
             actorType: 'user',
-            actorId: 456,
+            actorId: '456',
             eventKey: 'page_view',
             entityType: 'page',
             entityId: null,

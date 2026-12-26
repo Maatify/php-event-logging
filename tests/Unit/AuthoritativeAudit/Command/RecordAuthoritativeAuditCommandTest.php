@@ -25,10 +25,10 @@ class RecordAuthoritativeAuditCommandTest extends TestCase
 
         $this->assertSame('CREATE', $command->action);
         $this->assertSame('USER', $command->targetType);
-        $this->assertSame(123, $command->targetId);
+        $this->assertSame('123', $command->targetId);
         $this->assertSame('HIGH', $command->riskLevel);
         $this->assertSame('ADMIN', $command->actorType);
-        $this->assertSame(456, $command->actorId);
+        $this->assertSame('456', $command->actorId);
         $this->assertSame(['foo' => 'bar'], $command->payload);
         $this->assertSame('corr-123', $command->correlationId);
     }
@@ -104,7 +104,7 @@ class RecordAuthoritativeAuditCommandTest extends TestCase
     public function testThrowsOnInvalidTargetId(): void
     {
         $this->expectException(AuthoritativeAuditInvalidArgumentException::class);
-        $this->expectExceptionMessage('Authoritative audit target id must be a positive integer when provided.');
+        $this->expectExceptionMessage('Authoritative audit target id must be a positive integer or 1 to 64 visible ASCII characters when provided.');
 
         new RecordAuthoritativeAuditCommand(
             'CREATE',
@@ -121,7 +121,7 @@ class RecordAuthoritativeAuditCommandTest extends TestCase
     public function testThrowsOnInvalidActorId(): void
     {
         $this->expectException(AuthoritativeAuditInvalidArgumentException::class);
-        $this->expectExceptionMessage('Authoritative audit actor id must be a positive integer when provided.');
+        $this->expectExceptionMessage('Authoritative audit actor id must be a positive integer or 1 to 64 visible ASCII characters when provided.');
 
         new RecordAuthoritativeAuditCommand(
             'CREATE',

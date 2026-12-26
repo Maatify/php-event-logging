@@ -78,9 +78,9 @@ final class AuthoritativeAuditAdminQueryDescriptorBuilderTest extends TestCase
         $expectedParams = [
             'event_id' => 'event-1',
             'actor_type' => 'sys',
-            'actor_id' => 1,
+            'actor_id' => '1',
             'target_type' => 'file',
-            'target_id' => 2,
+            'target_id' => '2',
             'action' => 'delete',
             'correlation_id' => 'corr-1',
             'after' => '2023-01-01 08:00:00.123456',
@@ -117,9 +117,9 @@ final class AuthoritativeAuditAdminQueryDescriptorBuilderTest extends TestCase
         $filters = [
             ['eventId', 'test-event-id', 'event_id = :event_id', ['event_id' => 'test-event-id']],
             ['actorType', 'admin', 'actor_type = :actor_type', ['actor_type' => 'admin']],
-            ['actorId', 42, 'actor_id = :actor_id', ['actor_id' => 42]],
+            ['actorId', 42, 'actor_id = :actor_id', ['actor_id' => '42']],
             ['targetType', 'user', 'target_type = :target_type', ['target_type' => 'user']],
-            ['targetId', 99, 'target_id = :target_id', ['target_id' => 99]],
+            ['targetId', 99, 'target_id = :target_id', ['target_id' => '99']],
             ['action', 'login', 'action = :action', ['action' => 'login']],
             ['correlationId', 'corr-123', 'correlation_id = :correlation_id', ['correlation_id' => 'corr-123']],
         ];

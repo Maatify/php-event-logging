@@ -17,7 +17,7 @@ final readonly class DiagnosticsTelemetryViewDTO implements \JsonSerializable
         public string $eventKey,
         public string $severity,
         public string $actorType,
-        public ?int $actorId,
+        public ?string $actorId,
         public ?string $correlationId,
         public ?string $requestId,
         public ?string $routeName,

@@ -60,12 +60,12 @@ class AuditTrailQueryMysqlRepositoryTest extends TestCase
 
         $params = $pdo->lastStatement->executedParams;
         $this->assertEquals('user', $params['actor_type']);
-        $this->assertEquals(123, $params['actor_id']);
+        $this->assertEquals('123', $params['actor_id']);
         $this->assertEquals('page_view', $params['event_key']);
         $this->assertEquals('page', $params['entity_type']);
-        $this->assertEquals(456, $params['entity_id']);
+        $this->assertEquals('456', $params['entity_id']);
         $this->assertEquals('session', $params['subject_type']);
-        $this->assertEquals(789, $params['subject_id']);
+        $this->assertEquals('789', $params['subject_id']);
         $this->assertEquals('req_1', $params['request_id']);
         $this->assertEquals('corr_1', $params['correlation_id']);
         $this->assertEquals('2024-01-01 00:00:00.000000', $params['after']);
@@ -104,10 +104,10 @@ class AuditTrailQueryMysqlRepositoryTest extends TestCase
                 'id' => 1,
                 'event_id' => 'evt_1',
                 'actor_type' => 'user',
-                'actor_id' => 123,
+                'actor_id' => '123',
                 'event_key' => 'page_view',
                 'entity_type' => 'page',
-                'entity_id' => 456,
+                'entity_id' => '456',
                 'subject_type' => null,
                 'subject_id' => null,
                 'referrer_route_name' => 'login',
@@ -134,10 +134,10 @@ class AuditTrailQueryMysqlRepositoryTest extends TestCase
         $this->assertEquals(1, $dto->id);
         $this->assertEquals('evt_1', $dto->eventId);
         $this->assertEquals('user', $dto->actorType);
-        $this->assertEquals(123, $dto->actorId);
+        $this->assertEquals('123', $dto->actorId);
         $this->assertEquals('page_view', $dto->eventKey);
         $this->assertEquals('page', $dto->entityType);
-        $this->assertEquals(456, $dto->entityId);
+        $this->assertEquals('456', $dto->entityId);
         $this->assertNull($dto->subjectType);
         $this->assertNull($dto->subjectId);
         $this->assertEquals('login', $dto->referrerRouteName);

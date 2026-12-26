@@ -56,7 +56,7 @@ class DiagnosticsTelemetryQueryMysqlRepositoryTest extends TestCase
 
         $params = $pdo->lastStatement->executedParams;
         $this->assertEquals('system', $params['actor_type']);
-        $this->assertEquals(1, $params['actor_id']);
+        $this->assertEquals('1', $params['actor_id']);
         $this->assertEquals('db_query', $params['event_key']);
         $this->assertEquals('warning', $params['severity']);
         $this->assertEquals('req_1', $params['request_id']);
@@ -92,7 +92,7 @@ class DiagnosticsTelemetryQueryMysqlRepositoryTest extends TestCase
                 'event_key' => 'db_query',
                 'severity' => 'WARNING',
                 'actor_type' => 'SYSTEM',
-                'actor_id' => 123,
+                'actor_id' => '123',
                 'correlation_id' => 'corr_1',
                 'request_id' => 'req_1',
                 'route_name' => 'home',
@@ -117,7 +117,7 @@ class DiagnosticsTelemetryQueryMysqlRepositoryTest extends TestCase
         $this->assertEquals('db_query', $dto->eventKey);
         $this->assertEquals('WARNING', $dto->severity);
         $this->assertEquals('SYSTEM', $dto->actorType);
-        $this->assertEquals(123, $dto->actorId);
+        $this->assertEquals('123', $dto->actorId);
         $this->assertEquals(150, $dto->durationMs);
         $this->assertEquals(['foo' => 'bar'], $dto->metadata);
     }

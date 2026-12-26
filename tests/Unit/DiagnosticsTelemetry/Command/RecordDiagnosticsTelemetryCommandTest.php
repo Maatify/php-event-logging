@@ -31,7 +31,7 @@ class RecordDiagnosticsTelemetryCommandTest extends TestCase
         $this->assertSame('API_LATENCY', $command->eventKey);
         $this->assertSame('WARNING', $command->severity);
         $this->assertSame('SYSTEM', $command->actorType);
-        $this->assertSame(1, $command->actorId);
+        $this->assertSame('1', $command->actorId);
         $this->assertSame('corr', $command->correlationId);
         $this->assertSame('req', $command->requestId);
         $this->assertSame('api.call', $command->routeName);
@@ -81,7 +81,7 @@ class RecordDiagnosticsTelemetryCommandTest extends TestCase
     public function testThrowsOnInvalidActorId(): void
     {
         $this->expectException(DiagnosticsTelemetryInvalidArgumentException::class);
-        $this->expectExceptionMessage('Diagnostics telemetry actor id must be a positive integer when provided.');
+        $this->expectExceptionMessage('Diagnostics telemetry actor id must be a positive integer or 1 to 64 visible ASCII characters when provided.');
 
         new RecordDiagnosticsTelemetryCommand(
             'STARTUP',

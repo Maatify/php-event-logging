@@ -34,7 +34,7 @@ final class DeliveryOperationsRecorderTest extends TestCase
                     && $dto->status === 'SENT'
                     && $dto->attemptNo === 1
                     && $dto->actorType === 'SYSTEM'
-                    && $dto->actorId === 123
+                    && $dto->actorId === '123'
                     && $dto->scheduledAt === $scheduledAt
                     && $dto->occurredAt === $clock->now();
             }));
@@ -71,7 +71,7 @@ final class DeliveryOperationsRecorderTest extends TestCase
                     && $dto->status === 'SENT'
                     && $dto->attemptNo === 1
                     && $dto->actorType === 'SYSTEM'
-                    && $dto->actorId === 123
+                    && $dto->actorId === '123'
                     && $dto->scheduledAt === $scheduledAt
                     && $dto->occurredAt === $clock->now();
             }));

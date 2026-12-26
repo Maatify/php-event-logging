@@ -57,9 +57,9 @@ class BehaviorTraceQueryMysqlRepositoryTest extends TestCase
 
         $params = $pdo->lastStatement->executedParams;
         $this->assertEquals('user', $params['actor_type']);
-        $this->assertEquals(123, $params['actor_id']);
+        $this->assertEquals('123', $params['actor_id']);
         $this->assertEquals('button', $params['entity_type']);
-        $this->assertEquals(456, $params['entity_id']);
+        $this->assertEquals('456', $params['entity_id']);
         $this->assertEquals('click', $params['action']);
         $this->assertEquals('req_1', $params['request_id']);
         $this->assertEquals('corr_1', $params['correlation_id']);
@@ -96,9 +96,9 @@ class BehaviorTraceQueryMysqlRepositoryTest extends TestCase
                 'event_id' => 'evt_1',
                 'action' => 'click',
                 'entity_type' => 'button',
-                'entity_id' => 456,
+                'entity_id' => '456',
                 'actor_type' => 'USER',
-                'actor_id' => 123,
+                'actor_id' => '123',
                 'correlation_id' => 'corr_1',
                 'request_id' => 'req_1',
                 'route_name' => 'home',
@@ -121,7 +121,7 @@ class BehaviorTraceQueryMysqlRepositoryTest extends TestCase
         $this->assertEquals('evt_1', $dto->eventId);
         $this->assertEquals('click', $dto->action);
         $this->assertEquals('USER', $dto->actorType);
-        $this->assertEquals(123, $dto->actorId);
+        $this->assertEquals('123', $dto->actorId);
         $this->assertEquals(['foo' => 'bar'], $dto->metadata);
     }
 

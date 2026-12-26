@@ -54,9 +54,9 @@ class BehaviorTraceRecorder
     public function record(
         string $action,
         BehaviorTraceActorTypeInterface|string $actorType,
-        ?int $actorId = null,
+        int|string|null $actorId = null,
         ?string $entityType = null,
-        ?int $entityId = null,
+        int|string|null $entityId = null,
         ?string $correlationId = null,
         ?string $requestId = null,
         ?string $routeName = null,

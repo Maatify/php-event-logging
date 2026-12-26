@@ -32,7 +32,7 @@ final class SecuritySignalsAdminQueryDescriptorBuilderTest extends TestCase
     public function testEveryFilterIndependently(): void
     {
         $this->assertSingleFilter(new SecuritySignalsAdminQueryRequestDTO(actorType: 'user'), 'actor_type = :actor_type', ['actor_type' => 'user']);
-        $this->assertSingleFilter(new SecuritySignalsAdminQueryRequestDTO(actorId: 10), 'actor_id = :actor_id', ['actor_id' => 10]);
+        $this->assertSingleFilter(new SecuritySignalsAdminQueryRequestDTO(actorId: 10), 'actor_id = :actor_id', ['actor_id' => '10']);
         $this->assertSingleFilter(new SecuritySignalsAdminQueryRequestDTO(signalType: 'login_failed'), 'signal_type = :signal_type', ['signal_type' => 'login_failed']);
         $this->assertSingleFilter(new SecuritySignalsAdminQueryRequestDTO(severity: 'HIGH'), 'severity = :severity', ['severity' => 'HIGH']);
         $this->assertSingleFilter(new SecuritySignalsAdminQueryRequestDTO(requestId: 'req'), 'request_id = :request_id', ['request_id' => 'req']);
@@ -51,12 +51,12 @@ final class SecuritySignalsAdminQueryDescriptorBuilderTest extends TestCase
 
     public function testActorFiltersAndCombinedFilters(): void
     {
-        $this->assertSingleFilter(new SecuritySignalsAdminQueryRequestDTO(actorId: 10), 'actor_id = :actor_id', ['actor_id' => 10]);
+        $this->assertSingleFilter(new SecuritySignalsAdminQueryRequestDTO(actorId: 10), 'actor_id = :actor_id', ['actor_id' => '10']);
         $this->assertSingleFilter(new SecuritySignalsAdminQueryRequestDTO(actorType: 'admin'), 'actor_type = :actor_type', ['actor_type' => 'admin']);
 
         $actorPair = $this->build(new SecuritySignalsAdminQueryRequestDTO(actorType: 'admin', actorId: 10));
         $this->assertWhereAndParamsIdentity($actorPair);
-        $this->assertSame(['actor_type' => 'admin', 'actor_id' => 10], $actorPair->dataParams);
+        $this->assertSame(['actor_type' => 'admin', 'actor_id' => '10'], $actorPair->dataParams);
         $this->assertStringContainsString('WHERE actor_type = :actor_type AND actor_id = :actor_id', $actorPair->dataSql);
 
         $combined = $this->build(new SecuritySignalsAdminQueryRequestDTO(
@@ -89,7 +89,7 @@ final class SecuritySignalsAdminQueryDescriptorBuilderTest extends TestCase
 
         $expectedParams = [
             'actor_type' => 'user',
-            'actor_id' => 10,
+            'actor_id' => '10',
             'signal_type' => 'login_failed',
             'severity' => 'HIGH',
             'request_id' => 'req',

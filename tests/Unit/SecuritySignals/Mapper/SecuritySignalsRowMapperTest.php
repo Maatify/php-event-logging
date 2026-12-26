@@ -17,7 +17,7 @@ final class SecuritySignalsRowMapperTest extends TestCase
         $this->assertSame(5, $dto->id);
         $this->assertSame('evt', $dto->eventId);
         $this->assertSame('raw actor', $dto->actorType);
-        $this->assertSame(10, $dto->actorId);
+        $this->assertSame('10', $dto->actorId);
         $this->assertSame('login_failed', $dto->signalType);
         $this->assertSame('raw severity', $dto->severity);
         $this->assertSame('corr', $dto->correlationId);

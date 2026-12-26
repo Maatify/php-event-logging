@@ -115,7 +115,7 @@ final class SecuritySignalsQueryMysqlRepositoryRegressionTest extends TestCase
             'limit',
         ], array_keys($query->jsonSerialize()));
 
-        $view = new SecuritySignalsViewDTO(1, 'evt', 'user', 2, 'login', 'HIGH', 'corr', 'req', 'route', '127.0.0.1', 'agent', ['ok' => true], new DateTimeImmutable('2024-01-01T00:00:00+00:00'));
+        $view = new SecuritySignalsViewDTO(1, 'evt', 'user', '2', 'login', 'HIGH', 'corr', 'req', 'route', '127.0.0.1', 'agent', ['ok' => true], new DateTimeImmutable('2024-01-01T00:00:00+00:00'));
         $this->assertSame([
             'id',
             'eventId',
@@ -136,7 +136,7 @@ final class SecuritySignalsQueryMysqlRepositoryRegressionTest extends TestCase
     public function testEveryPrimitiveFilterIndependentlyAndOrderingLimitRemainUnchanged(): void
     {
         $this->assertFilterSql(new SecuritySignalsQueryDTO(actorType: 'user'), 'actor_type = :actor_type', ['actor_type' => 'user']);
-        $this->assertFilterSql(new SecuritySignalsQueryDTO(actorId: 123), 'actor_id = :actor_id', ['actor_id' => 123]);
+        $this->assertFilterSql(new SecuritySignalsQueryDTO(actorId: 123), 'actor_id = :actor_id', ['actor_id' => '123']);
         $this->assertFilterSql(new SecuritySignalsQueryDTO(signalType: 'login_failed'), 'signal_type = :signal_type', ['signal_type' => 'login_failed']);
         $this->assertFilterSql(new SecuritySignalsQueryDTO(severity: 'HIGH'), 'severity = :severity', ['severity' => 'HIGH']);
         $this->assertFilterSql(new SecuritySignalsQueryDTO(requestId: 'req'), 'request_id = :request_id', ['request_id' => 'req']);

@@ -193,7 +193,7 @@ final class DiagnosticsTelemetryQueryMysqlRepositoryRegressionTest extends TestC
             'event_key' => 'system_start',
             'severity' => 'INFO',
             'actor_type' => 'SYS',
-            'actor_id' => 10,
+            'actor_id' => '10',
             'metadata' => '{}',
             'correlation_id' => 'corr',
             'request_id' => 'req',

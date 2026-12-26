@@ -14,7 +14,7 @@ final readonly class SecuritySignalsViewDTO implements \JsonSerializable
         public int $id,
         public string $eventId,
         public string $actorType,
-        public ?int $actorId,
+        public ?string $actorId,
         public string $signalType,
         public string $severity,
         public ?string $correlationId,

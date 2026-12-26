@@ -34,9 +34,9 @@ final class AuditTrailRowMapperTest extends TestCase
         ]);
 
         $this->assertSame(5, $dto->id);
-        $this->assertSame(10, $dto->actorId);
-        $this->assertSame(20, $dto->entityId);
-        $this->assertSame(30, $dto->subjectId);
+        $this->assertSame('10', $dto->actorId);
+        $this->assertSame('20', $dto->entityId);
+        $this->assertSame('30', $dto->subjectId);
         $this->assertSame(['ok' => true], $dto->metadata);
         $this->assertSame('2024-01-01 12:00:00.000000', $dto->occurredAt->format('Y-m-d H:i:s.u'));
     }

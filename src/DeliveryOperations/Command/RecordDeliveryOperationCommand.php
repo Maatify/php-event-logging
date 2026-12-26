@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\DeliveryOperations\Command;
 
 use DateTimeImmutable;
+use Maatify\EventLogging\Common\HostId;
 use Maatify\EventLogging\DeliveryOperations\Enum\DeliveryActorTypeInterface;
 use Maatify\EventLogging\DeliveryOperations\Enum\DeliveryChannelEnum;
 use Maatify\EventLogging\DeliveryOperations\Enum\DeliveryOperationTypeEnum;
@@ -16,9 +17,14 @@ use Maatify\EventLogging\DeliveryOperations\Exception\DeliveryOperationsInvalidA
  *
  * Delivery operations follow asynchronous work, such as notifications, jobs and webhooks, through its states. The
  * recorder shortens long text, redacts metadata under sensitive array keys, and adds the event ID and time.
+ *
+ * An ID of the host is an integer from 1, or text of 1 to 64 visible ASCII characters. It is held as text.
  */
 final readonly class RecordDeliveryOperationCommand
 {
+    public ?string $actorId;
+    public ?string $targetId;
+
     /**
      * @param int $attemptNo Number of this attempt; 0 when nothing was attempted yet. An event with a number above
      *     4,294,967,295 is not stored.
@@ -29,7 +35,7 @@ final readonly class RecordDeliveryOperationCommand
      * @param array<mixed>|null $metadata Extra details. Must not contain secrets; redaction finds them only by array
      *     key, not in other values or objects.
      * @throws DeliveryOperationsInvalidArgumentException When the channel, operation type or status is blank, an ID
-     *     is below 1, or the attempt number is negative.
+     *     is not valid, or the attempt number is negative.
      */
     public function __construct(
         public DeliveryChannelEnum|string $channel,
@@ -37,9 +43,9 @@ final readonly class RecordDeliveryOperationCommand
         public DeliveryStatusEnum|string $status,
         public int $attemptNo = 0,
         public DeliveryActorTypeInterface|string|null $actorType = null,
-        public ?int $actorId = null,
+        int|string|null $actorId = null,
         public ?string $targetType = null,
-        public ?int $targetId = null,
+        int|string|null $targetId = null,
         public ?DateTimeImmutable $scheduledAt = null,
         public ?DateTimeImmutable $completedAt = null,
         public ?string $correlationId = null,
@@ -62,10 +68,12 @@ final readonly class RecordDeliveryOperationCommand
         if ($this->attemptNo < 0) {
             throw new DeliveryOperationsInvalidArgumentException('Delivery operation attempt number must be zero or greater.');
         }
-        foreach (['actorId' => $this->actorId, 'targetId' => $this->targetId] as $field => $value) {
-            if ($value !== null && $value < 1) {
-                throw new DeliveryOperationsInvalidArgumentException(sprintf('Delivery operation %s must be a positive integer when provided.', $field));
+        foreach (['actorId' => $actorId, 'targetId' => $targetId] as $field => $value) {
+            if ($value !== null && ! HostId::isValid($value)) {
+                throw new DeliveryOperationsInvalidArgumentException(sprintf('Delivery operation %s %s', $field, HostId::RULE));
             }
         }
+        $this->actorId = HostId::toText($actorId);
+        $this->targetId = HostId::toText($targetId);
     }
 }

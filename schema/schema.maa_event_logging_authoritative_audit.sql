@@ -43,14 +43,14 @@ CREATE TABLE maa_event_logging_authoritative_audit_outbox (
 
     -- Who caused the event (ADMIN / SYSTEM / SERVICE ...)
                                             actor_type VARCHAR(32) NOT NULL COMMENT 'Actor category supplied by the host application.',
-                                            actor_id BIGINT NULL COMMENT 'Host-provided actor identifier; no foreign key.',
+                                            actor_id VARCHAR(64) COLLATE utf8mb4_bin NULL COMMENT 'Host-provided actor identifier; no foreign key.',
 
     -- What happened (authoritative state change)
                                             action VARCHAR(128) NOT NULL COMMENT 'Authoritative state-change action name.',
 
     -- What was affected
                                             target_type VARCHAR(64) NOT NULL COMMENT 'Type of resource affected by the event.',
-                                            target_id BIGINT NULL COMMENT 'Host-provided affected-resource identifier; no foreign key.',
+                                            target_id VARCHAR(64) COLLATE utf8mb4_bin NULL COMMENT 'Host-provided affected-resource identifier; no foreign key.',
 
     -- Risk level (portable VARCHAR; values should be controlled at app-level)
     -- Recommended values: LOW|MEDIUM|HIGH|CRITICAL
@@ -87,14 +87,14 @@ CREATE TABLE maa_event_logging_authoritative_audit_log (
 
     -- Who caused the event
                                          actor_type VARCHAR(32) NOT NULL COMMENT 'Actor category supplied by the host application.',
-                                         actor_id BIGINT NULL COMMENT 'Host-provided actor identifier; no foreign key.',
+                                         actor_id VARCHAR(64) COLLATE utf8mb4_bin NULL COMMENT 'Host-provided actor identifier; no foreign key.',
 
     -- What happened (authoritative state change)
                                          action VARCHAR(128) NOT NULL COMMENT 'Authoritative state-change action name.',
 
     -- What was affected
                                          target_type VARCHAR(64) NOT NULL COMMENT 'Type of resource affected by the event.',
-                                         target_id BIGINT NULL COMMENT 'Host-provided affected-resource identifier; no foreign key.',
+                                         target_id VARCHAR(64) COLLATE utf8mb4_bin NULL COMMENT 'Host-provided affected-resource identifier; no foreign key.',
 
     -- Optional structured changes (MUST remain minimal; never store secrets)
                                          changes JSON NULL COMMENT 'Minimal structured state changes; no secrets.',

@@ -23,7 +23,7 @@ class SecuritySignalsWriterMysqlRepositoryTest extends TestCase
         $dto = new SecuritySignalRecordDTO(
             eventId: 'evt_123',
             actorType: 'user',
-            actorId: 456,
+            actorId: '456',
             signalType: 'login_failed',
             severity: 'high',
             correlationId: 'corr_1',
@@ -43,7 +43,7 @@ class SecuritySignalsWriterMysqlRepositoryTest extends TestCase
         $params = $pdo->lastStatement->executedParams;
         $this->assertEquals('evt_123', $params['event_id']);
         $this->assertEquals('user', $params['actor_type']);
-        $this->assertEquals(456, $params['actor_id']);
+        $this->assertEquals('456', $params['actor_id']);
         $this->assertEquals('login_failed', $params['signal_type']);
         $this->assertEquals('high', $params['severity']);
         $this->assertEquals('corr_1', $params['correlation_id']);
@@ -63,7 +63,7 @@ class SecuritySignalsWriterMysqlRepositoryTest extends TestCase
         $dto = new SecuritySignalRecordDTO(
             eventId: 'evt_123',
             actorType: 'user',
-            actorId: 456,
+            actorId: '456',
             signalType: 'login_failed',
             severity: 'high',
             correlationId: null,
