@@ -19,6 +19,7 @@ use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditReader;
 use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditRecorder;
 use Maatify\EventLogging\BehaviorTrace\Repository\BehaviorTraceAdminQueryInterface;
 use Maatify\EventLogging\BehaviorTrace\Repository\BehaviorTraceQueryInterface;
+use Maatify\EventLogging\BehaviorTrace\Repository\BehaviorTraceReportInterface;
 use Maatify\EventLogging\BehaviorTrace\Service\BehaviorTraceReader;
 use Maatify\EventLogging\BehaviorTrace\Service\BehaviorTraceRecorder;
 use Maatify\EventLogging\DeliveryOperations\Repository\DeliveryOperationsAdminQueryInterface;
@@ -79,6 +80,7 @@ final class EventLoggingBindingsTest extends TestCase
             AuditTrailReportInterface::class,
             SecuritySignalsAdminQueryInterface::class,
             BehaviorTraceAdminQueryInterface::class,
+            BehaviorTraceReportInterface::class,
             DiagnosticsTelemetryAdminQueryInterface::class,
             DeliveryOperationsAdminQueryInterface::class,
         ], array_keys(EventLoggingBindings::definitions()));
