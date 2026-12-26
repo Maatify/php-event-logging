@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\Tests\Unit\Reading;
 
 use DateTimeImmutable;
+use DateTimeZone;
 use Maatify\EventLogging\Adapter\EventLoggingBindings;
+use Maatify\EventLogging\Common\Enum\TrendIntervalEnum;
 use Maatify\EventLogging\Exception\EventLoggingExceptionInterface;
 use Maatify\EventLogging\Facade\EventReadingProvider;
 use Maatify\EventLogging\Factory\EventLoggingProviderFactory;
@@ -35,6 +37,9 @@ final class EventReadersTest extends TestCase
         'DeliveryOperations' => 'maa_event_logging_delivery_operations',
     ];
 
+    /** Domains whose reader also counts events. */
+    private const array REPORTS = ['AuditTrail'];
+
     #[DataProvider('domains')]
     public function testAReaderPassesEachCallToItsInterfaceAndReturnsTheResult(string $domain): void
     {
@@ -56,7 +61,8 @@ final class EventReadersTest extends TestCase
             return $read;
         });
 
-        $reader = self::create("$domain\\Service\\{$domain}Reader", $pages, $cursorReads);
+        $reports = in_array($domain, self::REPORTS, true) ? [$this->createStub(self::type("$domain\\Repository\\{$domain}ReportInterface"))] : [];
+        $reader = self::create("$domain\\Service\\{$domain}Reader", $pages, $cursorReads, ...$reports);
 
         $this->assertInstanceOf(self::type("$domain\\Repository\\{$domain}AdminQueryInterface"), $reader);
         $this->assertInstanceOf(self::type("$domain\\Repository\\{$domain}QueryInterface"), $reader);
@@ -67,6 +73,37 @@ final class EventReadersTest extends TestCase
         $this->assertSame([[$cursor, 5], [null, 100]], $calls);
     }
 
+    #[DataProvider('reportDomains')]
+    public function testAReaderPassesEachReportToItsInterfaceAndReturnsTheResult(string $domain): void
+    {
+        $request = self::create("$domain\\Criteria\\{$domain}AdminQueryRequestDTO");
+        $zone = new DateTimeZone('Africa/Cairo');
+        $summary = (new ReflectionClass(self::type("$domain\\DTO\\{$domain}SummaryDTO")))->newInstanceWithoutConstructor();
+        $trend = [new RuntimeException('trend')];
+        $interface = self::type("$domain\\Repository\\{$domain}ReportInterface");
+
+        $reports = $this->createMock($interface);
+        $calls = [];
+        $reports->expects($this->exactly(2))->method('summarize')->willReturnCallback(static function (mixed ...$arguments) use (&$calls, $summary): object {
+            $calls[] = $arguments;
+
+            return $summary;
+        });
+        $reports->expects($this->once())->method('trend')->with($this->identicalTo($request), TrendIntervalEnum::WEEK, $this->identicalTo($zone))->willReturn($trend);
+
+        // The container gives the replaced interface to the reader and to the provider.
+        $container = self::container(new FakePdo(), [$interface => $reports]);
+        $reader = $container->get(self::type("$domain\\Service\\{$domain}Reader"));
+        $fromProvider = self::call($container->get(EventReadingProvider::class), lcfirst($domain));
+        $this->assertIsObject($fromProvider);
+
+        $this->assertInstanceOf($interface, $reader);
+        $this->assertSame($summary, self::call($reader, 'summarize', $request, 3));
+        $this->assertSame($summary, self::call($fromProvider, 'summarize', $request));
+        $this->assertSame([[$request, 3], [$request, 10]], $calls);
+        $this->assertSame($trend, self::call($reader, 'trend', $request, TrendIntervalEnum::WEEK, $zone));
+    }
+
     #[DataProvider('entryPoints')]
     public function testEveryEntryPointReadsTheTableOfItsDomainOnTheGivenConnection(string $domain, string $entryPoint): void
     {
@@ -75,6 +112,11 @@ final class EventReadersTest extends TestCase
             'find' => [self::create("$domain\\Criteria\\{$domain}QueryDTO")],
             'read' => [],
         ];
+        if (in_array($domain, self::REPORTS, true)) {
+            $day = new DateTimeImmutable('2025-01-01');
+            $request = (new ReflectionClass(self::type("$domain\\Criteria\\{$domain}AdminQueryRequestDTO")))->newInstanceArgs(['after' => $day, 'before' => $day]);
+            $arguments += ['summarize' => [$request], 'trend' => [$request, TrendIntervalEnum::DAY, new DateTimeZone('UTC')]];
+        }
 
         foreach ($arguments as $method => $values) {
             $pdo = new class extends PDO {
@@ -174,6 +216,14 @@ final class EventReadersTest extends TestCase
         }
     }
 
+    /** @return iterable<string, array{string}> */
+    public static function reportDomains(): iterable
+    {
+        foreach (self::REPORTS as $domain) {
+            yield $domain => [$domain];
+        }
+    }
+
     /** @return iterable<string, array{string, string}> */
     public static function entryPoints(): iterable
     {
@@ -196,6 +246,7 @@ final class EventReadersTest extends TestCase
                 "$domain\\Service\\{$domain}Reader",
                 $container->get(self::type("$domain\\Repository\\{$domain}AdminQueryInterface")),
                 $container->get(self::type("$domain\\Repository\\{$domain}QueryInterface")),
+                ...(in_array($domain, self::REPORTS, true) ? [$container->get(self::type("$domain\\Repository\\{$domain}ReportInterface"))] : []),
             ),
         };
         self::assertIsObject($reader);

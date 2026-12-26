@@ -22,7 +22,7 @@ This document lists every Markdown file that the package owns and what each one 
 | `./docs/architecture/AUTHORITATIVE_AUDIT_PIPELINE.md` | Current | The outbox, the log, and the worker between them |
 | `./docs/architecture/STORAGE_AND_SCHEMA.md` | Current | Design rules for storage |
 | `./docs/architecture/PRIMITIVE_READ_QUERY_SUPPORT_DESIGN.md` | Current | Design of cursor reads |
-| `./docs/architecture/ADMIN_QUERY_API_ARCHITECTURE.md` | Current | Design of Admin Query and its Owner decisions |
+| `./docs/architecture/ADMIN_QUERY_API_ARCHITECTURE.md` | Current | Design of Admin Query and of the reports, and the Owner decisions about Admin Query |
 | `./docs/decisions/DECISIONS_INDEX.md` | Current | Index of the Decision Records |
 | `./docs/decisions/EL-DEC-001-PRE-RELEASE-CONTRACT-FREEDOM.md` | Current | Superseded by EL-DEC-008 |
 | `./docs/decisions/EL-DEC-002-MULTI-CAPABILITY-SOURCE-TOPOLOGY.md` | Current | Layout of `src/` |
@@ -42,9 +42,10 @@ This document lists every Markdown file that the package owns and what each one 
 | `./docs/decisions/EL-DEC-016-EVENT-READERS.md` | Current | How a host gets the read methods of a domain |
 | `./docs/decisions/EL-DEC-017-NOTHING-MOVES-PAST-THE-FIRST-RELEASE.md` | Current | The rest of the work before the first release, and its order |
 | `./docs/decisions/EL-DEC-018-OUTBOX-WORKER.md` | Current | How AuthoritativeAudit events get from the outbox to the log |
+| `./docs/decisions/EL-DEC-019-REPORTS.md` | Current | Counts, trends and summaries of the stored events |
 | `./docs/audits/DOCUMENTATION_INVENTORY.md` | Current | This list, which `AGENTS.md` §5 requires |
 | `./docs/architecture/DEFERRED_SCOPE.md` | Future | Capabilities that are still missing before the first release, and what always belongs to the host |
-| `./docs/roadmap/ADMIN_QUERY_API_ROADMAP.md` | Future | Phases 5 and 6 of Admin Query. Neither is implemented. EL-DEC-017 requires both before the first release |
+| `./docs/roadmap/ADMIN_QUERY_API_ROADMAP.md` | Future | Phases 5 and 6 of Admin Query. Phase 5 has started. EL-DEC-017 requires both before the first release |
 | `./docs/blueprints/PRE_RC_RELEASE_CLOSURE_SEQUENCE.md` | Future | The mandatory work before the first release |
 
 ## Before a document is deleted

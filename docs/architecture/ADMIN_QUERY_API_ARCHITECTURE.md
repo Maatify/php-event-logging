@@ -1,6 +1,6 @@
 # Admin Query Architecture
 
-This document explains how Admin Query is designed and records the Owner decisions behind it. All six logging domains implement it. The [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#9-admin-query) owns the contract, and the [roadmap](../roadmap/ADMIN_QUERY_API_ROADMAP.md) owns the work that remains.
+This document explains how Admin Query and the reports are designed and records the Owner decisions about Admin Query. All six logging domains implement Admin Query. The [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#9-admin-query) owns the contract, and the [roadmap](../roadmap/ADMIN_QUERY_API_ROADMAP.md) owns the work that remains.
 
 ## Two ways to read
 
@@ -53,6 +53,16 @@ An invalid request throws its own exception directly. This exception is separate
 
 Joins, caching, approximate counts and cursor pagination are not part of Admin Query. Adding one needs its own approval.
 
+## Reports
+
+Reports count events for the same screens: `summarize()` and `trend()`, as [EL-DEC-019](../decisions/EL-DEC-019-REPORTS.md) decided. The [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#reports) owns the contract. The design rules above apply to them, with these additions:
+
+- **The filters come from Admin Query.** A report takes the Admin Query request and uses the conditions and parameters that the same method builds for a page, so its number of events equals `filtered`. A new filter or mandatory condition therefore reaches the reports as well, and an Integration test proves the agreement for every filter.
+- **Separate interface and repository.** `{Domain}ReportInterface` is not part of `{Domain}AdminQueryInterface`, so work on reports does not change pagination. Its repository also takes only a `PDO`. It does not use the paginator.
+- **PHP calculates the periods.** `CONVERT_TZ()` returns null on a server without time zone tables, and an offset alone is wrong when the clock changes. PHP finds where each period starts, and the query sorts the events into them in one pass, with integers that the package calculated.
+- **Limits before the query.** A missing date, a wrong length of the lists or too many periods is rejected before the database is used, with the exception for an invalid Admin Query request.
+- **Only shared shapes are shared.** The count of a value, the count of an actor, a point of a trend and the interval mean the same in every domain and are in `Common`. The summary, the grouped columns and the queries belong to the domain.
+
 ## Owner decisions
 
 The Owner approved the Admin Query contract of each domain before it was implemented: SecuritySignals on 2026-07-15, AuthoritativeAudit on 2026-07-16, DiagnosticsTelemetry on 2026-07-22 and DeliveryOperations on 2026-07-24. The approvals for AuditTrail and BehaviorTrace were recorded without a date. These decisions still apply:
@@ -91,6 +101,6 @@ AuditTrail, BehaviorTrace, SecuritySignals and AuthoritativeAudit once had a pag
 It was added after `maatify/event-logging` `v1.0.0` and was never part of a release. Admin Query replaced it, and the old classes were deleted in the same change.
 
 - The wrapper must not return, not even as a deprecated layer, without a new explicit Owner decision. It must not be added to the other two domains either.
-- The `{Domain}Reader` of [EL-DEC-016](../decisions/EL-DEC-016-EVENT-READERS.md) is not this wrapper. It has no paging, DTO or JSON of its own and only passes calls to Admin Query and to the cursor reads.
+- The `{Domain}Reader` of [EL-DEC-016](../decisions/EL-DEC-016-EVENT-READERS.md) is not this wrapper. It has no paging, DTO or JSON of its own and only passes calls to Admin Query, to the cursor reads and to the [reports](#reports).
 - The interfaces, DTOs, JSON keys and paging behavior of the wrapper are not a compatibility target.
 - A host that still uses it moves to Admin Query in its own repository. Such use does not bring the wrapper back.

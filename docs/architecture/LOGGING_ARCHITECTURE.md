@@ -12,7 +12,7 @@ Host code
   → MySQL         the tables of that domain
 ```
 
-Reading does not pass through the recorder. Each domain has its own [cursor reads](PRIMITIVE_READ_QUERY_SUPPORT_DESIGN.md) and its own [Admin Query](ADMIN_QUERY_API_ARCHITECTURE.md). In AuthoritativeAudit, the [outbox worker](AUTHORITATIVE_AUDIT_PIPELINE.md) first copies the events to the table that is read. The `{Domain}Reader` offers both in one object. It only passes calls on and has no query of its own.
+Reading does not pass through the recorder. Each domain has its own [cursor reads](PRIMITIVE_READ_QUERY_SUPPORT_DESIGN.md) and its own [Admin Query](ADMIN_QUERY_API_ARCHITECTURE.md). In AuthoritativeAudit, the [outbox worker](AUTHORITATIVE_AUDIT_PIPELINE.md) first copies the events to the table that is read. AuditTrail also has [reports](ADMIN_QUERY_API_ARCHITECTURE.md#reports). The `{Domain}Reader` offers all of them in one object. It only passes calls on and has no query of its own.
 
 ## Responsibilities
 
@@ -20,7 +20,7 @@ Reading does not pass through the recorder. Each domain has its own [cursor read
 |---|---|---|
 | Recorder | Accept the event, assign its ID and time, apply the policy, build the DTO, call the writer and decide what a failure means | Contain SQL |
 | Policy | Normalize and check the values that its domain's interface names | Access storage, have side effects or decide what a failure means |
-| Writer and query repository | Run SQL, map rows and throw the domain's exceptions | Apply write policy, hide a failure or log anything |
+| Writer, query and report repository | Run SQL, map rows and throw the domain's exceptions | Apply write policy, hide a failure or log anything |
 | Outbox worker | Copy AuthoritativeAudit events to the log, count failed attempts, and set an event aside | Change the outbox, contain SQL or schedule itself |
 | Host | Choose the domain, supply the connection, clock and identifiers, own the transaction and present the results | Query the package's tables instead of using its read contracts, except for the [maintenance of the pending table](AUTHORITATIVE_AUDIT_PIPELINE.md#maintenance) |
 
@@ -44,9 +44,9 @@ Outside the package, the host creates the connection, chooses the clock, reads i
 ## Isolation
 
 - A domain never writes to another domain's tables and never calls another domain's recorder or writer.
-- Shared code in `Common/` holds only mechanics that have the same meaning everywhere, such as cutting text, and one shared input type, `RequestContext`. A rule of one domain does not belong there.
+- Shared code in `Common/` holds only mechanics that have the same meaning everywhere, such as cutting text, one shared input type, `RequestContext`, and the counts and time periods of [reports](ADMIN_QUERY_API_ARCHITECTURE.md#reports). A rule of one domain does not belong there.
 - `RequestContext` holds request data that the host gives once for several events. Each fail-open recorder takes only the values that its domain stores, and AuthoritativeAudit takes none. [EL-DEC-015](../decisions/EL-DEC-015-REQUEST-CONTEXT.md) records why.
-- Apart from that input, there is no generic logger, recorder, DTO, repository, table or query, and no method that selects a domain by name. A shared entry point would hide the differences in failure behavior.
+- Apart from that input and those counts, there is no generic logger, recorder, DTO, repository, table or query, and no method that selects a domain by name. A shared entry point would hide the differences in failure behavior.
 
 ## Where a failure stops
 

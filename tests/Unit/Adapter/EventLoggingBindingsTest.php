@@ -7,6 +7,7 @@ namespace Maatify\EventLogging\Tests\Unit\Adapter;
 use DateTimeImmutable;
 use Maatify\EventLogging\Adapter\EventLoggingBindings;
 use Maatify\EventLogging\AuditTrail\Repository\AuditTrailAdminQueryInterface;
+use Maatify\EventLogging\AuditTrail\Repository\AuditTrailReportInterface;
 use Maatify\EventLogging\AuditTrail\Repository\AuditTrailQueryInterface;
 use Maatify\EventLogging\AuditTrail\Service\AuditTrailReader;
 use Maatify\EventLogging\AuditTrail\Service\AuditTrailRecorder;
@@ -75,6 +76,7 @@ final class EventLoggingBindingsTest extends TestCase
             AuthoritativeAuditOutboxWorker::class,
             AuthoritativeAuditAdminQueryInterface::class,
             AuditTrailAdminQueryInterface::class,
+            AuditTrailReportInterface::class,
             SecuritySignalsAdminQueryInterface::class,
             BehaviorTraceAdminQueryInterface::class,
             DiagnosticsTelemetryAdminQueryInterface::class,
