@@ -57,12 +57,12 @@ class BehaviorTraceRecorder
         int|string|null $actorId = null,
         ?string $entityType = null,
         int|string|null $entityId = null,
+        ?array $metadata = null,
         ?string $correlationId = null,
         ?string $requestId = null,
         ?string $routeName = null,
         ?string $ipAddress = null,
         ?string $userAgent = null,
-        ?array $metadata = null,
     ): void {
         try {
             try {
@@ -72,12 +72,12 @@ class BehaviorTraceRecorder
                     actorId: $actorId,
                     entityType: $entityType,
                     entityId: $entityId,
+                    metadata: $metadata,
                     correlationId: $correlationId,
                     requestId: $requestId,
                     routeName: $routeName,
                     ipAddress: $ipAddress,
                     userAgent: $userAgent,
-                    metadata: $metadata,
                 );
             } catch (BehaviorTraceInvalidArgumentException $e) {
                 // Only the constructor of the command can throw here, so the message holds no value of the event.

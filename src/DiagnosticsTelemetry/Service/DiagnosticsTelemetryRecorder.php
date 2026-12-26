@@ -60,13 +60,13 @@ class DiagnosticsTelemetryRecorder
         DiagnosticsTelemetrySeverityInterface|string $severity,
         DiagnosticsTelemetryActorTypeInterface|string $actorType,
         int|string|null $actorId = null,
+        ?array $metadata = null,
         ?string $correlationId = null,
         ?string $requestId = null,
         ?string $routeName = null,
         ?string $ipAddress = null,
         ?string $userAgent = null,
         ?int $durationMs = null,
-        ?array $metadata = null,
     ): void {
         try {
             try {
@@ -75,13 +75,13 @@ class DiagnosticsTelemetryRecorder
                     severity: $severity,
                     actorType: $actorType,
                     actorId: $actorId,
+                    metadata: $metadata,
                     correlationId: $correlationId,
                     requestId: $requestId,
                     routeName: $routeName,
                     ipAddress: $ipAddress,
                     userAgent: $userAgent,
                     durationMs: $durationMs,
-                    metadata: $metadata,
                 );
             } catch (DiagnosticsTelemetryInvalidArgumentException $e) {
                 // Only the constructor of the command can throw here, so the message holds no value of the event.

@@ -197,7 +197,7 @@ final class RecorderFieldsTest extends TestCase
         $writer->expects($this->once())->method('write')->willThrowException(new RuntimeException('Disk full'));
 
         $this->expectExceptionMessage('Disk full');
-        (new AuthoritativeAuditRecorder($writer, new FixedClock()))->record('update', 'doc', 1, 'LOW', str_repeat('A', 32), 1, [], 'corr');
+        (new AuthoritativeAuditRecorder($writer, new FixedClock()))->record('update', 'LOW', str_repeat('A', 32), 1, 'doc', 1, [], 'corr');
     }
 
     #[TestWith([true])]
@@ -216,7 +216,7 @@ final class RecorderFieldsTest extends TestCase
 
         $caught = null;
         try {
-            $provider->authoritativeAudit()->record('update', 'doc', 1, 'LOW', 'USER', 1, [], 'corr');
+            $provider->authoritativeAudit()->record('update', 'LOW', 'USER', 1, 'doc', 1, [], 'corr');
         } catch (AuthoritativeAuditStorageException $exception) {
             $caught = $exception;
         }
@@ -335,7 +335,7 @@ final class RecorderFieldsTest extends TestCase
             $writer->expects($this->never())->method('write');
             $caught = null;
             try {
-                (new AuthoritativeAuditRecorder($writer, new FixedClock()))->record('update', 'doc', 1, 'LOW', 'USER', 1, $payload, 'corr');
+                (new AuthoritativeAuditRecorder($writer, new FixedClock()))->record('update', 'LOW', 'USER', 1, 'doc', 1, $payload, 'corr');
             } catch (AuthoritativeAuditInvalidArgumentException $caught) {
             }
             $this->assertNotNull($caught);

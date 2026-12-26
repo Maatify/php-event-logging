@@ -19,13 +19,13 @@ class RecordDiagnosticsTelemetryCommandTest extends TestCase
             'WARNING',
             'SYSTEM',
             1,
+            ['foo' => 'bar'],
             'corr',
             'req',
             'api.call',
             '127.0.0.1',
             'Mozilla',
             150,
-            ['foo' => 'bar'],
         );
 
         $this->assertSame('API_LATENCY', $command->eventKey);

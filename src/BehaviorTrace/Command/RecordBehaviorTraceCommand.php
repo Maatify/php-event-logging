@@ -34,12 +34,12 @@ final readonly class RecordBehaviorTraceCommand
         int|string|null $actorId = null,
         public ?string $entityType = null,
         int|string|null $entityId = null,
+        public ?array $metadata = null,
         public ?string $correlationId = null,
         public ?string $requestId = null,
         public ?string $routeName = null,
         public ?string $ipAddress = null,
         public ?string $userAgent = null,
-        public ?array $metadata = null,
     ) {
         if (trim($this->action) === '') {
             throw new BehaviorTraceInvalidArgumentException('Behavior trace action must not be empty.');

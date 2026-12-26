@@ -38,13 +38,13 @@ use Psr\Log\LoggerInterface;
 function harnessRecordAll(EventLoggingProvider $provider, string $requestId, bool $authoritative = true): void
 {
     if ($authoritative) {
-        $provider->authoritativeAudit()->record('role.assign', 'user', 7, 'HIGH', 'ADMIN', 1, ['role' => 'editor'], $requestId);
+        $provider->authoritativeAudit()->record('role.assign', 'HIGH', 'ADMIN', 1, 'user', 7, ['role' => 'editor'], $requestId);
     }
     $provider->auditTrail()->record('report.export', 'USER', 7, 'report', 3, metadata: ['run' => $requestId], requestId: $requestId);
     $provider->securitySignals()->record('login.failed', 'WARNING', 'USER', 7, metadata: ['run' => $requestId], requestId: $requestId);
-    $provider->behaviorTrace()->record('profile.update', 'USER', 7, 'profile', 7, requestId: $requestId, metadata: ['run' => $requestId]);
-    $provider->diagnosticsTelemetry()->record('cache.miss', 'INFO', 'SYSTEM', null, requestId: $requestId, durationMs: 12, metadata: ['run' => $requestId]);
-    $provider->deliveryOperations()->record('email', 'notification', 'queued', requestId: $requestId, provider: 'smtp', metadata: ['run' => $requestId]);
+    $provider->behaviorTrace()->record('profile.update', 'USER', 7, 'profile', 7, ['run' => $requestId], requestId: $requestId);
+    $provider->diagnosticsTelemetry()->record('cache.miss', 'INFO', 'SYSTEM', null, ['run' => $requestId], requestId: $requestId, durationMs: 12);
+    $provider->deliveryOperations()->record('email', 'notification', 'queued', metadata: ['run' => $requestId], requestId: $requestId, provider: 'smtp');
 }
 
 /** One domain through its own factory and command: every value the host sent comes back in the documented DTO. */
@@ -57,9 +57,9 @@ function harnessVerifyDeliveryOperations(PDO $pdo, ClockInterface $clock, string
         status: DeliveryStatusEnum::QUEUED,
         actorType: 'SYSTEM',
         targetType: 'consumer',
+        metadata: ['consumer' => 'verification-harness', 'run' => $run],
         requestId: $requestId,
         provider: 'consumer-harness',
-        metadata: ['consumer' => 'verification-harness', 'run' => $run],
     ));
 
     $results = (new DeliveryOperationsQueryMysqlRepository($pdo))->find(new DeliveryOperationsQueryDTO(requestId: $requestId));
@@ -109,7 +109,7 @@ function harnessVerifyAuditTransaction(PDO $pdo, EventLoggingProvider $provider)
     $change = static function (string $key) use ($pdo, $provider): void {
         $pdo->beginTransaction();
         $pdo->prepare('INSERT INTO consumer_changes (id) VALUES (?)')->execute([$key]);
-        $provider->authoritativeAudit()->record('role.assign', 'user', 7, 'HIGH', 'ADMIN', 1, ['role' => 'editor'], $key);
+        $provider->authoritativeAudit()->record('role.assign', 'HIGH', 'ADMIN', 1, 'user', 7, ['role' => 'editor'], $key);
     };
 
     $key = 'rollback-' . bin2hex(random_bytes(8));
@@ -221,7 +221,7 @@ try {
     harnessDropSchema($pdo);
     $provider = $container->get(EventLoggingProvider::class);
     try {
-        $provider->authoritativeAudit()->record('role.assign', 'user', 7, 'HIGH', 'ADMIN', 1, [], 'consumer-failure');
+        $provider->authoritativeAudit()->record('role.assign', 'HIGH', 'ADMIN', 1, 'user', 7, [], 'consumer-failure');
         throw new RuntimeException('AuthoritativeAudit reported success without storage.');
     } catch (AuthoritativeAuditStorageException) {
         // Expected: the host sees the failure.

@@ -192,6 +192,17 @@ The provider's accessors are `authoritativeAudit()`, `auditTrail()`, `securitySi
 
 Every recorder has two methods with the same behavior: `record()` takes separate arguments, and `recordCommand()` takes the domain's command object. The recorder assigns the event ID and takes the event time from the clock.
 
+### Argument order
+
+`record()` and the command constructor of a domain take the same arguments in the same order. Every domain follows one order and leaves out what it does not have:
+
+1. what happened: `action`, `eventKey` or `signalType`, then `severity` or `riskLevel`. In DeliveryOperations: `channel`, `operationType`, `status`, `attemptNo`;
+2. the actor: `actorType`, `actorId`;
+3. the entity or target: its type, then its ID. In AuditTrail, `subjectType` and `subjectId` follow;
+4. `metadata`, or `payload` in AuthoritativeAudit;
+5. the request: `correlationId`, `requestId`, `routeName`, `ipAddress`, `userAgent`;
+6. the other fields of the domain: the referrer in AuditTrail, `durationMs` in DiagnosticsTelemetry, and the dates, provider and error in DeliveryOperations.
+
 ### Input rules
 
 A command constructor throws `{Domain}InvalidArgumentException` when:

@@ -133,11 +133,11 @@ try {
 
     $provider->authoritativeAudit()->record(
         action: 'role.assign',
-        targetType: 'user',
-        targetId: 456,
         riskLevel: 'HIGH', // LOW, MEDIUM, HIGH or CRITICAL
         actorType: 'admin',
         actorId: 123,
+        targetType: 'user',
+        targetId: 456,
         payload: ['role' => 'editor', 'reason' => 'Ticket 102'],
         correlationId: $correlationId,
     );
@@ -173,7 +173,7 @@ $provider->auditTrail()->record(
 
 An ID can be an integer or text, such as a UUID. It is stored and returned as text, and letter case counts, so always write an ID in the same form. The [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#host-identifiers) has the exact rules.
 
-Each domain has its own arguments, which examples 04 to 08 show. `recordCommand()` accepts the same data as a command object. A command validates its data when you create it, so creating an invalid command throws, but `record()` does not.
+Each domain has its own arguments, which examples 04 to 08 show. They follow [one order](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#argument-order). Name the arguments, as here, because several of them have the same type. `recordCommand()` accepts the same data as a command object. A command validates its data when you create it, so creating an invalid command throws, but `record()` does not.
 
 **Result:** One event is stored with a generated event ID and the time of the clock.
 

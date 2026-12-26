@@ -505,7 +505,7 @@ final class RecorderToMysqlTest extends MysqlIntegrationTestCase
     private function recordAuthoritative(PDO $pdo): void
     {
         (new AuthoritativeAuditRecorder(new AuthoritativeAuditOutboxWriterMysqlRepository($pdo), $this->clock()))
-            ->record('update', 'doc', 1, 'HIGH', 'ADMIN', 1, ['field' => 'x'], 'corr');
+            ->record('update', 'HIGH', 'ADMIN', 1, 'doc', 1, ['field' => 'x'], 'corr');
     }
 
     private function recordFailOpen(PDO $pdo, ?SpyLogger $logger, string $text = 'text'): void
@@ -516,7 +516,7 @@ final class RecorderToMysqlTest extends MysqlIntegrationTestCase
         (new SecuritySignalsRecorder(new SecuritySignalsWriterMysqlRepository($pdo), $clock, $logger))
             ->record($text, 'WARNING', 'USER', 1, metadata: ['a' => 1], correlationId: $text, requestId: $text, routeName: $text, ipAddress: $text, userAgent: $text);
         (new BehaviorTraceRecorder(new BehaviorTraceWriterMysqlRepository($pdo), $clock, $logger))
-            ->record($text, 'USER', 1, $text, 1, $text, $text, $text, $text, $text, ['a' => 1]);
+            ->record($text, 'USER', 1, $text, 1, ['a' => 1], $text, $text, $text, $text, $text);
         (new DiagnosticsTelemetryRecorder(new DiagnosticsTelemetryWriterMysqlRepository($pdo), $clock, $logger))
             ->record($text, 'INFO', 'USER', 1, correlationId: $text, requestId: $text, routeName: $text, ipAddress: $text, userAgent: $text);
         (new DeliveryOperationsRecorder(new DeliveryOperationsWriterMysqlRepository($pdo), $clock, $logger))

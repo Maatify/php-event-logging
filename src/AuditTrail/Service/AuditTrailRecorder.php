@@ -61,14 +61,14 @@ class AuditTrailRecorder
         ?string $subjectType = null,
         int|string|null $subjectId = null,
         ?array $metadata = null,
-        ?string $referrerRouteName = null,
-        ?string $referrerPath = null,
-        ?string $referrerHost = null,
         ?string $correlationId = null,
         ?string $requestId = null,
         ?string $routeName = null,
         ?string $ipAddress = null,
         ?string $userAgent = null,
+        ?string $referrerRouteName = null,
+        ?string $referrerPath = null,
+        ?string $referrerHost = null,
     ): void {
         try {
             try {
@@ -81,14 +81,14 @@ class AuditTrailRecorder
                     subjectType: $subjectType,
                     subjectId: $subjectId,
                     metadata: $metadata,
-                    referrerRouteName: $referrerRouteName,
-                    referrerPath: $referrerPath,
-                    referrerHost: $referrerHost,
                     correlationId: $correlationId,
                     requestId: $requestId,
                     routeName: $routeName,
                     ipAddress: $ipAddress,
                     userAgent: $userAgent,
+                    referrerRouteName: $referrerRouteName,
+                    referrerPath: $referrerPath,
+                    referrerHost: $referrerHost,
                 );
             } catch (AuditTrailInvalidArgumentException $e) {
                 // Only the constructor of the command can throw here, so the message holds no value of the event.

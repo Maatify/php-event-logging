@@ -14,11 +14,11 @@ class RecordAuthoritativeAuditCommandTest extends TestCase
     {
         $command = new RecordAuthoritativeAuditCommand(
             'CREATE',
-            'USER',
-            123,
             'HIGH',
             'ADMIN',
             456,
+            'USER',
+            123,
             ['foo' => 'bar'],
             'corr-123',
         );
@@ -37,10 +37,10 @@ class RecordAuthoritativeAuditCommandTest extends TestCase
     {
         $command = new RecordAuthoritativeAuditCommand(
             'LOGIN',
-            'SYSTEM',
-            null,
             'LOW',
             'ANONYMOUS',
+            null,
+            'SYSTEM',
             null,
             [],
             'corr-456',
@@ -57,10 +57,10 @@ class RecordAuthoritativeAuditCommandTest extends TestCase
 
         new RecordAuthoritativeAuditCommand(
             '   ',
-            'USER',
-            1,
             'LOW',
             'ADMIN',
+            1,
+            'USER',
             1,
             [],
             'corr-123',
@@ -74,10 +74,10 @@ class RecordAuthoritativeAuditCommandTest extends TestCase
 
         new RecordAuthoritativeAuditCommand(
             'CREATE',
-            '',
-            1,
             'LOW',
             'ADMIN',
+            1,
+            '',
             1,
             [],
             'corr-123',
@@ -91,10 +91,10 @@ class RecordAuthoritativeAuditCommandTest extends TestCase
 
         new RecordAuthoritativeAuditCommand(
             'CREATE',
-            'USER',
-            1,
             'LOW',
             'ADMIN',
+            1,
+            'USER',
             1,
             [],
             '  ',
@@ -108,11 +108,11 @@ class RecordAuthoritativeAuditCommandTest extends TestCase
 
         new RecordAuthoritativeAuditCommand(
             'CREATE',
-            'USER',
-            0,
             'LOW',
             'ADMIN',
             1,
+            'USER',
+            0,
             [],
             'corr',
         );
@@ -125,11 +125,11 @@ class RecordAuthoritativeAuditCommandTest extends TestCase
 
         new RecordAuthoritativeAuditCommand(
             'CREATE',
-            'USER',
-            1,
             'LOW',
             'ADMIN',
             -1,
+            'USER',
+            1,
             [],
             'corr',
         );

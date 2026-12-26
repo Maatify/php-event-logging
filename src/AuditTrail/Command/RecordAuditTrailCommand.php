@@ -41,14 +41,14 @@ final readonly class RecordAuditTrailCommand
         public ?string $subjectType = null,
         int|string|null $subjectId = null,
         public ?array $metadata = null,
-        public ?string $referrerRouteName = null,
-        public ?string $referrerPath = null,
-        public ?string $referrerHost = null,
         public ?string $correlationId = null,
         public ?string $requestId = null,
         public ?string $routeName = null,
         public ?string $ipAddress = null,
         public ?string $userAgent = null,
+        public ?string $referrerRouteName = null,
+        public ?string $referrerPath = null,
+        public ?string $referrerHost = null,
     ) {
         if (trim($this->eventKey) === '') {
             throw new AuditTrailInvalidArgumentException('Audit trail event key must not be empty.');

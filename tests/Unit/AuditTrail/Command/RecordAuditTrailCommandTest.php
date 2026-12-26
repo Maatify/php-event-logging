@@ -22,14 +22,14 @@ class RecordAuditTrailCommandTest extends TestCase
             'PROFILE',
             789,
             ['foo' => 'bar'],
-            'profile_edit',
-            '/profile/edit',
-            'example.com',
             'corr-1',
             'req-1',
             'user_create',
             '127.0.0.1',
             'Mozilla',
+            'profile_edit',
+            '/profile/edit',
+            'example.com',
         );
 
         $this->assertSame('USER_CREATED', $command->eventKey);

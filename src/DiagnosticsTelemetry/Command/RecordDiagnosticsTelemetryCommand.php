@@ -23,10 +23,10 @@ final readonly class RecordDiagnosticsTelemetryCommand
 
     /**
      * @param string $eventKey What happened, such as `query.slow`.
-     * @param int|null $durationMs Duration in milliseconds. A value that is negative or above 4,294,967,295 is
-     *     recorded as unknown.
      * @param array<mixed>|null $metadata Extra details. Must not contain secrets; redaction finds them only by array
      *     key, not in other values or objects.
+     * @param int|null $durationMs Duration in milliseconds. A value that is negative or above 4,294,967,295 is
+     *     recorded as unknown.
      * @throws DiagnosticsTelemetryInvalidArgumentException When the event key is blank, or the actor ID is not valid.
      */
     public function __construct(
@@ -34,13 +34,13 @@ final readonly class RecordDiagnosticsTelemetryCommand
         public DiagnosticsTelemetrySeverityInterface|string $severity,
         public DiagnosticsTelemetryActorTypeInterface|string $actorType,
         int|string|null $actorId = null,
+        public ?array $metadata = null,
         public ?string $correlationId = null,
         public ?string $requestId = null,
         public ?string $routeName = null,
         public ?string $ipAddress = null,
         public ?string $userAgent = null,
         public ?int $durationMs = null,
-        public ?array $metadata = null,
     ) {
         if (trim($this->eventKey) === '') {
             throw new DiagnosticsTelemetryInvalidArgumentException('Diagnostics telemetry event key must not be empty.');

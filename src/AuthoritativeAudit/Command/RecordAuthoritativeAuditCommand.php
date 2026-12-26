@@ -23,8 +23,8 @@ final readonly class RecordAuthoritativeAuditCommand
     public ?string $actorId;
 
     /**
-     * @param int|null $targetId Affected resource; null when the target has no numeric ID.
      * @param AuthoritativeAuditRiskLevelEnum|string $riskLevel Checked by the recorder, not here.
+     * @param int|string|null $targetId Affected resource; null when the target has no ID.
      * @param array<mixed> $payload Minimal details of the change. Must not contain secrets; the default policy finds
      *     them only by array key, not in values or objects.
      * @param string $correlationId Connects the event with related logs.
@@ -33,11 +33,11 @@ final readonly class RecordAuthoritativeAuditCommand
      */
     public function __construct(
         public string $action,
-        public string $targetType,
-        int|string|null $targetId,
         public AuthoritativeAuditRiskLevelEnum|string $riskLevel,
         public AuthoritativeAuditActorTypeInterface|string $actorType,
         int|string|null $actorId,
+        public string $targetType,
+        int|string|null $targetId,
         public array $payload,
         public string $correlationId,
     ) {

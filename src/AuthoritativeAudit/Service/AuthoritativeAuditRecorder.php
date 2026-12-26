@@ -44,21 +44,21 @@ class AuthoritativeAuditRecorder
      */
     public function record(
         string $action,
-        string $targetType,
-        int|string|null $targetId,
         AuthoritativeAuditRiskLevelEnum|string $riskLevel,
         AuthoritativeAuditActorTypeInterface|string $actorType,
         int|string|null $actorId,
+        string $targetType,
+        int|string|null $targetId,
         array $payload,
         string $correlationId,
     ): void {
         $this->recordCommand(new RecordAuthoritativeAuditCommand(
             action: $action,
-            targetType: $targetType,
-            targetId: $targetId,
             riskLevel: $riskLevel,
             actorType: $actorType,
             actorId: $actorId,
+            targetType: $targetType,
+            targetId: $targetId,
             payload: $payload,
             correlationId: $correlationId,
         ));

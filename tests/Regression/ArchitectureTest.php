@@ -7,6 +7,7 @@ namespace Maatify\EventLogging\Tests\Regression;
 use Maatify\EventLogging\AuthoritativeAudit\Factory\AuthoritativeAuditFactory;
 use Maatify\EventLogging\Facade\EventLoggingProvider;
 use Maatify\EventLogging\Factory\EventLoggingProviderFactory;
+use Maatify\EventLogging\Tests\Support\RecordedEvents;
 use Maatify\Exceptions\Exception\System\SystemMaatifyException;
 use Maatify\SharedCommon\Contracts\ClockInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -431,6 +432,33 @@ class ArchitectureTest extends TestCase
             $this->assertFalse($cursor->isDefaultValueAvailable());
             $this->assertSame(100, $limit->getDefaultValue());
             $this->assertSame('iterable', (string) $read->getReturnType());
+        }
+    }
+
+    public function testRecordAndTheCommandsFollowOneArgumentOrder(): void
+    {
+        $order = [
+            'action', 'eventKey', 'signalType', 'channel', 'operationType', 'status', 'attemptNo', 'severity', 'riskLevel',
+            'actorType', 'actorId',
+            'entityType', 'entityId', 'targetType', 'targetId', 'subjectType', 'subjectId',
+            'metadata', 'payload',
+            'correlationId', 'requestId', 'routeName', 'ipAddress', 'userAgent',
+            'referrerRouteName', 'referrerPath', 'referrerHost', 'durationMs',
+            'scheduledAt', 'completedAt', 'provider', 'providerMessageId', 'errorCode', 'errorMessage',
+        ];
+
+        foreach (RecordedEvents::all() as $domain => $event) {
+            $arguments = [];
+            foreach ([[$event['recorder'], 'record'], [$event['command'], '__construct']] as [$class, $method]) {
+                $arguments[] = array_map(
+                    static fn(\ReflectionParameter $parameter): string => $parameter->getName() . ($parameter->isOptional() ? ' = ' . var_export($parameter->getDefaultValue(), true) : ''),
+                    (new ReflectionMethod($class, $method))->getParameters(),
+                );
+            }
+
+            $this->assertSame($arguments[0], $arguments[1], $domain);
+            $names = array_map(static fn(string $argument): string => explode(' ', $argument)[0], $arguments[0]);
+            $this->assertSame(array_values(array_intersect($order, $names)), $names, $domain);
         }
     }
 

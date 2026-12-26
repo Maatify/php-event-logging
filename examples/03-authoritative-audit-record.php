@@ -23,11 +23,11 @@ $authoritativeAudit = $provider->authoritativeAudit();
 
 $command = new RecordAuthoritativeAuditCommand(
     action: 'role.assign',
-    targetType: 'user',
-    targetId: 123,
     riskLevel: 'HIGH',
     actorType: 'admin',
     actorId: 1,
+    targetType: 'user',
+    targetId: 123,
     payload: ['role' => 'superuser'],
     correlationId: 'abc-123',
 );

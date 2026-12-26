@@ -19,12 +19,12 @@ class RecordBehaviorTraceCommandTest extends TestCase
             123,
             'PAGE',
             456,
+            ['foo' => 'bar'],
             'corr',
             'req',
             'page.view',
             '127.0.0.1',
             'Mozilla',
-            ['foo' => 'bar'],
         );
 
         $this->assertSame('VIEW', $command->action);
