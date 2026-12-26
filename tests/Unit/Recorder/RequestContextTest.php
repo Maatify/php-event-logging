@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\Tests\Unit\Recorder;
 
-use Maatify\EventLogging\AuditTrail\Repository\AuditTrailWriterInterface;
-use Maatify\EventLogging\AuditTrail\Service\AuditTrailDefaultPolicy;
-use Maatify\EventLogging\AuditTrail\Service\AuditTrailRecorder;
+use DateTimeImmutable;
 use Maatify\EventLogging\Common\RequestContext;
 use Maatify\EventLogging\Factory\EventLoggingProviderFactory;
 use Maatify\EventLogging\Tests\Support\FakePdo;
@@ -59,7 +57,10 @@ final class RequestContextTest extends TestCase
                 self::call($event, $recorder, $method, $arguments);
 
                 $this->assertCount(1, $records);
-                $this->assertEquals($expected, array_intersect_key($records[0], array_flip(self::FIELDS)), $method);
+                $actual = array_intersect_key($records[0], array_flip(self::FIELDS));
+                ksort($expected);
+                ksort($actual);
+                $this->assertSame($expected, $actual, $method);
             }
         }
     }
@@ -139,27 +140,37 @@ final class RequestContextTest extends TestCase
         }
     }
 
-    public function testACopyKeepsTheClassAndPolicyOfTheRecorder(): void
+    /** @param Event $event */
+    #[DataProvider('domains')]
+    public function testACopyKeepsTheClassAndTheDependenciesOfTheRecorder(array $event): void
     {
-        $policy = new class extends AuditTrailDefaultPolicy {
-            public function validateMetadataSize(string $json): bool
-            {
-                return false;
-            }
-        };
+        $policy = str_replace('Recorder', 'PolicyInterface', $event['recorder']);
+        $this->assertTrue(interface_exists($policy));
         $records = [];
-        $writer = $this->createStub(AuditTrailWriterInterface::class);
+        $writer = $this->createStub($event['writer']);
         $writer->method('write')->willReturnCallback(static function (object $record) use (&$records): void {
             $records[] = get_object_vars($record);
         });
-        $recorder = new class ($writer, new FixedClock(), null, $policy) extends AuditTrailRecorder {};
+        $clock = new FixedClock(new DateTimeImmutable('2030-05-06T07:08:09.000010+00:00'));
+        $logger = new SpyLogger();
+        // A subclass that changes nothing. The policy stub accepts no metadata, which the logger must hear about.
+        $recorder = $this->getMockBuilder($event['recorder'])
+            ->setConstructorArgs([$writer, $clock, $logger, $this->createStub($policy)])
+            ->onlyMethods([])
+            ->getMock();
+        $given = array_diff_key(RecordedEvents::variants($event)['every field']['given'], array_flip(self::FIELDS));
 
-        $copy = $recorder->withRequestContext(new RequestContext(requestId: 'shared'));
-        $copy->record('customer.view', 'admin', 1, 'customer', 2, metadata: ['n' => 1]);
+        $copy = self::with($recorder, new RequestContext(requestId: 'shared'));
+        self::call($event, $copy, 'recordCommand', $given);
 
+        $this->assertNotSame($event['recorder'], $recorder::class);
         $this->assertSame($recorder::class, $copy::class);
-        $this->assertSame('{"error":"Metadata dropped due to size limit"}', $records[0]['metadata'] ?? null);
-        $this->assertSame('shared', $records[0]['requestId'] ?? null);
+        $this->assertCount(1, $records);
+        $this->assertSame('shared', $records[0]['requestId']);
+        $this->assertSame($clock->now(), $records[0]['occurredAt']);
+        $this->assertIsString($records[0]['metadata']);
+        $this->assertStringStartsWith('{"error":', $records[0]['metadata']);
+        $this->assertContains('warning', array_column($logger->logs, 'level'));
     }
 
     public function testTheProviderGivesTheContextToTheFiveFailOpenRecorders(): void

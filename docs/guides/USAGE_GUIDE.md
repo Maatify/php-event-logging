@@ -184,7 +184,7 @@ If you log a URL yourself, such as in metadata, log only its path, and pass it t
 
 ### Give the request data once
 
-Events can also store the correlation ID, request ID, route, IP address and user agent. Instead of repeating them, create a provider for the request:
+Events can also store the correlation ID, request ID, route, IP address and user agent. AuditTrail also stores the referrer, and DeliveryOperations stores only the two IDs. The [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#request-context) lists the values of each domain. Instead of repeating them, create a provider for the request:
 
 ```php
 use Maatify\EventLogging\Common\RequestContext;

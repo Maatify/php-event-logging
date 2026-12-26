@@ -5,6 +5,9 @@ declare(strict_types=1);
 require_once __DIR__ . '/00-bootstrap.php';
 
 use Maatify\EventLogging\Common\RequestContext;
+use Maatify\EventLogging\DeliveryOperations\Enum\DeliveryChannelEnum;
+use Maatify\EventLogging\DeliveryOperations\Enum\DeliveryOperationTypeEnum;
+use Maatify\EventLogging\DeliveryOperations\Enum\DeliveryStatusEnum;
 use Maatify\EventLogging\Factory\EventLoggingProviderFactory;
 
 /**
@@ -35,9 +38,9 @@ $logging->behaviorTrace()->record(
 
 // DeliveryOperations stores only the two identifiers of the context.
 $logging->deliveryOperations()->record(
-    channel: 'email',
-    operationType: 'notification',
-    status: 'queued',
+    channel: DeliveryChannelEnum::EMAIL,
+    operationType: DeliveryOperationTypeEnum::NOTIFICATION,
+    status: DeliveryStatusEnum::QUEUED,
 );
 
 example_require_no_reports($logger);
