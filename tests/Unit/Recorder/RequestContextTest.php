@@ -41,13 +41,17 @@ final class RequestContextTest extends TestCase
         $this->assertGreaterThanOrEqual(2, count($fields));
         $context = self::context($given);
 
-        // No event value, then one own value at a time, then only own values.
-        foreach ([[], ...array_map(static fn(string $field): array => [$field], $fields), $fields] as $own) {
+        // No event value, then one own value at a time, then only own values. An empty text is a value too.
+        $cases = [[[], '']];
+        foreach ([...array_map(static fn(string $field): array => [$field], $fields), $fields] as $own) {
+            $cases[] = [$own, '/own'];
+            $cases[] = [$own, ''];
+        }
+        foreach ($cases as [$own, $value]) {
             $arguments = array_diff_key($given, array_flip($fields));
             $expected = array_intersect_key($stored, array_flip($fields));
             foreach ($own as $field) {
-                $arguments[$field] = $field === 'referrerPath' ? '/own' : "own $field";
-                $expected[$field] = $arguments[$field];
+                $arguments[$field] = $expected[$field] = $value === '' ? '' : "$value-$field";
             }
             foreach (['record', 'recordCommand'] as $method) {
                 $records = [];
@@ -57,6 +61,20 @@ final class RequestContextTest extends TestCase
                 $this->assertCount(1, $records);
                 $this->assertEquals($expected, array_intersect_key($records[0], array_flip(self::FIELDS)), $method);
             }
+        }
+    }
+
+    public function testTheReferrerPathOfTheContextIsSanitized(): void
+    {
+        $event = [...RecordedEvents::failOpen()]['AuditTrail'];
+        $context = new RequestContext(referrerPath: 'https://host.example/reset-token/abc?token=secret');
+
+        foreach (['record', 'recordCommand'] as $method) {
+            $records = [];
+            $arguments = ['eventKey' => 'customer.view', 'actorType' => 'admin', 'actorId' => 1, 'entityType' => 'customer', 'entityId' => 2];
+            self::call($event, self::with($this->recorder($event, $records), $context), $method, $arguments);
+
+            $this->assertSame(['/reset-token/[redacted]'], array_column($records, 'referrerPath'), $method);
         }
     }
 
@@ -100,11 +118,24 @@ final class RequestContextTest extends TestCase
 
             self::call($event, $recorder, $method, $arguments);
             self::call($event, $recorder, $method, [...$arguments, 'requestId' => 'own request']);
+            self::call($event, $recorder, $method, [...$arguments, 'correlationId' => 'own correlation']);
+            // A new context replaces the earlier one as a whole, in reports too.
+            self::call($event, self::with($recorder, new RequestContext(correlationId: 'new correlation')), $method, $arguments);
+            self::call($event, self::with($recorder, new RequestContext(requestId: 'new request')), $method, $arguments);
 
-            $contexts = array_column($logger->logs, 'context');
-            $this->assertSame(['shared request', 'own request'], array_column($contexts, 'request_id'), $case);
-            $this->assertSame(['shared correlation', 'shared correlation'], array_column($contexts, 'correlation_id'), $case);
-            $this->assertSame($case === 'rejected event' ? 2 : 0, count(array_column($contexts, 'reason')), $case);
+            $reported = array_map(
+                static fn(array $log): array => [$log['context']['request_id'] ?? null, $log['context']['correlation_id'] ?? null],
+                $logger->logs,
+            );
+            $this->assertSame([
+                ['shared request', 'shared correlation'],
+                ['own request', 'shared correlation'],
+                ['shared request', 'own correlation'],
+                [null, 'new correlation'],
+                ['new request', null],
+            ], $reported, $case);
+            $reasons = array_column(array_column($logger->logs, 'context'), 'reason');
+            $this->assertCount($case === 'rejected event' ? 5 : 0, $reasons, $case);
         }
     }
 

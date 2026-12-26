@@ -26,7 +26,7 @@ Reading does not pass through the recorder. Each domain has its own [cursor read
 - Time comes only from the injected `ClockInterface` of `maatify/shared-common`. The package has no clock or clock interface of its own, and no alias for one, so that this contract has a single source.
 - Dependencies come through constructors. The package uses no static or globally located logger.
 - Calling a recorder does not send messages, check permissions or run business rules. Those belong to the host.
-- Named data crosses these boundaries as commands and DTOs. Only metadata and the AuthoritativeAudit payload are free arrays. The five fail-open recorders redact and check the metadata, and pass it to the writer as JSON text.
+- Named data crosses these boundaries as commands and DTOs, and the data of a request as a `RequestContext`. Only metadata and the AuthoritativeAudit payload are free arrays. The five fail-open recorders redact and check the metadata, and pass it to the writer as JSON text.
 - Every public exception class of the package belongs to one domain, carries its name and extends a base class of `maatify/exceptions`: `InvalidArgumentMaatifyException` for invalid input, and `SystemMaatifyException` for storage and pagination failures. Named constructors are used where they make the cause clearer.
 
 ## Construction
@@ -43,8 +43,9 @@ Outside the package, the host creates the connection, chooses the clock, reads i
 ## Isolation
 
 - A domain never writes to another domain's tables and never calls another domain's recorder or writer.
-- Shared code in `Common/` holds only mechanics that have the same meaning everywhere, such as cutting text. A rule of one domain does not belong there.
-- There is no generic logger, recorder, DTO, repository, table or query, and no method that selects a domain by name. A shared entry point would hide the differences in failure behavior.
+- Shared code in `Common/` holds only mechanics that have the same meaning everywhere, such as cutting text, and one shared input type, `RequestContext`. A rule of one domain does not belong there.
+- `RequestContext` holds request data that the host gives once for several events. Each fail-open recorder takes only the values that its domain stores, and AuthoritativeAudit takes none. [EL-DEC-015](../decisions/EL-DEC-015-REQUEST-CONTEXT.md) records why.
+- Apart from that input, there is no generic logger, recorder, DTO, repository, table or query, and no method that selects a domain by name. A shared entry point would hide the differences in failure behavior.
 - Each domain could later become a package of its own without a redesign. This is a design constraint, not a plan; see [Deferred scope](DEFERRED_SCOPE.md#separate-packages).
 
 ## Where a failure stops
