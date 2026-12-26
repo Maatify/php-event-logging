@@ -7,6 +7,7 @@ namespace Maatify\EventLogging\Facade;
 use Maatify\EventLogging\AuditTrail\Service\AuditTrailRecorder;
 use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditRecorder;
 use Maatify\EventLogging\BehaviorTrace\Service\BehaviorTraceRecorder;
+use Maatify\EventLogging\Common\RequestContext;
 use Maatify\EventLogging\DeliveryOperations\Service\DeliveryOperationsRecorder;
 use Maatify\EventLogging\DiagnosticsTelemetry\Service\DiagnosticsTelemetryRecorder;
 use Maatify\EventLogging\SecuritySignals\Service\SecuritySignalsRecorder;
@@ -26,6 +27,23 @@ final class EventLoggingProvider
         private readonly DiagnosticsTelemetryRecorder $diagnosticsTelemetry,
         private readonly DeliveryOperationsRecorder $deliveryOperations,
     ) {}
+
+    /**
+     * Returns a provider whose recorders add the request data to their events. This provider does not change.
+     *
+     * The authoritative audit recorder stays the same: its correlation ID is a required argument of each event.
+     */
+    public function withRequestContext(RequestContext $context): self
+    {
+        return new self(
+            $this->authoritativeAudit,
+            $this->auditTrail->withRequestContext($context),
+            $this->securitySignals->withRequestContext($context),
+            $this->behaviorTrace->withRequestContext($context),
+            $this->diagnosticsTelemetry->withRequestContext($context),
+            $this->deliveryOperations->withRequestContext($context),
+        );
+    }
 
     /** Security and governance changes. This recorder fails closed. */
     public function authoritativeAudit(): AuthoritativeAuditRecorder

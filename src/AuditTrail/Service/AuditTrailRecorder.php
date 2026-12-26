@@ -13,6 +13,7 @@ use Maatify\EventLogging\AuditTrail\Repository\AuditTrailWriterInterface;
 use Maatify\EventLogging\Common\FailOpenReporter;
 use Maatify\EventLogging\Common\MetadataEncoder;
 use Maatify\EventLogging\Common\MetadataSanitizer;
+use Maatify\EventLogging\Common\RequestContext;
 use Maatify\EventLogging\Common\TextLimiter;
 use Maatify\EventLogging\Common\UrlSanitizer;
 use Maatify\SharedCommon\Contracts\ClockInterface;
@@ -28,7 +29,8 @@ use Throwable;
 class AuditTrailRecorder
 {
     private readonly AuditTrailPolicyInterface $policy;
-    private readonly FailOpenReporter $reporter;
+    private FailOpenReporter $reporter;
+    private RequestContext $requestContext;
 
     /**
      * @param LoggerInterface|null $fallbackLogger Receives failures and dropped data. Its own failures are ignored.
@@ -42,6 +44,22 @@ class AuditTrailRecorder
     ) {
         $this->policy = $policy ?? new AuditTrailDefaultPolicy();
         $this->reporter = new FailOpenReporter($fallbackLogger);
+        $this->requestContext = new RequestContext();
+    }
+
+    /**
+     * Returns a copy of this recorder that adds the request data to its events. This recorder does not change.
+     *
+     * An event keeps every value that it has itself, and gets the others from the context. The copy replaces a context
+     * that this recorder already has.
+     */
+    public function withRequestContext(RequestContext $context): static
+    {
+        $recorder = clone $this;
+        $recorder->requestContext = $context;
+        $recorder->reporter = $this->reporter->withIdentifiers($context->requestId, $context->correlationId);
+
+        return $recorder;
     }
 
     /**
@@ -116,9 +134,8 @@ class AuditTrailRecorder
 
         try {
             $eventKey = TextLimiter::limit($command->eventKey, 255);
-            $referrerPath = $command->referrerPath === null
-                ? null
-                : UrlSanitizer::sanitizePath($command->referrerPath);
+            $referrerPath = $command->referrerPath ?? $this->requestContext->referrerPath;
+            $referrerPath = $referrerPath === null ? null : UrlSanitizer::sanitizePath($referrerPath);
 
             $normalizedActorType = $this->policy->normalizeActorType($command->actorType);
             $metadata = '[]';
@@ -147,14 +164,14 @@ class AuditTrailRecorder
                 entityId: $command->entityId,
                 subjectType: TextLimiter::limitNullable($command->subjectType, 64),
                 subjectId: $command->subjectId,
-                referrerRouteName: TextLimiter::limitNullable($command->referrerRouteName, 255),
+                referrerRouteName: TextLimiter::limitNullable($command->referrerRouteName ?? $this->requestContext->referrerRouteName, 255),
                 referrerPath: TextLimiter::limitNullable($referrerPath, 1024),
-                referrerHost: TextLimiter::limitNullable($command->referrerHost, 255),
-                correlationId: TextLimiter::limitNullable($command->correlationId, 36),
-                requestId: TextLimiter::limitNullable($command->requestId, 64),
-                routeName: TextLimiter::limitNullable($command->routeName, 255),
-                ipAddress: TextLimiter::limitNullable($command->ipAddress, 45),
-                userAgent: TextLimiter::limitNullable($command->userAgent, 512),
+                referrerHost: TextLimiter::limitNullable($command->referrerHost ?? $this->requestContext->referrerHost, 255),
+                correlationId: TextLimiter::limitNullable($command->correlationId ?? $this->requestContext->correlationId, 36),
+                requestId: TextLimiter::limitNullable($command->requestId ?? $this->requestContext->requestId, 64),
+                routeName: TextLimiter::limitNullable($command->routeName ?? $this->requestContext->routeName, 255),
+                ipAddress: TextLimiter::limitNullable($command->ipAddress ?? $this->requestContext->ipAddress, 45),
+                userAgent: TextLimiter::limitNullable($command->userAgent ?? $this->requestContext->userAgent, 512),
                 metadata: $metadata,
                 occurredAt: $this->clock->now(),
             );

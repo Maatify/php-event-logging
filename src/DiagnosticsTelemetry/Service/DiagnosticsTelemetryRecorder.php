@@ -8,6 +8,7 @@ use JsonException;
 use Maatify\EventLogging\Common\FailOpenReporter;
 use Maatify\EventLogging\Common\MetadataEncoder;
 use Maatify\EventLogging\Common\MetadataSanitizer;
+use Maatify\EventLogging\Common\RequestContext;
 use Maatify\EventLogging\Common\TextLimiter;
 use Maatify\EventLogging\DiagnosticsTelemetry\Command\RecordDiagnosticsTelemetryCommand;
 use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryRecordDTO;
@@ -31,7 +32,8 @@ class DiagnosticsTelemetryRecorder
     private const int MAX_DURATION_MS = 4_294_967_295;
 
     private readonly DiagnosticsTelemetryPolicyInterface $policy;
-    private readonly FailOpenReporter $reporter;
+    private FailOpenReporter $reporter;
+    private RequestContext $requestContext;
 
     /**
      * @param LoggerInterface|null $fallbackLogger Receives failures and dropped data. Its own failures are ignored.
@@ -45,6 +47,22 @@ class DiagnosticsTelemetryRecorder
     ) {
         $this->policy = $policy ?? new DiagnosticsTelemetryDefaultPolicy();
         $this->reporter = new FailOpenReporter($fallbackLogger);
+        $this->requestContext = new RequestContext();
+    }
+
+    /**
+     * Returns a copy of this recorder that adds the request data to its events. This recorder does not change.
+     *
+     * An event keeps every value that it has itself, and gets the others from the context. The copy replaces a context
+     * that this recorder already has.
+     */
+    public function withRequestContext(RequestContext $context): static
+    {
+        $recorder = clone $this;
+        $recorder->requestContext = $context;
+        $recorder->reporter = $this->reporter->withIdentifiers($context->requestId, $context->correlationId);
+
+        return $recorder;
     }
 
     /**
@@ -110,11 +128,11 @@ class DiagnosticsTelemetryRecorder
 
         try {
             $eventKey = TextLimiter::limit($command->eventKey, 255);
-            $correlationId = TextLimiter::limitNullable($command->correlationId, 36);
-            $requestId = TextLimiter::limitNullable($command->requestId, 64);
-            $routeName = TextLimiter::limitNullable($command->routeName, 255);
-            $ipAddress = TextLimiter::limitNullable($command->ipAddress, 45);
-            $userAgent = TextLimiter::limitNullable($command->userAgent, 512);
+            $correlationId = TextLimiter::limitNullable($command->correlationId ?? $this->requestContext->correlationId, 36);
+            $requestId = TextLimiter::limitNullable($command->requestId ?? $this->requestContext->requestId, 64);
+            $routeName = TextLimiter::limitNullable($command->routeName ?? $this->requestContext->routeName, 255);
+            $ipAddress = TextLimiter::limitNullable($command->ipAddress ?? $this->requestContext->ipAddress, 45);
+            $userAgent = TextLimiter::limitNullable($command->userAgent ?? $this->requestContext->userAgent, 512);
             $durationMs = $command->durationMs;
 
             if ($durationMs !== null && ($durationMs < 0 || $durationMs > self::MAX_DURATION_MS)) {

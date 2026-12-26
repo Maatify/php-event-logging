@@ -25,10 +25,16 @@ final readonly class FailOpenReporter
         private ?string $correlationId = null,
     ) {}
 
+    /** Returns a reporter that uses these identifiers for every event that does not have its own. */
+    public function withIdentifiers(?string $requestId, ?string $correlationId): self
+    {
+        return new self($this->logger, $requestId, $correlationId);
+    }
+
     /** Returns a reporter that adds the identifiers of one event to its reports. */
     public function forEvent(?string $requestId, ?string $correlationId): self
     {
-        return new self($this->logger, $requestId, $correlationId);
+        return new self($this->logger, $requestId ?? $this->requestId, $correlationId ?? $this->correlationId);
     }
 
     /**

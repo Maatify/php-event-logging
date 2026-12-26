@@ -18,6 +18,7 @@ use Maatify\EventLogging\BehaviorTrace\Criteria\BehaviorTraceQueryDTO;
 use Maatify\EventLogging\BehaviorTrace\Repository\Mysql\BehaviorTraceQueryMysqlRepository;
 use Maatify\EventLogging\BehaviorTrace\Repository\Mysql\BehaviorTraceWriterMysqlRepository;
 use Maatify\EventLogging\BehaviorTrace\Service\BehaviorTraceRecorder;
+use Maatify\EventLogging\Common\RequestContext;
 use Maatify\EventLogging\DeliveryOperations\Criteria\DeliveryOperationsAdminQueryRequestDTO;
 use Maatify\EventLogging\DeliveryOperations\Criteria\DeliveryOperationsQueryDTO;
 use Maatify\EventLogging\DeliveryOperations\Repository\Mysql\DeliveryOperationsAdminQueryMysqlRepository;
@@ -171,6 +172,42 @@ final class RecorderToMysqlTest extends MysqlIntegrationTestCase
             $this->assertSame($ids, array_unique($ids), $domain);
         }
         $this->assertSame([], $logger->logs);
+    }
+
+    public function testTheRequestContextIsStoredWithEveryEventThatHasAColumnForIt(): void
+    {
+        $pdo = $this->connection();
+        $logger = new SpyLogger();
+        $request = [
+            'correlation_id' => 'corr-1',
+            'request_id' => 'req-1',
+            'route_name' => 'customers.show',
+            'ip_address' => '203.0.113.10',
+            'user_agent' => 'Agent/1.0',
+        ];
+        $referrer = ['referrer_route_name' => 'customers.list', 'referrer_path' => '/customers', 'referrer_host' => 'example.com'];
+        $provider = EventLoggingProviderFactory::createDefault($pdo, new FixedClock(), $logger)
+            ->withRequestContext(new RequestContext(...array_values([...$request, ...$referrer])));
+
+        $provider->auditTrail()->record('customer.view', 'admin', 1, 'customer', 2);
+        $provider->securitySignals()->record('login_failed', 'WARNING', 'anonymous');
+        $provider->behaviorTrace()->record('customer.update', 'admin');
+        $provider->diagnosticsTelemetry()->record('db.slow_query', 'WARNING', 'system');
+        $provider->deliveryOperations()->record('email', 'send', 'sent');
+
+        $this->assertSame([], $logger->logs);
+        $expected = [
+            'audit_trail' => [...$request, ...$referrer],
+            'security_signals' => $request,
+            'behavior_trace' => $request,
+            'diagnostics_telemetry' => $request,
+            'delivery_operations' => array_slice($request, 0, 2),
+        ];
+        foreach ($expected as $table => $columns) {
+            $statement = $pdo->query('SELECT ' . implode(', ', array_keys($columns)) . " FROM maa_event_logging_$table");
+            $this->assertNotFalse($statement);
+            $this->assertSame([$columns], $statement->fetchAll(PDO::FETCH_ASSOC), $table);
+        }
     }
 
     public function testMetadataKeysAboveTheLimitOfMysqlAreReported(): void

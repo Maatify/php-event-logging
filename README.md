@@ -93,7 +93,7 @@ $provider->auditTrail()->record(
 );
 ```
 
-The [Usage Guide](docs/guides/USAGE_GUIDE.md) continues with authoritative audit events, reading, containers and custom policies. The [examples](examples/) are runnable scripts.
+The [Usage Guide](docs/guides/USAGE_GUIDE.md) continues with authoritative audit events, request data shared by several events, reading, containers and custom policies. The [examples](examples/) are runnable scripts.
 
 ---
 

@@ -49,6 +49,7 @@ Capabilities:
 | `Facade\EventLoggingProvider` | Gives access to the six recorders |
 | `Adapter\EventLoggingBindings` | Optional container definitions |
 | `Common\MetadataSanitizer` | Redacts array values by the name of their key |
+| `Common\RequestContext` | Request data that several events share |
 | `Common\UrlSanitizer` | Redacts credentials and sensitive values in URLs and paths |
 | `Exception\EventLoggingExceptionInterface` | Implemented by every exception class of this package |
 
@@ -157,7 +158,7 @@ The recorders call the sanitizers where section 6 says so. The host can also cal
 
 ### Internal classes
 
-A type marked `@internal` is not public API, and its signature can change in any release. This covers every class in `{Domain}\Builder` and `{Domain}\Mapper`, `Exception\RowHydrationException`, and everything in `Common` except the two sanitizers.
+A type marked `@internal` is not public API, and its signature can change in any release. This covers every class in `{Domain}\Builder` and `{Domain}\Mapper`, `Exception\RowHydrationException`, and everything in `Common` except the two sanitizers and `RequestContext`.
 
 The MySQL classes in `Repository\Mysql` are public so that the host can construct them in its composition root. Application code should depend on the interfaces in `Repository`.
 
@@ -202,6 +203,21 @@ Every recorder has two methods with the same behavior: `record()` takes separate
 4. `metadata`, or `payload` in AuthoritativeAudit;
 5. the request: `correlationId`, `requestId`, `routeName`, `ipAddress`, `userAgent`;
 6. the other fields of the domain: the referrer in AuditTrail, `durationMs` in DiagnosticsTelemetry, and the dates, provider and error in DeliveryOperations.
+
+### Request context
+
+`withRequestContext(RequestContext $context)` of the provider and of the five fail-open recorders returns a copy that adds request data to its events. The original does not change. All values of a `RequestContext` are optional:
+
+| Values | Domains that store them |
+|---|---|
+| `correlationId`, `requestId` | All five |
+| `routeName`, `ipAddress`, `userAgent` | AuditTrail, SecuritySignals, BehaviorTrace, DiagnosticsTelemetry |
+| `referrerRouteName`, `referrerPath`, `referrerHost` | AuditTrail |
+
+- `record()` and `recordCommand()` use a value of the context when the event has null for it. Every other value of the event wins, also an empty text.
+- The values are cut, repaired and sanitized like those of an event, and the identifiers appear in failure reports in the same way.
+- A copy keeps the storage, clock, policy, logger and class of the recorder. A new context replaces an earlier one as a whole.
+- AuthoritativeAudit does not use a context. `withRequestContext()` of the provider keeps its recorder unchanged, and `correlationId` stays a required argument.
 
 ### Input rules
 
@@ -325,7 +341,7 @@ These other keys can appear:
 | Key | Domain | Value |
 |---|---|---|
 | `reason` | All five | Why `record()` rejected the event, such as `Audit trail event key must not be empty.` It is a fixed text of the package that names the argument and never its value |
-| `request_id`, `correlation_id` | All five | The identifiers of the event as they are stored. Missing when the event has none |
+| `request_id`, `correlation_id` | All five | The identifiers of the event as they are stored, also when they come from the [request context](#request-context). Missing when there are none |
 | `event_key` | AuditTrail, DiagnosticsTelemetry | The event key |
 | `signal_type` | SecuritySignals | The signal type |
 | `action` | BehaviorTrace | The action |
@@ -509,7 +525,7 @@ A custom writer must throw when it cannot store the event, in every domain. In a
 
 The package does not provide:
 
-- a generic logger, recorder, repository or table, or anything that works across domains;
+- a generic logger, recorder, repository or table, or anything that works across domains. The one exception is input: a [request context](#request-context) gives several domains the same request data;
 - controllers, routes, permissions, user interfaces, exports, translated text or the names behind actor IDs;
 - reports, dashboards, free-text search or arbitrary filters;
 - archiving, retention, or a worker that copies AuthoritativeAudit events from the outbox to the log.

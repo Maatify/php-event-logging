@@ -13,6 +13,7 @@ use Maatify\EventLogging\BehaviorTrace\Repository\BehaviorTraceWriterInterface;
 use Maatify\EventLogging\Common\FailOpenReporter;
 use Maatify\EventLogging\Common\MetadataEncoder;
 use Maatify\EventLogging\Common\MetadataSanitizer;
+use Maatify\EventLogging\Common\RequestContext;
 use Maatify\EventLogging\Common\TextLimiter;
 use Maatify\SharedCommon\Contracts\ClockInterface;
 use Psr\Log\LoggerInterface;
@@ -27,7 +28,8 @@ use Throwable;
 class BehaviorTraceRecorder
 {
     private readonly BehaviorTracePolicyInterface $policy;
-    private readonly FailOpenReporter $reporter;
+    private FailOpenReporter $reporter;
+    private RequestContext $requestContext;
 
     /**
      * @param LoggerInterface|null $fallbackLogger Receives failures and dropped data. Its own failures are ignored.
@@ -41,6 +43,22 @@ class BehaviorTraceRecorder
     ) {
         $this->policy = $policy ?? new BehaviorTraceDefaultPolicy();
         $this->reporter = new FailOpenReporter($fallbackLogger);
+        $this->requestContext = new RequestContext();
+    }
+
+    /**
+     * Returns a copy of this recorder that adds the request data to its events. This recorder does not change.
+     *
+     * An event keeps every value that it has itself, and gets the others from the context. The copy replaces a context
+     * that this recorder already has.
+     */
+    public function withRequestContext(RequestContext $context): static
+    {
+        $recorder = clone $this;
+        $recorder->requestContext = $context;
+        $recorder->reporter = $this->reporter->withIdentifiers($context->requestId, $context->correlationId);
+
+        return $recorder;
     }
 
     /**
@@ -106,11 +124,11 @@ class BehaviorTraceRecorder
         try {
             $action = TextLimiter::limit($command->action, 128);
             $entityType = TextLimiter::limitNullable($command->entityType, 64);
-            $correlationId = TextLimiter::limitNullable($command->correlationId, 36);
-            $requestId = TextLimiter::limitNullable($command->requestId, 64);
-            $routeName = TextLimiter::limitNullable($command->routeName, 255);
-            $ipAddress = TextLimiter::limitNullable($command->ipAddress, 45);
-            $userAgent = TextLimiter::limitNullable($command->userAgent, 512);
+            $correlationId = TextLimiter::limitNullable($command->correlationId ?? $this->requestContext->correlationId, 36);
+            $requestId = TextLimiter::limitNullable($command->requestId ?? $this->requestContext->requestId, 64);
+            $routeName = TextLimiter::limitNullable($command->routeName ?? $this->requestContext->routeName, 255);
+            $ipAddress = TextLimiter::limitNullable($command->ipAddress ?? $this->requestContext->ipAddress, 45);
+            $userAgent = TextLimiter::limitNullable($command->userAgent ?? $this->requestContext->userAgent, 512);
             $normalizedActorType = $this->policy->normalizeActorType($command->actorType);
             $metadata = '{}';
             if ($command->metadata !== null && $command->metadata !== []) {

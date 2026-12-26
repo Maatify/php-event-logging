@@ -38,6 +38,7 @@ This document lists every Markdown file that the package owns and what each one 
 | `./docs/decisions/EL-DEC-012-HOST-IDENTIFIERS-AS-TEXT.md` | Current | Type of the actor, entity, subject and target IDs |
 | `./docs/decisions/EL-DEC-013-READ-IN-ALL-DOMAINS.md` | Current | Which domains can read events forward from a saved position |
 | `./docs/decisions/EL-DEC-014-ARGUMENT-ORDER-OF-RECORD.md` | Current | Order of the arguments of `record()` and of the command constructors |
+| `./docs/decisions/EL-DEC-015-REQUEST-CONTEXT.md` | Current | How the events of one request share their request data |
 | `./docs/audits/DOCUMENTATION_INVENTORY.md` | Current | This list, which `AGENTS.md` §5 requires |
 | `./docs/architecture/DEFERRED_SCOPE.md` | Future | Capabilities that may come later, and what always belongs to the host |
 | `./docs/roadmap/ADMIN_QUERY_API_ROADMAP.md` | Future | Phases 5 and 6 of Admin Query. Neither is implemented, and EL-DEC-009 moved both to a later release |

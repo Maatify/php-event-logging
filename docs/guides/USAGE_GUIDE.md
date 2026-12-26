@@ -38,6 +38,7 @@ You need:
 | Record an operational change | [Record in the other domains](#record-in-the-other-domains) | [06-behavior-trace-record.php](../../examples/06-behavior-trace-record.php) |
 | Record a technical condition | [Record in the other domains](#record-in-the-other-domains) | [07-diagnostics-telemetry-record.php](../../examples/07-diagnostics-telemetry-record.php) |
 | Record the state of a delivery | [Record in the other domains](#record-in-the-other-domains) | [08-delivery-operation-record.php](../../examples/08-delivery-operation-record.php) |
+| Give the data of a request once | [Give the request data once](#give-the-request-data-once) | [15-request-context.php](../../examples/15-request-context.php) |
 | Remove secrets from a URL that I log | [Record in the other domains](#record-in-the-other-domains) | [04-audit-trail-record.php](../../examples/04-audit-trail-record.php) |
 | Notice events that were not stored | [Notice lost events](#notice-lost-events) | [13-psr-fallback-logger.php](../../examples/13-psr-fallback-logger.php) |
 | Show events on an administrative screen | [Read pages](#read-pages) | [09-admin-read-audit-trail.php](../../examples/09-admin-read-audit-trail.php), [10-admin-read-authoritative-audit.php](../../examples/10-admin-read-authoritative-audit.php) |
@@ -181,11 +182,41 @@ Each domain has its own arguments, which examples 04 to 08 show. They follow [on
 
 If you log a URL yourself, such as in metadata, log only its path, and pass it through `UrlSanitizer::sanitizePath()` first. The [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#url-and-metadata-sanitizers) describes what it can recognize.
 
+### Give the request data once
+
+Events can also store the correlation ID, request ID, route, IP address and user agent. AuditTrail also stores the referrer, and DeliveryOperations stores only the two IDs. The [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#request-context) lists the values of each domain. Instead of repeating them, create a provider for the request:
+
+```php
+use Maatify\EventLogging\Common\RequestContext;
+
+$logging = $provider->withRequestContext(new RequestContext(
+    correlationId: $correlationId,
+    requestId: $requestId,
+    routeName: 'customers.show',
+    ipAddress: $clientIp,
+    userAgent: $userAgent,
+));
+
+$logging->auditTrail()->record(
+    eventKey: 'customer.view',
+    actorType: 'admin',
+    actorId: 123,
+    entityType: 'customer',
+    entityId: 456,
+);
+```
+
+**Result:** The event has the request data. A value that you pass to `record()` yourself replaces the shared one for that event. `$provider` does not change, so create a new `$logging` for each request, also when one process serves many.
+
+If your container gives you a recorder, call `withRequestContext()` on the recorder.
+
+**Boundary:** AuthoritativeAudit does not use the shared data, so pass its `correlationId` with each event. For an event without the data, use `$provider`.
+
 ### Notice lost events
 
 Pass a PSR-3 logger when you create the provider or the recorder. It receives an error for each event that was not stored, and a warning when metadata was replaced, a SecuritySignals severity was blank or a DiagnosticsTelemetry duration was out of range. Without a logger, you cannot tell that an event was lost.
 
-A report names the class and codes of the failure, such as the SQLSTATE and the MySQL error number, and never its message. If `record()` rejected the event, the report has a `reason`, such as a blank event key. It also carries the request and correlation ID of the event, when you passed them. The [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#7-failure-behavior) lists the context keys.
+A report names the class and codes of the failure, such as the SQLSTATE and the MySQL error number, and never its message. If `record()` rejected the event, the report has a `reason`, such as a blank event key. It also carries the request and correlation ID of the event, when it has them. The [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#7-failure-behavior) lists the context keys.
 
 ## Read pages
 
