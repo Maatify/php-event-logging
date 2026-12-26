@@ -62,21 +62,21 @@ Run the statements of this section with the isolation level `READ COMMITTED`:
 SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED;
 ```
 
-With the default level of MySQL they lock ranges of both tables. A host transaction that records events at the same time could then wait or end in a deadlock, and its change would be lost.
+With the default level of MySQL they lock ranges of both tables. A host transaction that records events at the same time could then wait or end in a deadlock, and its change would be lost. `READ COMMITTED` avoids most of these locks, but not all: MySQL removes deleted rows later, and until then a rebuild can still lock ranges of the pending table while its statement runs. Therefore add events in small parts, commit each part on its own, and do not rebuild while another long transaction is open, such as a backup or an export.
 
 - **Events that were set aside** stay in the pending table with the class and codes of their last failure. Fix the cause and call `retrySetAside()`.
-- **To rebuild the log,** or to copy events that have no pending row, add the missing rows and let the worker run:
+- **To rebuild the log,** or to copy events that have no pending row, add the missing rows and let the worker run. Repeat this statement with the next range of `o.id` until the end of the outbox:
 
 ```sql
 INSERT INTO maa_event_logging_authoritative_audit_pending (event_id, created_at)
 SELECT o.event_id, o.created_at
 FROM maa_event_logging_authoritative_audit_outbox o
 LEFT JOIN maa_event_logging_authoritative_audit_pending p ON p.event_id = o.event_id
-WHERE p.event_id IS NULL
+WHERE p.event_id IS NULL AND o.id BETWEEN 1 AND 1000
 ORDER BY o.id;
 ```
 
-Events that the log already has are copied again without an effect. On a large outbox, add a range of `o.id` and work in parts, so that no single transaction gets too large.
+Events that the log already has are copied again without an effect.
 
 - **An event without an outbox row** has the last error `The outbox has no row for the event.` Retrying does not help. It means that the host recorded outside a transaction and the outbox row failed, or that someone deleted the outbox row. Find out which change has no audit record, and then remove the pending rows:
 

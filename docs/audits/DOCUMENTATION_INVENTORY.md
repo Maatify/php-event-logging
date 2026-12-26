@@ -61,7 +61,7 @@ Git keeps the deleted files, so this inventory does not list them.
 It stays, and publishing a release does not retire it. When the release closure is finished, its retirement is assessed. It can be deleted only after its lasting rules, decisions and remaining commitments have another owner. These documents depend on it today:
 
 - the [testing strategy](../../TESTING_STRATEGY.md#before-the-first-release) leaves the full list of the release gate to it;
-- [EL-DEC-009](../decisions/EL-DEC-009-FIRST-RELEASE-SCOPE.md) leaves the progress of the required work to it;
+- [EL-DEC-009](../decisions/EL-DEC-009-FIRST-RELEASE-SCOPE.md) and [EL-DEC-017](../decisions/EL-DEC-017-NOTHING-MOVES-PAST-THE-FIRST-RELEASE.md) leave the progress of the required work to it;
 - EL-DEC-003 and EL-DEC-004 name it as mandatory.
 
 ## Outside this inventory

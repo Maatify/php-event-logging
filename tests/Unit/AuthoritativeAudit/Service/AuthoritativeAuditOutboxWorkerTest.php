@@ -87,6 +87,17 @@ final class AuthoritativeAuditOutboxWorkerTest extends TestCase
         $this->assertSame([0, 1], [$result->copied, $result->failed]);
     }
 
+    public function testALongFailureIsCutToTheSizeOfItsColumn(): void
+    {
+        $queue = $this->createMock(AuthoritativeAuditOutboxQueueInterface::class);
+        $queue->method('due')->willReturn([1 => 0]);
+        $queue->method('copy')->willThrowException(new AuthoritativeAuditStorageException(str_repeat('é', 300)));
+        $queue->expects($this->once())->method('fail')->with(1, 1, str_repeat('é', 255));
+        $queue->method('status')->willReturn(new AuthoritativeAuditOutboxStatusDTO(1, 0, 0));
+
+        (new AuthoritativeAuditOutboxWorker($queue, new FixedClock()))->run();
+    }
+
     public function testAFailureThatCannotBeRecordedStopsTheRun(): void
     {
         $lost = new AuthoritativeAuditStorageException('Connection lost');

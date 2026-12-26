@@ -13,6 +13,7 @@ use Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditStorageE
 use Maatify\EventLogging\AuthoritativeAudit\Factory\AuthoritativeAuditFactory;
 use Maatify\EventLogging\AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditOutboxQueueMysqlRepository;
 use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditOutboxWorker;
+use Maatify\EventLogging\Exception\RowHydrationException;
 use Maatify\EventLogging\Tests\Integration\Support\MysqlIntegrationTestCase;
 use Maatify\EventLogging\Tests\Integration\Support\MysqlTestDatabase;
 use Maatify\EventLogging\Tests\Support\FixedClock;
@@ -245,6 +246,45 @@ final class AuthoritativeAuditOutboxWorkerTest extends MysqlIntegrationTestCase
         $this->assertSame([], $this->rows(self::LOG));
     }
 
+    public function testARetryWithAnOldListLeavesAnEventAloneThatIsBackInTheQueue(): void
+    {
+        $this->record('role.assign');
+        $this->connection()->exec('RENAME TABLE ' . self::LOG . ' TO hidden_log');
+        $this->assertSame(1, $this->worker(maxAttempts: 1)->run()->status->setAside);
+
+        // Another retry and another failure happen after the list was read and before the event is changed.
+        $slow = $this->specialConnection(beforeUpdate: function (): void {
+            $this->assertSame(1, $this->worker()->retrySetAside());
+            $this->assertSame(1, $this->worker()->run()->failed);
+        });
+
+        $this->assertSame(0, AuthoritativeAuditFactory::createOutboxWorker($slow, $this->clock())->retrySetAside());
+        $this->assertSame([1, '2030-01-01 10:01:00.123456', null, 'PDOException 42S02 1146'], $this->state());
+        $this->connection()->exec('RENAME TABLE hidden_log TO ' . self::LOG);
+    }
+
+    public function testStatusNeverReportsANegativeAge(): void
+    {
+        $this->record('role.assign');
+
+        $this->assertSame(0, $this->worker('2030-01-01T09:00:00+00:00')->status()->oldestPendingSeconds);
+        $this->assertSame(3600, $this->worker('2030-01-01T11:00:00+00:00')->status()->oldestPendingSeconds);
+    }
+
+    public function testAnInvalidPendingRowIsAStorageFailure(): void
+    {
+        $this->record('role.assign');
+        $this->connection()->exec('ALTER TABLE ' . self::PENDING . ' MODIFY created_at VARCHAR(30) NOT NULL');
+        $this->connection()->exec('UPDATE ' . self::PENDING . " SET created_at = 'not a date'");
+
+        try {
+            $this->worker()->status();
+            $this->fail('The call reported success.');
+        } catch (AuthoritativeAuditStorageException $exception) {
+            $this->assertInstanceOf(RowHydrationException::class, $exception->getPrevious());
+        }
+    }
+
     public function testAFailedEventComesAfterTheOthersAndALowLimitCopiesOne(): void
     {
         $this->record('a long action');
@@ -287,7 +327,7 @@ final class AuthoritativeAuditOutboxWorkerTest extends MysqlIntegrationTestCase
     {
         $this->record('large', ['text' => str_repeat('"', $quotes)]);
         $this->record('small');
-        $logPdo = $this->specialLog($options, packet: 10_000);
+        $logPdo = $this->specialConnection($options, packet: 10_000);
 
         $result = AuthoritativeAuditFactory::createOutboxWorker(MysqlTestDatabase::connect(), $this->clock(), $logPdo)->run();
 
@@ -314,7 +354,7 @@ final class AuthoritativeAuditOutboxWorkerTest extends MysqlIntegrationTestCase
     public function testAnEventStaysInTheQueueWhenTheLogIsNotCommitted(): void
     {
         $this->record('role.assign');
-        $logPdo = $this->specialLog([PDO::ATTR_ERRMODE => PDO::ERRMODE_SILENT], commits: false);
+        $logPdo = $this->specialConnection([PDO::ATTR_ERRMODE => PDO::ERRMODE_SILENT], commits: false);
 
         $result = AuthoritativeAuditFactory::createOutboxWorker(MysqlTestDatabase::connect(), $this->clock(), $logPdo)->run();
 
@@ -451,11 +491,12 @@ final class AuthoritativeAuditOutboxWorkerTest extends MysqlIntegrationTestCase
     }
 
     /**
-     * Connection to the log that reports a smaller packet size, or that loses the transaction at its commit.
+     * Connection that reports a smaller packet size, loses the transaction at its commit, or runs code before its first
+     * update.
      *
      * @param array<int, mixed> $options
      */
-    private function specialLog(array $options = [], ?int $packet = null, bool $commits = true): PDO
+    private function specialConnection(array $options = [], ?int $packet = null, bool $commits = true, ?Closure $beforeUpdate = null): PDO
     {
         $options += [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_EMULATE_PREPARES => false];
 
@@ -466,9 +507,10 @@ final class AuthoritativeAuditOutboxWorkerTest extends MysqlIntegrationTestCase
             $options,
             $packet,
             $commits,
+            $beforeUpdate,
         ) extends PDO {
             /** @param array<int, mixed> $options */
-            public function __construct(string $dsn, string $user, string $password, array $options, private readonly ?int $packet, private readonly bool $commits)
+            public function __construct(string $dsn, string $user, string $password, array $options, private readonly ?int $packet, private readonly bool $commits, private ?Closure $beforeUpdate)
             {
                 parent::__construct($dsn, $user, $password, $options);
             }
@@ -476,6 +518,12 @@ final class AuthoritativeAuditOutboxWorkerTest extends MysqlIntegrationTestCase
             /** @param array<int, mixed> $options */
             public function prepare(string $query, array $options = []): \PDOStatement|false
             {
+                if ($this->beforeUpdate !== null && str_starts_with($query, 'UPDATE')) {
+                    $hook = $this->beforeUpdate;
+                    $this->beforeUpdate = null;
+                    $hook();
+                }
+
                 return parent::prepare($this->packet === null ? $query : str_replace('@@max_allowed_packet', (string) $this->packet, $query), $options);
             }
 
