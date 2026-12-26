@@ -10,15 +10,18 @@ use Maatify\EventLogging\BehaviorTrace\Factory\BehaviorTraceFactory;
 use Maatify\EventLogging\DeliveryOperations\Factory\DeliveryOperationsFactory;
 use Maatify\EventLogging\DiagnosticsTelemetry\Factory\DiagnosticsTelemetryFactory;
 use Maatify\EventLogging\Facade\EventLoggingProvider;
+use Maatify\EventLogging\Facade\EventReadingProvider;
 use Maatify\EventLogging\SecuritySignals\Factory\SecuritySignalsFactory;
 use Maatify\SharedCommon\Contracts\ClockInterface;
 use PDO;
 use Psr\Log\LoggerInterface;
 
-/** Builds the provider with MySQL storage and the default policies. */
+/** Builds the providers of the recorders and of the readers with MySQL storage. */
 final class EventLoggingProviderFactory
 {
     /**
+     * Builds the recorders with the default policies.
+     *
      * Shares one connection and one clock between all domains. Use a domain factory to set a custom policy.
      *
      * @param PDO $pdo Authoritative audit events join the transaction that is open on this connection.
@@ -37,6 +40,23 @@ final class EventLoggingProviderFactory
             BehaviorTraceFactory::create($pdo, $clock, $psrLogger),
             DiagnosticsTelemetryFactory::create($pdo, $clock, $psrLogger),
             DeliveryOperationsFactory::create($pdo, $clock, $psrLogger),
+        );
+    }
+
+    /**
+     * Builds the readers. They share one connection.
+     *
+     * @param PDO $pdo Connection to read from. It can differ from the one that records, such as a read replica.
+     */
+    public static function createReader(PDO $pdo): EventReadingProvider
+    {
+        return new EventReadingProvider(
+            AuthoritativeAuditFactory::createReader($pdo),
+            AuditTrailFactory::createReader($pdo),
+            SecuritySignalsFactory::createReader($pdo),
+            BehaviorTraceFactory::createReader($pdo),
+            DiagnosticsTelemetryFactory::createReader($pdo),
+            DeliveryOperationsFactory::createReader($pdo),
         );
     }
 }

@@ -6,6 +6,7 @@ namespace Maatify\EventLogging\Tests\Regression;
 
 use Maatify\EventLogging\AuthoritativeAudit\Factory\AuthoritativeAuditFactory;
 use Maatify\EventLogging\Facade\EventLoggingProvider;
+use Maatify\EventLogging\Facade\EventReadingProvider;
 use Maatify\EventLogging\Factory\EventLoggingProviderFactory;
 use Maatify\EventLogging\Tests\Support\RecordedEvents;
 use Maatify\Exceptions\Exception\System\SystemMaatifyException;
@@ -271,26 +272,9 @@ class ArchitectureTest extends TestCase
 
     public function testProviderApiBoundaries(): void
     {
-        $this->assertTrue(class_exists(EventLoggingProvider::class));
-
-        $providerRef = new ReflectionClass(EventLoggingProvider::class);
         $bannedMethods = [
-            'log', 'record', 'dispatch', 'route', 'logger', 'recorder', 'repository', 'get', 'make', 'resolve',
+            'log', 'record', 'read', 'find', 'paginate', 'dispatch', 'route', 'logger', 'recorder', 'reader', 'repository', 'get', 'make', 'resolve',
         ];
-
-        foreach ($providerRef->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
-            if ($method->isConstructor()) {
-                continue;
-            }
-
-            $methodName = $method->getName();
-            $this->assertNotContains(
-                strtolower($methodName),
-                $bannedMethods,
-                "EventLoggingProvider introduces banned generic method: $methodName",
-            );
-        }
-
         $expectedMethods = [
             'authoritativeAudit',
             'auditTrail',
@@ -299,11 +283,28 @@ class ArchitectureTest extends TestCase
             'diagnosticsTelemetry',
             'deliveryOperations',
         ];
-        foreach ($expectedMethods as $expectedMethod) {
-            $this->assertTrue(
-                $providerRef->hasMethod($expectedMethod),
-                "EventLoggingProvider must retain explicit typed accessor: $expectedMethod()",
-            );
+
+        foreach ([EventLoggingProvider::class, EventReadingProvider::class] as $provider) {
+            $providerRef = new ReflectionClass($provider);
+            foreach ($providerRef->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
+                if ($method->isConstructor()) {
+                    continue;
+                }
+
+                $methodName = $method->getName();
+                $this->assertNotContains(
+                    strtolower($methodName),
+                    $bannedMethods,
+                    "$provider introduces banned generic method: $methodName",
+                );
+            }
+
+            foreach ($expectedMethods as $expectedMethod) {
+                $this->assertTrue(
+                    $providerRef->hasMethod($expectedMethod),
+                    "$provider must retain explicit typed accessor: $expectedMethod()",
+                );
+            }
         }
 
         $this->assertTrue(class_exists(EventLoggingProviderFactory::class));
@@ -579,6 +580,7 @@ class ArchitectureTest extends TestCase
             'Exception/EventLoggingExceptionInterface',
             'Exception/RowHydrationException',
             'Facade/EventLoggingProvider',
+            'Facade/EventReadingProvider',
             'Factory/EventLoggingProviderFactory',
         ], $shared);
 

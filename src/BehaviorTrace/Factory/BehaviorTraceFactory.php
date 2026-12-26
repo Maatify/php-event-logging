@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\BehaviorTrace\Factory;
 
+use Maatify\EventLogging\BehaviorTrace\Repository\Mysql\BehaviorTraceAdminQueryMysqlRepository;
+use Maatify\EventLogging\BehaviorTrace\Repository\Mysql\BehaviorTraceQueryMysqlRepository;
+use Maatify\EventLogging\BehaviorTrace\Service\BehaviorTraceReader;
 use Maatify\EventLogging\BehaviorTrace\Service\BehaviorTracePolicyInterface;
 use Maatify\EventLogging\BehaviorTrace\Repository\Mysql\BehaviorTraceWriterMysqlRepository;
 use Maatify\EventLogging\BehaviorTrace\Service\BehaviorTraceRecorder;
@@ -11,7 +14,7 @@ use Maatify\SharedCommon\Contracts\ClockInterface;
 use PDO;
 use Psr\Log\LoggerInterface;
 
-/** Builds the behavior trace recorder with its MySQL storage. */
+/** Builds the behavior trace recorder and reader with their MySQL storage. */
 final class BehaviorTraceFactory
 {
     /**
@@ -26,5 +29,11 @@ final class BehaviorTraceFactory
         ?BehaviorTracePolicyInterface $policy = null,
     ): BehaviorTraceRecorder {
         return new BehaviorTraceRecorder(new BehaviorTraceWriterMysqlRepository($pdo), $clock, $psrLogger, $policy);
+    }
+
+    /** @param PDO $pdo Connection to read from. It can differ from the one that records, such as a read replica. */
+    public static function createReader(PDO $pdo): BehaviorTraceReader
+    {
+        return new BehaviorTraceReader(new BehaviorTraceAdminQueryMysqlRepository($pdo), new BehaviorTraceQueryMysqlRepository($pdo));
     }
 }

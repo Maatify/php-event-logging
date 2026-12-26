@@ -9,11 +9,9 @@ require __DIR__ . '/HarnessContainer.php';
 use Maatify\EventLogging\Adapter\EventLoggingBindings;
 use Maatify\EventLogging\AuditTrail\Criteria\AuditTrailAdminQueryRequestDTO;
 use Maatify\EventLogging\AuditTrail\Criteria\AuditTrailQueryDTO;
-use Maatify\EventLogging\AuditTrail\Repository\AuditTrailQueryInterface;
-use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailAdminQueryMysqlRepository;
+use Maatify\EventLogging\AuthoritativeAudit\Criteria\AuthoritativeAuditAdminQueryRequestDTO;
 use Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditStorageException;
 use Maatify\EventLogging\BehaviorTrace\Criteria\BehaviorTraceQueryDTO;
-use Maatify\EventLogging\BehaviorTrace\Repository\BehaviorTraceQueryInterface;
 use Maatify\EventLogging\DeliveryOperations\Command\RecordDeliveryOperationCommand;
 use Maatify\EventLogging\DeliveryOperations\Criteria\DeliveryOperationsQueryDTO;
 use Maatify\EventLogging\DeliveryOperations\DTO\DeliveryOperationsViewDTO;
@@ -21,14 +19,12 @@ use Maatify\EventLogging\DeliveryOperations\Enum\DeliveryChannelEnum;
 use Maatify\EventLogging\DeliveryOperations\Enum\DeliveryOperationTypeEnum;
 use Maatify\EventLogging\DeliveryOperations\Enum\DeliveryStatusEnum;
 use Maatify\EventLogging\DeliveryOperations\Factory\DeliveryOperationsFactory;
-use Maatify\EventLogging\DeliveryOperations\Repository\DeliveryOperationsQueryInterface;
 use Maatify\EventLogging\DeliveryOperations\Repository\Mysql\DeliveryOperationsQueryMysqlRepository;
 use Maatify\EventLogging\DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryQueryDTO;
-use Maatify\EventLogging\DiagnosticsTelemetry\Repository\DiagnosticsTelemetryQueryInterface;
 use Maatify\EventLogging\Facade\EventLoggingProvider;
+use Maatify\EventLogging\Facade\EventReadingProvider;
 use Maatify\EventLogging\Factory\EventLoggingProviderFactory;
 use Maatify\EventLogging\SecuritySignals\Criteria\SecuritySignalsQueryDTO;
-use Maatify\EventLogging\SecuritySignals\Repository\SecuritySignalsQueryInterface;
 use Maatify\EventLogging\Tests\ConsumerVerificationHarness\HarnessContainer;
 use Maatify\EventLogging\Tests\ConsumerVerificationHarness\HarnessLogger;
 use Maatify\SharedCommon\Contracts\ClockInterface;
@@ -169,32 +165,32 @@ try {
 
     // Both public entry points record every domain, and the host reads each event back.
     foreach ([
-        'factory' => EventLoggingProviderFactory::createDefault($pdo, $clock, $logger),
-        'bindings' => $container->get(EventLoggingProvider::class),
-    ] as $entryPoint => $provider) {
+        'factory' => [EventLoggingProviderFactory::createDefault($pdo, $clock, $logger), EventLoggingProviderFactory::createReader($pdo)],
+        'bindings' => [$container->get(EventLoggingProvider::class), $container->get(EventReadingProvider::class)],
+    ] as $entryPoint => [$provider, $readers]) {
         $requestId = "consumer-{$run}-{$entryPoint}-" . bin2hex(random_bytes(6));
         harnessRecordAll($provider, $requestId);
 
         $found = [
             'AuditTrail' => array_map(
                 static fn($row): array => [$row->eventKey, $row->metadata],
-                $container->get(AuditTrailQueryInterface::class)->find(new AuditTrailQueryDTO(requestId: $requestId)),
+                $readers->auditTrail()->find(new AuditTrailQueryDTO(requestId: $requestId)),
             ),
             'SecuritySignals' => array_map(
                 static fn($row): array => [$row->signalType, $row->metadata],
-                $container->get(SecuritySignalsQueryInterface::class)->find(new SecuritySignalsQueryDTO(requestId: $requestId)),
+                $readers->securitySignals()->find(new SecuritySignalsQueryDTO(requestId: $requestId)),
             ),
             'BehaviorTrace' => array_map(
                 static fn($row): array => [$row->action, $row->metadata],
-                $container->get(BehaviorTraceQueryInterface::class)->find(new BehaviorTraceQueryDTO(requestId: $requestId)),
+                $readers->behaviorTrace()->find(new BehaviorTraceQueryDTO(requestId: $requestId)),
             ),
             'DiagnosticsTelemetry' => array_map(
                 static fn($row): array => [$row->eventKey, $row->metadata],
-                $container->get(DiagnosticsTelemetryQueryInterface::class)->find(new DiagnosticsTelemetryQueryDTO(requestId: $requestId)),
+                $readers->diagnosticsTelemetry()->find(new DiagnosticsTelemetryQueryDTO(requestId: $requestId)),
             ),
             'DeliveryOperations' => array_map(
                 static fn($row): array => [$row->operationType, $row->metadata],
-                $container->get(DeliveryOperationsQueryInterface::class)->find(new DeliveryOperationsQueryDTO(requestId: $requestId)),
+                $readers->deliveryOperations()->find(new DeliveryOperationsQueryDTO(requestId: $requestId)),
             ),
         ];
         $metadata = ['run' => $requestId];
@@ -210,10 +206,11 @@ try {
         $statement = $pdo->prepare('SELECT action FROM maa_event_logging_authoritative_audit_outbox WHERE correlation_id = ?');
         $statement->execute([$requestId]);
         harnessExpect(['role.assign'], $statement->fetchAll(PDO::FETCH_COLUMN), "authoritative outbox rows from the {$entryPoint}");
+        harnessExpect(0, $readers->authoritativeAudit()->paginate(new AuthoritativeAuditAdminQueryRequestDTO())->total, "authoritative log rows through the {$entryPoint}");
         harnessVerifyAuditTransaction($pdo, $provider);
     }
 
-    $page = (new AuditTrailAdminQueryMysqlRepository($pdo))->paginate(new AuditTrailAdminQueryRequestDTO(page: 1, perPage: 1));
+    $page = $container->get(EventReadingProvider::class)->auditTrail()->paginate(new AuditTrailAdminQueryRequestDTO(page: 1, perPage: 1));
     harnessExpect([1, 2, 2, true], [count($page->items), $page->total, $page->totalPages, $page->hasNext], 'admin page');
     harnessExpect(0, $logger->errors, 'fallback logger use while storage works');
 

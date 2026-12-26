@@ -5,17 +5,17 @@ declare(strict_types=1);
 require_once __DIR__ . '/00-bootstrap.php';
 
 use Maatify\EventLogging\AuthoritativeAudit\Criteria\AuthoritativeAuditAdminQueryRequestDTO;
-use Maatify\EventLogging\AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditAdminQueryMysqlRepository;
+use Maatify\EventLogging\AuthoritativeAudit\Factory\AuthoritativeAuditFactory;
 
 /**
- * 10 - AuthoritativeAudit Admin Query
+ * 10 - Read a Page of the AuthoritativeAudit Log
  *
- * Show the package-owned Admin Query offset-pagination API for authoritative audit logs.
- * Reads come from the materialized log; this example never reads the outbox.
- * This is intentionally distinct from the cursor API in example 11.
+ * Show one page of authoritative audit events. The reader reads the log table and never the outbox, so it finds
+ * nothing until the host copies events from the outbox to the log.
  */
 
-$repository = new AuthoritativeAuditAdminQueryMysqlRepository(example_pdo());
+// A host that reads one domain can build only its reader.
+$auditLog = AuthoritativeAuditFactory::createReader(example_pdo());
 $request = new AuthoritativeAuditAdminQueryRequestDTO(
     actorType: 'admin',
     actorId: 1,
@@ -27,7 +27,7 @@ $request = new AuthoritativeAuditAdminQueryRequestDTO(
 );
 
 echo "Attempting to query authoritative audit...\n";
-$page = $repository->paginate($request);
+$page = $auditLog->paginate($request);
 echo sprintf(
     "Found %d page items (page %d/%d, per-page %d; %d filtered of %d total; next page: %s).\n",
     count($page->items),

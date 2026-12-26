@@ -4,25 +4,44 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\Adapter;
 
+use Maatify\EventLogging\AuditTrail\Repository\AuditTrailAdminQueryInterface;
 use Maatify\EventLogging\AuditTrail\Repository\AuditTrailQueryInterface;
+use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailAdminQueryMysqlRepository;
 use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailQueryMysqlRepository;
+use Maatify\EventLogging\AuditTrail\Service\AuditTrailReader;
 use Maatify\EventLogging\AuditTrail\Service\AuditTrailRecorder;
+use Maatify\EventLogging\AuthoritativeAudit\Repository\AuthoritativeAuditAdminQueryInterface;
 use Maatify\EventLogging\AuthoritativeAudit\Repository\AuthoritativeAuditQueryInterface;
+use Maatify\EventLogging\AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditAdminQueryMysqlRepository;
 use Maatify\EventLogging\AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditQueryMysqlRepository;
+use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditReader;
 use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditRecorder;
+use Maatify\EventLogging\BehaviorTrace\Repository\BehaviorTraceAdminQueryInterface;
 use Maatify\EventLogging\BehaviorTrace\Repository\BehaviorTraceQueryInterface;
+use Maatify\EventLogging\BehaviorTrace\Repository\Mysql\BehaviorTraceAdminQueryMysqlRepository;
 use Maatify\EventLogging\BehaviorTrace\Repository\Mysql\BehaviorTraceQueryMysqlRepository;
+use Maatify\EventLogging\BehaviorTrace\Service\BehaviorTraceReader;
 use Maatify\EventLogging\BehaviorTrace\Service\BehaviorTraceRecorder;
+use Maatify\EventLogging\DeliveryOperations\Repository\DeliveryOperationsAdminQueryInterface;
 use Maatify\EventLogging\DeliveryOperations\Repository\DeliveryOperationsQueryInterface;
+use Maatify\EventLogging\DeliveryOperations\Repository\Mysql\DeliveryOperationsAdminQueryMysqlRepository;
 use Maatify\EventLogging\DeliveryOperations\Repository\Mysql\DeliveryOperationsQueryMysqlRepository;
+use Maatify\EventLogging\DeliveryOperations\Service\DeliveryOperationsReader;
 use Maatify\EventLogging\DeliveryOperations\Service\DeliveryOperationsRecorder;
+use Maatify\EventLogging\DiagnosticsTelemetry\Repository\DiagnosticsTelemetryAdminQueryInterface;
 use Maatify\EventLogging\DiagnosticsTelemetry\Repository\DiagnosticsTelemetryQueryInterface;
+use Maatify\EventLogging\DiagnosticsTelemetry\Repository\Mysql\DiagnosticsTelemetryAdminQueryMysqlRepository;
 use Maatify\EventLogging\DiagnosticsTelemetry\Repository\Mysql\DiagnosticsTelemetryQueryMysqlRepository;
+use Maatify\EventLogging\DiagnosticsTelemetry\Service\DiagnosticsTelemetryReader;
 use Maatify\EventLogging\DiagnosticsTelemetry\Service\DiagnosticsTelemetryRecorder;
 use Maatify\EventLogging\Facade\EventLoggingProvider;
+use Maatify\EventLogging\Facade\EventReadingProvider;
 use Maatify\EventLogging\Factory\EventLoggingProviderFactory;
+use Maatify\EventLogging\SecuritySignals\Repository\SecuritySignalsAdminQueryInterface;
 use Maatify\EventLogging\SecuritySignals\Repository\SecuritySignalsQueryInterface;
+use Maatify\EventLogging\SecuritySignals\Repository\Mysql\SecuritySignalsAdminQueryMysqlRepository;
 use Maatify\EventLogging\SecuritySignals\Repository\Mysql\SecuritySignalsQueryMysqlRepository;
+use Maatify\EventLogging\SecuritySignals\Service\SecuritySignalsReader;
 use Maatify\EventLogging\SecuritySignals\Service\SecuritySignalsRecorder;
 use Maatify\SharedCommon\Contracts\ClockInterface;
 use PDO;
@@ -32,9 +51,12 @@ use Psr\Log\LoggerInterface;
 final class EventLoggingBindings
 {
     /**
-     * Returns one plain closure per service: the provider, the six recorders and the six cursor query interfaces.
+     * Returns one plain closure per service: the two providers, the six recorders, the six readers, and the cursor
+     * query and Admin Query interfaces of the six domains.
      *
-     * The container must provide `PDO` and `ClockInterface`. Admin Query repositories are not included.
+     * The container must provide `PDO` and `ClockInterface`. Recording and reading use the same connection.
+     * The readers use the query interfaces of the container, and the reading provider uses its readers. An entry that
+     * the host replaces therefore takes effect in both.
      *
      * Only the fail-open domains use `LoggerInterface`. It may be missing when the container has a `has()` method
      * that reports this. A container without `has()` is always asked for it. An entry that is not a logger is
@@ -64,6 +86,44 @@ final class EventLoggingBindings
             BehaviorTraceQueryInterface::class => static fn($container): BehaviorTraceQueryInterface => new BehaviorTraceQueryMysqlRepository(self::pdo($container)),
             DiagnosticsTelemetryQueryInterface::class => static fn($container): DiagnosticsTelemetryQueryInterface => new DiagnosticsTelemetryQueryMysqlRepository(self::pdo($container)),
             DeliveryOperationsQueryInterface::class => static fn($container): DeliveryOperationsQueryInterface => new DeliveryOperationsQueryMysqlRepository(self::pdo($container)),
+            EventReadingProvider::class => static fn($container): EventReadingProvider => new EventReadingProvider(
+                self::service($container, AuthoritativeAuditReader::class),
+                self::service($container, AuditTrailReader::class),
+                self::service($container, SecuritySignalsReader::class),
+                self::service($container, BehaviorTraceReader::class),
+                self::service($container, DiagnosticsTelemetryReader::class),
+                self::service($container, DeliveryOperationsReader::class),
+            ),
+            AuthoritativeAuditReader::class => static fn($container): AuthoritativeAuditReader => new AuthoritativeAuditReader(
+                self::service($container, AuthoritativeAuditAdminQueryInterface::class),
+                self::service($container, AuthoritativeAuditQueryInterface::class),
+            ),
+            AuditTrailReader::class => static fn($container): AuditTrailReader => new AuditTrailReader(
+                self::service($container, AuditTrailAdminQueryInterface::class),
+                self::service($container, AuditTrailQueryInterface::class),
+            ),
+            SecuritySignalsReader::class => static fn($container): SecuritySignalsReader => new SecuritySignalsReader(
+                self::service($container, SecuritySignalsAdminQueryInterface::class),
+                self::service($container, SecuritySignalsQueryInterface::class),
+            ),
+            BehaviorTraceReader::class => static fn($container): BehaviorTraceReader => new BehaviorTraceReader(
+                self::service($container, BehaviorTraceAdminQueryInterface::class),
+                self::service($container, BehaviorTraceQueryInterface::class),
+            ),
+            DiagnosticsTelemetryReader::class => static fn($container): DiagnosticsTelemetryReader => new DiagnosticsTelemetryReader(
+                self::service($container, DiagnosticsTelemetryAdminQueryInterface::class),
+                self::service($container, DiagnosticsTelemetryQueryInterface::class),
+            ),
+            DeliveryOperationsReader::class => static fn($container): DeliveryOperationsReader => new DeliveryOperationsReader(
+                self::service($container, DeliveryOperationsAdminQueryInterface::class),
+                self::service($container, DeliveryOperationsQueryInterface::class),
+            ),
+            AuthoritativeAuditAdminQueryInterface::class => static fn($container): AuthoritativeAuditAdminQueryInterface => new AuthoritativeAuditAdminQueryMysqlRepository(self::pdo($container)),
+            AuditTrailAdminQueryInterface::class => static fn($container): AuditTrailAdminQueryInterface => new AuditTrailAdminQueryMysqlRepository(self::pdo($container)),
+            SecuritySignalsAdminQueryInterface::class => static fn($container): SecuritySignalsAdminQueryInterface => new SecuritySignalsAdminQueryMysqlRepository(self::pdo($container)),
+            BehaviorTraceAdminQueryInterface::class => static fn($container): BehaviorTraceAdminQueryInterface => new BehaviorTraceAdminQueryMysqlRepository(self::pdo($container)),
+            DiagnosticsTelemetryAdminQueryInterface::class => static fn($container): DiagnosticsTelemetryAdminQueryInterface => new DiagnosticsTelemetryAdminQueryMysqlRepository(self::pdo($container)),
+            DeliveryOperationsAdminQueryInterface::class => static fn($container): DeliveryOperationsAdminQueryInterface => new DeliveryOperationsAdminQueryMysqlRepository(self::pdo($container)),
         ];
     }
 
@@ -73,6 +133,19 @@ final class EventLoggingBindings
         assert($provider instanceof EventLoggingProvider);
 
         return $provider;
+    }
+
+    /**
+     * @template T of object
+     * @param class-string<T> $id
+     * @return T
+     */
+    private static function service(mixed $container, string $id): object
+    {
+        $service = self::get($container, $id);
+        assert($service instanceof $id);
+
+        return $service;
     }
 
     private static function pdo(mixed $container): PDO

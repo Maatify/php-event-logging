@@ -60,7 +60,7 @@
     "phpunit/phpunit": "^10.0 || ^11.0"
   },
   "suggest": {
-    "php-di/php-di": "Optional container that can load the EventLoggingBindings::definitions() closures. Factories, the provider and manual wiring do not need it."
+    "php-di/php-di": "Optional container that can load the EventLoggingBindings::definitions() closures. Factories, the providers and manual wiring do not need it."
   },
   "scripts": {
     "analyse": "phpstan analyse --memory-limit=1G",

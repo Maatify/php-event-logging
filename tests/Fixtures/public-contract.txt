@@ -77,6 +77,7 @@ final class AuditTrail\Exception\AuditTrailStorageException extends Maatify\Exce
 
 final class AuditTrail\Factory\AuditTrailFactory
     static create(PDO $pdo, Maatify\SharedCommon\Contracts\ClockInterface $clock, ?Psr\Log\LoggerInterface $psrLogger = null, ?AuditTrail\Service\AuditTrailPolicyInterface $policy = null): AuditTrail\Service\AuditTrailRecorder
+    static createReader(PDO $pdo): AuditTrail\Service\AuditTrailReader
 
 interface AuditTrail\Repository\AuditTrailAdminQueryInterface
     paginate(AuditTrail\Criteria\AuditTrailAdminQueryRequestDTO $request): AuditTrail\DTO\AuditTrailAdminPageResultDTO
@@ -108,6 +109,12 @@ class AuditTrail\Service\AuditTrailDefaultPolicy : AuditTrail\Service\AuditTrail
 interface AuditTrail\Service\AuditTrailPolicyInterface
     normalizeActorType(AuditTrail\Enum\AuditTrailActorTypeEnum|string $actorType): string
     validateMetadataSize(string $json): bool
+
+final readonly class AuditTrail\Service\AuditTrailReader : AuditTrail\Repository\AuditTrailAdminQueryInterface, AuditTrail\Repository\AuditTrailQueryInterface
+    __construct(AuditTrail\Repository\AuditTrailAdminQueryInterface $pages, AuditTrail\Repository\AuditTrailQueryInterface $cursorReads)
+    paginate(AuditTrail\Criteria\AuditTrailAdminQueryRequestDTO $request): AuditTrail\DTO\AuditTrailAdminPageResultDTO
+    find(AuditTrail\Criteria\AuditTrailQueryDTO $query): array
+    read(?AuditTrail\Criteria\AuditTrailCursorDTO $cursor = null, int $limit = 100): iterable
 
 class AuditTrail\Service\AuditTrailRecorder
     __construct(AuditTrail\Repository\AuditTrailWriterInterface $writer, Maatify\SharedCommon\Contracts\ClockInterface $clock, ?Psr\Log\LoggerInterface $fallbackLogger = null, ?AuditTrail\Service\AuditTrailPolicyInterface $policy = null)
@@ -188,6 +195,7 @@ final class AuthoritativeAudit\Exception\AuthoritativeAuditStorageException exte
 
 final class AuthoritativeAudit\Factory\AuthoritativeAuditFactory
     static create(PDO $pdo, Maatify\SharedCommon\Contracts\ClockInterface $clock, ?AuthoritativeAudit\Service\AuthoritativeAuditPolicyInterface $policy = null): AuthoritativeAudit\Service\AuthoritativeAuditRecorder
+    static createReader(PDO $pdo): AuthoritativeAudit\Service\AuthoritativeAuditReader
 
 interface AuthoritativeAudit\Repository\AuthoritativeAuditAdminQueryInterface
     paginate(AuthoritativeAudit\Criteria\AuthoritativeAuditAdminQueryRequestDTO $request): AuthoritativeAudit\DTO\AuthoritativeAuditAdminPageResultDTO
@@ -219,6 +227,12 @@ class AuthoritativeAudit\Service\AuthoritativeAuditDefaultPolicy : Authoritative
 interface AuthoritativeAudit\Service\AuthoritativeAuditPolicyInterface
     normalizeActorType(AuthoritativeAudit\Enum\AuthoritativeAuditActorTypeInterface|string $actorType): string
     validatePayload(array $payload): bool
+
+final readonly class AuthoritativeAudit\Service\AuthoritativeAuditReader : AuthoritativeAudit\Repository\AuthoritativeAuditAdminQueryInterface, AuthoritativeAudit\Repository\AuthoritativeAuditQueryInterface
+    __construct(AuthoritativeAudit\Repository\AuthoritativeAuditAdminQueryInterface $pages, AuthoritativeAudit\Repository\AuthoritativeAuditQueryInterface $cursorReads)
+    paginate(AuthoritativeAudit\Criteria\AuthoritativeAuditAdminQueryRequestDTO $request): AuthoritativeAudit\DTO\AuthoritativeAuditAdminPageResultDTO
+    find(AuthoritativeAudit\Criteria\AuthoritativeAuditQueryDTO $query): array
+    read(?AuthoritativeAudit\Criteria\AuthoritativeAuditCursorDTO $cursor = null, int $limit = 100): iterable
 
 class AuthoritativeAudit\Service\AuthoritativeAuditRecorder
     __construct(AuthoritativeAudit\Repository\AuthoritativeAuditOutboxWriterInterface $writer, Maatify\SharedCommon\Contracts\ClockInterface $clock, ?AuthoritativeAudit\Service\AuthoritativeAuditPolicyInterface $policy = null)
@@ -301,6 +315,7 @@ final class BehaviorTrace\Exception\BehaviorTraceStorageException extends Maatif
 
 final class BehaviorTrace\Factory\BehaviorTraceFactory
     static create(PDO $pdo, Maatify\SharedCommon\Contracts\ClockInterface $clock, ?Psr\Log\LoggerInterface $psrLogger = null, ?BehaviorTrace\Service\BehaviorTracePolicyInterface $policy = null): BehaviorTrace\Service\BehaviorTraceRecorder
+    static createReader(PDO $pdo): BehaviorTrace\Service\BehaviorTraceReader
 
 interface BehaviorTrace\Repository\BehaviorTraceAdminQueryInterface
     paginate(BehaviorTrace\Criteria\BehaviorTraceAdminQueryRequestDTO $request): BehaviorTrace\DTO\BehaviorTraceAdminPageResultDTO
@@ -332,6 +347,12 @@ class BehaviorTrace\Service\BehaviorTraceDefaultPolicy : BehaviorTrace\Service\B
 interface BehaviorTrace\Service\BehaviorTracePolicyInterface
     normalizeActorType(BehaviorTrace\Enum\BehaviorTraceActorTypeInterface|string $actorType): BehaviorTrace\Enum\BehaviorTraceActorTypeInterface
     validateMetadataSize(string $json): bool
+
+final readonly class BehaviorTrace\Service\BehaviorTraceReader : BehaviorTrace\Repository\BehaviorTraceAdminQueryInterface, BehaviorTrace\Repository\BehaviorTraceQueryInterface
+    __construct(BehaviorTrace\Repository\BehaviorTraceAdminQueryInterface $pages, BehaviorTrace\Repository\BehaviorTraceQueryInterface $cursorReads)
+    paginate(BehaviorTrace\Criteria\BehaviorTraceAdminQueryRequestDTO $request): BehaviorTrace\DTO\BehaviorTraceAdminPageResultDTO
+    find(BehaviorTrace\Criteria\BehaviorTraceQueryDTO $query): array
+    read(?BehaviorTrace\Criteria\BehaviorTraceCursorDTO $cursor = null, int $limit = 100): iterable
 
 class BehaviorTrace\Service\BehaviorTraceRecorder
     __construct(BehaviorTrace\Repository\BehaviorTraceWriterInterface $writer, Maatify\SharedCommon\Contracts\ClockInterface $clock, ?Psr\Log\LoggerInterface $fallbackLogger = null, ?BehaviorTrace\Service\BehaviorTracePolicyInterface $policy = null)
@@ -460,6 +481,7 @@ final class DeliveryOperations\Exception\DeliveryOperationsStorageException exte
 
 final class DeliveryOperations\Factory\DeliveryOperationsFactory
     static create(PDO $pdo, Maatify\SharedCommon\Contracts\ClockInterface $clock, ?Psr\Log\LoggerInterface $psrLogger = null, ?DeliveryOperations\Service\DeliveryOperationsPolicyInterface $policy = null): DeliveryOperations\Service\DeliveryOperationsRecorder
+    static createReader(PDO $pdo): DeliveryOperations\Service\DeliveryOperationsReader
 
 interface DeliveryOperations\Repository\DeliveryOperationsAdminQueryInterface
     paginate(DeliveryOperations\Criteria\DeliveryOperationsAdminQueryRequestDTO $request): DeliveryOperations\DTO\DeliveryOperationsAdminPageResultDTO
@@ -491,6 +513,12 @@ class DeliveryOperations\Service\DeliveryOperationsDefaultPolicy : DeliveryOpera
 interface DeliveryOperations\Service\DeliveryOperationsPolicyInterface
     normalizeActorType(DeliveryOperations\Enum\DeliveryActorTypeInterface|string $actorType): string
     validateMetadataSize(string $json): bool
+
+final readonly class DeliveryOperations\Service\DeliveryOperationsReader : DeliveryOperations\Repository\DeliveryOperationsAdminQueryInterface, DeliveryOperations\Repository\DeliveryOperationsQueryInterface
+    __construct(DeliveryOperations\Repository\DeliveryOperationsAdminQueryInterface $pages, DeliveryOperations\Repository\DeliveryOperationsQueryInterface $cursorReads)
+    paginate(DeliveryOperations\Criteria\DeliveryOperationsAdminQueryRequestDTO $request): DeliveryOperations\DTO\DeliveryOperationsAdminPageResultDTO
+    find(DeliveryOperations\Criteria\DeliveryOperationsQueryDTO $query): array
+    read(?DeliveryOperations\Criteria\DeliveryOperationsCursorDTO $cursor = null, int $limit = 100): iterable
 
 class DeliveryOperations\Service\DeliveryOperationsRecorder
     __construct(DeliveryOperations\Repository\DeliveryOperationsWriterInterface $writer, Maatify\SharedCommon\Contracts\ClockInterface $clock, ?Psr\Log\LoggerInterface $fallbackLogger = null, ?DeliveryOperations\Service\DeliveryOperationsPolicyInterface $policy = null)
@@ -581,6 +609,7 @@ final class DiagnosticsTelemetry\Exception\DiagnosticsTelemetryStorageException 
 
 final class DiagnosticsTelemetry\Factory\DiagnosticsTelemetryFactory
     static create(PDO $pdo, Maatify\SharedCommon\Contracts\ClockInterface $clock, ?Psr\Log\LoggerInterface $psrLogger = null, ?DiagnosticsTelemetry\Service\DiagnosticsTelemetryPolicyInterface $policy = null): DiagnosticsTelemetry\Service\DiagnosticsTelemetryRecorder
+    static createReader(PDO $pdo): DiagnosticsTelemetry\Service\DiagnosticsTelemetryReader
 
 interface DiagnosticsTelemetry\Repository\DiagnosticsTelemetryAdminQueryInterface
     paginate(DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryAdminQueryRequestDTO $request): DiagnosticsTelemetry\DTO\DiagnosticsTelemetryAdminPageResultDTO
@@ -615,6 +644,12 @@ interface DiagnosticsTelemetry\Service\DiagnosticsTelemetryPolicyInterface
     normalizeSeverity(DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface|string $severity): DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface
     validateMetadataSize(string $json): bool
 
+final readonly class DiagnosticsTelemetry\Service\DiagnosticsTelemetryReader : DiagnosticsTelemetry\Repository\DiagnosticsTelemetryAdminQueryInterface, DiagnosticsTelemetry\Repository\DiagnosticsTelemetryQueryInterface
+    __construct(DiagnosticsTelemetry\Repository\DiagnosticsTelemetryAdminQueryInterface $pages, DiagnosticsTelemetry\Repository\DiagnosticsTelemetryQueryInterface $cursorReads)
+    paginate(DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryAdminQueryRequestDTO $request): DiagnosticsTelemetry\DTO\DiagnosticsTelemetryAdminPageResultDTO
+    find(DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryQueryDTO $query): array
+    read(?DiagnosticsTelemetry\Criteria\DiagnosticsTelemetryCursorDTO $cursor = null, int $limit = 100): iterable
+
 class DiagnosticsTelemetry\Service\DiagnosticsTelemetryRecorder
     __construct(DiagnosticsTelemetry\Repository\DiagnosticsTelemetryWriterInterface $writer, Maatify\SharedCommon\Contracts\ClockInterface $clock, ?Psr\Log\LoggerInterface $fallbackLogger = null, ?DiagnosticsTelemetry\Service\DiagnosticsTelemetryPolicyInterface $policy = null)
     withRequestContext(Common\RequestContext $context): static
@@ -633,8 +668,18 @@ final class Facade\EventLoggingProvider
     diagnosticsTelemetry(): DiagnosticsTelemetry\Service\DiagnosticsTelemetryRecorder
     deliveryOperations(): DeliveryOperations\Service\DeliveryOperationsRecorder
 
+final readonly class Facade\EventReadingProvider
+    __construct(AuthoritativeAudit\Service\AuthoritativeAuditReader $authoritativeAudit, AuditTrail\Service\AuditTrailReader $auditTrail, SecuritySignals\Service\SecuritySignalsReader $securitySignals, BehaviorTrace\Service\BehaviorTraceReader $behaviorTrace, DiagnosticsTelemetry\Service\DiagnosticsTelemetryReader $diagnosticsTelemetry, DeliveryOperations\Service\DeliveryOperationsReader $deliveryOperations)
+    authoritativeAudit(): AuthoritativeAudit\Service\AuthoritativeAuditReader
+    auditTrail(): AuditTrail\Service\AuditTrailReader
+    securitySignals(): SecuritySignals\Service\SecuritySignalsReader
+    behaviorTrace(): BehaviorTrace\Service\BehaviorTraceReader
+    diagnosticsTelemetry(): DiagnosticsTelemetry\Service\DiagnosticsTelemetryReader
+    deliveryOperations(): DeliveryOperations\Service\DeliveryOperationsReader
+
 final class Factory\EventLoggingProviderFactory
     static createDefault(PDO $pdo, Maatify\SharedCommon\Contracts\ClockInterface $clock, ?Psr\Log\LoggerInterface $psrLogger = null): Facade\EventLoggingProvider
+    static createReader(PDO $pdo): Facade\EventReadingProvider
 
 final readonly class SecuritySignals\Command\RecordSecuritySignalCommand
     public ?string $actorId
@@ -711,6 +756,7 @@ final class SecuritySignals\Exception\SecuritySignalsStorageException extends Ma
 
 final class SecuritySignals\Factory\SecuritySignalsFactory
     static create(PDO $pdo, Maatify\SharedCommon\Contracts\ClockInterface $clock, ?Psr\Log\LoggerInterface $psrLogger = null, ?SecuritySignals\Service\SecuritySignalsPolicyInterface $policy = null): SecuritySignals\Service\SecuritySignalsRecorder
+    static createReader(PDO $pdo): SecuritySignals\Service\SecuritySignalsReader
 
 final class SecuritySignals\Repository\Mysql\SecuritySignalsAdminQueryMysqlRepository : SecuritySignals\Repository\SecuritySignalsAdminQueryInterface
     __construct(PDO $pdo)
@@ -744,6 +790,12 @@ interface SecuritySignals\Service\SecuritySignalsPolicyInterface
     normalizeActorType(SecuritySignals\Enum\SecuritySignalActorTypeEnum|string $actorType): string
     normalizeSeverity(SecuritySignals\Enum\SecuritySignalSeverityEnum|string $severity): string
     validateMetadataSize(string $json): bool
+
+final readonly class SecuritySignals\Service\SecuritySignalsReader : SecuritySignals\Repository\SecuritySignalsAdminQueryInterface, SecuritySignals\Repository\SecuritySignalsQueryInterface
+    __construct(SecuritySignals\Repository\SecuritySignalsAdminQueryInterface $pages, SecuritySignals\Repository\SecuritySignalsQueryInterface $cursorReads)
+    paginate(SecuritySignals\Criteria\SecuritySignalsAdminQueryRequestDTO $request): SecuritySignals\DTO\SecuritySignalsAdminPageResultDTO
+    find(SecuritySignals\Criteria\SecuritySignalsQueryDTO $query): array
+    read(?SecuritySignals\Criteria\SecuritySignalsCursorDTO $cursor = null, int $limit = 100): iterable
 
 class SecuritySignals\Service\SecuritySignalsRecorder
     __construct(SecuritySignals\Repository\SecuritySignalsWriterInterface $writer, Maatify\SharedCommon\Contracts\ClockInterface $clock, ?Psr\Log\LoggerInterface $fallbackLogger = null, ?SecuritySignals\Service\SecuritySignalsPolicyInterface $policy = null)

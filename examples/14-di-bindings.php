@@ -27,6 +27,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/00-bootstrap.php';
 
+use Maatify\EventLogging\AuditTrail\Service\AuditTrailReader;
 use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditRecorder;
 use Maatify\EventLogging\BehaviorTrace\Service\BehaviorTraceRecorder;
 use Maatify\EventLogging\Adapter\EventLoggingBindings;
@@ -66,3 +67,6 @@ echo 'Resolved ' . get_class($container->get(AuthoritativeAuditRecorder::class))
 
 // 3. BehaviorTrace is fail-open and reports storage failures to the fallback logger above.
 echo 'Resolved ' . get_class($container->get(BehaviorTraceRecorder::class)) . "\n";
+
+// 4. The readers and the provider that holds them are defined too.
+echo 'Resolved ' . get_class($container->get(AuditTrailReader::class)) . "\n";

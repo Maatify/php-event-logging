@@ -5,28 +5,26 @@ declare(strict_types=1);
 require_once __DIR__ . '/00-bootstrap.php';
 
 use Maatify\EventLogging\AuditTrail\Criteria\AuditTrailQueryDTO;
-use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailQueryMysqlRepository;
 use Maatify\EventLogging\BehaviorTrace\Criteria\BehaviorTraceCursorDTO;
-use Maatify\EventLogging\BehaviorTrace\Repository\Mysql\BehaviorTraceQueryMysqlRepository;
+use Maatify\EventLogging\Factory\EventLoggingProviderFactory;
 
 /**
  * 11 - Cursor Reads
  *
- * Read events in batches, for work such as an export. Each batch continues after the last event of the one before.
- * Examples 09 and 10 show numbered pages for an administrative screen instead.
+ * Read large amounts of events, for work such as an export. Each batch continues after the last event of the one
+ * before. For screens and searches, use the numbered pages of examples 09 and 10 instead.
  */
 
-$pdo = example_pdo();
+$events = EventLoggingProviderFactory::createReader(example_pdo());
 
 // find() starts at the newest event. A batch of one keeps the example short; a real export uses hundreds.
 $batchSize = 1;
-$auditTrail = new AuditTrailQueryMysqlRepository($pdo);
 $last = null;
 $fetched = 0;
 $batchNumber = 0;
 
 do {
-    $batch = $auditTrail->find(new AuditTrailQueryDTO(
+    $batch = $events->auditTrail()->find(new AuditTrailQueryDTO(
         cursorOccurredAt: $last?->occurredAt,
         cursorId: $last?->id,
         limit: $batchSize,
@@ -48,7 +46,7 @@ echo "Fetched {$fetched} rows, newest first.\n";
 $cursor = null;
 $read = 0;
 
-foreach ((new BehaviorTraceQueryMysqlRepository($pdo))->read($cursor, limit: 100) as $event) {
+foreach ($events->behaviorTrace()->read($cursor, limit: 100) as $event) {
     echo "- Behavior trace event: {$event->action}\n";
     $cursor = new BehaviorTraceCursorDTO($event->occurredAt, $event->id);
     $read++;

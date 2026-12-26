@@ -19,6 +19,7 @@ This is the canonical current-state discovery surface for durable engineering de
 | EL-DEC-013 | `read()` in all six domains | ACTIVE | Which domains can read events forward from a saved position | [EL-DEC-013](EL-DEC-013-READ-IN-ALL-DOMAINS.md) | [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md) §8 | EL-DEC-009 (later item 3) | — |
 | EL-DEC-014 | One argument order for `record()` | ACTIVE | Order of the arguments of `record()` and of the command constructors | [EL-DEC-014](EL-DEC-014-ARGUMENT-ORDER-OF-RECORD.md) | [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md) §6 | — | — |
 | EL-DEC-015 | Request data given once | ACTIVE | How the events of one request share their request data | [EL-DEC-015](EL-DEC-015-REQUEST-CONTEXT.md) | [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md) §6 | — | — |
+| EL-DEC-016 | One reader for each domain | ACTIVE | How a host gets the read methods of a domain | [EL-DEC-016](EL-DEC-016-EVENT-READERS.md) | [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md) §5 | — | — |
 
 ## Owner decisions recorded before this index
 

@@ -20,9 +20,9 @@ You need:
 | Call | You pass | You get | Boundary |
 |---|---|---|---|
 | `record()` or `recordCommand()` of a recorder | The values of one event, or a command object | Nothing. The event is stored | AuthoritativeAudit throws when it rejects the event or cannot store it. The other five domains never throw, except for an argument of the wrong type |
-| `paginate()` of an Admin Query | A request with filters, page and order | One page of events with totals | Throws when the database fails or a stored event is invalid |
-| `find()` of a cursor query | A query with filters, a limit and the position of the last event | A list of events, newest first | Throws when the database fails or a stored event is invalid |
-| `read()` of a cursor query | A cursor or `null`, and a limit | Events one by one, oldest first | Throws while you iterate |
+| `paginate()` of a reader | A request with filters, page and order | One page of events with totals | Throws when the database fails or a stored event is invalid |
+| `find()` of a reader, for large amounts of events | A query with filters, a limit and the position of the last event | A list of events, newest first | Throws when the database fails or a stored event is invalid |
+| `read()` of a reader, for large amounts of events | Optionally a cursor and a limit | Events one by one, oldest first | Throws while you iterate |
 
 ## Capabilities
 
@@ -41,8 +41,9 @@ You need:
 | Give the data of a request once | [Give the request data once](#give-the-request-data-once) | [15-request-context.php](../../examples/15-request-context.php) |
 | Remove secrets from a URL that I log | [Record in the other domains](#record-in-the-other-domains) | [04-audit-trail-record.php](../../examples/04-audit-trail-record.php) |
 | Notice events that were not stored | [Notice lost events](#notice-lost-events) | [13-psr-fallback-logger.php](../../examples/13-psr-fallback-logger.php) |
-| Show events on an administrative screen | [Read pages](#read-pages) | [09-admin-read-audit-trail.php](../../examples/09-admin-read-audit-trail.php), [10-admin-read-authoritative-audit.php](../../examples/10-admin-read-authoritative-audit.php) |
-| Read many events in sequence | [Read by cursor](#read-by-cursor) | [11-cursor-pagination.php](../../examples/11-cursor-pagination.php) |
+| Get the readers | [Get the readers](#get-the-readers) | [09-admin-read-audit-trail.php](../../examples/09-admin-read-audit-trail.php) |
+| Show or search events on a screen | [Read pages](#read-pages) | [09-admin-read-audit-trail.php](../../examples/09-admin-read-audit-trail.php), [10-admin-read-authoritative-audit.php](../../examples/10-admin-read-authoritative-audit.php) |
+| Export or migrate large amounts of events | [Read by cursor](#read-by-cursor) | [11-cursor-pagination.php](../../examples/11-cursor-pagination.php) |
 | Change the rules of a domain | [Use your own policy](#use-your-own-policy) | [12-custom-policy.php](../../examples/12-custom-policy.php) |
 
 ## Install
@@ -105,7 +106,7 @@ Add a definition for `Psr\Log\LoggerInterface` to receive recording problems.
 
 This example needs `php-di/php-di`, which the package only suggests. Install it in your application if you use it.
 
-**Boundary:** The container must pass itself, or another object with a `get()` method, to each closure. A container that calls factories in another way needs an adapter. If the logger is optional in your container, it also needs a `has()` method. The definitions cover the provider, the recorders and the cursor query interfaces. Bind the Admin Query interfaces that you use to their MySQL classes yourself.
+**Boundary:** The container must pass itself, or another object with a `get()` method, to each closure. A container that calls factories in another way needs an adapter. If the logger is optional in your container, it also needs a `has()` method. The definitions cover both providers, the recorders, the readers and the interfaces for reading. All of them use the one `PDO` of the container. To use your own implementation of one of these interfaces, define it after `...EventLoggingBindings::definitions()`, so that it replaces the entry of the package. The reader and the reading provider then use it. To read from another connection, build the readers with `EventLoggingProviderFactory::createReader()` yourself.
 
 ## Choose the domain
 
@@ -218,16 +219,35 @@ Pass a PSR-3 logger when you create the provider or the recorder. It receives an
 
 A report names the class and codes of the failure, such as the SQLSTATE and the MySQL error number, and never its message. If `record()` rejected the event, the report has a `reason`, such as a blank event key. It also carries the request and correlation ID of the event, when it has them. The [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#7-failure-behavior) lists the context keys.
 
+## Get the readers
+
+A reader returns the stored events of one domain. The reading provider needs only a connection and gives you all six:
+
+```php
+use Maatify\EventLogging\Factory\EventLoggingProviderFactory;
+
+$events = EventLoggingProviderFactory::createReader($pdo);
+
+$auditTrail = $events->auditTrail();
+```
+
+If you need only one domain, use its factory, such as `AuditTrailFactory::createReader($pdo)`. Every reader has the same three methods:
+
+- `paginate()` for screens and searches. Start here.
+- `find()` and `read()` for [large amounts of events](#read-by-cursor), such as an export.
+
+**Boundary:** Code that only records needs no reader. The connection can differ from the one that records. A read replica can be a moment behind, so an event that you have just recorded may be missing there. AuthoritativeAudit reads its log table, which stays empty until [you fill it](../architecture/AUTHORITATIVE_AUDIT_PIPELINE.md).
+
 ## Read pages
 
-Use Admin Query for a screen with page numbers and totals:
+Use `paginate()` for a screen with filters, page numbers and totals:
 
 ```php
 use Maatify\EventLogging\AuditTrail\Criteria\AuditTrailAdminQueryRequestDTO;
 use Maatify\EventLogging\AuditTrail\Exception\AuditTrailAdminQueryInvalidArgumentException;
-use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailAdminQueryMysqlRepository;
+use Maatify\EventLogging\Factory\EventLoggingProviderFactory;
 
-$events = new AuditTrailAdminQueryMysqlRepository($pdo);
+$events = EventLoggingProviderFactory::createReader($pdo);
 
 try {
     $request = new AuditTrailAdminQueryRequestDTO(
@@ -242,7 +262,7 @@ try {
     throw $e;
 }
 
-$page = $events->paginate($request);
+$page = $events->auditTrail()->paginate($request);
 ```
 
 **Result:** `$page->items` holds the events, newest first. `$page->filtered`, `$page->totalPages`, `$page->hasNext` and `$page->hasPrevious` describe the pages. The result can be passed to `json_encode()`.
@@ -253,17 +273,19 @@ The other domains follow the same pattern with their own [filters](../../EVENT_L
 
 ## Read by cursor
 
-Use a cursor to process many events in sequence, such as for an export. Pass the time and ID of the last event to continue after it:
+You need this only for large amounts of events, such as an export or a migration, where counting the events and skipping to a page would be slow. For everything else, [read pages](#read-pages).
+
+`find()` returns one batch at a time. Pass the time and ID of the last event to continue after it:
 
 ```php
 use Maatify\EventLogging\AuditTrail\Criteria\AuditTrailQueryDTO;
-use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailQueryMysqlRepository;
+use Maatify\EventLogging\Factory\EventLoggingProviderFactory;
 
-$events = new AuditTrailQueryMysqlRepository($pdo);
+$events = EventLoggingProviderFactory::createReader($pdo);
 $last = null;
 
 do {
-    $batch = $events->find(new AuditTrailQueryDTO(
+    $batch = $events->auditTrail()->find(new AuditTrailQueryDTO(
         entityType: 'customer',
         cursorOccurredAt: $last?->occurredAt,
         cursorId: $last?->id,
@@ -279,15 +301,14 @@ do {
 
 **Result:** The matching events, newest first. If the stored events do not change while you read, each one is returned once.
 
-`read()` starts at the oldest event and moves forward. It has no filters. You can save the cursor and continue from it later:
+`read()` starts at the oldest event and moves forward. It has no filters, and it returns at most the number of events that you ask for. You can save the cursor and continue from it later:
 
 ```php
 use Maatify\EventLogging\BehaviorTrace\Criteria\BehaviorTraceCursorDTO;
-use Maatify\EventLogging\BehaviorTrace\Repository\Mysql\BehaviorTraceQueryMysqlRepository;
 
 $cursor = null; // Or a cursor that you saved.
 
-foreach ((new BehaviorTraceQueryMysqlRepository($pdo))->read($cursor, 1000) as $event) {
+foreach ($events->behaviorTrace()->read($cursor, limit: 1000) as $event) {
     // ... process the event ...
     $cursor = new BehaviorTraceCursorDTO($event->occurredAt, $event->id);
 }

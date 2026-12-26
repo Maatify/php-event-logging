@@ -93,6 +93,20 @@ $provider->auditTrail()->record(
 );
 ```
 
+Reading is separate and needs only a connection:
+
+```php
+use Maatify\EventLogging\AuditTrail\Criteria\AuditTrailAdminQueryRequestDTO;
+
+$events = EventLoggingProviderFactory::createReader($pdo);
+
+$page = $events->auditTrail()->paginate(new AuditTrailAdminQueryRequestDTO(
+    entityType: 'customer',
+    entityId: 456,
+    page: 1,
+));
+```
+
 The [Usage Guide](docs/guides/USAGE_GUIDE.md) continues with authoritative audit events, request data shared by several events, reading, containers and custom policies. The [examples](examples/) are runnable scripts.
 
 ---
@@ -109,8 +123,8 @@ The [Usage Guide](docs/guides/USAGE_GUIDE.md) continues with authoritative audit
 | DeliveryOperations | The states of notifications, jobs and webhooks | `DeliveryOperationsRecorder` |
 
 * **Record:** `record()` or `recordCommand()` on a recorder. `EventLoggingProvider` gives access to all six.
-* **Read numbered pages:** `{Domain}AdminQueryInterface::paginate()`.
-* **Read by cursor:** `{Domain}QueryInterface::find()`, newest first, and `read()`, oldest first.
+* **Read pages:** `paginate()` on a `{Domain}Reader`, with filters and totals. `EventReadingProvider` gives access to all six readers.
+* **Read large amounts of events:** `find()` on a reader, newest first, and `read()`, oldest first.
 * **Construct:** `EventLoggingProviderFactory`, one factory per domain, or `EventLoggingBindings::definitions()` for a container.
 * **Customize:** one policy interface per domain.
 

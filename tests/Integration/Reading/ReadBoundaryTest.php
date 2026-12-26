@@ -45,6 +45,7 @@ use Maatify\EventLogging\DiagnosticsTelemetry\Repository\Mysql\DiagnosticsTeleme
 use Maatify\EventLogging\DiagnosticsTelemetry\Service\DiagnosticsTelemetryDefaultPolicy;
 use Maatify\EventLogging\DiagnosticsTelemetry\Service\DiagnosticsTelemetryPolicyInterface;
 use Maatify\EventLogging\Exception\RowHydrationException;
+use Maatify\EventLogging\Factory\EventLoggingProviderFactory;
 use Maatify\EventLogging\SecuritySignals\Criteria\SecuritySignalsAdminQueryRequestDTO;
 use Maatify\EventLogging\SecuritySignals\Criteria\SecuritySignalsQueryDTO;
 use Maatify\EventLogging\SecuritySignals\Exception\SecuritySignalsStorageException;
@@ -133,6 +134,63 @@ final class ReadBoundaryTest extends MysqlIntegrationTestCase
             $this->assertSame(PHP_INT_MAX, get_object_vars($event)['id']);
         }
         $this->assertSame(1, get_object_vars($paginate($this->connection()))['filtered']);
+    }
+
+    public function testEveryReaderReturnsTheStoredEventsOfItsDomain(): void
+    {
+        $readers = EventLoggingProviderFactory::createReader($this->connection());
+        $results = [
+            'AuthoritativeAudit' => static fn(): array => [
+                $readers->authoritativeAudit()->paginate(new AuthoritativeAuditAdminQueryRequestDTO())->items,
+                $readers->authoritativeAudit()->find(new AuthoritativeAuditQueryDTO()),
+                $readers->authoritativeAudit()->read(),
+            ],
+            'AuditTrail' => static fn(): array => [
+                $readers->auditTrail()->paginate(new AuditTrailAdminQueryRequestDTO())->items,
+                $readers->auditTrail()->find(new AuditTrailQueryDTO()),
+                $readers->auditTrail()->read(),
+            ],
+            'SecuritySignals' => static fn(): array => [
+                $readers->securitySignals()->paginate(new SecuritySignalsAdminQueryRequestDTO())->items,
+                $readers->securitySignals()->find(new SecuritySignalsQueryDTO()),
+                $readers->securitySignals()->read(),
+            ],
+            'BehaviorTrace' => static fn(): array => [
+                $readers->behaviorTrace()->paginate(new BehaviorTraceAdminQueryRequestDTO())->items,
+                $readers->behaviorTrace()->find(new BehaviorTraceQueryDTO()),
+                $readers->behaviorTrace()->read(),
+            ],
+            'DiagnosticsTelemetry' => static fn(): array => [
+                $readers->diagnosticsTelemetry()->paginate(new DiagnosticsTelemetryAdminQueryRequestDTO())->items,
+                $readers->diagnosticsTelemetry()->find(new DiagnosticsTelemetryQueryDTO()),
+                $readers->diagnosticsTelemetry()->read(),
+            ],
+            'DeliveryOperations' => static fn(): array => [
+                $readers->deliveryOperations()->paginate(new DeliveryOperationsAdminQueryRequestDTO())->items,
+                $readers->deliveryOperations()->find(new DeliveryOperationsQueryDTO()),
+                $readers->deliveryOperations()->read(),
+            ],
+        ];
+
+        // Each domain has its own IDs, so an event of another domain cannot pass for one of these.
+        $expected = [];
+        foreach (array_keys($results) as $position => $domain) {
+            $older = 10 * $position + 1;
+            $this->insertRows($domain, (string) $older, (string) ($older + 1));
+            $expected[$domain] = [[$older + 1, $older], [$older + 1, $older], [$older, $older + 1]];
+        }
+
+        foreach ($results as $domain => $read) {
+            $ids = [];
+            foreach ($read() as $events) {
+                $found = [];
+                foreach ($events as $event) {
+                    $found[] = $event->id;
+                }
+                $ids[] = $found;
+            }
+            $this->assertSame($expected[$domain], $ids, $domain);
+        }
     }
 
     /** @param Closure(PDO, int|null): object $paginate */

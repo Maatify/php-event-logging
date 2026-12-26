@@ -65,7 +65,7 @@ From the first Stable release on, the Public Contract Evolution Standard protect
 - the behavior of the write policies;
 - whether a domain fails open or closed;
 - the schema and its indexes, where compatibility depends on them;
-- the factories, the provider and the container definitions.
+- the factories, the providers and the container definitions.
 
 An internal change that claims to keep this behavior proves it with Regression and Integration tests.
 

@@ -5,16 +5,17 @@ declare(strict_types=1);
 require_once __DIR__ . '/00-bootstrap.php';
 
 use Maatify\EventLogging\AuditTrail\Criteria\AuditTrailAdminQueryRequestDTO;
-use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailAdminQueryMysqlRepository;
+use Maatify\EventLogging\Factory\EventLoggingProviderFactory;
 
 /**
- * 09 - AuditTrail Admin Query
+ * 09 - Read a Page of the AuditTrail
  *
- * Show the package-owned Admin Query offset-pagination API for an admin UI.
- * This is intentionally distinct from the cursor API in example 11.
+ * Show one page of events with filters and totals, as an administrative screen needs it.
+ * This is the normal way to read. Example 11 shows the cursor reads for large amounts of events.
  */
 
-$repository = new AuditTrailAdminQueryMysqlRepository(example_pdo());
+// The reading provider needs only a connection. It has one reader for each domain.
+$events = EventLoggingProviderFactory::createReader(example_pdo());
 $request = new AuditTrailAdminQueryRequestDTO(
     actorType: 'user',
     actorId: 42,
@@ -26,7 +27,7 @@ $request = new AuditTrailAdminQueryRequestDTO(
 
 // A read failure throws a domain storage exception. Reads are never fail-open.
 echo "Attempting to query audit trail...\n";
-$page = $repository->paginate($request);
+$page = $events->auditTrail()->paginate($request);
 echo sprintf(
     "Found %d page items (page %d/%d, per-page %d; %d filtered of %d total; next page: %s).\n",
     count($page->items),
