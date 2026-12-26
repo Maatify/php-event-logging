@@ -98,7 +98,7 @@ final class EventLoggingBindingsTest extends TestCase
         $this->assertSame($provider->deliveryOperations(), $container->get(DeliveryOperationsRecorder::class));
     }
 
-    public function testReadersComeFromTheSharedReadingProvider(): void
+    public function testTheReadingProviderHasTheReadersOfTheContainer(): void
     {
         $container = $this->container(false);
         $provider = $container->get(EventReadingProvider::class);
