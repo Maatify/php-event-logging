@@ -193,6 +193,36 @@ final class AuditTrailArchiverTest extends TestCase
         $this->assertSame(5, $this->rows(self::ARCHIVE)[0]['host `note'] ?? null);
     }
 
+    /** The test account sees only one database, and MySQL happens to sort the columns itself, so this checks the SQL. */
+    public function testTheColumnsAreThoseOfTheOwnDatabaseInAFixedOrder(): void
+    {
+        $pdo = new class extends PDO {
+            /** @var list<string> */
+            public array $columnQueries = [];
+
+            public function __construct()
+            {
+                parent::__construct((string) getenv('EVENT_LOGGING_TEST_MYSQL_DSN'), (string) getenv('EVENT_LOGGING_TEST_MYSQL_USER'), (string) getenv('EVENT_LOGGING_TEST_MYSQL_PASSWORD'));
+            }
+
+            /** @param array<int, mixed> $options */
+            public function prepare(string $query, array $options = []): PDOStatement|false
+            {
+                if (str_contains($query, 'information_schema')) {
+                    $this->columnQueries[] = $query;
+                }
+
+                return parent::prepare($query, $options);
+            }
+        };
+
+        $this->archiver($pdo)->archive(2);
+
+        $this->assertCount(1, $pdo->columnQueries);
+        $this->assertStringContainsString(' WHERE TABLE_SCHEMA = DATABASE() AND ', $pdo->columnQueries[0]);
+        $this->assertStringEndsWith(' ORDER BY COLUMN_NAME', $pdo->columnQueries[0]);
+    }
+
     /** @param Closure(PDO): mixed $prepare */
     #[DataProvider('unusableConnections')]
     public function testAConnectionThatDoesNotCommitByItselfIsRefused(Closure $prepare): void
