@@ -16,6 +16,7 @@ use Maatify\EventLogging\Common\DTO\ValueCountDTO;
 use Maatify\EventLogging\Common\Enum\TrendIntervalEnum;
 use Maatify\EventLogging\Tests\Integration\Support\MysqlTestDatabase;
 use PDO;
+use Pdo\Mysql;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -75,7 +76,7 @@ final class DiagnosticsTelemetryReportMysqlRepositoryTest extends TestCase
     public function testAListHasTenEntriesByDefaultAndAtMostAHundred(): void
     {
         for ($i = 0; $i < 101; ++$i) {
-            $this->insert('2025-01-01 10:00:00', ['event_key' => "signal$i", 'severity' => "level$i", 'actor_id' => $i + 1, 'route_name' => "route.$i"]);
+            $this->insert('2025-01-01 10:00:00', ['event_key' => "key$i", 'severity' => "level$i", 'actor_id' => $i + 1, 'route_name' => "route.$i"]);
         }
 
         foreach ([[$this->reports->summarize(self::request()), 10], [$this->reports->summarize(self::request(), 100), 100]] as [$summary, $length]) {
@@ -109,7 +110,8 @@ final class DiagnosticsTelemetryReportMysqlRepositoryTest extends TestCase
         }
         $this->insert('2025-01-01 10:00:00', ['event_key' => 'other', 'duration_ms' => 77]);
 
-        foreach ([[], [PDO::ATTR_EMULATE_PREPARES => true], [PDO::ATTR_STRINGIFY_FETCHES => true]] as $options) {
+        // The setting is the number of decimals that MySQL adds in AVG() and a division.
+        foreach ([[], [PDO::ATTR_EMULATE_PREPARES => true], [PDO::ATTR_STRINGIFY_FETCHES => true], [Mysql::ATTR_INIT_COMMAND => 'SET SESSION div_precision_increment = 0']] as $options) {
             $keys = (new DiagnosticsTelemetryReportMysqlRepository(MysqlTestDatabase::connect($options)))->summarize(self::request())->topEventKeys;
 
             $this->assertEquals([new DiagnosticsTelemetryEventKeyCountDTO('http.request', count($durations), $average, $longest), new DiagnosticsTelemetryEventKeyCountDTO('other', 1, 77, 77)], $keys);
@@ -128,10 +130,10 @@ final class DiagnosticsTelemetryReportMysqlRepositoryTest extends TestCase
         yield 'the longest that the table holds' => [[4294967295, 4294967295], 4294967295, 4294967295];
     }
 
-    public function testEventsWithoutAnRouteNameAreCountedUnderNull(): void
+    public function testEventsWithoutARouteNameAreCountedUnderNull(): void
     {
-        foreach (['route.2', null, null, 'route.1'] as $address) {
-            $this->insert('2025-01-01 10:00:00', ['route_name' => $address]);
+        foreach (['route.2', null, null, 'route.1'] as $route) {
+            $this->insert('2025-01-01 10:00:00', ['route_name' => $route]);
         }
         $this->assertEquals(
             [new ValueCountDTO(null, 2), new ValueCountDTO('route.1', 1), new ValueCountDTO('route.2', 1)],

@@ -64,8 +64,8 @@ final class DiagnosticsTelemetryReportMysqlRepository implements DiagnosticsTele
                             longestDurationMs: $reader->nullableInt('longest_duration_ms'),
                         );
                     },
-                    // AVG and MAX skip a row with a null.
-                    $this->topRows('event_key', $request, $top, ', ROUND(AVG(duration_ms)) AS average_duration_ms, MAX(duration_ms) AS longest_duration_ms'),
+                    // SUM, COUNT and MAX skip a null. Integers round exactly, but AVG() depends on a setting of the server.
+                    $this->topRows('event_key', $request, $top, ', (2 * SUM(duration_ms) + COUNT(duration_ms)) DIV (2 * COUNT(duration_ms)) AS average_duration_ms, MAX(duration_ms) AS longest_duration_ms'),
                 ),
                 topSeverities: $this->topValues('severity', $request, $top),
                 topRouteNames: $this->topValues('route_name', $request, $top),
