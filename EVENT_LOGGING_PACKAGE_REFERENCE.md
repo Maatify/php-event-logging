@@ -593,7 +593,7 @@ Reading a row follows these rules:
 - Events are handled in batches of up to 1000, each with its own transaction, so a failure or a crash leaves every event in exactly one table. When a run fails, it throws, the batches before the failure stay done, and the next run continues. The connection must be in autocommit mode without an open transaction. Otherwise the methods throw before they change anything.
 - Several runs can work at the same time. A recorder does not wait for a run.
 - The database account needs `SELECT` and `DELETE` on both tables, and `INSERT` on the archive table.
-- When the server writes a binary log, its `binlog_format` must be `ROW`, the default of MySQL, or `MIXED`. With `STATEMENT`, a run throws and changes nothing.
+- When the server writes a binary log, its `binlog_format` must be `ROW`, the default of MySQL, or `MIXED`. With `STATEMENT`, a run that finds events to move or delete throws and changes nothing. MySQL 8.0 does not report the wrong format while there are no such events.
 - Do not empty the original table with `TRUNCATE`. It restarts the IDs, and an event whose ID the archive already has cannot be moved.
 
 A reader from `AuditTrailFactory::createReader($pdo, includeArchive: true)` reads both tables as if they were one: `paginate()` and its totals, `find()`, `read()`, `summarize()` and `trend()`. The archive table must then exist. Without the option, a reader uses only the original table, and an event disappears from its results when it is moved. A late page takes longer with the archive, because MySQL first collects all events up to that page from both tables.

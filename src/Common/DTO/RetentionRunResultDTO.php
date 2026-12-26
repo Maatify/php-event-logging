@@ -9,8 +9,8 @@ final readonly class RetentionRunResultDTO implements \JsonSerializable
 {
     /**
      * @param int $events Events that this run moved or deleted.
-     * @param bool $hasMore Whether older events than the given age are still there, because of the limit or because
-     *     another run or transaction holds them.
+     * @param bool $hasMore Whether older events than the given age are still there when the run ends. The cause can be the
+     *     limit, or another run or transaction that holds them.
      */
     public function __construct(
         public int $events,
