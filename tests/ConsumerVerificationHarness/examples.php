@@ -91,14 +91,14 @@ try {
 
     // With a working connection but no tables, every example that stores or reads must fail and must not claim success.
     harnessDropSchema($pdo);
-    foreach ([...array_slice(array_keys($expected), 2, 9), '15-request-context.php', '16-outbox-worker.php', '17-audit-trail-report.php'] as $file) {
+    foreach ([...array_slice(array_keys($expected), 2, 9), '15-request-context.php', '16-outbox-worker.php', '17-audit-trail-report.php', '18-archive.php'] as $file) {
         [$status, $output] = harnessRunExample($file);
         harnessExpect(false, $status === 0, "success status of {$file} without tables ({$output})");
         harnessExpect(false, str_contains($output, $expected[$file][0]), "success message of {$file} without tables ({$output})");
     }
     harnessExpect(0, harnessRunExample('13-psr-fallback-logger.php')[0], 'exit status of the intended fail-open example');
 
-    echo 'All ' . count($expected) . " examples ran successfully, and 12 of them failed as expected without tables.\n";
+    echo 'All ' . count($expected) . " examples ran successfully, and 13 of them failed as expected without tables.\n";
 } finally {
     harnessDropSchema($pdo);
 }

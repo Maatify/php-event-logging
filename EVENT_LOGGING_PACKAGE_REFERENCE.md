@@ -164,7 +164,7 @@ The recorders call the sanitizers where section 6 says so. The host can also cal
 
 ### Internal classes
 
-A type marked `@internal` is not public API, and its signature can change in any release. This covers every class in `{Domain}\Builder` and `{Domain}\Mapper`, `Exception\RowHydrationException`, `AuthoritativeAuditOutboxQueueInterface` with its MySQL class, and everything in `Common` that the table of [package-wide classes](#package-wide-classes) does not list. Because the queue is internal, so is the constructor of `AuthoritativeAuditOutboxWorker`.
+A type marked `@internal` is not public API, and its signature can change in any release. This covers every class in `{Domain}\Builder` and `{Domain}\Mapper`, `Exception\RowHydrationException`, `AuthoritativeAuditOutboxQueueInterface` and `AuditTrailArchiveInterface` with their MySQL classes, and everything in `Common` that the table of [package-wide classes](#package-wide-classes) does not list. Because these two interfaces are internal, so are the constructors of `AuthoritativeAuditOutboxWorker` and `AuditTrailArchiver`.
 
 The other MySQL classes in `Repository\Mysql` are public so that the host can construct them in its composition root. Application code should depend on the interfaces in `Repository`.
 
@@ -173,7 +173,7 @@ The other MySQL classes in `Repository\Mysql` are public so that the host can co
 | Domain | Records | When recording fails | Tables |
 |---|---|---|---|
 | AuthoritativeAudit | Security and governance changes, such as role assignments | Throws | `maa_event_logging_authoritative_audit_outbox`, `maa_event_logging_authoritative_audit_pending`, `maa_event_logging_authoritative_audit_log` |
-| AuditTrail | Who viewed, searched or exported which data | Reports and returns | `maa_event_logging_audit_trail` |
+| AuditTrail | Who viewed, searched or exported which data | Reports and returns | `maa_event_logging_audit_trail`, and optionally `maa_event_logging_audit_trail_archive` |
 | SecuritySignals | Suspicious or denied activity, such as failed logins | Reports and returns | `maa_event_logging_security_signals` |
 | BehaviorTrace | Operational changes: create, update and delete | Reports and returns | `maa_event_logging_behavior_trace` |
 | DiagnosticsTelemetry | Technical conditions, such as errors and slow operations | Reports and returns | `maa_event_logging_diagnostics_telemetry` |
@@ -348,7 +348,7 @@ AuditTrail passes `referrerPath` through `UrlSanitizer::sanitizePath()` with the
 
 **AuthoritativeAudit fails closed.** Every failure reaches the caller, and there is no fallback logger. An exception from a custom policy, writer or clock arrives unchanged.
 
-The host must record inside the transaction of the audited change, on the same connection, and roll back when recording throws. The event is then stored only if the change is. Recording and reading never start, commit or roll back a transaction. Only the [outbox worker](#outbox-worker) runs its own.
+The host must record inside the transaction of the audited change, on the same connection, and roll back when recording throws. The event is then stored only if the change is. Recording and reading never start, commit or roll back a transaction. Only the [outbox worker](#outbox-worker) and the [archivers](#archiving-and-retention) run their own.
 
 **The other five domains fail open.** `record()` and `recordCommand()` never throw, except as described below for arguments of the wrong type. When an event cannot be stored, they return normally and report the failure to the fallback logger as an error. Without a logger, the event is lost silently. A failure of the logger itself is ignored. PHP can still run a destructor of a host object, such as a custom exception, after the recorder has finished. What that destructor throws is outside this rule.
 
@@ -378,9 +378,9 @@ These other keys can appear:
 
 DeliveryOperations reports carry no name of the event, only its identifiers. In AuditTrail, an error names it only when the writer failed. In BehaviorTrace and DiagnosticsTelemetry, an error names it only when the writer failed, or `value()` of an actor type or severity from a custom policy. In every domain, an event that `record()` rejects as invalid has no name in its report, only the `reason`. The host must not put secrets in these fields. Apart from the `reason`, a report never contains the message of an exception. It never contains the trace or the exception itself, because these can include values of the event.
 
-This limit applies only to reports. An exception that reaches the host, from AuthoritativeAudit, a writer or a read method, can contain the text of the database or of the host's own code, such as an object in a payload that throws. The host must not show it to users or copy it into a log that must not contain event data.
+This limit applies only to reports. An exception that reaches the host, from AuthoritativeAudit, a writer, a read method or an archiver, can contain the text of the database or of the host's own code, such as an object in a payload that throws. The host must not show it to users or copy it into a log that must not contain event data.
 
-Fail-open behavior belongs to the recorder. The writers and all read methods throw.
+Fail-open behavior belongs to the recorder. The writers, all read methods and the archivers throw.
 
 ### Writers
 
@@ -392,7 +392,7 @@ A writer is an implementation of the domain's storage interface: `AuthoritativeA
 
 ## 8. Cursor reads
 
-`{Domain}QueryInterface::find({Domain}QueryDTO $query)` returns an array of events, newest first (`occurred_at DESC, id DESC`). It suits exports, archiving and other sequential work with many events. For anything else, [Admin Query](#9-admin-query) is easier to use.
+`{Domain}QueryInterface::find({Domain}QueryDTO $query)` returns an array of events, newest first (`occurred_at DESC, id DESC`). It suits exports, migrations and other sequential work with many events. For anything else, [Admin Query](#9-admin-query) is easier to use.
 
 | Domain | Filters | Item |
 |---|---|---|
@@ -477,7 +477,7 @@ Some of these columns have no index. The host decides who may run such a query o
 
 ### Result
 
-`{Domain}AdminPageResultDTO` has these fields, in this order: `items`, `page`, `perPage`, `total`, `filtered`, `totalPages`, `hasNext`, `hasPrevious`, `sortBy`, `sortDirection`. Its items have the same type as in cursor reads. `total` counts the whole table and `filtered` counts the matching events. Without matches, `page` is 1 and `totalPages` is 0. The result can be iterated, which yields its items.
+`{Domain}AdminPageResultDTO` has these fields, in this order: `items`, `page`, `perPage`, `total`, `filtered`, `totalPages`, `hasNext`, `hasPrevious`, `sortBy`, `sortDirection`. Its items have the same type as in cursor reads. `total` counts all events that the reader reads, which is the whole table, or both tables with the [archive](#archiving-and-retention). `filtered` counts the matching events. Without matches, `page` is 1 and `totalPages` is 0. The result can be iterated, which yields its items.
 
 The counts and the events are separate reads, so concurrent writes can make them disagree. When they must agree, the host must call `paginate()` in a transaction whose isolation level gives all reads one snapshot, such as `REPEATABLE READ`. An open transaction alone does not guarantee that.
 
@@ -604,7 +604,7 @@ Every domain uses separate types for the event to store and the stored event. On
 
 An event has these kinds of fields:
 
-- **Identity:** `event_id` identifies the event. The recorder assigns it, and it is unique in its table. An event in the AuthoritativeAudit log keeps the `event_id` that it has in the outbox. `id` is the key of the row in one table.
+- **Identity:** `event_id` identifies the event. The recorder assigns it, and it is unique in its table. An event in the AuthoritativeAudit log keeps the `event_id` that it has in the outbox. `id` is the key of the row in one table. An archived event keeps both.
 - **Order:** `occurred_at` and then `id`. In the AuthoritativeAudit outbox, the time of the event is `created_at`.
 - **Content:** all other fields.
 
