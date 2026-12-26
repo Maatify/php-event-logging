@@ -65,6 +65,29 @@ final class RequestContextTest extends TestCase
         }
     }
 
+    /** @param Event $event */
+    #[DataProvider('domains')]
+    public function testTheContextFillsNoOtherField(array $event): void
+    {
+        $variants = RecordedEvents::variants($event);
+        $expected = [
+            ...$variants['missing fields']['stored'],
+            ...array_intersect_key($variants['every field']['stored'], array_flip(self::FIELDS)),
+        ];
+        ksort($expected);
+
+        foreach (['record', 'recordCommand'] as $method) {
+            $records = [];
+            $recorder = self::with($this->recorder($event, $records), self::context($variants['every field']['given']));
+            self::call($event, $recorder, $method, $variants['missing fields']['given']);
+
+            $this->assertCount(1, $records);
+            $actual = array_diff_key($records[0], ['eventId' => null, 'occurredAt' => null]);
+            ksort($actual);
+            $this->assertSame($expected, $actual, $method);
+        }
+    }
+
     public function testTheReferrerPathOfTheContextIsSanitized(): void
     {
         $event = [...RecordedEvents::failOpen()]['AuditTrail'];
