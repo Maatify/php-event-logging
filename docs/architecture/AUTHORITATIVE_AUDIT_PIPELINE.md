@@ -52,7 +52,7 @@ The columns differ in two names: `payload` becomes `changes`, and `created_at` b
 
 The log can be in another database, such as an audit warehouse. The worker then gets a second connection for it, and the reader uses that connection too. The two databases have no common transaction, so the worker commits the log first and removes the pending row afterwards. After a crash between the two steps, the event is copied again, which changes nothing.
 
-The event then passes through PHP, so `max_allowed_packet` of the log's server must be large enough for it. The worker checks this first and counts a larger event as failed, because the server would otherwise close the connection.
+The event then passes through PHP, so `max_allowed_packet` of the log's server must be large enough for it. The worker checks this first and counts a larger event as failed, because the server would otherwise close the connection. The limit of the outbox's server must be large enough too. When it is not, MySQL cuts the payload that it returns, and the log rejects it with the codes `22032 3140`.
 
 ## Maintenance
 

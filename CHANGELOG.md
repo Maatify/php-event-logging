@@ -62,7 +62,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Commands and record, view and query objects hold the ID as text, also in JSON: `123` became `"123"`. A custom writer receives text.
   - A subclass of a recorder that overrides `record()` must accept `int|string|null` for the IDs. Otherwise PHP does not load it.
   - The columns are `VARCHAR(64) COLLATE utf8mb4_bin` instead of `BIGINT`. A host that already created the tables must change every such column with `ALTER TABLE … MODIFY` and the full column definition from `schema/`, because `MODIFY` drops what it does not repeat, such as the comment. For example: `ALTER TABLE maa_event_logging_audit_trail MODIFY actor_id VARCHAR(64) COLLATE utf8mb4_bin NULL COMMENT 'Host-provided actor identifier; no foreign key.'`. The columns are:
-    - `actor_id` in all seven tables, which include the outbox and the log of `AuthoritativeAudit`;
+    - `actor_id` in all tables, which include the outbox and the log of `AuthoritativeAudit` but not its pending table;
     - `target_id` in that outbox and log, and in `DeliveryOperations`;
     - `entity_id` in `AuditTrail` and `BehaviorTrace`;
     - `subject_id` in `AuditTrail`.

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Maatify\EventLogging\Tests\Integration\Support;
 
 use PDO;
+use Pdo\Mysql;
 use RuntimeException;
 
 /** Connects to the disposable server started by tests/Infrastructure/with-mysql.sh. */
@@ -32,6 +33,8 @@ final class MysqlTestDatabase
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                 PDO::ATTR_EMULATE_PREPARES => false,
+                // A failed test can leave a transaction open. Dropping the tables must then fail and not wait for a year.
+                Mysql::ATTR_INIT_COMMAND => 'SET SESSION lock_wait_timeout = 5',
             ],
         );
     }
