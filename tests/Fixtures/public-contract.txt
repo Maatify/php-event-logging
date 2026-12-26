@@ -788,6 +788,10 @@ final readonly class SecuritySignals\DTO\SecuritySignalsAdminPageResultDTO : Ite
     getIterator(): ArrayIterator
     jsonSerialize(): array
 
+final readonly class SecuritySignals\DTO\SecuritySignalsSummaryDTO : JsonSerializable
+    __construct(public int $events, public int $actors, public array $topSignalTypes, public array $topSeverities, public array $topActors, public array $topIpAddresses)
+    jsonSerialize(): array
+
 final readonly class SecuritySignals\DTO\SecuritySignalsViewDTO : JsonSerializable
     __construct(public int $id, public string $eventId, public string $actorType, public ?string $actorId, public string $signalType, public string $severity, public ?string $correlationId, public ?string $requestId, public ?string $routeName, public ?string $ipAddress, public ?string $userAgent, public ?array $metadata, public DateTimeImmutable $occurredAt)
     jsonSerialize(): mixed
@@ -815,6 +819,9 @@ final class SecuritySignals\Exception\SecuritySignalsAdminQueryInvalidArgumentEx
     static invalidEncoding(string $field): SecuritySignals\Exception\SecuritySignalsAdminQueryInvalidArgumentException
     static invalidDateRange(): SecuritySignals\Exception\SecuritySignalsAdminQueryInvalidArgumentException
     static dateOutOfRange(string $field): SecuritySignals\Exception\SecuritySignalsAdminQueryInvalidArgumentException
+    static missingDateRange(): SecuritySignals\Exception\SecuritySignalsAdminQueryInvalidArgumentException
+    static invalidTop(int $max): SecuritySignals\Exception\SecuritySignalsAdminQueryInvalidArgumentException
+    static tooManyPeriods(int $max): SecuritySignals\Exception\SecuritySignalsAdminQueryInvalidArgumentException
 
 final class SecuritySignals\Exception\SecuritySignalsInvalidArgumentException extends Maatify\Exceptions\Exception\Validation\InvalidArgumentMaatifyException : Exception\EventLoggingExceptionInterface
     static incompleteCursor(): SecuritySignals\Exception\SecuritySignalsInvalidArgumentException
@@ -836,6 +843,11 @@ final class SecuritySignals\Repository\Mysql\SecuritySignalsQueryMysqlRepository
     find(SecuritySignals\Criteria\SecuritySignalsQueryDTO $query): array
     read(?SecuritySignals\Criteria\SecuritySignalsCursorDTO $cursor, int $limit = 100): iterable
 
+final class SecuritySignals\Repository\Mysql\SecuritySignalsReportMysqlRepository : SecuritySignals\Repository\SecuritySignalsReportInterface
+    __construct(PDO $pdo)
+    summarize(SecuritySignals\Criteria\SecuritySignalsAdminQueryRequestDTO $request, int $top = 10): SecuritySignals\DTO\SecuritySignalsSummaryDTO
+    trend(SecuritySignals\Criteria\SecuritySignalsAdminQueryRequestDTO $request, Common\Enum\TrendIntervalEnum $interval, DateTimeZone $timeZone): array
+
 final class SecuritySignals\Repository\Mysql\SecuritySignalsWriterMysqlRepository : SecuritySignals\Repository\SecuritySignalsWriterInterface
     __construct(PDO $pdo)
     write(SecuritySignals\DTO\SecuritySignalRecordDTO $record): void
@@ -846,6 +858,10 @@ interface SecuritySignals\Repository\SecuritySignalsAdminQueryInterface
 interface SecuritySignals\Repository\SecuritySignalsQueryInterface
     find(SecuritySignals\Criteria\SecuritySignalsQueryDTO $query): array
     read(?SecuritySignals\Criteria\SecuritySignalsCursorDTO $cursor, int $limit = 100): iterable
+
+interface SecuritySignals\Repository\SecuritySignalsReportInterface
+    summarize(SecuritySignals\Criteria\SecuritySignalsAdminQueryRequestDTO $request, int $top = 10): SecuritySignals\DTO\SecuritySignalsSummaryDTO
+    trend(SecuritySignals\Criteria\SecuritySignalsAdminQueryRequestDTO $request, Common\Enum\TrendIntervalEnum $interval, DateTimeZone $timeZone): array
 
 interface SecuritySignals\Repository\SecuritySignalsWriterInterface
     write(SecuritySignals\DTO\SecuritySignalRecordDTO $record): void
@@ -860,11 +876,13 @@ interface SecuritySignals\Service\SecuritySignalsPolicyInterface
     normalizeSeverity(SecuritySignals\Enum\SecuritySignalSeverityEnum|string $severity): string
     validateMetadataSize(string $json): bool
 
-final readonly class SecuritySignals\Service\SecuritySignalsReader : SecuritySignals\Repository\SecuritySignalsAdminQueryInterface, SecuritySignals\Repository\SecuritySignalsQueryInterface
-    __construct(SecuritySignals\Repository\SecuritySignalsAdminQueryInterface $pages, SecuritySignals\Repository\SecuritySignalsQueryInterface $cursorReads)
+final readonly class SecuritySignals\Service\SecuritySignalsReader : SecuritySignals\Repository\SecuritySignalsAdminQueryInterface, SecuritySignals\Repository\SecuritySignalsQueryInterface, SecuritySignals\Repository\SecuritySignalsReportInterface
+    __construct(SecuritySignals\Repository\SecuritySignalsAdminQueryInterface $pages, SecuritySignals\Repository\SecuritySignalsQueryInterface $cursorReads, SecuritySignals\Repository\SecuritySignalsReportInterface $reports)
     paginate(SecuritySignals\Criteria\SecuritySignalsAdminQueryRequestDTO $request): SecuritySignals\DTO\SecuritySignalsAdminPageResultDTO
     find(SecuritySignals\Criteria\SecuritySignalsQueryDTO $query): array
     read(?SecuritySignals\Criteria\SecuritySignalsCursorDTO $cursor = null, int $limit = 100): iterable
+    summarize(SecuritySignals\Criteria\SecuritySignalsAdminQueryRequestDTO $request, int $top = 10): SecuritySignals\DTO\SecuritySignalsSummaryDTO
+    trend(SecuritySignals\Criteria\SecuritySignalsAdminQueryRequestDTO $request, Common\Enum\TrendIntervalEnum $interval, DateTimeZone $timeZone): array
 
 class SecuritySignals\Service\SecuritySignalsRecorder
     __construct(SecuritySignals\Repository\SecuritySignalsWriterInterface $writer, Maatify\SharedCommon\Contracts\ClockInterface $clock, ?Psr\Log\LoggerInterface $fallbackLogger = null, ?SecuritySignals\Service\SecuritySignalsPolicyInterface $policy = null)

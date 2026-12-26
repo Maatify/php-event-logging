@@ -34,6 +34,7 @@ use Maatify\EventLogging\Facade\EventLoggingProvider;
 use Maatify\EventLogging\Facade\EventReadingProvider;
 use Maatify\EventLogging\SecuritySignals\Repository\SecuritySignalsAdminQueryInterface;
 use Maatify\EventLogging\SecuritySignals\Repository\SecuritySignalsQueryInterface;
+use Maatify\EventLogging\SecuritySignals\Repository\SecuritySignalsReportInterface;
 use Maatify\EventLogging\SecuritySignals\Service\SecuritySignalsReader;
 use Maatify\EventLogging\SecuritySignals\Service\SecuritySignalsRecorder;
 use Maatify\EventLogging\Tests\Support\FakePdo;
@@ -79,6 +80,7 @@ final class EventLoggingBindingsTest extends TestCase
             AuditTrailAdminQueryInterface::class,
             AuditTrailReportInterface::class,
             SecuritySignalsAdminQueryInterface::class,
+            SecuritySignalsReportInterface::class,
             BehaviorTraceAdminQueryInterface::class,
             BehaviorTraceReportInterface::class,
             DiagnosticsTelemetryAdminQueryInterface::class,
