@@ -98,6 +98,18 @@ final class DeliveryOperationsReportMysqlRepositoryTest extends TestCase
         $this->assertEquals([new ValueCountDTO('DELIVERED', 1), new ValueCountDTO('QUEUED', 1), new ValueCountDTO('SENT', 1)], $summary->topStatuses);
     }
 
+    public function testAPairIsCountedOnceForAllValuesOfTheOtherFields(): void
+    {
+        foreach ([['email', 'p1'], ['email', 'p2'], ['sms', 'p1']] as [$channel, $provider]) {
+            $this->insert('2025-01-01 10:00:00', ['channel' => $channel, 'provider' => $provider]);
+        }
+
+        $summary = $this->reports->summarize(self::request());
+
+        $this->assertEquals([new DeliveryOperationsChannelStatusCountDTO('email', 'SENT', 2), new DeliveryOperationsChannelStatusCountDTO('sms', 'SENT', 1)], $summary->topChannelStatuses);
+        $this->assertEquals([new DeliveryOperationsProviderStatusCountDTO('p1', 'SENT', 2), new DeliveryOperationsProviderStatusCountDTO('p2', 'SENT', 1)], $summary->topProviderStatuses);
+    }
+
     public function testAListHasTenEntriesByDefaultAndAtMostAHundred(): void
     {
         for ($i = 0; $i < 101; ++$i) {
@@ -135,6 +147,7 @@ final class DeliveryOperationsReportMysqlRepositoryTest extends TestCase
         yield 'an actor and no actor' => [[['user', '7'], [null, null]], 1];
         yield 'different types and IDs' => [[['user', '7'], ['user', '7'], ['admin', '7'], ['user', 'x'], ['user', 'X']], 4];
         yield 'types without an ID' => [[['system', null], ['system', null], ['job', null], ['system', '1']], 3];
+        yield 'a blank type and no type' => [[[' ', '7'], [null, '7'], [' ', null], [null, null]], 3];
         yield 'IDs without a type' => [[[null, '7'], [null, '7'], [null, '8'], ['user', '7'], [null, null]], 3];
     }
 
