@@ -120,6 +120,21 @@ final class AuthoritativeAuditOutboxWorkerTest extends MysqlIntegrationTestCase
         $this->assertSame([], $this->rows(self::PENDING));
     }
 
+    public function testManyEventsKeepTheirOrderAndARetriedEventTakesItsPlaceAgain(): void
+    {
+        // With only a few rows, MySQL returns them in this order even when the query does not ask for it.
+        $actions = array_map(static fn(int $number): string => "action-$number", range(1, 40));
+        foreach ($actions as $action) {
+            $this->record($action);
+        }
+        $this->connection()->exec('UPDATE ' . self::PENDING . " SET attempts = 10, set_aside_at = created_at ORDER BY id LIMIT 5");
+        $this->assertSame(5, $this->worker()->retrySetAside());
+
+        $this->assertSame(40, $this->worker()->run()->copied);
+
+        $this->assertSame($actions, $this->copiedActions());
+    }
+
     public function testAnEventThatTheLogAlreadyHasIsNotCopiedTwice(): void
     {
         $this->record('role.assign');
@@ -296,6 +311,8 @@ final class AuthoritativeAuditOutboxWorkerTest extends MysqlIntegrationTestCase
         $this->assertSame(1, $this->worker()->run()->failed);
         $this->connection()->exec('ALTER TABLE ' . self::LOG . ' MODIFY action VARCHAR(128) NOT NULL');
         $this->record('new');
+        // The index returns the events in this order even when the query does not ask for it.
+        $this->connection()->exec('DROP INDEX idx_auth_audit_pending_due ON ' . self::PENDING);
         $worker = $this->worker('2030-01-01T11:00:00+00:00');
 
         $this->assertSame(1, $worker->run(0)->copied);
@@ -425,29 +442,33 @@ final class AuthoritativeAuditOutboxWorkerTest extends MysqlIntegrationTestCase
         $this->assertSame(1, $this->worker()->run()->copied);
     }
 
-    public function testAnUnreachableLogStopsTheRunWithoutAFailedAttempt(): void
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function testAnUnreachableDatabaseStopsTheRunWithoutAFailedAttempt(bool $loseTheLog): void
     {
-        $this->record('role.assign');
+        $this->record('first');
+        $this->record('second');
+        $pdo = MysqlTestDatabase::connect();
         $logPdo = MysqlTestDatabase::connect();
-        $id = $logPdo->query('SELECT CONNECTION_ID()');
+        $id = ($loseTheLog ? $logPdo : $pdo)->query('SELECT CONNECTION_ID()');
         $this->assertNotFalse($id);
         $connectionId = $id->fetchColumn();
         $this->assertIsInt($connectionId);
 
-        // The worker reads its first events before the log is lost, so the failure appears while it copies.
+        // The connection is lost after the first event was copied.
         $clock = new class (new DateTimeImmutable(self::TIME), fn() => $this->connection()->exec("KILL $connectionId")) extends FixedClock {
             private int $calls = 0;
 
-            /** @param Closure(): mixed $loseTheLog */
-            public function __construct(DateTimeImmutable $now, private readonly Closure $loseTheLog)
+            /** @param Closure(): mixed $disconnect */
+            public function __construct(DateTimeImmutable $now, private readonly Closure $disconnect)
             {
                 parent::__construct($now);
             }
 
             public function now(): DateTimeImmutable
             {
-                if (++$this->calls === 2) {
-                    ($this->loseTheLog)();
+                if (++$this->calls === 3) {
+                    ($this->disconnect)();
                 }
 
                 return parent::now();
@@ -455,12 +476,14 @@ final class AuthoritativeAuditOutboxWorkerTest extends MysqlIntegrationTestCase
         };
 
         try {
-            @AuthoritativeAuditFactory::createOutboxWorker(MysqlTestDatabase::connect(), $clock, $logPdo)->run();
+            @AuthoritativeAuditFactory::createOutboxWorker($pdo, $clock, $logPdo)->run();
             $this->fail('The run reported success.');
         } catch (AuthoritativeAuditStorageException) {
+            $this->assertSame(['first'], $this->copiedActions());
             $this->assertSame([0, null, null, null], $this->state());
         }
         $this->assertSame(1, $this->worker()->run()->copied);
+        $this->assertSame(['first', 'second'], $this->copiedActions());
     }
 
     /** @param Closure(PDO): mixed $prepare */

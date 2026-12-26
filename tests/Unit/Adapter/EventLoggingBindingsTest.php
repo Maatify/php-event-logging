@@ -10,6 +10,7 @@ use Maatify\EventLogging\AuditTrail\Repository\AuditTrailAdminQueryInterface;
 use Maatify\EventLogging\AuditTrail\Repository\AuditTrailQueryInterface;
 use Maatify\EventLogging\AuditTrail\Service\AuditTrailReader;
 use Maatify\EventLogging\AuditTrail\Service\AuditTrailRecorder;
+use Maatify\EventLogging\AuthoritativeAudit\Factory\AuthoritativeAuditFactory;
 use Maatify\EventLogging\AuthoritativeAudit\Repository\AuthoritativeAuditAdminQueryInterface;
 use Maatify\EventLogging\AuthoritativeAudit\Repository\AuthoritativeAuditQueryInterface;
 use Maatify\EventLogging\AuthoritativeAudit\Service\AuthoritativeAuditOutboxWorker;
@@ -84,6 +85,17 @@ final class EventLoggingBindingsTest extends TestCase
         foreach (array_keys(EventLoggingBindings::definitions()) as $id) {
             $this->assertInstanceOf($id, $container->get($id));
         }
+    }
+
+    public function testTheOutboxWorkerHasTheDefaultSettingsOfItsFactory(): void
+    {
+        $container = $this->container(false);
+        $pdo = $container->get(PDO::class);
+        $clock = $container->get(ClockInterface::class);
+        $this->assertInstanceOf(PDO::class, $pdo);
+        $this->assertInstanceOf(ClockInterface::class, $clock);
+
+        $this->assertEquals(AuthoritativeAuditFactory::createOutboxWorker($pdo, $clock), $container->get(AuthoritativeAuditOutboxWorker::class));
     }
 
     public function testRecordersComeFromTheSharedProvider(): void
