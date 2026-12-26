@@ -189,6 +189,18 @@ final class ReadContractsTest extends TestCase
         $this->assertGreaterThan(0, $fields);
     }
 
+    #[DataProvider('domains')]
+    public function testACursorQueryRejectsAnInvalidId(string $domain): void
+    {
+        $class = "$domain\\Criteria\\{$domain}QueryDTO";
+        foreach (array_filter(self::parameters($class), self::isHostId(...)) as $parameter) {
+            // MySQL ignores spaces at the end, so such a value would find another ID.
+            foreach ([0, '', 'abc ', "\xB1", str_repeat('x', 65)] as $invalid) {
+                $this->assertRejected($class, [$parameter->getName() => $invalid], $parameter->getName());
+            }
+        }
+    }
+
     public function testDeliveryOperationsLimitsAreInclusive(): void
     {
         $class = 'DeliveryOperations\Criteria\DeliveryOperationsAdminQueryRequestDTO';

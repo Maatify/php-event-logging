@@ -53,6 +53,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Commands and query DTOs throw `{Domain}InvalidArgumentException` instead of the native `InvalidArgumentException`. A query DTO with only one of the two cursor values is now rejected.
 - The IDs of actors, entities, subjects and targets are text, so that a host can use UUIDs and other text IDs:
   - Recorders, commands and filters accept an integer or text of 1 to 64 visible ASCII characters. IDs are compared exactly, including letter case.
+  - `find()` queries now reject an invalid ID. An integer below 1 used to find nothing.
   - Record, view and query objects hold the ID as text, also in JSON: `123` became `"123"`. A custom writer receives text.
   - The columns are `VARCHAR(64) COLLATE utf8mb4_bin` instead of `BIGINT`. A host that already created the tables must change every such column with `ALTER TABLE`, for example `ALTER TABLE maa_event_logging_audit_trail MODIFY actor_id VARCHAR(64) COLLATE utf8mb4_bin NULL`.
 - The database connection must use strict SQL mode. Without it, MySQL can change a value that does not fit its column and store it without an error.

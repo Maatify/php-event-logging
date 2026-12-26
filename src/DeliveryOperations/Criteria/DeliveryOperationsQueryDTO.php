@@ -12,8 +12,8 @@ use Maatify\EventLogging\DeliveryOperations\Exception\DeliveryOperationsInvalidA
  * Filters and position of one page of delivery operations, newest first.
  *
  * Filters compare the whole value and are combined; an omitted filter matches everything. The collation of the shipped
- * tables treats some different texts as equal, such as those that differ only in letter case, accents or emoji. To
- * continue after a page, pass the time and ID of its last event as the cursor.
+ * tables treats some different texts as equal, such as those that differ only in letter case, accents or emoji.
+ * IDs are compared exactly. To continue after a page, pass the time and ID of its last event as the cursor.
  */
 final readonly class DeliveryOperationsQueryDTO implements \JsonSerializable
 {
@@ -26,8 +26,8 @@ final readonly class DeliveryOperationsQueryDTO implements \JsonSerializable
      * @param \DateTimeImmutable|null $cursorOccurredAt Time of the last event already read. Needs `$cursorId`.
      * @param int|null $cursorId ID of the last event already read. Needs `$cursorOccurredAt`.
      * @param int $limit Page size; the MySQL adapter raises values below 1 to 1.
-     * @throws DeliveryOperationsInvalidArgumentException When only one of the two cursor values is given, or the UTC
-     *     year of a date is not from 0 to 9999.
+     * @throws DeliveryOperationsInvalidArgumentException When an ID is not valid, only one of the two cursor
+     *     values is given, or the UTC year of a date is not from 0 to 9999.
      */
     public function __construct(
         public ?\DateTimeImmutable $after = null,
@@ -45,6 +45,11 @@ final readonly class DeliveryOperationsQueryDTO implements \JsonSerializable
         public ?int $cursorId = null,
         public int $limit = 50,
     ) {
+        foreach (['actorId' => $actorId, 'targetId' => $targetId] as $field => $id) {
+            if ($id !== null && ! HostId::isValid($id)) {
+                throw DeliveryOperationsInvalidArgumentException::invalidId($field);
+            }
+        }
         $this->actorId = HostId::toText($actorId);
         $this->targetId = HostId::toText($targetId);
         if (($this->cursorOccurredAt === null) !== ($this->cursorId === null)) {

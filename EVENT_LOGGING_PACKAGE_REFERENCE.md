@@ -349,7 +349,7 @@ A writer is an implementation of the domain's storage interface: `AuthoritativeA
 | DiagnosticsTelemetry | actor, `eventKey`, `severity`, `requestId`, `correlationId` | `DiagnosticsTelemetryViewDTO` |
 | DeliveryOperations | actor, target, `channel`, `operationType`, `status`, `requestId`, `correlationId` | `DeliveryOperationsViewDTO` |
 
-- Actor, entity, subject and target each have a type filter and an ID filter, such as `actorType` and `actorId`. The ID filter accepts an integer or text and follows the rules for [host identifiers](#host-identifiers), except that a value that no ID can have finds nothing instead of being rejected.
+- Actor, entity, subject and target each have a type filter and an ID filter, such as `actorType` and `actorId`. The ID filter accepts an integer or text. An ID that is not [valid](#host-identifiers) throws `{Domain}InvalidArgumentException`.
 - Every query also accepts `after` and `before`, which are inclusive. Filters compare the whole value and are combined with AND.
 - A date or cursor time whose UTC year is below 0 or above 9999 throws `{Domain}InvalidArgumentException`, because MySQL cannot compare it.
 - Other text is compared with the collation of the shipped tables, `utf8mb4_unicode_ci`. It ignores letter case, accents and spaces at the end, so `admin` finds `ADMIN`. It also treats some other different characters as equal, such as two emoji, or a full-width and an ordinary letter, and it ignores some invisible characters. A result can therefore contain a value that differs from the filter.
