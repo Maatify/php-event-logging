@@ -22,6 +22,7 @@ Reading does not pass through the recorder. Each domain has its own [cursor read
 | Policy | Normalize and check the values that its domain's interface names | Access storage, have side effects or decide what a failure means |
 | Writer, query and report repository | Run SQL, map rows and throw the domain's exceptions | Apply write policy, hide a failure or log anything |
 | Outbox worker | Copy AuthoritativeAudit events to the log, count failed attempts, and set an event aside | Change the outbox, contain SQL or schedule itself |
+| Archiver | Move old events of its domain to the archive table, or delete them permanently, when the host asks for it | Choose the age of the events, contain SQL or schedule itself |
 | Host | Choose the domain, supply the connection, clock and identifiers, own the transaction and present the results | Query the package's tables instead of using its read contracts, except for the [maintenance of the pending table](AUTHORITATIVE_AUDIT_PIPELINE.md#maintenance) |
 
 - Time comes only from the injected `ClockInterface` of `maatify/shared-common`. The package has no clock or clock interface of its own, and no alias for one, so that this contract has a single source.
@@ -44,9 +45,9 @@ Outside the package, the host creates the connection, chooses the clock, reads i
 ## Isolation
 
 - A domain never writes to another domain's tables and never calls another domain's recorder or writer.
-- Shared code in `Common/` holds only mechanics that have the same meaning everywhere, such as cutting text, one shared input type, `RequestContext`, and the counts and time periods of [reports](ADMIN_QUERY_API_ARCHITECTURE.md#reports). A rule of one domain does not belong there.
+- Shared code in `Common/` holds only mechanics that have the same meaning everywhere, such as cutting text, one shared input type, `RequestContext`, the counts and time periods of [reports](ADMIN_QUERY_API_ARCHITECTURE.md#reports), and the moving of events to an [archive](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#archiving-and-retention) with its result. A rule of one domain does not belong there.
 - `RequestContext` holds request data that the host gives once for several events. Each fail-open recorder takes only the values that its domain stores, and AuthoritativeAudit takes none. [EL-DEC-015](../decisions/EL-DEC-015-REQUEST-CONTEXT.md) records why.
-- Apart from that input and those counts, there is no generic logger, recorder, DTO, repository, table or query, and no method that selects a domain by name. A shared entry point would hide the differences in failure behavior.
+- Apart from that input, those counts and that result, there is no generic logger, recorder, DTO, repository, table or query, and no method that selects a domain by name. A shared entry point would hide the differences in failure behavior.
 
 ## Where a failure stops
 
@@ -55,7 +56,7 @@ Storage code always throws, in every domain. When an event is recorded, only the
 - **AuthoritativeAudit** lets it reach the caller, because an audited change must not happen without its record.
 - **The other five recorders** catch every `Throwable` and return normally, because a logging problem must not interrupt the host.
 
-The [outbox worker](AUTHORITATIVE_AUDIT_PIPELINE.md) runs after recording. It counts a failure that belongs to one event and continues, and lets every other failure reach the caller.
+The [outbox worker](AUTHORITATIVE_AUDIT_PIPELINE.md) runs after recording. It counts a failure that belongs to one event and continues, and lets every other failure reach the caller. An archiver lets every failure reach the caller, also in a fail-open domain, because the host runs it as a job of its own.
 
 Two rules protect the fail-open recorders:
 

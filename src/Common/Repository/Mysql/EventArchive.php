@@ -79,20 +79,29 @@ final readonly class EventArchive
      */
     private function batch(string $source, array $params, int $size, ?string $target, string $columns): int
     {
+        // A skip scan of another index, which MySQL likes when that index has few values, would lock every old row to sort
+        // them. In the order of the time index, only the chosen rows are locked.
         $ids = array_map(
             static fn(array $row): int => (new RowReader($row))->requiredInt('id'),
-            $this->rows("SELECT id FROM $source WHERE occurred_at < :before ORDER BY occurred_at, id LIMIT $size FOR UPDATE SKIP LOCKED", $params),
+            $this->rows("SELECT /*+ NO_SKIP_SCAN($source) */ id FROM $source WHERE occurred_at < :before ORDER BY occurred_at, id LIMIT $size FOR UPDATE SKIP LOCKED", $params),
         );
         if ($ids === []) {
             return 0;
         }
 
-        $chosen = ' WHERE id IN (' . implode(', ', $ids) . ')';
+        $list = implode(', ', $ids);
         if ($target !== null) {
-            StatementExecutor::execute($this->pdo, "INSERT INTO $target ($columns) SELECT $columns FROM $source$chosen", []);
+            StatementExecutor::execute($this->pdo, "INSERT INTO $target ($columns) SELECT $columns FROM $source WHERE id IN ($list)", []);
         }
 
-        return StatementExecutor::execute($this->pdo, "DELETE FROM $source$chosen", [])->rowCount();
+        // With `WHERE id IN (...)`, MySQL can scan the table instead of using the primary key, even with FORCE INDEX.
+        // It would then wait for rows that others hold, and two runs could block each other. A join looks up each ID.
+        return StatementExecutor::execute(
+            $this->pdo,
+            "DELETE event FROM JSON_TABLE('[$list]', '$[*]' COLUMNS (id BIGINT UNSIGNED PATH '$')) AS chosen"
+            . " STRAIGHT_JOIN $source AS event ON event.id = chosen.id",
+            [],
+        )->rowCount();
     }
 
     /**

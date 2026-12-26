@@ -10,6 +10,7 @@ use Maatify\EventLogging\AuditTrail\Exception\AuditTrailStorageException;
 use Maatify\EventLogging\AuditTrail\Factory\AuditTrailFactory;
 use Maatify\EventLogging\AuditTrail\Repository\Mysql\AuditTrailArchiveMysqlRepository;
 use Maatify\EventLogging\AuditTrail\Service\AuditTrailArchiver;
+use Maatify\EventLogging\Common\DTO\RetentionRunResultDTO;
 use Maatify\EventLogging\Common\Repository\Mysql\EventArchive;
 use Maatify\EventLogging\Common\Repository\Mysql\OwnTransaction;
 use Maatify\EventLogging\Tests\Integration\Support\MysqlTestDatabase;
@@ -132,9 +133,7 @@ final class AuditTrailArchiverTest extends TestCase
 
     public function testARunHasSeveralBatchesAndAFailureKeepsThoseBeforeIt(): void
     {
-        $this->pdo->exec('SET SESSION cte_max_recursion_depth = 5000');
-        $this->pdo->exec('INSERT INTO ' . self::EVENTS . ' (event_id, actor_type, event_key, entity_type, metadata, occurred_at)'
-            . " WITH RECURSIVE n (i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2500) SELECT i, 'user', 'view', 'doc', '{}', '2025-01-01' + INTERVAL i SECOND FROM n");
+        $this->insertMany(self::EVENTS);
         // The archive already has the ID of an event in the second batch.
         $this->insert(1500, '2025-01-01 00:00:00', self::ARCHIVE);
 
@@ -277,7 +276,86 @@ final class AuditTrailArchiverTest extends TestCase
             $this->insert(2, '2025-01-01 11:00:00', self::EVENTS, $recorder);
             $this->insert(3, '2025-01-10 10:00:00', self::EVENTS, $recorder);
         };
-        $pdo = new class ($duringTheBatch) extends PDO {
+
+        $this->assertSame(2, $this->archiver($this->connectionThatRuns($duringTheBatch))->archive(2)->events);
+        $this->assertSame([[3], [1, 2]], [$this->ids(self::EVENTS), $this->ids(self::ARCHIVE)]);
+    }
+
+    /**
+     * With a full batch and current statistics, MySQL would rather scan a table of this size than use the IDs. The scan
+     * would wait for rows that the run did not choose.
+     */
+    #[DataProvider('methods')]
+    public function testAFullBatchDoesNotWaitForRowsThatItDidNotChoose(string $method, string $table): void
+    {
+        $this->insertMany($table);
+        $other = MysqlTestDatabase::connect();
+        $other->beginTransaction();
+        $other->exec("UPDATE $table SET event_key = 'held' WHERE id = 2000");
+        $this->insert(9000, '2025-01-10 10:00:00', $table, $other);
+        $pdo = MysqlTestDatabase::connect();
+        $pdo->exec('SET SESSION innodb_lock_wait_timeout = 1');
+
+        $result = $this->archiver($pdo)->{$method}(2);
+
+        $this->assertInstanceOf(RetentionRunResultDTO::class, $result);
+        $this->assertSame([2499, true], [$result->events, $result->hasMore]);
+        $other->rollBack();
+        $this->assertSame([2000], $this->ids($table));
+    }
+
+    public function testASmallTableWithALargeIdDoesNotWaitEither(): void
+    {
+        $this->insert(1, '2025-01-01 10:00:00');
+        $this->insert(5_000_000_000, '2025-01-01 10:00:00');
+        $statement = $this->pdo->query('ANALYZE TABLE ' . self::EVENTS);
+        $this->assertNotFalse($statement);
+        $statement->fetchAll();
+        $other = MysqlTestDatabase::connect();
+        $other->beginTransaction();
+        $other->exec('UPDATE ' . self::EVENTS . " SET event_key = 'held' WHERE id = 1");
+        $pdo = MysqlTestDatabase::connect();
+        $pdo->exec('SET SESSION innodb_lock_wait_timeout = 1');
+
+        $this->assertSame(1, $this->archiver($pdo)->archive(2)->events);
+        $other->rollBack();
+        $this->assertSame([[1], [5_000_000_000]], [$this->ids(self::EVENTS), $this->ids(self::ARCHIVE)]);
+    }
+
+    /** The second run starts when the first one has copied its batch and is about to delete it. */
+    #[DataProvider('methods')]
+    public function testTwoRunsAtTheSameTimeShareTheEvents(string $method, string $table): void
+    {
+        $this->insertMany($table);
+        $second = null;
+        $pdo = $this->connectionThatRuns(function () use ($method, &$second): void {
+            $pdo = MysqlTestDatabase::connect();
+            $pdo->exec('SET SESSION innodb_lock_wait_timeout = 1');
+            $second = $this->archiver($pdo)->{$method}(2, 1000);
+        });
+
+        $first = $this->archiver($pdo)->{$method}(2);
+
+        $this->assertInstanceOf(RetentionRunResultDTO::class, $first);
+        $this->assertInstanceOf(RetentionRunResultDTO::class, $second);
+        $this->assertSame([1500, 1000], [$first->events, $second->events]);
+        $this->assertSame([false, true], [$first->hasMore, $second->hasMore]);
+        $this->assertSame([], $this->ids($table));
+        $this->assertSame($method === 'archive' ? range(1, 2500) : [], $this->ids(self::ARCHIVE));
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function methods(): iterable
+    {
+        yield 'archive' => ['archive', self::EVENTS];
+        yield 'delete archived events' => ['deleteArchived', self::ARCHIVE];
+        yield 'delete without archiving' => ['deleteWithoutArchiving', self::EVENTS];
+    }
+
+    /** @param Closure(): void $duringTheBatch Runs once, before the first batch is deleted. */
+    private function connectionThatRuns(Closure $duringTheBatch): PDO
+    {
+        return new class ($duringTheBatch) extends PDO {
             private bool $done = false;
 
             public function __construct(private readonly Closure $duringTheBatch)
@@ -296,9 +374,17 @@ final class AuditTrailArchiverTest extends TestCase
                 return parent::prepare($query, $options);
             }
         };
+    }
 
-        $this->assertSame(2, $this->archiver($pdo)->archive(2)->events);
-        $this->assertSame([[3], [1, 2]], [$this->ids(self::EVENTS), $this->ids(self::ARCHIVE)]);
+    /** Adds 2500 old events and updates the statistics that MySQL uses to choose between an index and a scan. */
+    private function insertMany(string $table): void
+    {
+        $this->pdo->exec('SET SESSION cte_max_recursion_depth = 5000');
+        $this->pdo->exec("INSERT INTO $table (id, event_id, actor_type, event_key, entity_type, metadata, occurred_at)"
+            . " WITH RECURSIVE n (i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2500) SELECT i, i, 'user', 'view', 'doc', '{}', '2025-01-01' + INTERVAL i SECOND FROM n");
+        $statement = $this->pdo->query("ANALYZE TABLE $table");
+        $this->assertNotFalse($statement);
+        $statement->fetchAll();
     }
 
     private function archiver(?PDO $pdo = null): AuditTrailArchiver

@@ -658,7 +658,7 @@ A custom writer must throw when it cannot store the event, in every domain. In a
 
 The package does not provide:
 
-- a generic logger, recorder, repository or table, or anything that works across domains. The exceptions are only types: a [request context](#request-context) gives several domains the same request data, and the [reports](#reports) share the types of their counts and periods;
+- a generic logger, recorder, repository or table, or anything that works across domains. The exceptions are only types: a [request context](#request-context) gives several domains the same request data, the [reports](#reports) share the types of their counts and periods, and the [archivers](#archiving-and-retention) share the type of their result;
 - controllers, routes, permissions, user interfaces, exports, translated text or the names behind actor IDs;
 - dashboards, free-text search or arbitrary filters;
 - a scheduler that runs the outbox worker or an archiver, or a retention period. The host sets the period;

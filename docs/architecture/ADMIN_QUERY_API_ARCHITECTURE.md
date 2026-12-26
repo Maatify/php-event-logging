@@ -33,14 +33,14 @@ This package must not copy or replace the mechanics of `maatify/php-persistence`
 
 - A caller can never supply a column name or an SQL expression. Sort keys come from a fixed list.
 - Every query names its columns instead of using `SELECT *`.
-- The SQL given to the paginator contains no `ORDER BY`, `LIMIT` or `OFFSET`, and it follows the other rules of `PdoPaginationQueryDescriptor` for SQL and parameters.
+- The SQL given to the paginator has no `ORDER BY`, `LIMIT` or `OFFSET` of its own. Only a page that includes the archive has them inside its derived table, where each table is limited to the rows up to the end of the page, so that MySQL does not read all of both. The SQL follows the other rules of `PdoPaginationQueryDescriptor` for SQL and parameters.
 - A named placeholder appears only once in a statement, because native prepared statements do not allow it to be reused. Cursor reads follow the same rule.
 
 **Fixed order.** Every domain has a default order and a tie-breaker. `id` is only the tie-breaker, and a caller cannot sort by it.
 
 **One row mapper.** Both ways to read use the same mapper in a domain, so a stored row always gives the same item. The policy belongs to recording and does not affect reading, so an event is returned as it was stored.
 
-**Small constructors.** An Admin Query repository takes only a `PDO`. It creates its other parts itself. No constructor parameter exists only for tests.
+**Small constructors.** An Admin Query repository takes only a `PDO` and, in a domain with an [archive](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#archiving-and-retention), whether to include it. It creates its other parts itself. No constructor parameter exists only for tests.
 
 **Visible failures.** Reading never fails open. The repository translates only the failures that the package owns, and each translated exception keeps the original as its previous exception:
 
@@ -58,7 +58,7 @@ Joins, caching, approximate counts and cursor pagination are not part of Admin Q
 Reports count events for the same screens: `summarize()` and `trend()`, as [EL-DEC-019](../decisions/EL-DEC-019-REPORTS.md) decided. The [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#reports) owns the contract. The design rules above apply to them, with these additions:
 
 - **The filters come from Admin Query.** A report takes the Admin Query request and uses the conditions and parameters that the same method builds for a page, so its number of events equals `filtered`. A new filter or mandatory condition therefore reaches the reports as well, and an Integration test proves the agreement for every filter.
-- **Separate interface and repository.** `{Domain}ReportInterface` is not part of `{Domain}AdminQueryInterface`, so work on reports does not change pagination. Its repository also takes only a `PDO`. It does not use the paginator.
+- **Separate interface and repository.** `{Domain}ReportInterface` is not part of `{Domain}AdminQueryInterface`, so work on reports does not change pagination. Its repository takes the same arguments as the one for Admin Query. It does not use the paginator.
 - **PHP calculates the periods.** `CONVERT_TZ()` returns null on a server without time zone tables, and an offset alone is wrong when the clock changes. PHP finds where each period starts, and the query sorts the events into them in one pass, with integers that the package calculated.
 - **Limits before the query.** A missing date, a wrong length of the lists or too many periods is rejected before the database is used, with the exception for an invalid Admin Query request.
 - **Only shared shapes are shared.** The count of a value, the count of an actor, a point of a trend and the interval mean the same in every domain and are in `Common`. The summary, the grouped columns and the queries belong to the domain, and so does the count of an event key with its durations in DiagnosticsTelemetry and of a channel or provider with its status in DeliveryOperations.
