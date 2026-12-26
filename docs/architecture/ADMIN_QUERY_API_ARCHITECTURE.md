@@ -59,7 +59,7 @@ Reports count events for the same screens: `summarize()` and `trend()`, as [EL-D
 
 - **The filters come from Admin Query.** A report takes the Admin Query request and uses the conditions and parameters that the same method builds for a page, so its number of events equals `filtered`. A new filter or mandatory condition therefore reaches the reports as well, and an Integration test proves the agreement for every filter.
 - **Separate interface and repository.** `{Domain}ReportInterface` is not part of `{Domain}AdminQueryInterface`, so work on reports does not change pagination. Its repository also takes only a `PDO`. It does not use the paginator.
-- **PHP calculates the periods.** `CONVERT_TZ()` returns null on a server without time zone tables, and an offset alone is wrong when the clock changes. PHP finds the first instant of each period, and the query sorts the events into them in one pass, with integers that the package calculated.
+- **PHP calculates the periods.** `CONVERT_TZ()` returns null on a server without time zone tables, and an offset alone is wrong when the clock changes. PHP finds where each period starts, and the query sorts the events into them in one pass, with integers that the package calculated.
 - **Limits before the query.** A missing date, a wrong length of the lists or too many periods is rejected before the database is used, with the exception for an invalid Admin Query request.
 - **Only shared shapes are shared.** The count of a value, the count of an actor, a point of a trend and the interval mean the same in every domain and are in `Common`. The summary, the grouped columns and the queries belong to the domain.
 

@@ -36,6 +36,7 @@ final class TrendPeriodsTest extends TestCase
         yield 'a range that starts before the second midnight' => ['Antarctica/Casey', TrendIntervalEnum::DAY, '2010-03-04T13:30Z', '2010-03-04T16:00Z', ['2010-03-04 00:00 +11:00', '2010-03-05 00:00 +08:00']];
         yield 'a clock that returns to the day before' => ['America/St_Johns', TrendIntervalEnum::DAY, '2010-11-07T02:45Z', '2010-11-08T05:00Z', ['2010-11-07 00:00 -02:30', '2010-11-08 00:00 -03:30']];
         yield 'a day that the time zone skipped' => ['Pacific/Apia', TrendIntervalEnum::DAY, '2011-12-29T12:00Z', '2012-01-01T00:00Z', ['2011-12-29 00:00 -10:00', '2011-12-31 00:00 +14:00', '2012-01-01 00:00 +14:00']];
+        yield 'a day that happened twice' => ['Pacific/Kwajalein', TrendIntervalEnum::DAY, '1969-09-29T00:00Z', '1969-10-02T00:00Z', ['1969-09-29 00:00 +11:00', '1969-09-30 00:00 +11:00', '1969-10-01 00:00 -12:00']];
         yield 'hours that start at the full hour of the time zone' => ['Asia/Kolkata', TrendIntervalEnum::HOUR, '2025-01-01T00:10Z', '2025-01-01T02:00Z', ['2025-01-01 05:00 +05:30', '2025-01-01 06:00 +05:30', '2025-01-01 07:00 +05:30']];
         yield 'an hour that the clock skips' => ['Africa/Cairo', TrendIntervalEnum::HOUR, '2025-04-24T21:00Z', '2025-04-24T22:00Z', ['2025-04-24 23:00 +02:00', '2025-04-25 01:00 +03:00']];
         yield 'an hour that happens twice' => ['America/Havana', TrendIntervalEnum::HOUR, '2025-11-02T04:00Z', '2025-11-02T06:00Z', ['2025-11-02 00:00 -04:00', '2025-11-02 00:00 -05:00', '2025-11-02 01:00 -05:00']];

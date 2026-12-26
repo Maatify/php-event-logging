@@ -508,8 +508,8 @@ A list starts with the highest count, and equal counts are ordered by value. Val
 
 **Trend.** A `TrendPointDTO` has `start`, a date in the given time zone, and `events`. Each period ends where the next one starts.
 
-- The periods are those of the clock and calendar of the time zone: `HOUR`, `DAY`, `WEEK` from Monday, and `MONTH`. A day has 23 or 25 hours when the clock changes, and starts later than 00:00 when the clock skips midnight. An hour that happens twice gives two periods.
-- Rarely, a clock changes in the middle of an hour or goes back over midnight. An event close to such a change can be counted in the period before or after, but no event is lost or counted twice.
+- The periods are those of the clock and calendar of the time zone: `HOUR`, `DAY`, `WEEK` from Monday, and `MONTH`. A day on which the clock changes is shorter or longer than 24 hours, usually 23 or 25, and it starts later than 00:00 when the clock skips midnight. An hour that happens twice gives two periods.
+- Rarely, a clock changes in the middle of an hour, or goes back to midnight or to the day before. An event close to such a change can be counted in the period before or after, but no event is lost or counted twice.
 - The first period contains `after` and the last one contains `before`. The `start` of the first one can be earlier than `after`, but only events inside the range are counted. A period without events has 0.
 - MySQL has no 29 February in the year 0. A trend counts events from January and February of that year one day too late.
 

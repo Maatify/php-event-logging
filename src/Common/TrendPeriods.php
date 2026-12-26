@@ -115,19 +115,18 @@ final readonly class TrendPeriods
             return (new DateTimeImmutable('@' . ($start->getTimestamp() + 3600 - $passed)))->setTimezone($start->getTimezone());
         }
 
-        [$year, $month, $day, $weekday] = self::date($start);
+        [$year, $month, $day] = self::date($start);
 
         return match ($interval) {
             TrendIntervalEnum::DAY => self::midnight($start, $year, $month, $day + 1),
-            // Not simply 7 days later, because a time zone that moved across the date line can have skipped the Monday.
-            TrendIntervalEnum::WEEK => self::midnight($start, $year, $month, $day - $weekday + 8),
+            TrendIntervalEnum::WEEK => self::midnight($start, $year, $month, $day + 7),
             TrendIntervalEnum::MONTH => self::midnight($start, $year, $month + 1, 1),
         };
     }
 
     /**
-     * The first instant of a date. It is later than 00:00 when the clock skips midnight, and on the next date when the
-     * time zone skipped the whole day.
+     * The start of a date. When 00:00 happens twice, PHP chooses one of them. The start is later than 00:00 when the
+     * clock skips midnight, and on the next date when the time zone skipped the whole day.
      *
      * A month or day outside its limits moves to the date that it reaches, such as 32 January to 1 February.
      */
