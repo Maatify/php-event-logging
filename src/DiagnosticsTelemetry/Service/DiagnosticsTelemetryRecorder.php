@@ -13,6 +13,7 @@ use Maatify\EventLogging\DiagnosticsTelemetry\Command\RecordDiagnosticsTelemetry
 use Maatify\EventLogging\DiagnosticsTelemetry\DTO\DiagnosticsTelemetryRecordDTO;
 use Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetryActorTypeInterface;
 use Maatify\EventLogging\DiagnosticsTelemetry\Enum\DiagnosticsTelemetrySeverityInterface;
+use Maatify\EventLogging\DiagnosticsTelemetry\Exception\DiagnosticsTelemetryInvalidArgumentException;
 use Maatify\EventLogging\DiagnosticsTelemetry\Repository\DiagnosticsTelemetryWriterInterface;
 use Maatify\SharedCommon\Contracts\ClockInterface;
 use Psr\Log\LoggerInterface;
@@ -49,7 +50,8 @@ class DiagnosticsTelemetryRecorder
     /**
      * Records one event from separate arguments. {@see RecordDiagnosticsTelemetryCommand} describes them.
      *
-     * Never throws. An invalid value is reported and the event is not stored.
+     * An invalid value is reported with its reason and the event is not stored. Nothing is thrown, except the
+     * `TypeError` of PHP for an argument that does not have the declared type.
      *
      * @param array<mixed>|null $metadata
      */
@@ -67,19 +69,28 @@ class DiagnosticsTelemetryRecorder
         ?array $metadata = null,
     ): void {
         try {
-            $this->recordCommand(new RecordDiagnosticsTelemetryCommand(
-                eventKey: $eventKey,
-                severity: $severity,
-                actorType: $actorType,
-                actorId: $actorId,
-                correlationId: $correlationId,
-                requestId: $requestId,
-                routeName: $routeName,
-                ipAddress: $ipAddress,
-                userAgent: $userAgent,
-                durationMs: $durationMs,
-                metadata: $metadata,
-            ));
+            try {
+                $command = new RecordDiagnosticsTelemetryCommand(
+                    eventKey: $eventKey,
+                    severity: $severity,
+                    actorType: $actorType,
+                    actorId: $actorId,
+                    correlationId: $correlationId,
+                    requestId: $requestId,
+                    routeName: $routeName,
+                    ipAddress: $ipAddress,
+                    userAgent: $userAgent,
+                    durationMs: $durationMs,
+                    metadata: $metadata,
+                );
+            } catch (DiagnosticsTelemetryInvalidArgumentException $e) {
+                // Only the constructor of the command can throw here, so the message holds no value of the event.
+                $this->reporter->forEvent($requestId, $correlationId)->error('Telemetry logging failed', $e, ['reason' => $e->getMessage()]);
+
+                return;
+            }
+
+            $this->recordCommand($command);
         } catch (Throwable $e) {
             $this->reporter->forEvent($requestId, $correlationId)->error('Telemetry logging failed', $e);
         }

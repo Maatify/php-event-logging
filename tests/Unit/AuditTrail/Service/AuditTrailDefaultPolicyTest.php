@@ -29,7 +29,9 @@ class AuditTrailDefaultPolicyTest extends TestCase
 
     public function testNormalizeActorTypeStringInvalid(): void
     {
-        $this->assertSame('ANONYMOUS', $this->policy->normalizeActorType('UNKNOWN_TYPE'));
+        $this->assertSame('CUSTOMER', $this->policy->normalizeActorType('customer'));
+        $this->assertSame('ANONYMOUS', $this->policy->normalizeActorType(''));
+        $this->assertSame('ANONYMOUS', $this->policy->normalizeActorType(' '));
     }
 
     public function testValidateMetadataSize(): void

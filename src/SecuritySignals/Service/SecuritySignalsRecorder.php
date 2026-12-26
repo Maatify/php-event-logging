@@ -13,6 +13,7 @@ use Maatify\EventLogging\SecuritySignals\Command\RecordSecuritySignalCommand;
 use Maatify\EventLogging\SecuritySignals\DTO\SecuritySignalRecordDTO;
 use Maatify\EventLogging\SecuritySignals\Enum\SecuritySignalActorTypeEnum;
 use Maatify\EventLogging\SecuritySignals\Enum\SecuritySignalSeverityEnum;
+use Maatify\EventLogging\SecuritySignals\Exception\SecuritySignalsInvalidArgumentException;
 use Maatify\EventLogging\SecuritySignals\Repository\SecuritySignalsWriterInterface;
 use Maatify\SharedCommon\Contracts\ClockInterface;
 use Psr\Log\LoggerInterface;
@@ -46,7 +47,8 @@ class SecuritySignalsRecorder
     /**
      * Records one event from separate arguments. {@see RecordSecuritySignalCommand} describes them.
      *
-     * Never throws. An invalid value is reported and the event is not stored.
+     * An invalid value is reported with its reason and the event is not stored. Nothing is thrown, except the
+     * `TypeError` of PHP for an argument that does not have the declared type.
      *
      * @param array<string, mixed>|null $metadata
      */
@@ -63,18 +65,27 @@ class SecuritySignalsRecorder
         ?string $userAgent = null,
     ): void {
         try {
-            $this->recordCommand(new RecordSecuritySignalCommand(
-                signalType: $signalType,
-                severity: $severity,
-                actorType: $actorType,
-                actorId: $actorId,
-                metadata: $metadata,
-                correlationId: $correlationId,
-                requestId: $requestId,
-                routeName: $routeName,
-                ipAddress: $ipAddress,
-                userAgent: $userAgent,
-            ));
+            try {
+                $command = new RecordSecuritySignalCommand(
+                    signalType: $signalType,
+                    severity: $severity,
+                    actorType: $actorType,
+                    actorId: $actorId,
+                    metadata: $metadata,
+                    correlationId: $correlationId,
+                    requestId: $requestId,
+                    routeName: $routeName,
+                    ipAddress: $ipAddress,
+                    userAgent: $userAgent,
+                );
+            } catch (SecuritySignalsInvalidArgumentException $e) {
+                // Only the constructor of the command can throw here, so the message holds no value of the event.
+                $this->reporter->forEvent($requestId, $correlationId)->error('SecuritySignals logging failed', $e, ['reason' => $e->getMessage()]);
+
+                return;
+            }
+
+            $this->recordCommand($command);
         } catch (Throwable $e) {
             $this->reporter->forEvent($requestId, $correlationId)->error('SecuritySignals logging failed', $e);
         }

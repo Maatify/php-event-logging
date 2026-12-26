@@ -209,8 +209,8 @@ final class SecuritySignalsQueryMysqlRepositoryRegressionTest extends TestCase
     public function testWriteSidePolicyAndRecorderFailOpenBehaviorRemainUnchanged(): void
     {
         $policy = new SecuritySignalsDefaultPolicy();
-        $this->assertSame('ANONYMOUS', $policy->normalizeActorType('bad'));
-        $this->assertSame('INFO', $policy->normalizeSeverity('bad'));
+        $this->assertSame('BAD', $policy->normalizeActorType('bad'));
+        $this->assertSame('BAD', $policy->normalizeSeverity('bad'));
 
         $writer = $this->createMock(SecuritySignalsWriterInterface::class);
         $writer->method('write')->willThrowException(new RuntimeException('storage failed'));

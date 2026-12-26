@@ -121,7 +121,7 @@ The [Package Reference](EVENT_LOGGING_PACKAGE_REFERENCE.md) has the complete inv
 ## ⚠️ Critical Runtime Behavior
 
 * **AuthoritativeAudit throws when it cannot store an event.** Record on the same `PDO` connection and inside the transaction of the change, and roll back on failure. The package never starts, commits or rolls back a transaction.
-* **The other recorders never throw.** Without a PSR-3 logger, a lost event leaves no trace.
+* **The other recorders never throw,** except PHP's own `TypeError` for an argument of the wrong type. Without a PSR-3 logger, a lost event leaves no trace.
 * **Reads throw on failure.** A database failure or an invalid stored row raises the domain's storage exception. Other failures have other types, which the [Package Reference](EVENT_LOGGING_PACKAGE_REFERENCE.md#11-exceptions) lists. Every exception class of the package implements `EventLoggingExceptionInterface`.
 * **Exceptions of your own policy, clock or writer are not wrapped.** They reach you unchanged from AuthoritativeAudit recording.
 * **Cursor reads are not exactly-once delivery.** An event that is stored late can lie behind the cursor and be missed. The [Usage Guide](docs/guides/USAGE_GUIDE.md#read-while-events-are-being-written) explains how to handle this.

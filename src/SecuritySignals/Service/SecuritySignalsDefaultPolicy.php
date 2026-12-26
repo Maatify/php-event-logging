@@ -12,31 +12,24 @@ class SecuritySignalsDefaultPolicy implements SecuritySignalsPolicyInterface
 {
     private const MAX_METADATA_SIZE = 65535;
 
-    /** Accepts the {@see SecuritySignalActorTypeEnum} values in any letter case. Any other text becomes `ANONYMOUS`. */
+    /** Uppercases text and keeps an unlisted actor type. Blank text becomes `ANONYMOUS`. */
     public function normalizeActorType(string|SecuritySignalActorTypeEnum $actorType): string
     {
         if ($actorType instanceof SecuritySignalActorTypeEnum) {
             return $actorType->value;
         }
 
-        // Try to match string to Enum case
-        $upper = strtoupper($actorType);
-        $case = SecuritySignalActorTypeEnum::tryFrom($upper);
-
-        return $case ? $case->value : SecuritySignalActorTypeEnum::ANONYMOUS->value;
+        return trim($actorType) === '' ? SecuritySignalActorTypeEnum::ANONYMOUS->value : strtoupper($actorType);
     }
 
-    /** Accepts the {@see SecuritySignalSeverityEnum} values in any letter case. Any other text becomes `INFO`. */
+    /** Uppercases text and keeps an unlisted severity. Blank text becomes `INFO`. */
     public function normalizeSeverity(string|SecuritySignalSeverityEnum $severity): string
     {
         if ($severity instanceof SecuritySignalSeverityEnum) {
             return $severity->value;
         }
 
-        $upper = strtoupper($severity);
-        $case = SecuritySignalSeverityEnum::tryFrom($upper);
-
-        return $case ? $case->value : SecuritySignalSeverityEnum::INFO->value;
+        return trim($severity) === '' ? SecuritySignalSeverityEnum::INFO->value : strtoupper($severity);
     }
 
     /** Accepts up to 65,535 bytes. */

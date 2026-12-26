@@ -236,10 +236,10 @@ Under the default policies:
 
 | Value | Domains | Unlisted value |
 |---|---|---|
-| Actor type | AuditTrail, SecuritySignals | Recorded as `ANONYMOUS` |
+| Actor type | AuditTrail, SecuritySignals | Kept and uppercased. A blank value becomes `ANONYMOUS` |
 | Actor type | BehaviorTrace, DiagnosticsTelemetry | Kept. It is uppercased, and characters other than `A-Z`, `0-9`, `_`, `.`, `:` and `-` become `_`. An empty value becomes `ANONYMOUS` |
 | Actor type | AuthoritativeAudit, DeliveryOperations | Kept and uppercased. An empty DeliveryOperations actor type is recorded as null |
-| Severity | SecuritySignals | Recorded as `INFO` and reported to the fallback logger |
+| Severity | SecuritySignals | Kept and uppercased. A blank value becomes `INFO` and is reported to the fallback logger |
 | Severity | DiagnosticsTelemetry | Kept. Text is uppercased; the value of a severity object keeps its letter case |
 | Risk level | AuthoritativeAudit | Rejected. Only `LOW`, `MEDIUM`, `HIGH` and `CRITICAL` are supported, in any letter case |
 
@@ -285,9 +285,11 @@ AuditTrail passes `referrerPath` through `UrlSanitizer::sanitizePath()` with the
 
 The host must record inside the transaction of the audited change, on the same connection, and roll back when recording throws. The event is then stored only if the change is. The package never starts, commits or rolls back a transaction.
 
-**The other five domains fail open.** `record()` and `recordCommand()` never throw. When an event cannot be stored, they return normally and report the failure to the fallback logger as an error. Without a logger, the event is lost silently. A failure of the logger itself is ignored. PHP can still run a destructor of a host object, such as a custom exception, after the recorder has finished. What that destructor throws is outside this rule.
+**The other five domains fail open.** `record()` and `recordCommand()` never throw, except as described below for arguments of the wrong type. When an event cannot be stored, they return normally and report the failure to the fallback logger as an error. Without a logger, the event is lost silently. A failure of the logger itself is ignored. PHP can still run a destructor of a host object, such as a custom exception, after the recorder has finished. What that destructor throws is outside this rule.
 
-A report describes a failure only by these context keys:
+PHP checks the types of the arguments before a recorder runs. An argument that does not have the declared type, such as a UUID for an ID that must be an integer, therefore throws PHP's `TypeError` in every domain, and nothing is reported.
+
+A report describes a failure by these context keys:
 
 | Key | Value |
 |---|---|
@@ -300,15 +302,16 @@ These other keys can appear:
 
 | Key | Domain | Value |
 |---|---|---|
+| `reason` | All five | Why `record()` rejected the event, such as `Audit trail event key must not be empty.` It is a fixed text of the package that names the argument and never its value |
 | `request_id`, `correlation_id` | All five | The identifiers of the event as they are stored. Missing when the event has none |
 | `event_key` | AuditTrail, DiagnosticsTelemetry | The event key |
 | `signal_type` | SecuritySignals | The signal type |
 | `action` | BehaviorTrace | The action |
 | `size` | All five | Size in bytes of metadata that exceeded the limit |
-| `severity`, `recorded_severity` | SecuritySignals | The severity that is not supported, and the one that was recorded |
+| `severity`, `recorded_severity` | SecuritySignals | The severity that the policy replaced, and the one that was recorded |
 | `duration_ms` | DiagnosticsTelemetry | The duration that is out of range |
 
-DeliveryOperations reports carry no name of the event, only its identifiers. In AuditTrail, an error names it only when the writer failed. In BehaviorTrace and DiagnosticsTelemetry, an error names it only when the writer failed, or `value()` of an actor type or severity from a custom policy. In every domain, an event that `record()` rejects as invalid has no name in its report. The host must not put secrets in these fields. A report never contains the message or the trace of an exception, or the exception itself, because they can include values of the event.
+DeliveryOperations reports carry no name of the event, only its identifiers. In AuditTrail, an error names it only when the writer failed. In BehaviorTrace and DiagnosticsTelemetry, an error names it only when the writer failed, or `value()` of an actor type or severity from a custom policy. In every domain, an event that `record()` rejects as invalid has no name in its report, only the `reason`. The host must not put secrets in these fields. Apart from the `reason`, a report never contains the message of an exception. It never contains the trace or the exception itself, because these can include values of the event.
 
 This limit applies only to reports. An exception that reaches the host, from AuthoritativeAudit, a writer or a read method, can contain the text of the database or of the host's own code, such as an object in a payload that throws. The host must not show it to users or copy it into a log that must not contain event data.
 

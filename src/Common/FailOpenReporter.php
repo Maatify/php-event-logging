@@ -12,7 +12,8 @@ use Throwable;
  * Reports fail-open recorder problems without letting the fallback logger affect recording.
  *
  * A failure is described only by its class and codes. Its message, its trace and the object itself can contain values
- * of the event, so they never reach the logger.
+ * of the event, so they never reach the logger. The one exception is a reason that a recorder passes itself, when the
+ * package's own command rejected the event.
  *
  * @internal
  */
@@ -47,7 +48,8 @@ final readonly class FailOpenReporter
     /**
      * Reports an event that could not be recorded.
      *
-     * @param array<string, int|string> $context Must not contain text of an exception.
+     * @param array<string, int|string> $context Must not contain text of an exception, except the message of the
+     *     package's own command.
      */
     public function error(string $message, Throwable $failure, array $context = []): void
     {

@@ -81,7 +81,7 @@ final class RecordedEvents
                     'referrerHost' => 255,
                     ...$request,
                 ]),
-                'actorType' => ['ADMIN', 'ADMIN'],
+                'actorType' => ["\xFF" . str_repeat('A', 32), '?' . str_repeat('A', 31)],
                 'actorId' => [11, 11],
                 'entityId' => [12, 12],
                 'subjectId' => [13, 13],
@@ -97,8 +97,8 @@ final class RecordedEvents
             'empty' => '[]',
             'fields' => [
                 ...self::texts(['signalType' => 100, ...$request]),
-                'severity' => ['CRITICAL', 'CRITICAL'],
-                'actorType' => ['ADMIN', 'ADMIN'],
+                'severity' => ["\xFF" . str_repeat('S', 16), '?' . str_repeat('S', 15)],
+                'actorType' => ["\xFF" . str_repeat('A', 32), '?' . str_repeat('A', 31)],
                 'actorId' => [11, 11],
                 'metadata' => $metadata,
             ],
@@ -167,7 +167,7 @@ final class RecordedEvents
     /**
      * The event with every field, without the fields that may be missing, and with "0" as each text.
      *
-     * A required actor type, severity or risk level keeps its value, because the policies do not accept every text.
+     * The risk level keeps its value, because only the listed ones are accepted.
      *
      * @param Event $event
      * @return array<string, array{given: array<string, mixed>, stored: array<string, mixed>}>
@@ -177,8 +177,7 @@ final class RecordedEvents
         $given = $stored = $zeros = [];
         foreach ((new ReflectionMethod($event['command'], '__construct'))->getParameters() as $parameter) {
             $name = $parameter->getName();
-            $isChoice = in_array($name, ['actorType', 'severity', 'riskLevel'], true);
-            if (str_contains((string) $parameter->getType(), 'string') && ($parameter->allowsNull() || !$isChoice)) {
+            if (str_contains((string) $parameter->getType(), 'string') && $name !== 'riskLevel') {
                 $zeros[$name] = '0';
             }
             if ($parameter->isOptional()) {

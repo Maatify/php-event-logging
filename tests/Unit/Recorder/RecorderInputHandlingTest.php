@@ -200,20 +200,33 @@ final class RecorderInputHandlingTest extends TestCase
         yield 'severity' => [true, 2];
     }
 
-    public function testUnsupportedSignalSeverityIsReportedAndStillRecorded(): void
+    public function testABlankSignalSeverityIsReportedAndStillRecorded(): void
     {
         $logger = new SpyLogger();
         $writer = $this->createMock(SecuritySignalsWriterInterface::class);
         $writer->expects($this->once())->method('write')
             ->with($this->callback(static fn(SecuritySignalRecordDTO $record): bool => $record->severity === 'INFO'));
 
-        (new SecuritySignalsRecorder($writer, new FixedClock(), $logger))->record('login', 'HIGH', 'USER', 1);
+        (new SecuritySignalsRecorder($writer, new FixedClock(), $logger))->record('login', ' ', 'USER', 1);
 
         $this->assertSame([[
             'level' => 'warning',
             'message' => 'SecuritySignals severity is not supported. Recording the policy fallback.',
-            'context' => ['signal_type' => 'login', 'severity' => 'HIGH', 'recorded_severity' => 'INFO'],
+            'context' => ['signal_type' => 'login', 'severity' => ' ', 'recorded_severity' => 'INFO'],
         ]], $logger->logs);
+    }
+
+    public function testAnUnlistedSignalSeverityAndActorTypeAreRecordedAsGiven(): void
+    {
+        $logger = new SpyLogger();
+        $writer = $this->createMock(SecuritySignalsWriterInterface::class);
+        $writer->expects($this->once())->method('write')->with($this->callback(
+            static fn(SecuritySignalRecordDTO $record): bool => $record->severity === 'HIGH' && $record->actorType === 'CUSTOMER',
+        ));
+
+        (new SecuritySignalsRecorder($writer, new FixedClock(), $logger))->record('login', 'high', 'customer', 1);
+
+        $this->assertSame([], $logger->logs);
     }
 
     public function testASupportedSignalSeverityInAnyLetterCaseIsNotReported(): void
