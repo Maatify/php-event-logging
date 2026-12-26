@@ -4,6 +4,7 @@
 - **Status:** ACTIVE
 - **Date:** 2026-12-26
 - **Decision Authority:** Project Owner
+- **Supersedes:** in [EL-DEC-009](EL-DEC-009-FIRST-RELEASE-SCOPE.md), the section "Moved to a later release" except item 3, and the two consequences that follow from it
 - **Scope / Concern:** What happens to the work that EL-DEC-009 moved to a later release
 - **Canonical Contract / Current Owner:** this record for the scope; the [release closure sequence](../blueprints/PRE_RC_RELEASE_CLOSURE_SEQUENCE.md) for the progress
 
@@ -21,7 +22,7 @@
    5. closure: coverage and mutation testing in CI, the documentation for host integration, and a check of the maintained host repositories.
 2. Separate packages for the domains are dropped. The domains stay isolated inside this one package.
 
-This replaces the section "Moved to a later release" of EL-DEC-009. Its required items stay in force.
+This replaces the section "Moved to a later release" of EL-DEC-009, except item 3, which EL-DEC-013 had already replaced. It also replaces the consequences there that the first release has no reports and does not copy AuthoritativeAudit events, and that a moved item needs a separate approval. The required items of EL-DEC-009 stay in force.
 
 ## Rationale
 

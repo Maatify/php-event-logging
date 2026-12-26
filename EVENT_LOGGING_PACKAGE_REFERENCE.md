@@ -497,11 +497,11 @@ Reading a row follows these rules:
 - Copying an event twice leaves one row in the log, and several workers can run at the same time. An event that another worker holds is skipped and counts neither as copied nor as failed.
 - The worker never changes the outbox.
 - An event that cannot be copied does not stop the others. It is tried again after 1 minute, and the wait doubles up to 60 minutes. When it has failed `$maxAttempts` times, it is set aside.
-- The pending table keeps the class and codes of the last failure, and never the message of the database.
+- The pending table keeps the class and codes of the last failure, or a fixed text of the package, and never the message of the database.
 - `run()` throws `AuthoritativeAuditStorageException` when a database cannot be reached or the pending table cannot be used. This does not count as an attempt. Events that were already copied stay copied.
-- Each event has its own transaction. Both connections must therefore be in autocommit mode without an open transaction. Otherwise `run()` throws before it copies anything.
+- Each event has its own transaction. Both connections must therefore be in autocommit mode without an open transaction. Otherwise `run()` and `retrySetAside()` throw before they change anything.
 - With `$logPdo`, the log can be in another database. The outbox and the pending table are always on `$pdo`.
-- Events are copied in the order in which they were recorded, and those that failed before come after the others. An event that is copied late can lie behind the cursor of a [cursor read](#8-cursor-reads).
+- One worker copies events in the order in which they were recorded, and those that failed before come after the others. Several workers together keep no order. An event that is copied late can lie behind the cursor of a [cursor read](#8-cursor-reads).
 
 ### DTOs
 
@@ -530,7 +530,7 @@ DTOs are immutable and implement `JsonSerializable`:
 | `{Domain}AdminQueryInvalidArgumentException` | An Admin Query request is invalid |
 | `{Domain}AdminQueryExecutionException` | `maatify/php-persistence` rejects the pagination configuration or the query definition, before the database is involved |
 
-All of them implement `EventLoggingExceptionInterface`. The storage and execution exceptions keep the original failure as `getPrevious()`: a `PDOException`, a `JsonException`, or an exception of the pagination library or the row mapper. When an object in an AuthoritativeAudit payload throws something other than a `JsonException`, that exception is the `getPrevious()` of the `JsonException`.
+All of them implement `EventLoggingExceptionInterface`. The storage and execution exceptions keep the original failure as `getPrevious()`, except the storage exception for a connection that the outbox worker cannot use, which has none: a `PDOException`, a `JsonException`, or an exception of the pagination library or the row mapper. When an object in an AuthoritativeAudit payload throws something other than a `JsonException`, that exception is the `getPrevious()` of the `JsonException`.
 
 Two calls throw an exception of PHP itself, which does not implement the interface: `MetadataSanitizer::sanitize()` throws `JsonException` for an array above its limits, which the recorders handle, and the definitions of `EventLoggingBindings` throw `LogicException` when the container has no `get()` method.
 

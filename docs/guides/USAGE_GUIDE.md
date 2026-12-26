@@ -108,7 +108,7 @@ Add a definition for `Psr\Log\LoggerInterface` to receive recording problems.
 
 This example needs `php-di/php-di`, which the package only suggests. Install it in your application if you use it.
 
-**Boundary:** The container must pass itself, or another object with a `get()` method, to each closure. A container that calls factories in another way needs an adapter. If the logger is optional in your container, it also needs a `has()` method. The definitions cover both providers, the recorders, the readers and the interfaces for reading. All of them use the one `PDO` of the container. To use your own implementation of one of these interfaces, define it after `...EventLoggingBindings::definitions()`, so that it replaces the entry of the package. The reader and the reading provider then use it. To read from another connection, build the readers with `EventLoggingProviderFactory::createReader()` yourself.
+**Boundary:** The container must pass itself, or another object with a `get()` method, to each closure. A container that calls factories in another way needs an adapter. If the logger is optional in your container, it also needs a `has()` method. The definitions cover both providers, the recorders, the readers, the outbox worker and the interfaces for reading. All of them use the one `PDO` of the container. To use your own implementation of one of these interfaces, define it after `...EventLoggingBindings::definitions()`, so that it replaces the entry of the package. The reader and the reading provider then use it. To read from another connection, build the readers with `EventLoggingProviderFactory::createReader()` yourself.
 
 ## Choose the domain
 
@@ -177,11 +177,11 @@ if ($result->status->setAside > 0 || ($result->status->oldestPendingSeconds ?? 0
 
 **Result:** The events are in the log, and `$result` tells you how many were copied, failed and still wait. If more events wait than the limit allows, the next run continues.
 
-An event that cannot be copied is tried again later and does not stop the others. After 10 failed attempts it is set aside. Its row in `maa_event_logging_authoritative_audit_pending` shows the class and codes of the last failure. Fix the cause, and call `$worker->retrySetAside()`.
+An event that cannot be copied is tried again later and does not stop the others. After 10 failed attempts it is set aside. Its row in `maa_event_logging_authoritative_audit_pending` shows the class and codes of the last failure. Fix the cause, and call `$worker->retrySetAside()`. If the row says `The outbox has no row for the event.`, follow the [maintenance steps](../architecture/AUTHORITATIVE_AUDIT_PIPELINE.md#maintenance) instead.
 
-**Boundary:** Do not call `run()` inside a transaction. A worker that does not run cannot raise an alert, so check `$worker->status()` from somewhere else, such as your health check.
+**Boundary:** Do not call `run()` or `retrySetAside()` inside a transaction. A worker that does not run cannot raise an alert, so check `$worker->status()` from somewhere else, such as your health check.
 
-If the log is in another database, pass its connection as `logPdo:` and create the reader with the same connection. The [pipeline document](../architecture/AUTHORITATIVE_AUDIT_PIPELINE.md) explains the tables and how to rebuild the log.
+If the log is in another database, pass its connection as `logPdo:` and create the reader with the same connection. The container definition uses one connection and 10 attempts, so use the factory for other settings. The [pipeline document](../architecture/AUTHORITATIVE_AUDIT_PIPELINE.md) explains the tables and how to rebuild the log.
 
 ## Record in the other domains
 

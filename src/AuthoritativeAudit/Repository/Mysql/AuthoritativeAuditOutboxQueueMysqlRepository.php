@@ -19,8 +19,8 @@ use Throwable;
 /**
  * Keeps the queue in the MySQL table `maa_event_logging_authoritative_audit_pending`. The log can be in another database.
  *
- * Every event has its own short transaction. Its row is locked by its primary key, so the recorder never waits for the
- * worker, and another worker skips the event.
+ * Every event has its own short transaction. Its row is locked by its primary key, so the recorder does not wait for an
+ * event in progress, and another worker skips it.
  *
  * @internal
  */
@@ -34,12 +34,7 @@ final readonly class AuthoritativeAuditOutboxQueueMysqlRepository implements Aut
     public function due(DateTimeImmutable $now, int $limit): array
     {
         return $this->guard(function () use ($now, $limit): array {
-            foreach ([$this->pdo, $this->logPdo] as $pdo) {
-                // Rows that the host has not committed must not be taken as copied.
-                if ($pdo->inTransaction() || ! $pdo->getAttribute(PDO::ATTR_AUTOCOMMIT)) {
-                    throw new AuthoritativeAuditStorageException('The outbox worker needs connections in autocommit mode without an open transaction.');
-                }
-            }
+            $this->assertCommitsByItself();
 
             $rows = $this->rows($this->pdo, sprintf(
                 'SELECT id, attempts FROM %s WHERE set_aside_at IS NULL AND (next_attempt_at IS NULL OR next_attempt_at <= :now)'
@@ -131,10 +126,36 @@ final readonly class AuthoritativeAuditOutboxQueueMysqlRepository implements Aut
 
     public function retrySetAside(): int
     {
-        return $this->guard(fn(): int => StatementExecutor::execute($this->pdo, sprintf(
-            'UPDATE %s SET attempts = 0, next_attempt_at = NULL, set_aside_at = NULL WHERE set_aside_at IS NOT NULL',
-            self::PENDING,
-        ), [])->rowCount());
+        return $this->guard(function (): int {
+            $this->assertCommitsByItself();
+
+            // One update for all of them would lock a range of the index and make the recorder wait.
+            $count = 0;
+            foreach ($this->rows($this->pdo, sprintf('SELECT id FROM %s WHERE set_aside_at IS NOT NULL ORDER BY id', self::PENDING), []) as $row) {
+                $count += StatementExecutor::execute($this->pdo, sprintf(
+                    'UPDATE %s SET attempts = 0, next_attempt_at = NULL, set_aside_at = NULL WHERE id = :id AND set_aside_at IS NOT NULL',
+                    self::PENDING,
+                ), [':id' => (new RowReader($row))->requiredInt('id')])->rowCount();
+            }
+
+            return $count;
+        });
+    }
+
+    /**
+     * Rows that the host has not committed must not be taken as stored.
+     *
+     * The server is asked, because PDO does not notice a `SET autocommit` statement. Such a query opens no transaction.
+     *
+     * @throws AuthoritativeAuditStorageException|PDOException|RowHydrationException
+     */
+    private function assertCommitsByItself(): void
+    {
+        foreach ([$this->pdo, $this->logPdo] as $pdo) {
+            if ($pdo->inTransaction() || (new RowReader($this->rows($pdo, 'SELECT @@autocommit AS autocommit', [])[0] ?? []))->requiredInt('autocommit') !== 1) {
+                throw new AuthoritativeAuditStorageException('The outbox worker needs connections in autocommit mode without an open transaction.');
+            }
+        }
     }
 
     /**

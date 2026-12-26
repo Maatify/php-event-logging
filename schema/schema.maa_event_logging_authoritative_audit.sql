@@ -94,7 +94,7 @@ CREATE TABLE maa_event_logging_authoritative_audit_pending (
     attempts INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Number of failed attempts to copy the event.',
     next_attempt_at DATETIME(6) NULL COMMENT 'Earliest time of the next attempt; NULL means at once.',
     set_aside_at DATETIME(6) NULL COMMENT 'Time when the worker gave up; NULL while the event waits.',
-    last_error VARCHAR(255) NULL COMMENT 'Class and codes of the last failure; never its message.',
+    last_error VARCHAR(255) NULL COMMENT 'Class and codes of the last failure, or a fixed text of the package; never the message of the database.',
 
     UNIQUE KEY uq_auth_audit_pending_event_id (event_id),
 

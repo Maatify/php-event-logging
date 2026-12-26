@@ -80,10 +80,11 @@ final readonly class AuthoritativeAuditOutboxWorker
     }
 
     /**
-     * Lets the next run try every event again that was set aside. Call it when the cause is fixed.
+     * Lets the next run try every event again that was set aside. Call it when the cause is fixed, and
+     * outside a transaction.
      *
      * @return int Number of these events.
-     * @throws AuthoritativeAuditStorageException When the database fails.
+     * @throws AuthoritativeAuditStorageException When the database fails or a transaction is open.
      */
     public function retrySetAside(): int
     {

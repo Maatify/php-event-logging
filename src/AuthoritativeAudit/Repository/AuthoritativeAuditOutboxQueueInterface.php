@@ -47,7 +47,7 @@ interface AuthoritativeAuditOutboxQueueInterface
     /**
      * Returns every event that was set aside to the queue, with new attempts, and tells how many there were.
      *
-     * @throws AuthoritativeAuditStorageException When the database fails.
+     * @throws AuthoritativeAuditStorageException When the database fails or a transaction is already open.
      */
     public function retrySetAside(): int;
 }

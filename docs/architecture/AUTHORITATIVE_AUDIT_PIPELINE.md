@@ -41,7 +41,7 @@ This design follows from these rules:
 
 - **No event is missed.** The pending row becomes visible with the commit of the host. A slow transaction therefore delays its event but cannot hide it, as it could with a saved position.
 - **Repeating is harmless.** `event_id` is unique in every table and links the rows of an event.
-- **The recorder does not wait for the worker.** The worker locks single rows and no range.
+- **The recorder does not wait for an event in progress.** The worker locks one row at a time by its primary key. Only when another worker has just removed that row can MySQL lock the gap around it, and that short transaction then ends at once.
 - **One bad event does not stop the others.** Its failure is counted in the pending row.
 - **A database that cannot be reached is not the fault of an event.** The run stops, and no attempt is counted.
 - **Values are copied as they are stored.** The worker does not decode the payload or change a time.
@@ -67,3 +67,12 @@ ORDER BY o.id;
 ```
 
 Events that the log already has are copied again without an effect. On a large outbox, add a range of `o.id` and work in parts, because the statement locks the rows that it reads.
+
+- **An event without an outbox row** has the last error `The outbox has no row for the event.` Retrying does not help. It means that the host recorded outside a transaction and the outbox row failed, or that someone deleted the outbox row. Find out which change has no audit record, and then remove the pending rows:
+
+```sql
+DELETE p
+FROM maa_event_logging_authoritative_audit_pending p
+LEFT JOIN maa_event_logging_authoritative_audit_outbox o ON o.event_id = p.event_id
+WHERE p.set_aside_at IS NOT NULL AND o.event_id IS NULL;
+```

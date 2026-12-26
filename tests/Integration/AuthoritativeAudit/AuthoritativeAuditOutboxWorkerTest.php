@@ -202,6 +202,58 @@ final class AuthoritativeAuditOutboxWorkerTest extends MysqlIntegrationTestCase
         $this->assertSame([1, '2030-01-01 10:01:00.123456', null, 'The outbox has no row for the event.'], $this->state());
     }
 
+    public function testTheDocumentedStatementRemovesOnlyEventsWithoutAnOutboxRow(): void
+    {
+        $this->record('gone');
+        $this->record('a long action');
+        $this->connection()->exec('DELETE FROM ' . self::OUTBOX . " WHERE action = 'gone'");
+        $this->connection()->exec('ALTER TABLE ' . self::LOG . ' MODIFY action VARCHAR(5) NOT NULL');
+        $this->assertSame(2, $this->worker(maxAttempts: 1)->run()->status->setAside);
+        $document = file_get_contents(__DIR__ . '/../../../docs/architecture/AUTHORITATIVE_AUDIT_PIPELINE.md');
+        $this->assertIsString($document);
+        $this->assertSame(1, preg_match('/```sql\n(DELETE.+?)```/s', $document, $matches));
+
+        $this->assertSame(1, $this->connection()->exec($matches[1] ?? ''));
+
+        $this->assertSame([1, null, '2030-01-01 10:00:00.123456', 'PDOException 22001 1406'], $this->state());
+    }
+
+    public function testAWorkerWithAnOldListChangesNothing(): void
+    {
+        $this->record('role.assign');
+        $now = new DateTimeImmutable(self::TIME);
+        $first = new AuthoritativeAuditOutboxQueueMysqlRepository($this->connection(), $this->connection());
+        $second = new AuthoritativeAuditOutboxQueueMysqlRepository($other = MysqlTestDatabase::connect(), $other);
+        $id = array_key_first($second->due($now, 10));
+        $this->assertIsInt($id);
+
+        $first->fail($id, 1, 'first', $now, $now->modify('+1 minute'));
+        $this->assertFalse($second->copy($id, $now), 'The event is no longer due.');
+        $second->fail($id, 1, 'second', $now, null);
+        $this->assertSame([1, '2030-01-01 10:01:00.123456', null, 'first'], $this->state());
+
+        $first->fail($id, 2, 'first', $now, null);
+        $this->assertFalse($second->copy($id, $now), 'The event is set aside.');
+        $second->fail($id, 3, 'second', $now, $now);
+        $this->assertSame([2, null, '2030-01-01 10:00:00.123456', 'first'], $this->state());
+        $this->assertSame([], $this->rows(self::LOG));
+    }
+
+    public function testAFailedEventComesAfterTheOthersAndALowLimitCopiesOne(): void
+    {
+        $this->record('a long action');
+        $this->connection()->exec('ALTER TABLE ' . self::LOG . ' MODIFY action VARCHAR(5) NOT NULL');
+        $this->assertSame(1, $this->worker()->run()->failed);
+        $this->connection()->exec('ALTER TABLE ' . self::LOG . ' MODIFY action VARCHAR(128) NOT NULL');
+        $this->record('new');
+        $worker = $this->worker('2030-01-01T11:00:00+00:00');
+
+        $this->assertSame(1, $worker->run(0)->copied);
+        $this->assertSame(['new'], $this->copiedActions());
+        $worker->run(-5);
+        $this->assertSame(['new', 'a long action'], $this->copiedActions());
+    }
+
     public function testAnotherWorkerAndTheRecorderDoNotWaitForAnEventInProgress(): void
     {
         $this->record('held');
@@ -269,11 +321,14 @@ final class AuthoritativeAuditOutboxWorkerTest extends MysqlIntegrationTestCase
         $prepare($unsuitable);
 
         foreach ([[$unsuitable, null], [MysqlTestDatabase::connect(), $unsuitable]] as [$pdo, $logPdo]) {
-            try {
-                AuthoritativeAuditFactory::createOutboxWorker($pdo, $this->clock(), $logPdo)->run();
-                $this->fail('The run reported success.');
-            } catch (AuthoritativeAuditStorageException $exception) {
-                $this->assertStringContainsString('autocommit', $exception->getMessage());
+            $worker = AuthoritativeAuditFactory::createOutboxWorker($pdo, $this->clock(), $logPdo);
+            foreach ([static fn() => $worker->run(), static fn() => $worker->retrySetAside()] as $call) {
+                try {
+                    $call();
+                    $this->fail('The call reported success.');
+                } catch (AuthoritativeAuditStorageException $exception) {
+                    $this->assertStringContainsString('autocommit', $exception->getMessage());
+                }
             }
         }
         $this->assertSame([0, null, null, null], $this->state());
@@ -284,6 +339,7 @@ final class AuthoritativeAuditOutboxWorkerTest extends MysqlIntegrationTestCase
     public static function unsuitableConnections(): iterable
     {
         yield 'open transaction' => [static fn(PDO $pdo): bool => $pdo->beginTransaction()];
+        yield 'no autocommit by statement' => [static fn(PDO $pdo): int|false => $pdo->exec('SET autocommit = 0')];
         yield 'no autocommit' => [static fn(PDO $pdo): bool => $pdo->setAttribute(PDO::ATTR_AUTOCOMMIT, 0)];
     }
 

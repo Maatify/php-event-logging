@@ -34,7 +34,7 @@ Archiving to MongoDB is rejected. Partitioning is not part of this design.
 
 ## Retention
 
-The host decides how long events are kept, and applies that policy to the five fail-open domains. The retention period must be adjustable without a schema change. These are starting points, not rules:
+The package does not apply a retention period yet. It will provide the job, and the host sets the period and runs it for the five fail-open domains. The retention period must be adjustable without a schema change. These are starting points, not rules:
 
 | Domain | Days | Reason |
 |---|---|---|
