@@ -145,7 +145,7 @@ final readonly class AuthoritativeAuditOutboxQueueMysqlRepository implements Aut
             $count = 0;
             foreach ($this->rows($this->pdo, sprintf('SELECT id FROM %s WHERE set_aside_at IS NOT NULL ORDER BY id', self::PENDING), []) as $row) {
                 $count += StatementExecutor::execute($this->pdo, sprintf(
-                    'UPDATE %s SET attempts = 0, next_attempt_at = NULL, set_aside_at = NULL WHERE id = :id AND set_aside_at IS NOT NULL',
+                    'UPDATE %s SET attempts = 0, set_aside_at = NULL WHERE id = :id AND set_aside_at IS NOT NULL',
                     self::PENDING,
                 ), [':id' => (new RowReader($row))->requiredInt('id')])->rowCount();
             }
@@ -237,11 +237,9 @@ final readonly class AuthoritativeAuditOutboxQueueMysqlRepository implements Aut
             }
         } catch (Throwable $failure) {
             try {
-                if ($pdo->inTransaction()) {
-                    $pdo->rollBack();
-                }
+                $pdo->rollBack();
             } catch (PDOException) {
-                // The first failure is the one to report. A lost connection rolls back by itself.
+                // The first failure is the one to report. A lost connection or a failed commit leaves no transaction.
             }
 
             throw $failure;

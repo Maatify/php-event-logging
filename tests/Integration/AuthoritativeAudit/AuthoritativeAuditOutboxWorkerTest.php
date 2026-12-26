@@ -21,6 +21,7 @@ use PDO;
 use Pdo\Mysql;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use RuntimeException;
 
 /** Runs the outbox worker against real MySQL. */
@@ -235,6 +236,7 @@ final class AuthoritativeAuditOutboxWorkerTest extends MysqlIntegrationTestCase
         $this->assertIsInt($id);
 
         $first->fail($id, 1, 'first', $now, $now->modify('+1 minute'));
+        $this->assertSame([], $second->due($now, 10));
         $this->assertFalse($second->copy($id, $now), 'The event is no longer due.');
         $second->fail($id, 1, 'second', $now, null);
         $this->assertSame([1, '2030-01-01 10:01:00.123456', null, 'first'], $this->state());
@@ -263,9 +265,11 @@ final class AuthoritativeAuditOutboxWorkerTest extends MysqlIntegrationTestCase
         $this->connection()->exec('RENAME TABLE hidden_log TO ' . self::LOG);
     }
 
-    public function testStatusNeverReportsANegativeAge(): void
+    public function testStatusReportsTheOldestEventAndNeverANegativeAge(): void
     {
         $this->record('role.assign');
+        AuthoritativeAuditFactory::create($this->connection(), new FixedClock(new DateTimeImmutable('2030-01-01T10:30:00.123456+00:00')))
+            ->record('role.remove', 'LOW', 'ADMIN', 1, 'user', 7, [], 'correlation');
 
         $this->assertSame(0, $this->worker('2030-01-01T09:00:00+00:00')->status()->oldestPendingSeconds);
         $this->assertSame(3600, $this->worker('2030-01-01T11:00:00+00:00')->status()->oldestPendingSeconds);
@@ -351,15 +355,28 @@ final class AuthoritativeAuditOutboxWorkerTest extends MysqlIntegrationTestCase
         yield 'emulated, fits' => [[PDO::ATTR_EMULATE_PREPARES => true], 1_000, true];
     }
 
-    public function testAnEventStaysInTheQueueWhenTheLogIsNotCommitted(): void
+    #[TestWith(['beginTransaction'])]
+    #[TestWith(['commit'])]
+    public function testAnEventStaysInTheQueueWhenTheTransactionOfTheLogFails(string $fails): void
     {
         $this->record('role.assign');
-        $logPdo = $this->specialConnection([PDO::ATTR_ERRMODE => PDO::ERRMODE_SILENT], commits: false);
+        $logPdo = $this->specialConnection([PDO::ATTR_ERRMODE => PDO::ERRMODE_SILENT], fails: $fails);
 
         $result = AuthoritativeAuditFactory::createOutboxWorker(MysqlTestDatabase::connect(), $this->clock(), $logPdo)->run();
 
         $this->assertSame([0, 1, 1], [$result->copied, $result->failed, $result->status->pending]);
         $this->assertSame([], $this->rows(self::LOG));
+    }
+
+    public function testAFailedRollbackDoesNotHideTheFirstFailure(): void
+    {
+        $this->record('a long action');
+        $this->connection()->exec('ALTER TABLE ' . self::LOG . ' MODIFY action VARCHAR(5) NOT NULL');
+        $logPdo = $this->specialConnection(fails: 'rollBack');
+
+        AuthoritativeAuditFactory::createOutboxWorker(MysqlTestDatabase::connect(), $this->clock(), $logPdo)->run();
+
+        $this->assertSame([1, '2030-01-01 10:01:00.123456', null, 'PDOException 22001 1406'], $this->state());
     }
 
     public function testEventsAreReturnedToTheQueueOneByOne(): void
@@ -403,6 +420,7 @@ final class AuthoritativeAuditOutboxWorkerTest extends MysqlIntegrationTestCase
 
         $this->assertSame([2, 0, 1], [$result->copied, $result->failed, $result->status->pending]);
         $this->assertSame(['free', 'new'], $this->copiedActions());
+        $this->assertSame(0, $this->worker()->retrySetAside(), 'An event that was not set aside is left alone.');
         $other->rollBack();
         $this->assertSame(1, $this->worker()->run()->copied);
     }
@@ -453,7 +471,7 @@ final class AuthoritativeAuditOutboxWorkerTest extends MysqlIntegrationTestCase
         $unsuitable = MysqlTestDatabase::connect();
         $prepare($unsuitable);
 
-        foreach ([[$unsuitable, null], [MysqlTestDatabase::connect(), $unsuitable]] as [$pdo, $logPdo]) {
+        foreach ([[$unsuitable, null], [$unsuitable, MysqlTestDatabase::connect()], [MysqlTestDatabase::connect(), $unsuitable]] as [$pdo, $logPdo]) {
             $worker = AuthoritativeAuditFactory::createOutboxWorker($pdo, $this->clock(), $logPdo);
             foreach ([static fn() => $worker->run(), static fn() => $worker->retrySetAside()] as $call) {
                 try {
@@ -491,12 +509,12 @@ final class AuthoritativeAuditOutboxWorkerTest extends MysqlIntegrationTestCase
     }
 
     /**
-     * Connection that reports a smaller packet size, loses the transaction at its commit, or runs code before its first
+     * Connection that reports a smaller packet size, fails at one step of a transaction, or runs code before its first
      * update.
      *
      * @param array<int, mixed> $options
      */
-    private function specialConnection(array $options = [], ?int $packet = null, bool $commits = true, ?Closure $beforeUpdate = null): PDO
+    private function specialConnection(array $options = [], ?int $packet = null, ?string $fails = null, ?Closure $beforeUpdate = null): PDO
     {
         $options += [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_EMULATE_PREPARES => false];
 
@@ -506,11 +524,11 @@ final class AuthoritativeAuditOutboxWorkerTest extends MysqlIntegrationTestCase
             (string) getenv('EVENT_LOGGING_TEST_MYSQL_PASSWORD'),
             $options,
             $packet,
-            $commits,
+            $fails,
             $beforeUpdate,
         ) extends PDO {
             /** @param array<int, mixed> $options */
-            public function __construct(string $dsn, string $user, string $password, array $options, private readonly ?int $packet, private readonly bool $commits, private ?Closure $beforeUpdate)
+            public function __construct(string $dsn, string $user, string $password, array $options, private readonly ?int $packet, private readonly ?string $fails, private ?Closure $beforeUpdate)
             {
                 parent::__construct($dsn, $user, $password, $options);
             }
@@ -527,14 +545,26 @@ final class AuthoritativeAuditOutboxWorkerTest extends MysqlIntegrationTestCase
                 return parent::prepare($this->packet === null ? $query : str_replace('@@max_allowed_packet', (string) $this->packet, $query), $options);
             }
 
+            public function beginTransaction(): bool
+            {
+                return $this->fails !== 'beginTransaction' && parent::beginTransaction();
+            }
+
             public function commit(): bool
             {
-                if ($this->commits) {
+                if ($this->fails !== 'commit') {
                     return parent::commit();
                 }
                 parent::rollBack();
 
                 return false;
+            }
+
+            public function rollBack(): bool
+            {
+                parent::rollBack();
+
+                return $this->fails !== 'rollBack' ? true : throw new \PDOException('The rollback failed.');
             }
         };
     }
