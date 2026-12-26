@@ -134,10 +134,19 @@ final class RequestContextTest extends TestCase
             'record' => $given,
             'recordCommand' => $given,
             'rejected event' => [...$given, 'actorId' => ''],
+            'failing subclass' => $given,
         ];
         foreach ($cases as $case => $arguments) {
             $logger = new SpyLogger();
-            $recorder = self::with(new $event['recorder']($writer, new FixedClock(), $logger), $context);
+            $recorder = new $event['recorder']($writer, new FixedClock(), $logger);
+            if ($case === 'failing subclass') {
+                $recorder = $this->getMockBuilder($event['recorder'])
+                    ->setConstructorArgs([$writer, new FixedClock(), $logger])
+                    ->onlyMethods(['recordCommand'])
+                    ->getMock();
+                $recorder->method('recordCommand')->willThrowException(new RuntimeException('Lost'));
+            }
+            $recorder = self::with($recorder, $context);
             $method = $case === 'recordCommand' ? 'recordCommand' : 'record';
 
             self::call($event, $recorder, $method, $arguments);
