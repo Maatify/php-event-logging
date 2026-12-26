@@ -4,6 +4,7 @@
 - **Status:** ACTIVE
 - **Date:** 2026-12-26
 - **Decision Authority:** Project Owner
+- **Supersedes:** EL-DEC-009, later item 3 only
 - **Scope / Concern:** Which domains can read events forward from a saved position
 - **Canonical Contract / Current Owner:** [Package Reference §8](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#8-cursor-reads)
 
