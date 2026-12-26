@@ -149,7 +149,7 @@ final class DiagnosticsTelemetryReportMysqlRepositoryTest extends TestCase
 
     public function testValuesThatDifferOnlyInLetterCaseAreCountedTogether(): void
     {
-        foreach (['Fe80::A', 'fe80::a', 'FE80::A'] as $spelling) {
+        foreach (['View', 'view', 'VIEW'] as $spelling) {
             $this->insert('2025-01-01 10:00:00', ['event_key' => $spelling, 'severity' => $spelling, 'duration_ms' => 5, 'actor_type' => $spelling, 'route_name' => $spelling]);
         }
 

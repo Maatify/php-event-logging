@@ -512,7 +512,7 @@ The lists of the most frequent values follow, in this order:
 | BehaviorTrace | `topActions`, `topActors`, `topEntityTypes` |
 | DiagnosticsTelemetry | `topEventKeys`, `topSeverities`, `topRouteNames` |
 
-`topActors` is a list of `ActorCountDTO` with `actorType`, `actorId` and `events`. `actorId` is null for events without an ID. The other lists contain `ValueCountDTO` with `value` and `events`. `value` is null for SecuritySignals events without an IP address, for BehaviorTrace events without an entity type and for DiagnosticsTelemetry events without a route name.
+`topActors` is a list of `ActorCountDTO` with `actorType`, `actorId` and `events`. `actorId` is null for events without an ID. The other lists, except `topEventKeys` in DiagnosticsTelemetry, contain `ValueCountDTO` with `value` and `events`. `value` is null for SecuritySignals events without an IP address, for BehaviorTrace events without an entity type and for DiagnosticsTelemetry events without a route name.
 
 In DiagnosticsTelemetry, `topEventKeys` contains `DiagnosticsTelemetryEventKeyCountDTO`, which has two more fields after `value` and `events`:
 
