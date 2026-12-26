@@ -6,39 +6,17 @@ This document owns the capabilities that the package does not have yet. [EL-DEC-
 
 All six domains have [reports](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#reports), as [EL-DEC-019](../decisions/EL-DEC-019-REPORTS.md) decided. A query across domains would need its own Owner decision.
 
-## Archiving
+## Archiving and retention
 
-The package does not archive or delete events, and it works correctly without either. The only model that it may use is a move from MySQL to MySQL. It must be enabled explicitly, its trigger must be documented, and losing an archive must not affect the authoritative record.
+[EL-DEC-020](../decisions/EL-DEC-020-ARCHIVING-AND-RETENTION.md) decided the design, and the [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#archiving-and-retention) describes the behavior. AuditTrail is implemented. The other domains follow the same design, one at a time, in this order: BehaviorTrace, SecuritySignals, AuthoritativeAudit, DiagnosticsTelemetry, DeliveryOperations. In AuthoritativeAudit, only the log can be moved and nothing is deleted. The outbox stays the authoritative record, so losing the archive loses no audit evidence.
 
-**Tables**
+The package works correctly without archiving. Archiving to MongoDB is rejected, and partitioning is not part of the design.
 
-- Each table of the five fail-open domains can get a counterpart with the suffix `_archive`, in a separate SQL file. The AuthoritativeAudit log can get one as well. The outbox is never moved and stays the authoritative record.
-- An archive table has the same columns and the same important indexes, and no foreign keys.
-
-**Moving events**
-
-1. Choose events older than the domain's retention period, in the order `occurred_at ASC, id ASC`, starting after the checkpoint.
-2. Insert one batch into the archive table and verify the number of rows.
-3. Delete the batch from the original table only after that succeeds.
-4. Save the checkpoint atomically with the move, so that a crash neither loses nor repeats events.
-
-A failed batch stays in the original table and can be repeated, and repeated failures must be visible to operators. Reasonable starting values are one run per day outside busy hours and batches of 10,000 rows. An archiver copies events as they are.
-
-Each source table and processor needs its own checkpoint with the time and ID of the last event. Earlier documents reserved the table name `log_processing_checkpoints`, which lacks the mandatory prefix, so the design must settle the name.
-
-**Reading**
-
-Recent ranges read the original table and older ranges the archive. A range that covers both merges the results by `occurred_at` and `id`.
-
-Archiving to MongoDB is rejected. Partitioning is not part of this design.
-
-## Retention
-
-The package does not apply a retention period yet. It will provide the job, and the host sets the period and runs it for the five fail-open domains. The retention period must be adjustable without a schema change. These are starting points, not rules:
+The host sets the retention period, and can change it at any time without a schema change. These are starting points, not rules:
 
 | Domain | Days | Reason |
 |---|---|---|
-| AuthoritativeAudit | Not deleted by default | Legal and compliance duties |
+| AuthoritativeAudit | Never deleted by the package | Legal and compliance duties |
 | AuditTrail | 90 | High volume |
 | SecuritySignals | 180 | Security investigations |
 | BehaviorTrace | 180 | Accountability |

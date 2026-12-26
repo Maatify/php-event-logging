@@ -46,6 +46,8 @@ $expected = [
     ]],
     // Example 04 stored both events.
     '17-audit-trail-report.php' => ["Counted 2 events of 1 actors.\n- customer.export: 1\n- customer.view: 1\nDays: 7\n", []],
+    // The events of example 04 are new, so nothing is moved.
+    '18-archive.php' => ["Moved 0 events to the archive.\nDeleted 0 archived events.\nFound 2 events in both tables.", []],
 ];
 
 /** @return array{int, string} The exit status and everything the example printed. */

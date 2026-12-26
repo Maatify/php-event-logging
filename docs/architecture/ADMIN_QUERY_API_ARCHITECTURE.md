@@ -49,7 +49,7 @@ This package must not copy or replace the mechanics of `maatify/php-persistence`
 
 An invalid request throws its own exception directly. This exception is separate from the one for commands and cursor queries, so that a host can answer a wrong filter without also catching recording errors. The [Package Reference](../../EVENT_LOGGING_PACKAGE_REFERENCE.md#11-exceptions) owns this contract.
 
-**No transactions.** A repository never starts, commits or rolls back a transaction.
+**No transactions.** A repository that reads never starts, commits or rolls back a transaction.
 
 Joins, caching, approximate counts and cursor pagination are not part of Admin Query. Adding one needs its own approval.
 

@@ -7,7 +7,7 @@ You are reading this as a consumer of the package. Only the documented public AP
 ## Documentation
 
 - [Package Reference](EVENT_LOGGING_PACKAGE_REFERENCE.md): The canonical contract, with the complete public API, behavior, limits and exceptions.
-- [Usage Guide](docs/guides/USAGE_GUIDE.md): Installation, wiring, choosing a domain, recording, reading and reports.
+- [Usage Guide](docs/guides/USAGE_GUIDE.md): Installation, wiring, choosing a domain, recording, reading, reports and archiving.
 - [README](README.md): Overview, installation and quick usage.
 - [Examples](examples/): Runnable scripts that use the public API.
 - [Schema index](schema/README.md): The SQL files and tables that the host must create.

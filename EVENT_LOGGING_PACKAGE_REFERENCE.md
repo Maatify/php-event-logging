@@ -50,6 +50,7 @@ Capabilities:
 | `Facade\EventReadingProvider` | Gives access to the six readers |
 | `Adapter\EventLoggingBindings` | Optional container definitions |
 | `Common\DTO\ActorCountDTO` | Number of events of one actor in a [report](#reports) |
+| `Common\DTO\RetentionRunResultDTO` | Result of a run that [moves or deletes old events](#archiving-and-retention) |
 | `Common\DTO\TrendPointDTO` | Number of events in one period of a trend |
 | `Common\DTO\ValueCountDTO` | Number of events with one value in a report |
 | `Common\Enum\TrendIntervalEnum` | Length of the periods of a trend |
@@ -82,7 +83,7 @@ Each domain has its own namespace, `Maatify\EventLogging\{Domain}\`.
 |---|---|
 | `Factory` | `AuditTrailFactory` |
 | `Command` | `RecordAuditTrailCommand` |
-| `Service` | `AuditTrailDefaultPolicy`, `AuditTrailPolicyInterface`, `AuditTrailReader`, `AuditTrailRecorder` |
+| `Service` | `AuditTrailArchiver`, `AuditTrailDefaultPolicy`, `AuditTrailPolicyInterface`, `AuditTrailReader`, `AuditTrailRecorder` |
 | `Repository` | `AuditTrailAdminQueryInterface`, `AuditTrailQueryInterface`, `AuditTrailReportInterface`, `AuditTrailWriterInterface` |
 | `Repository\Mysql` | `AuditTrailAdminQueryMysqlRepository`, `AuditTrailQueryMysqlRepository`, `AuditTrailReportMysqlRepository`, `AuditTrailWriterMysqlRepository` |
 | `Criteria` | `AuditTrailAdminQueryRequestDTO`, `AuditTrailCursorDTO`, `AuditTrailQueryDTO` |
@@ -187,7 +188,8 @@ The host chooses the domain. No class routes an event by a domain name, and no d
 | `EventLoggingProviderFactory::createDefault(PDO $pdo, ClockInterface $clock, ?LoggerInterface $psrLogger = null)` | A provider with MySQL storage and default policies |
 | `{Domain}Factory::create(PDO $pdo, ClockInterface $clock, ?LoggerInterface $psrLogger = null, ?{Domain}PolicyInterface $policy = null)` | One recorder. `AuthoritativeAuditFactory::create()` has no logger parameter |
 | `EventLoggingProviderFactory::createReader(PDO $pdo)` | A provider of the six [readers](#readers) with MySQL storage |
-| `{Domain}Factory::createReader(PDO $pdo)` | One reader |
+| `{Domain}Factory::createReader(PDO $pdo)` | One reader. `AuditTrailFactory` also has the parameter `bool $includeArchive = false`, which adds the [archived events](#archiving-and-retention) |
+| `AuditTrailFactory::createArchiver(PDO $pdo, ClockInterface $clock)` | The [archiver](#archiving-and-retention) of AuditTrail |
 | `AuthoritativeAuditFactory::createOutboxWorker(PDO $pdo, ClockInterface $clock, ?PDO $logPdo = null, int $maxAttempts = 10)` | The [outbox worker](#outbox-worker) |
 | `EventLoggingBindings::definitions()` | One closure per service, for a dependency injection container |
 | The constructor of the domain's MySQL writer in `Repository\Mysql`, with `PDO $pdo` as its only parameter | The writer alone, for a host that creates the recorder itself |
@@ -195,7 +197,7 @@ The host chooses the domain. No class routes an event by a domain name, and no d
 
 The accessors of both providers are `authoritativeAudit()`, `auditTrail()`, `securitySignals()`, `behaviorTrace()`, `diagnosticsTelemetry()` and `deliveryOperations()`.
 
-`EventLoggingBindings::definitions()` covers both providers, the six recorders, the six readers, the outbox worker with its default settings, and the cursor query, Admin Query and [report](#reports) interfaces of the six domains. All of them use the one `PDO` of the container. The readers use the interface entries of the container, and the reading provider uses its reader entries, so an entry that the host replaces takes effect in both. The container must provide `PDO` and `Maatify\SharedCommon\Contracts\ClockInterface`. It may lack `Psr\Log\LoggerInterface` when its `has()` method reports that; a container without `has()` is always asked for the logger. Exceptions of the container reach the host unchanged. A closure that receives anything without a `get()` method throws `LogicException`.
+`EventLoggingBindings::definitions()` covers both providers, the six recorders, the six readers, the outbox worker with its default settings, the archiver of AuditTrail, and the cursor query, Admin Query and [report](#reports) interfaces of the six domains. All of them use the one `PDO` of the container. The readers use the interface entries of the container, and the reading provider uses its reader entries, so an entry that the host replaces takes effect in both. The readers do not include archived events. A host that wants them replaces the entry of the reader with `AuditTrailFactory::createReader($pdo, includeArchive: true)`. The container must provide `PDO` and `Maatify\SharedCommon\Contracts\ClockInterface`. It may lack `Psr\Log\LoggerInterface` when its `has()` method reports that; a container without `has()` is always asked for the logger. Exceptions of the container reach the host unchanged. A closure that receives anything without a `get()` method throws `LogicException`.
 
 ### Readers
 
@@ -574,6 +576,27 @@ Reading a row follows these rules:
 - The database account of the worker needs `SELECT` on the outbox, `SELECT`, `UPDATE` and `DELETE` on the pending table, and `SELECT`, `INSERT` and `UPDATE` on the log. The recorder needs only `INSERT` on the outbox and the pending table.
 - One worker copies events in the order in which they were recorded, and those that wait for another attempt come after the others. Events that `retrySetAside()` returned take their original place again. Several workers together keep no order. An event that is copied late can lie behind the cursor of a [cursor read](#8-cursor-reads).
 
+### Archiving and retention
+
+`AuditTrailArchiver` moves old events to an archive table and deletes events that are no longer needed, as [EL-DEC-020](docs/decisions/EL-DEC-020-ARCHIVING-AND-RETENTION.md) decided. Only AuditTrail has it so far. Nothing is moved or deleted until the host calls a method, such as once a day from cron.
+
+| Method | Effect |
+|---|---|
+| `archive(int $olderThanDays, int $limit = 10000)` | Moves events from `maa_event_logging_audit_trail` to `maa_event_logging_audit_trail_archive`, unchanged and with their `id` |
+| `deleteArchived(int $olderThanDays, int $limit = 10000)` | Permanently deletes events from the archive table |
+| `deleteWithoutArchiving(int $olderThanDays, int $limit = 10000)` | Permanently deletes events from the original table. It does not need or use the archive table |
+
+- The age of an event is counted from `occurred_at` to the time of the host's clock, in days of 24 hours. `$olderThanDays` must be from 1 to 36500; another value throws `AuditTrailInvalidArgumentException`. An event of exactly this age stays.
+- A run handles up to `$limit` events, the oldest first. A lower limit than 1 becomes 1.
+- Each method returns a `RetentionRunResultDTO`: `events`, the number of events moved or deleted, and `hasMore`, whether events of this age are still there. That is the case when the limit was reached, or when another run or transaction holds an event.
+- The archive table is optional. Create it from `schema/schema.maa_event_logging_audit_trail_archive.sql`, in the database of the original table. When it is missing, or when the names, types, collations or nullability of its columns differ from the original table, `archive()` throws `AuditTrailStorageException` and moves nothing. A host that changes one of the tables must therefore change both.
+- Events are handled in batches of up to 1000, each with its own transaction, so a failure or a crash leaves every event in exactly one table. When a run fails, it throws, the batches before the failure stay done, and the next run continues. The connection must be in autocommit mode without an open transaction. Otherwise the methods throw before they change anything.
+- Several runs can work at the same time. A recorder does not wait for a run.
+- The database account needs `SELECT` and `DELETE` on both tables, and `INSERT` on the archive table.
+- Do not empty the original table with `TRUNCATE`. It restarts the IDs, and an event whose ID the archive already has cannot be moved.
+
+A reader from `AuditTrailFactory::createReader($pdo, includeArchive: true)` reads both tables as if they were one: `paginate()` and its totals, `find()`, `read()`, `summarize()` and `trend()`. The archive table must then exist. Without the option, a reader uses only the original table, and an event disappears from its results when it is moved. A late page takes longer with the archive, because MySQL first collects all events up to that page from both tables.
+
 ### DTOs
 
 Every domain uses separate types for the event to store and the stored event. Only the stored event has an `id`.
@@ -584,7 +607,7 @@ An event has these kinds of fields:
 - **Order:** `occurred_at` and then `id`. In the AuthoritativeAudit outbox, the time of the event is `created_at`.
 - **Content:** all other fields.
 
-No field is mutable, and an event has no lifecycle of its own. The package only inserts and reads events. It never updates or deletes one. The rows of the pending table are not events. In DeliveryOperations, `status`, `attempt_no`, `scheduled_at` and `completed_at` describe the delivery at the time of the event, and a new state is a new event with its own `event_id`.
+No field is mutable, and an event has no lifecycle of its own. The package never updates an event. It moves or deletes one only when the host runs an [archiver](#archiving-and-retention). The rows of the pending table are not events. In DeliveryOperations, `status`, `attempt_no`, `scheduled_at` and `completed_at` describe the delivery at the time of the event, and a new state is a new event with its own `event_id`.
 
 DTOs are immutable and implement `JsonSerializable`:
 
@@ -596,8 +619,8 @@ DTOs are immutable and implement `JsonSerializable`:
 
 | Exception | Raised when |
 |---|---|
-| `{Domain}InvalidArgumentException` | A command or a cursor query is invalid. In AuthoritativeAudit also when the recorder rejects the payload, the risk level or the actor type, and when the outbox worker gets a maximum of attempts below 1 |
-| `{Domain}StorageException` | The database fails, including during pagination, a stored row is invalid, or the outbox writer cannot encode the payload. Also when the outbox worker gets a connection with an open transaction or without autocommit |
+| `{Domain}InvalidArgumentException` | A command, a cursor query or the age given to an archiver is invalid. In AuthoritativeAudit also when the recorder rejects the payload, the risk level or the actor type, and when the outbox worker gets a maximum of attempts below 1 |
+| `{Domain}StorageException` | The database fails, including during pagination, a stored row is invalid, or the outbox writer cannot encode the payload. Also when the outbox worker or an archiver gets a connection with an open transaction or without autocommit, and when the archive table is missing or has other columns |
 | `{Domain}AdminQueryInvalidArgumentException` | An Admin Query request is invalid, or a [report](#reports) gets an invalid argument or a request without its dates |
 | `{Domain}AdminQueryExecutionException` | `maatify/php-persistence` rejects the pagination configuration or the query definition, before the database is involved |
 
@@ -611,7 +634,7 @@ Database failures become storage exceptions under every PDO error mode, includin
 
 ## 12. Database schema
 
-The package supports MySQL only, from version 8.0. It is tested on 8.0 and 8.4. MySQL 5.7 is not supported. It has one SQL file per domain in `schema/`; the [schema index](schema/README.md) lists the files and tables. The host applies them with its own migration tool, because the package never changes the database structure. The connection must use the `utf8mb4` character set and strict SQL mode, `STRICT_TRANS_TABLES` or `STRICT_ALL_TABLES`. Strict mode is the default of MySQL 8.0 and 8.4. Without it, MySQL changes a value that does not fit its column and stores it without an error. Neither the fallback logger nor AuthoritativeAudit can notice that.
+The package supports MySQL only, from version 8.0. It is tested on 8.0 and 8.4. MySQL 5.7 is not supported. It has one SQL file per domain in `schema/`, and one for each optional [archive table](#archiving-and-retention); the [schema index](schema/README.md) lists the files and tables. The host applies them with its own migration tool, because the package never changes the database structure. The connection must use the `utf8mb4` character set and strict SQL mode, `STRICT_TRANS_TABLES` or `STRICT_ALL_TABLES`. Strict mode is the default of MySQL 8.0 and 8.4. Without it, MySQL changes a value that does not fit its column and stores it without an error. Neither the fallback logger nor AuthoritativeAudit can notice that.
 
 The columns of [host identifiers](#host-identifiers) are `VARCHAR(64)` with the collation `utf8mb4_bin`. All other text uses `utf8mb4_unicode_ci`.
 
@@ -622,7 +645,7 @@ The columns of [host identifiers](#host-identifiers) are `VARCHAR(64)` with the 
 | `{Domain}PolicyInterface` | All six |
 | `AuthoritativeAuditActorTypeInterface`, `BehaviorTraceActorTypeInterface`, `DiagnosticsTelemetryActorTypeInterface`, `DeliveryActorTypeInterface` | The matching domain |
 | `DiagnosticsTelemetrySeverityInterface` | DiagnosticsTelemetry |
-| The storage and query interfaces in `Repository`, except the internal queue | All six |
+| The storage and query interfaces in `Repository`, except the internal queue and archive | All six |
 | `AuthoritativeAuditReportInterface`, `AuditTrailReportInterface`, `SecuritySignalsReportInterface`, `BehaviorTraceReportInterface`, `DiagnosticsTelemetryReportInterface`, `DeliveryOperationsReportInterface` | The matching domain |
 | Subclasses of `{Domain}DefaultPolicy` and `{Domain}Recorder` | All six |
 
@@ -637,7 +660,8 @@ The package does not provide:
 - a generic logger, recorder, repository or table, or anything that works across domains. The exceptions are only types: a [request context](#request-context) gives several domains the same request data, and the [reports](#reports) share the types of their counts and periods;
 - controllers, routes, permissions, user interfaces, exports, translated text or the names behind actor IDs;
 - dashboards, free-text search or arbitrary filters;
-- archiving, retention, or a scheduler that runs the outbox worker.
+- a scheduler that runs the outbox worker or an archiver, or a retention period. The host sets the period;
+- archiving and retention in the domains other than AuditTrail.
 
 [Deferred scope](docs/architecture/DEFERRED_SCOPE.md) records which of these are still to come.
 

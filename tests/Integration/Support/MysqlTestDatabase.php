@@ -13,6 +13,7 @@ final class MysqlTestDatabase
 {
     private const array TABLES = [
         'maa_event_logging_audit_trail',
+        'maa_event_logging_audit_trail_archive',
         'maa_event_logging_authoritative_audit_log',
         'maa_event_logging_authoritative_audit_outbox',
         'maa_event_logging_authoritative_audit_pending',

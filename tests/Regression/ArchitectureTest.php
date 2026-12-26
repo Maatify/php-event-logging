@@ -567,6 +567,7 @@ class ArchitectureTest extends TestCase
         $this->assertSame([
             'Adapter/EventLoggingBindings',
             'Common/DTO/ActorCountDTO',
+            'Common/DTO/RetentionRunResultDTO',
             'Common/DTO/TrendPointDTO',
             'Common/DTO/ValueCountDTO',
             'Common/DateTimeFormat',
@@ -576,6 +577,9 @@ class ArchitectureTest extends TestCase
             'Common/HostId',
             'Common/MetadataEncoder',
             'Common/MetadataSanitizer',
+            'Common/Repository/Mysql/EventArchive',
+            'Common/Repository/Mysql/EventTables',
+            'Common/Repository/Mysql/OwnTransaction',
             'Common/Repository/Mysql/RowReader',
             'Common/Repository/Mysql/StatementExecutor',
             'Common/RequestContext',
@@ -598,6 +602,7 @@ class ArchitectureTest extends TestCase
         sort($tables);
         $this->assertSame([
             'maa_event_logging_audit_trail',
+            'maa_event_logging_audit_trail_archive',
             'maa_event_logging_authoritative_audit_log',
             'maa_event_logging_authoritative_audit_outbox',
             'maa_event_logging_authoritative_audit_pending',

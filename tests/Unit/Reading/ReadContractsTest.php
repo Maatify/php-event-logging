@@ -6,6 +6,7 @@ namespace Maatify\EventLogging\Tests\Unit\Reading;
 
 use DateTimeImmutable;
 use JsonSerializable;
+use Maatify\EventLogging\AuditTrail\Mapper\AuditTrailRowMapper;
 use Maatify\EventLogging\AuthoritativeAudit\Mapper\AuthoritativeAuditRowMapper;
 use Maatify\EventLogging\Exception\EventLoggingExceptionInterface;
 use Maatify\EventLogging\Exception\RowHydrationException;
@@ -152,8 +153,12 @@ final class ReadContractsTest extends TestCase
             $this->assertSame([], iterator_to_array($events, false));
             $this->assertNotNull($pdo->lastStatement);
             $this->assertSame(
-                ($domain === 'AuthoritativeAudit' ? AuthoritativeAuditRowMapper::SELECT : "SELECT * FROM $table") . ' WHERE 1=1'
-                . ' AND (occurred_at > :last_occurred_at OR (occurred_at = :last_occurred_at_eq AND id > :last_id))'
+                match ($domain) {
+                    'AuthoritativeAudit' => AuthoritativeAuditRowMapper::SELECT . ' WHERE 1=1 AND',
+                    'AuditTrail' => 'SELECT ' . AuditTrailRowMapper::COLUMNS . " FROM $table WHERE",
+                    default => "SELECT * FROM $table WHERE 1=1 AND",
+                }
+                . ' (occurred_at > :last_occurred_at OR (occurred_at = :last_occurred_at_eq AND id > :last_id))'
                 . ' ORDER BY occurred_at ASC, id ASC LIMIT 1',
                 $pdo->lastStatement->queryString,
             );

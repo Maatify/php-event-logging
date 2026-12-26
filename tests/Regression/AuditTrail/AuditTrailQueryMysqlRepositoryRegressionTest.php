@@ -59,7 +59,7 @@ final class AuditTrailQueryMysqlRepositoryRegressionTest extends TestCase
         $repository->find(new AuditTrailQueryDTO(limit: 25));
 
         $this->assertNotNull($pdo->lastStatement);
-        $this->assertStringContainsString('SELECT *', $pdo->lastStatement->queryString);
+        $this->assertStringContainsString('SELECT id, event_id, ', $pdo->lastStatement->queryString);
         $this->assertStringContainsString('ORDER BY occurred_at DESC, id DESC', $pdo->lastStatement->queryString);
         $this->assertStringContainsString('LIMIT 25', $pdo->lastStatement->queryString);
         $this->assertInstanceOf(\Throwable::class, new AuditTrailStorageException());
