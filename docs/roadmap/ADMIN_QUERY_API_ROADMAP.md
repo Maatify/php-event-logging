@@ -16,7 +16,7 @@ The work proceeds one domain at a time. Each domain needs its own implementation
 2. BehaviorTrace: implemented
 3. SecuritySignals: implemented
 4. AuthoritativeAudit: implemented
-5. DiagnosticsTelemetry
+5. DiagnosticsTelemetry: implemented
 6. DeliveryOperations
 
 Only an explicit, documented decision may change the order, and no domain may be left out. A query across domains needs a separate architecture decision. Reporting must not be mixed into changes of Admin Query pagination.
