@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\AuditTrail\Repository\Mysql;
 
+use Maatify\EventLogging\AuditTrail\Criteria\AuditTrailCursorDTO;
 use Maatify\EventLogging\AuditTrail\Criteria\AuditTrailQueryDTO;
 use Maatify\EventLogging\AuditTrail\DTO\AuditTrailViewDTO;
 use Maatify\EventLogging\AuditTrail\Exception\AuditTrailStorageException;
@@ -18,6 +19,8 @@ use PDOException;
 /** Reads audit trail events from the MySQL table `maa_event_logging_audit_trail`. */
 final class AuditTrailQueryMysqlRepository implements AuditTrailQueryInterface
 {
+    private const TABLE_NAME = 'maa_event_logging_audit_trail';
+
     private AuditTrailRowMapper $mapper;
 
     public function __construct(
@@ -103,35 +106,81 @@ final class AuditTrailQueryMysqlRepository implements AuditTrailQueryInterface
 
         $whereClause = $conditions ? 'WHERE ' . implode(' AND ', $conditions) : '';
         $limit = max(1, $query->limit);
-
-        $sql = <<<SQL
-            SELECT *
-            FROM maa_event_logging_audit_trail
-            {$whereClause}
-            ORDER BY occurred_at DESC, id DESC
-            LIMIT {$limit}
-SQL;
+        $sql = sprintf('SELECT * FROM %s %s ORDER BY occurred_at DESC, id DESC LIMIT %d', self::TABLE_NAME, $whereClause, $limit);
 
         try {
             $stmt = StatementExecutor::execute($this->pdo, $sql, $params);
             $rows = StatementExecutor::fetchAll($stmt);
-
-            $results = [];
-            foreach ($rows as $row) {
-                $results[] = $this->mapper->map($row);
-            }
-
-            return $results;
         } catch (PDOException $e) {
             throw new AuditTrailStorageException(
                 message: "Failed to query audit trail: " . $e->getMessage(),
                 previous: $e,
             );
+        }
+
+        return array_map($this->mapRow(...), $rows);
+    }
+
+    /**
+     * Sorts by time and then ID, oldest first. A limit below 1 is raised to 1. The query runs, and can fail, while
+     * the result is iterated.
+     *
+     * @return iterable<AuditTrailViewDTO>
+     * @throws AuditTrailStorageException When the database fails or a stored row is invalid.
+     */
+    public function read(?AuditTrailCursorDTO $cursor, int $limit = 100): iterable
+    {
+        $sql = sprintf(
+            'SELECT * FROM %s WHERE 1=1',
+            self::TABLE_NAME,
+        );
+
+        $params = [];
+
+        if ($cursor) {
+            $sql .= ' AND (occurred_at > :last_occurred_at OR (occurred_at = :last_occurred_at_eq AND id > :last_id))';
+            $params[':last_occurred_at'] = DateTimeFormat::toUtcStorage($cursor->lastOccurredAt);
+            $params[':last_occurred_at_eq'] = DateTimeFormat::toUtcStorage($cursor->lastOccurredAt);
+            $params[':last_id'] = $cursor->lastId;
+        }
+
+        $sql .= ' ORDER BY occurred_at ASC, id ASC LIMIT ' . max(1, $limit);
+
+        foreach ($this->readRows($sql, $params) as $row) {
+            yield $this->mapRow($row);
+        }
+    }
+
+    /**
+     * @param array<string, int|string|null> $params
+     *
+     * @return iterable<array<string, mixed>>
+     *
+     * @throws AuditTrailStorageException When the query or a later fetch fails.
+     */
+    private function readRows(string $sql, array $params): iterable
+    {
+        try {
+            $statement = StatementExecutor::execute($this->pdo, $sql, $params);
+            while (($row = StatementExecutor::fetchNext($statement)) !== null) {
+                yield $row;
+            }
+        } catch (PDOException $e) {
+            throw new AuditTrailStorageException('Failed to read audit trail: ' . $e->getMessage(), 0, $e);
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     *
+     * @throws AuditTrailStorageException When the stored row is invalid.
+     */
+    private function mapRow(array $row): AuditTrailViewDTO
+    {
+        try {
+            return $this->mapper->map($row);
         } catch (RowHydrationException $e) {
-            throw new AuditTrailStorageException(
-                message: "Failed to map audit trail row: " . $e->getMessage(),
-                previous: $e,
-            );
+            throw new AuditTrailStorageException('Failed to map audit trail row: ' . $e->getMessage(), 0, $e);
         }
     }
 }

@@ -6,6 +6,7 @@ namespace Maatify\EventLogging\DeliveryOperations\Repository\Mysql;
 
 use Maatify\EventLogging\Common\DateTimeFormat;
 use Maatify\EventLogging\Common\Repository\Mysql\StatementExecutor;
+use Maatify\EventLogging\DeliveryOperations\Criteria\DeliveryOperationsCursorDTO;
 use Maatify\EventLogging\DeliveryOperations\Criteria\DeliveryOperationsQueryDTO;
 use Maatify\EventLogging\DeliveryOperations\DTO\DeliveryOperationsViewDTO;
 use Maatify\EventLogging\DeliveryOperations\Exception\DeliveryOperationsStorageException;
@@ -106,14 +107,71 @@ final class DeliveryOperationsQueryMysqlRepository implements DeliveryOperations
         try {
             $stmt = StatementExecutor::execute($this->pdo, $sql, $params);
             $rows = StatementExecutor::fetchAll($stmt);
-            $results = [];
-            foreach ($rows as $row) {
-                $results[] = $this->mapper->map($row);
-            }
-
-            return $results;
         } catch (PDOException $e) {
             throw new DeliveryOperationsStorageException('Failed to query DeliveryOperations records: ' . $e->getMessage(), 0, $e);
+        }
+
+        return array_map($this->mapRow(...), $rows);
+    }
+
+    /**
+     * Sorts by time and then ID, oldest first. A limit below 1 is raised to 1. The query runs, and can fail, while
+     * the result is iterated.
+     *
+     * @return iterable<DeliveryOperationsViewDTO>
+     * @throws DeliveryOperationsStorageException When the database fails or a stored row is invalid.
+     */
+    public function read(?DeliveryOperationsCursorDTO $cursor, int $limit = 100): iterable
+    {
+        $sql = sprintf(
+            'SELECT * FROM %s WHERE 1=1',
+            self::TABLE_NAME,
+        );
+
+        $params = [];
+
+        if ($cursor) {
+            $sql .= ' AND (occurred_at > :last_occurred_at OR (occurred_at = :last_occurred_at_eq AND id > :last_id))';
+            $params[':last_occurred_at'] = DateTimeFormat::toUtcStorage($cursor->lastOccurredAt);
+            $params[':last_occurred_at_eq'] = DateTimeFormat::toUtcStorage($cursor->lastOccurredAt);
+            $params[':last_id'] = $cursor->lastId;
+        }
+
+        $sql .= ' ORDER BY occurred_at ASC, id ASC LIMIT ' . max(1, $limit);
+
+        foreach ($this->readRows($sql, $params) as $row) {
+            yield $this->mapRow($row);
+        }
+    }
+
+    /**
+     * @param array<string, int|string|null> $params
+     *
+     * @return iterable<array<string, mixed>>
+     *
+     * @throws DeliveryOperationsStorageException When the query or a later fetch fails.
+     */
+    private function readRows(string $sql, array $params): iterable
+    {
+        try {
+            $statement = StatementExecutor::execute($this->pdo, $sql, $params);
+            while (($row = StatementExecutor::fetchNext($statement)) !== null) {
+                yield $row;
+            }
+        } catch (PDOException $e) {
+            throw new DeliveryOperationsStorageException('Failed to read delivery operations: ' . $e->getMessage(), 0, $e);
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     *
+     * @throws DeliveryOperationsStorageException When the stored row is invalid.
+     */
+    private function mapRow(array $row): DeliveryOperationsViewDTO
+    {
+        try {
+            return $this->mapper->map($row);
         } catch (RowHydrationException $e) {
             throw new DeliveryOperationsStorageException('Failed to map DeliveryOperations row: ' . $e->getMessage(), 0, $e);
         }

@@ -26,6 +26,10 @@ final readonly class AuditTrail\Criteria\AuditTrailAdminQueryRequestDTO : JsonSe
     __construct(?string $actorType = null, string|int|null $actorId = null, ?string $eventKey = null, ?string $entityType = null, string|int|null $entityId = null, ?string $subjectType = null, string|int|null $subjectId = null, ?string $requestId = null, ?string $correlationId = null, ?DateTimeImmutable $after = null, ?DateTimeImmutable $before = null, string|int|null $page = null, string|int|null $perPage = null, ?string $sortBy = null, ?string $sortDirection = null)
     jsonSerialize(): array
 
+final readonly class AuditTrail\Criteria\AuditTrailCursorDTO : JsonSerializable
+    __construct(public DateTimeImmutable $lastOccurredAt, public int $lastId)
+    jsonSerialize(): mixed
+
 final readonly class AuditTrail\Criteria\AuditTrailQueryDTO : JsonSerializable
     public ?string $actorId
     public ?string $entityId
@@ -79,6 +83,7 @@ interface AuditTrail\Repository\AuditTrailAdminQueryInterface
 
 interface AuditTrail\Repository\AuditTrailQueryInterface
     find(AuditTrail\Criteria\AuditTrailQueryDTO $query): array
+    read(?AuditTrail\Criteria\AuditTrailCursorDTO $cursor, int $limit = 100): iterable
 
 interface AuditTrail\Repository\AuditTrailWriterInterface
     write(AuditTrail\DTO\AuditTrailRecordDTO $record): void
@@ -90,6 +95,7 @@ final class AuditTrail\Repository\Mysql\AuditTrailAdminQueryMysqlRepository : Au
 final class AuditTrail\Repository\Mysql\AuditTrailQueryMysqlRepository : AuditTrail\Repository\AuditTrailQueryInterface
     __construct(PDO $pdo)
     find(AuditTrail\Criteria\AuditTrailQueryDTO $query): array
+    read(?AuditTrail\Criteria\AuditTrailCursorDTO $cursor, int $limit = 100): iterable
 
 final class AuditTrail\Repository\Mysql\AuditTrailWriterMysqlRepository : AuditTrail\Repository\AuditTrailWriterInterface
     __construct(PDO $pdo)
@@ -129,6 +135,10 @@ final readonly class AuthoritativeAudit\Criteria\AuthoritativeAuditAdminQueryReq
     public ?string $sortDirection
     __construct(?string $eventId = null, ?string $actorType = null, string|int|null $actorId = null, ?string $targetType = null, string|int|null $targetId = null, ?string $action = null, ?string $correlationId = null, ?DateTimeImmutable $after = null, ?DateTimeImmutable $before = null, string|int|null $page = null, string|int|null $perPage = null, ?string $sortBy = null, ?string $sortDirection = null)
     jsonSerialize(): array
+
+final readonly class AuthoritativeAudit\Criteria\AuthoritativeAuditCursorDTO : JsonSerializable
+    __construct(public DateTimeImmutable $lastOccurredAt, public int $lastId)
+    jsonSerialize(): mixed
 
 final readonly class AuthoritativeAudit\Criteria\AuthoritativeAuditQueryDTO : JsonSerializable
     public ?string $actorId
@@ -186,6 +196,7 @@ interface AuthoritativeAudit\Repository\AuthoritativeAuditOutboxWriterInterface
 
 interface AuthoritativeAudit\Repository\AuthoritativeAuditQueryInterface
     find(AuthoritativeAudit\Criteria\AuthoritativeAuditQueryDTO $query): array
+    read(?AuthoritativeAudit\Criteria\AuthoritativeAuditCursorDTO $cursor, int $limit = 100): iterable
 
 final class AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditAdminQueryMysqlRepository : AuthoritativeAudit\Repository\AuthoritativeAuditAdminQueryInterface
     __construct(PDO $pdo)
@@ -198,6 +209,7 @@ final class AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditOutboxWriterMy
 final class AuthoritativeAudit\Repository\Mysql\AuthoritativeAuditQueryMysqlRepository : AuthoritativeAudit\Repository\AuthoritativeAuditQueryInterface
     __construct(PDO $pdo)
     find(AuthoritativeAudit\Criteria\AuthoritativeAuditQueryDTO $query): array
+    read(?AuthoritativeAudit\Criteria\AuthoritativeAuditCursorDTO $cursor, int $limit = 100): iterable
 
 class AuthoritativeAudit\Service\AuthoritativeAuditDefaultPolicy : AuthoritativeAudit\Service\AuthoritativeAuditPolicyInterface
     normalizeActorType(AuthoritativeAudit\Enum\AuthoritativeAuditActorTypeInterface|string $actorType): string
@@ -370,6 +382,10 @@ final readonly class DeliveryOperations\Criteria\DeliveryOperationsAdminQueryReq
     __construct(string|int|null $page = null, string|int|null $perPage = null, ?string $sortBy = null, ?string $sortDirection = null, ?int $id = null, ?string $eventId = null, ?string $channel = null, ?string $operationType = null, ?string $actorType = null, string|int|null $actorId = null, ?string $targetType = null, string|int|null $targetId = null, ?string $status = null, ?int $attemptNoMin = null, ?int $attemptNoMax = null, ?string $correlationId = null, ?string $requestId = null, ?string $provider = null, ?string $providerMessageId = null, ?string $errorCode = null, ?string $errorMessageLike = null, ?array $metadataFilters = null, ?DateTimeImmutable $scheduledAfter = null, ?DateTimeImmutable $scheduledBefore = null, ?DateTimeImmutable $completedAfter = null, ?DateTimeImmutable $completedBefore = null, ?DateTimeImmutable $after = null, ?DateTimeImmutable $before = null, ?array $nullStateFilters = null)
     jsonSerialize(): array
 
+final readonly class DeliveryOperations\Criteria\DeliveryOperationsCursorDTO : JsonSerializable
+    __construct(public DateTimeImmutable $lastOccurredAt, public int $lastId)
+    jsonSerialize(): mixed
+
 final readonly class DeliveryOperations\Criteria\DeliveryOperationsQueryDTO : JsonSerializable
     public ?string $actorId
     public ?string $targetId
@@ -445,6 +461,7 @@ interface DeliveryOperations\Repository\DeliveryOperationsAdminQueryInterface
 
 interface DeliveryOperations\Repository\DeliveryOperationsQueryInterface
     find(DeliveryOperations\Criteria\DeliveryOperationsQueryDTO $query): array
+    read(?DeliveryOperations\Criteria\DeliveryOperationsCursorDTO $cursor, int $limit = 100): iterable
 
 interface DeliveryOperations\Repository\DeliveryOperationsWriterInterface
     write(DeliveryOperations\DTO\DeliveryOperationRecordDTO $dto): void
@@ -456,6 +473,7 @@ final class DeliveryOperations\Repository\Mysql\DeliveryOperationsAdminQueryMysq
 final class DeliveryOperations\Repository\Mysql\DeliveryOperationsQueryMysqlRepository : DeliveryOperations\Repository\DeliveryOperationsQueryInterface
     __construct(PDO $pdo)
     find(DeliveryOperations\Criteria\DeliveryOperationsQueryDTO $query): array
+    read(?DeliveryOperations\Criteria\DeliveryOperationsCursorDTO $cursor, int $limit = 100): iterable
 
 final class DeliveryOperations\Repository\Mysql\DeliveryOperationsWriterMysqlRepository : DeliveryOperations\Repository\DeliveryOperationsWriterInterface
     __construct(PDO $pdo)
@@ -630,6 +648,10 @@ final readonly class SecuritySignals\Criteria\SecuritySignalsAdminQueryRequestDT
     __construct(?string $actorType = null, string|int|null $actorId = null, ?string $signalType = null, ?string $severity = null, ?string $requestId = null, ?string $correlationId = null, ?DateTimeImmutable $after = null, ?DateTimeImmutable $before = null, string|int|null $page = null, string|int|null $perPage = null, ?string $sortBy = null, ?string $sortDirection = null)
     jsonSerialize(): array
 
+final readonly class SecuritySignals\Criteria\SecuritySignalsCursorDTO : JsonSerializable
+    __construct(public DateTimeImmutable $lastOccurredAt, public int $lastId)
+    jsonSerialize(): mixed
+
 final readonly class SecuritySignals\Criteria\SecuritySignalsQueryDTO : JsonSerializable
     public ?string $actorId
     __construct(public ?DateTimeImmutable $after = null, public ?DateTimeImmutable $before = null, public ?string $actorType = null, string|int|null $actorId = null, public ?string $signalType = null, public ?string $severity = null, public ?string $requestId = null, public ?string $correlationId = null, public ?DateTimeImmutable $cursorOccurredAt = null, public ?int $cursorId = null, public int $limit = 50)
@@ -689,6 +711,7 @@ final class SecuritySignals\Repository\Mysql\SecuritySignalsAdminQueryMysqlRepos
 final class SecuritySignals\Repository\Mysql\SecuritySignalsQueryMysqlRepository : SecuritySignals\Repository\SecuritySignalsQueryInterface
     __construct(PDO $pdo)
     find(SecuritySignals\Criteria\SecuritySignalsQueryDTO $query): array
+    read(?SecuritySignals\Criteria\SecuritySignalsCursorDTO $cursor, int $limit = 100): iterable
 
 final class SecuritySignals\Repository\Mysql\SecuritySignalsWriterMysqlRepository : SecuritySignals\Repository\SecuritySignalsWriterInterface
     __construct(PDO $pdo)
@@ -699,6 +722,7 @@ interface SecuritySignals\Repository\SecuritySignalsAdminQueryInterface
 
 interface SecuritySignals\Repository\SecuritySignalsQueryInterface
     find(SecuritySignals\Criteria\SecuritySignalsQueryDTO $query): array
+    read(?SecuritySignals\Criteria\SecuritySignalsCursorDTO $cursor, int $limit = 100): iterable
 
 interface SecuritySignals\Repository\SecuritySignalsWriterInterface
     write(SecuritySignals\DTO\SecuritySignalRecordDTO $record): void

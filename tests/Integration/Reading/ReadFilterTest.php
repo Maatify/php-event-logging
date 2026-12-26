@@ -131,6 +131,33 @@ final class ReadFilterTest extends TestCase
     }
 
     #[DataProvider('domains')]
+    public function testReadContinuesOldestFirstAfterItsCursor(string $domain): void
+    {
+        $this->insert($domain, ['id' => 5, 'event_id' => 'late', 'occurred_at' => '2024-01-01 13:00:00.000000']);
+        $this->insert($domain, ['id' => 6, 'event_id' => 'first at noon', 'occurred_at' => self::NOON]);
+        $this->insert($domain, ['id' => 7, 'event_id' => 'second at noon', 'occurred_at' => self::NOON]);
+        $repository = self::reflect("$domain\\Repository\\Mysql\\{$domain}QueryMysqlRepository")->newInstance($this->pdo);
+        $this->assertTrue(method_exists($repository, 'read'));
+
+        $read = [];
+        $cursor = null;
+        do {
+            $events = $repository->read($cursor, 1);
+            $this->assertIsIterable($events);
+            $events = iterator_to_array($events, false);
+            $this->assertLessThanOrEqual(1, count($events));
+            foreach ($events as $event) {
+                $this->assertInstanceOf(self::reflect("$domain\\DTO\\{$domain}ViewDTO")->getName(), $event);
+                $values = get_object_vars($event);
+                $read[] = $values['eventId'];
+                $cursor = self::reflect("$domain\\Criteria\\{$domain}CursorDTO")->newInstance($values['occurredAt'], $values['id']);
+            }
+        } while ($events !== [] && count($read) < 4);
+
+        $this->assertSame(['first at noon', 'second at noon', 'late'], $read);
+    }
+
+    #[DataProvider('domains')]
     public function testAnAdminPageFollowsTheRequestedDirection(string $domain): void
     {
         $this->insert($domain, ['id' => 5, 'event_id' => 'late', 'occurred_at' => '2024-01-01 13:00:00.000000']);

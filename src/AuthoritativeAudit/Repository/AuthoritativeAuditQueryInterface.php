@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Maatify\EventLogging\AuthoritativeAudit\Repository;
 
+use Maatify\EventLogging\AuthoritativeAudit\Criteria\AuthoritativeAuditCursorDTO;
 use Maatify\EventLogging\AuthoritativeAudit\Criteria\AuthoritativeAuditQueryDTO;
 use Maatify\EventLogging\AuthoritativeAudit\DTO\AuthoritativeAuditViewDTO;
 use Maatify\EventLogging\AuthoritativeAudit\Exception\AuthoritativeAuditStorageException;
@@ -22,4 +23,17 @@ interface AuthoritativeAuditQueryInterface
      * @throws AuthoritativeAuditStorageException When the database fails or a stored row is invalid.
      */
     public function find(AuthoritativeAuditQueryDTO $query): array;
+
+    /**
+     * Reads events oldest first, starting after the cursor. Null starts at the oldest event.
+     *
+     * The query runs while the result is iterated, so a failure also appears there. The result can
+     * be iterated only once.
+     *
+     * An event can be stored after later ones were read. A saved cursor that has passed its position never returns it.
+     *
+     * @return iterable<AuthoritativeAuditViewDTO>
+     * @throws AuthoritativeAuditStorageException When the database fails or a stored row is invalid.
+     */
+    public function read(?AuthoritativeAuditCursorDTO $cursor, int $limit = 100): iterable;
 }

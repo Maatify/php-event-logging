@@ -68,13 +68,17 @@ final class FetchFailureContractTest extends TestCase
     public static function reads(): iterable
     {
         yield 'AuditTrail find' => [static fn(PDO $pdo): array => (new AuditTrailQueryMysqlRepository($pdo))->find(new AuditTrailQueryDTO()), AuditTrailStorageException::class];
+        yield 'AuditTrail read' => [static fn(PDO $pdo): iterable => (new AuditTrailQueryMysqlRepository($pdo))->read(null), AuditTrailStorageException::class];
         yield 'AuthoritativeAudit find' => [static fn(PDO $pdo): array => (new AuthoritativeAuditQueryMysqlRepository($pdo))->find(new AuthoritativeAuditQueryDTO()), AuthoritativeAuditStorageException::class];
+        yield 'AuthoritativeAudit read' => [static fn(PDO $pdo): iterable => (new AuthoritativeAuditQueryMysqlRepository($pdo))->read(null), AuthoritativeAuditStorageException::class];
         yield 'BehaviorTrace find' => [static fn(PDO $pdo): array => (new BehaviorTraceQueryMysqlRepository($pdo))->find(new BehaviorTraceQueryDTO()), BehaviorTraceStorageException::class];
         yield 'BehaviorTrace read' => [static fn(PDO $pdo): iterable => (new BehaviorTraceQueryMysqlRepository($pdo))->read(null), BehaviorTraceStorageException::class];
         yield 'DeliveryOperations find' => [static fn(PDO $pdo): array => (new DeliveryOperationsQueryMysqlRepository($pdo))->find(new DeliveryOperationsQueryDTO()), DeliveryOperationsStorageException::class];
+        yield 'DeliveryOperations read' => [static fn(PDO $pdo): iterable => (new DeliveryOperationsQueryMysqlRepository($pdo))->read(null), DeliveryOperationsStorageException::class];
         yield 'DiagnosticsTelemetry find' => [static fn(PDO $pdo): array => (new DiagnosticsTelemetryQueryMysqlRepository($pdo))->find(new DiagnosticsTelemetryQueryDTO()), DiagnosticsTelemetryStorageException::class];
         yield 'DiagnosticsTelemetry read' => [static fn(PDO $pdo): iterable => (new DiagnosticsTelemetryQueryMysqlRepository($pdo))->read(null), DiagnosticsTelemetryStorageException::class];
         yield 'SecuritySignals find' => [static fn(PDO $pdo): array => (new SecuritySignalsQueryMysqlRepository($pdo))->find(new SecuritySignalsQueryDTO()), SecuritySignalsStorageException::class];
+        yield 'SecuritySignals read' => [static fn(PDO $pdo): iterable => (new SecuritySignalsQueryMysqlRepository($pdo))->read(null), SecuritySignalsStorageException::class];
     }
 
     private function pdo(string $sqlState): PDO
