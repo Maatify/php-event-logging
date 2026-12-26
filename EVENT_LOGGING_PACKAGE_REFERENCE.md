@@ -593,7 +593,8 @@ The columns of [host identifiers](#host-identifiers) are `VARCHAR(64)` with the 
 | `{Domain}PolicyInterface` | All six |
 | `AuthoritativeAuditActorTypeInterface`, `BehaviorTraceActorTypeInterface`, `DiagnosticsTelemetryActorTypeInterface`, `DeliveryActorTypeInterface` | The matching domain |
 | `DiagnosticsTelemetrySeverityInterface` | DiagnosticsTelemetry |
-| The storage, query and report interfaces in `Repository`, except the internal queue | All six |
+| The storage and query interfaces in `Repository`, except the internal queue | All six |
+| `AuditTrailReportInterface` | AuditTrail |
 | Subclasses of `{Domain}DefaultPolicy` and `{Domain}Recorder` | All six |
 
 Every other class is `final`. To replace storage or reading, implement the interface.
@@ -604,7 +605,7 @@ A custom writer must throw when it cannot store the event, in every domain. In a
 
 The package does not provide:
 
-- a generic logger, recorder, repository or table, or anything that works across domains. The one exception is input: a [request context](#request-context) gives several domains the same request data;
+- a generic logger, recorder, repository or table, or anything that works across domains. The exceptions are only types: a [request context](#request-context) gives several domains the same request data, and the [reports](#reports) share the types of their counts and periods;
 - controllers, routes, permissions, user interfaces, exports, translated text or the names behind actor IDs;
 - dashboards, free-text search or arbitrary filters;
 - archiving, retention, or a scheduler that runs the outbox worker.

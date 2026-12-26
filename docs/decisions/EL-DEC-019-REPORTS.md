@@ -41,5 +41,5 @@
 ## Consequences
 
 - The counts, the periods and the interval are the same in every domain, so their types are in `Common`. Each domain keeps its own report interface, queries, summary and exceptions.
-- The constructor of a reader takes the report interface as a third argument, once its domain has reports.
+- This adds to the readers of [EL-DEC-016](EL-DEC-016-EVENT-READERS.md), whose three methods do not change. The constructor of a reader takes the report interface as a third argument, once its domain has reports.
 - Screens, permissions, exports and the names behind IDs stay with the host. There is no query across domains.

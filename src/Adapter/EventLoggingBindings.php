@@ -60,8 +60,8 @@ final class EventLoggingBindings
      * report interface of the audit trail.
      *
      * The container must provide `PDO` and `ClockInterface`. Recording and reading use the same connection.
-     * The readers use the query and report interfaces of the container, and the reading provider uses its readers. An entry that
-     * the host replaces therefore takes effect in both.
+     * The readers use the query and report interfaces of the container, and the reading provider uses its readers. An
+     * entry that the host replaces therefore takes effect in both.
      *
      * Only the fail-open domains use `LoggerInterface`. It may be missing when the container has a `has()` method
      * that reports this. A container without `has()` is always asked for it. An entry that is not a logger is
