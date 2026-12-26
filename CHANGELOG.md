@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Added Admin Query public API with package-owned request/result DTOs and MySQL repository for all six domains (DeliveryOperations, DiagnosticsTelemetry, AuthoritativeAudit, AuditTrail, BehaviorTrace, SecuritySignals).
 - Added `maatify/php-persistence` for deterministic offset pagination mechanics.
+- Added `read()` and `{Domain}CursorDTO` to AuthoritativeAudit, AuditTrail, SecuritySignals and DeliveryOperations. It returns events oldest first from a saved position. A host that implements `{Domain}QueryInterface` must add the method.
 - Added `llms.txt`, an entry point for AI consumers of the package.
 - Added optional pure-PHP DI binding helper for host applications that want convenience container wiring without a mandatory DI dependency.
 

@@ -110,7 +110,7 @@ The [Usage Guide](docs/guides/USAGE_GUIDE.md) continues with authoritative audit
 
 * **Record:** `record()` or `recordCommand()` on a recorder. `EventLoggingProvider` gives access to all six.
 * **Read numbered pages:** `{Domain}AdminQueryInterface::paginate()`.
-* **Read by cursor:** `{Domain}QueryInterface::find()`, newest first. BehaviorTrace and DiagnosticsTelemetry also have `read()`, oldest first.
+* **Read by cursor:** `{Domain}QueryInterface::find()`, newest first, and `read()`, oldest first.
 * **Construct:** `EventLoggingProviderFactory`, one factory per domain, or `EventLoggingBindings::definitions()` for a container.
 * **Customize:** one policy interface per domain.
 
