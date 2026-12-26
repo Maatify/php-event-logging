@@ -33,7 +33,7 @@ This package must not copy or replace the mechanics of `maatify/php-persistence`
 
 - A caller can never supply a column name or an SQL expression. Sort keys come from a fixed list.
 - Every query names its columns instead of using `SELECT *`.
-- The SQL given to the paginator has no `ORDER BY`, `LIMIT` or `OFFSET` of its own. Only a page that includes the archive has them inside its derived table, where each table is limited to the rows up to the end of the page, so that MySQL merges no more than these rows. The paginator still decides the page and applies its own order, limit and offset. The SQL follows the other rules of `PdoPaginationQueryDescriptor` for SQL and parameters.
+- The SQL given to the paginator has no `ORDER BY`, `LIMIT` or `OFFSET` of its own. Only a page that includes the archive has them inside its derived table, where the rows taken from each table are limited. That limit is always high enough for the requested page, and can be higher than the page needs. The paginator still decides the page and applies its own order, limit and offset. The SQL follows the other rules of `PdoPaginationQueryDescriptor` for SQL and parameters.
 - A named placeholder appears only once in a statement, because native prepared statements do not allow it to be reused. Cursor reads follow the same rule.
 
 **Fixed order.** Every domain has a default order and a tie-breaker. `id` is only the tie-breaker, and a caller cannot sort by it.

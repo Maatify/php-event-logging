@@ -89,8 +89,9 @@ final readonly class EventTables
     /**
      * Selects the rows that a page of the pagination library needs. The library adds its own order, limit and offset.
      *
-     * With an archive, each table is limited to the rows up to the end of the page. The library replaces an invalid or
-     * too high page, so this limit can be higher than necessary but never lower.
+     * With an archive, the rows taken from each table are limited. The limit is always high enough for the page. It can be
+     * higher than necessary, because a page size below the default counts as the default here, and because the library
+     * replaces a page that is too high.
      *
      * @param string $where Empty, or conditions that start with ` WHERE `.
      * @param array<string, int|string> $params
