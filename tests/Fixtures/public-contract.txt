@@ -313,6 +313,10 @@ final readonly class BehaviorTrace\DTO\BehaviorTraceRecordDTO : JsonSerializable
     __construct(public string $eventId, public string $action, public ?string $entityType, public ?string $entityId, public string $actorType, public ?string $actorId, public ?string $correlationId, public ?string $requestId, public ?string $routeName, public ?string $ipAddress, public ?string $userAgent, public string $metadata, public DateTimeImmutable $occurredAt)
     jsonSerialize(): mixed
 
+final readonly class BehaviorTrace\DTO\BehaviorTraceSummaryDTO : JsonSerializable
+    __construct(public int $events, public int $actors, public array $topActions, public array $topActors, public array $topEntityTypes)
+    jsonSerialize(): array
+
 final readonly class BehaviorTrace\DTO\BehaviorTraceViewDTO : JsonSerializable
     __construct(public int $id, public string $eventId, public string $action, public ?string $entityType, public ?string $entityId, public string $actorType, public ?string $actorId, public ?string $correlationId, public ?string $requestId, public ?string $routeName, public ?string $ipAddress, public ?string $userAgent, public ?array $metadata, public DateTimeImmutable $occurredAt)
     jsonSerialize(): mixed
@@ -338,6 +342,9 @@ final class BehaviorTrace\Exception\BehaviorTraceAdminQueryInvalidArgumentExcept
     static invalidEncoding(string $field): BehaviorTrace\Exception\BehaviorTraceAdminQueryInvalidArgumentException
     static invalidDateRange(): BehaviorTrace\Exception\BehaviorTraceAdminQueryInvalidArgumentException
     static dateOutOfRange(string $field): BehaviorTrace\Exception\BehaviorTraceAdminQueryInvalidArgumentException
+    static missingDateRange(): BehaviorTrace\Exception\BehaviorTraceAdminQueryInvalidArgumentException
+    static invalidTop(int $max): BehaviorTrace\Exception\BehaviorTraceAdminQueryInvalidArgumentException
+    static tooManyPeriods(int $max): BehaviorTrace\Exception\BehaviorTraceAdminQueryInvalidArgumentException
 
 final class BehaviorTrace\Exception\BehaviorTraceInvalidArgumentException extends Maatify\Exceptions\Exception\Validation\InvalidArgumentMaatifyException : Exception\EventLoggingExceptionInterface
     static incompleteCursor(): BehaviorTrace\Exception\BehaviorTraceInvalidArgumentException
@@ -357,6 +364,10 @@ interface BehaviorTrace\Repository\BehaviorTraceQueryInterface
     find(BehaviorTrace\Criteria\BehaviorTraceQueryDTO $query): array
     read(?BehaviorTrace\Criteria\BehaviorTraceCursorDTO $cursor, int $limit = 100): iterable
 
+interface BehaviorTrace\Repository\BehaviorTraceReportInterface
+    summarize(BehaviorTrace\Criteria\BehaviorTraceAdminQueryRequestDTO $request, int $top = 10): BehaviorTrace\DTO\BehaviorTraceSummaryDTO
+    trend(BehaviorTrace\Criteria\BehaviorTraceAdminQueryRequestDTO $request, Common\Enum\TrendIntervalEnum $interval, DateTimeZone $timeZone): array
+
 interface BehaviorTrace\Repository\BehaviorTraceWriterInterface
     write(BehaviorTrace\DTO\BehaviorTraceRecordDTO $dto): void
 
@@ -368,6 +379,11 @@ final class BehaviorTrace\Repository\Mysql\BehaviorTraceQueryMysqlRepository : B
     __construct(PDO $pdo)
     find(BehaviorTrace\Criteria\BehaviorTraceQueryDTO $query): array
     read(?BehaviorTrace\Criteria\BehaviorTraceCursorDTO $cursor, int $limit = 100): iterable
+
+final class BehaviorTrace\Repository\Mysql\BehaviorTraceReportMysqlRepository : BehaviorTrace\Repository\BehaviorTraceReportInterface
+    __construct(PDO $pdo)
+    summarize(BehaviorTrace\Criteria\BehaviorTraceAdminQueryRequestDTO $request, int $top = 10): BehaviorTrace\DTO\BehaviorTraceSummaryDTO
+    trend(BehaviorTrace\Criteria\BehaviorTraceAdminQueryRequestDTO $request, Common\Enum\TrendIntervalEnum $interval, DateTimeZone $timeZone): array
 
 final class BehaviorTrace\Repository\Mysql\BehaviorTraceWriterMysqlRepository : BehaviorTrace\Repository\BehaviorTraceWriterInterface
     __construct(PDO $pdo)
@@ -381,11 +397,13 @@ interface BehaviorTrace\Service\BehaviorTracePolicyInterface
     normalizeActorType(BehaviorTrace\Enum\BehaviorTraceActorTypeInterface|string $actorType): BehaviorTrace\Enum\BehaviorTraceActorTypeInterface
     validateMetadataSize(string $json): bool
 
-final readonly class BehaviorTrace\Service\BehaviorTraceReader : BehaviorTrace\Repository\BehaviorTraceAdminQueryInterface, BehaviorTrace\Repository\BehaviorTraceQueryInterface
-    __construct(BehaviorTrace\Repository\BehaviorTraceAdminQueryInterface $pages, BehaviorTrace\Repository\BehaviorTraceQueryInterface $cursorReads)
+final readonly class BehaviorTrace\Service\BehaviorTraceReader : BehaviorTrace\Repository\BehaviorTraceAdminQueryInterface, BehaviorTrace\Repository\BehaviorTraceQueryInterface, BehaviorTrace\Repository\BehaviorTraceReportInterface
+    __construct(BehaviorTrace\Repository\BehaviorTraceAdminQueryInterface $pages, BehaviorTrace\Repository\BehaviorTraceQueryInterface $cursorReads, BehaviorTrace\Repository\BehaviorTraceReportInterface $reports)
     paginate(BehaviorTrace\Criteria\BehaviorTraceAdminQueryRequestDTO $request): BehaviorTrace\DTO\BehaviorTraceAdminPageResultDTO
     find(BehaviorTrace\Criteria\BehaviorTraceQueryDTO $query): array
     read(?BehaviorTrace\Criteria\BehaviorTraceCursorDTO $cursor = null, int $limit = 100): iterable
+    summarize(BehaviorTrace\Criteria\BehaviorTraceAdminQueryRequestDTO $request, int $top = 10): BehaviorTrace\DTO\BehaviorTraceSummaryDTO
+    trend(BehaviorTrace\Criteria\BehaviorTraceAdminQueryRequestDTO $request, Common\Enum\TrendIntervalEnum $interval, DateTimeZone $timeZone): array
 
 class BehaviorTrace\Service\BehaviorTraceRecorder
     __construct(BehaviorTrace\Repository\BehaviorTraceWriterInterface $writer, Maatify\SharedCommon\Contracts\ClockInterface $clock, ?Psr\Log\LoggerInterface $fallbackLogger = null, ?BehaviorTrace\Service\BehaviorTracePolicyInterface $policy = null)

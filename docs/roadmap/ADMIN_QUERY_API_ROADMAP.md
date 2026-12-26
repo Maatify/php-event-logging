@@ -13,7 +13,7 @@ Implement the [reports](../architecture/ADMIN_QUERY_API_ARCHITECTURE.md#reports)
 The work proceeds one domain at a time. Each domain needs its own implementation, tests, documentation and review. The order is:
 
 1. AuditTrail: implemented
-2. BehaviorTrace
+2. BehaviorTrace: implemented
 3. SecuritySignals
 4. AuthoritativeAudit
 5. DiagnosticsTelemetry
