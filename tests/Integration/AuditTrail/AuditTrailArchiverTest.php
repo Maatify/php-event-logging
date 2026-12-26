@@ -118,9 +118,14 @@ final class AuditTrailArchiverTest extends TestCase
             $this->insert($id, "2025-01-$day 10:00:00");
         }
 
-        $result = $this->archiver()->archive(2, 2);
+        $queries = [];
+        $result = $this->archiver($this->connectionThatRecords($queries))->archive(2, 2);
         $this->assertSame([2, true], [$result->events, $result->hasMore]);
         $this->assertSame([2, 4], $this->ids(self::ARCHIVE));
+        // MySQL happens to read the rows in this order, so the result alone does not prove that the query asks for it.
+        $selections = array_values(array_filter($queries, static fn(string $query): bool => str_contains($query, ' FOR UPDATE')));
+        $this->assertCount(1, $selections);
+        $this->assertStringContainsString(' ORDER BY occurred_at, id LIMIT 2 ', $selections[0]);
 
         $result = $this->archiver()->archive(2, -5);
         $this->assertSame([1, true], [$result->events, $result->hasMore]);
@@ -195,31 +200,13 @@ final class AuditTrailArchiverTest extends TestCase
     /** The test account sees only one database, and MySQL happens to sort the columns itself, so this checks the SQL. */
     public function testTheColumnsAreThoseOfTheOwnDatabaseInAFixedOrder(): void
     {
-        $pdo = new class extends PDO {
-            /** @var list<string> */
-            public array $columnQueries = [];
+        $queries = [];
+        $this->archiver($this->connectionThatRecords($queries))->archive(2);
 
-            public function __construct()
-            {
-                parent::__construct((string) getenv('EVENT_LOGGING_TEST_MYSQL_DSN'), (string) getenv('EVENT_LOGGING_TEST_MYSQL_USER'), (string) getenv('EVENT_LOGGING_TEST_MYSQL_PASSWORD'));
-            }
-
-            /** @param array<int, mixed> $options */
-            public function prepare(string $query, array $options = []): PDOStatement|false
-            {
-                if (str_contains($query, 'information_schema')) {
-                    $this->columnQueries[] = $query;
-                }
-
-                return parent::prepare($query, $options);
-            }
-        };
-
-        $this->archiver($pdo)->archive(2);
-
-        $this->assertCount(1, $pdo->columnQueries);
-        $this->assertStringContainsString(' WHERE TABLE_SCHEMA = DATABASE() AND ', $pdo->columnQueries[0]);
-        $this->assertStringEndsWith(' ORDER BY COLUMN_NAME', $pdo->columnQueries[0]);
+        $columnQueries = array_values(array_filter($queries, static fn(string $query): bool => str_contains($query, 'information_schema')));
+        $this->assertCount(1, $columnQueries);
+        $this->assertStringContainsString(' WHERE TABLE_SCHEMA = DATABASE() AND ', $columnQueries[0]);
+        $this->assertStringEndsWith(' ORDER BY COLUMN_NAME', $columnQueries[0]);
     }
 
     /** @param Closure(PDO): mixed $prepare */
@@ -350,6 +337,26 @@ final class AuditTrailArchiverTest extends TestCase
         yield 'archive' => ['archive', self::EVENTS];
         yield 'delete archived events' => ['deleteArchived', self::ARCHIVE];
         yield 'delete without archiving' => ['deleteWithoutArchiving', self::EVENTS];
+    }
+
+    /** @param list<string> $queries Receives every prepared query. */
+    private function connectionThatRecords(array &$queries): PDO
+    {
+        return new class ($queries) extends PDO {
+            /** @param list<string> $queries */
+            public function __construct(private array &$queries)
+            {
+                parent::__construct((string) getenv('EVENT_LOGGING_TEST_MYSQL_DSN'), (string) getenv('EVENT_LOGGING_TEST_MYSQL_USER'), (string) getenv('EVENT_LOGGING_TEST_MYSQL_PASSWORD'));
+            }
+
+            /** @param array<int, mixed> $options */
+            public function prepare(string $query, array $options = []): PDOStatement|false
+            {
+                $this->queries[] = $query;
+
+                return parent::prepare($query, $options);
+            }
+        };
     }
 
     /** @param Closure(): void $duringTheBatch Runs once, before the first batch is deleted. */
